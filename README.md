@@ -396,6 +396,7 @@ agent nie jest w stanie zaraportować maszyny do cudzej firmy.
 | [`docs/helpdesk.md`](docs/helpdesk.md) | zgłoszenia z maili, rozpoznawanie wątków, czas pracy, raporty, dostępy techników |
 | [`docs/baza-wiedzy.md`](docs/baza-wiedzy.md) | przestrzenie i artykuły, dopasowanie do maszyn, historia wersji, trasa „nazwy → linki” |
 | [`docs/kopie-zapasowe.md`](docs/kopie-zapasowe.md) | co jest stanem instalacji, nocne zadanie, przywracanie z panelu, przenosiny |
+| [`docs/odtworzenie-serwera.md`](docs/odtworzenie-serwera.md) | pełne odtworzenie na czystym serwerze: Docker, wolumeny, PostgreSQL, certyfikaty i kontroly |
 | [`docs/dwie-instancje.md`](docs/dwie-instancje.md) | produkcja i development na jednym serwerze, wspólny nginx, oznaczenie instancji |
 | [`docs/wdrozenie.md`](docs/wdrozenie.md) | docker compose, TLS, kopie zapasowe, utrzymanie |
 
