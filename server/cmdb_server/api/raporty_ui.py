@@ -148,7 +148,7 @@ def sprawdz_poczte(
         if wpis is not None:
             wpis.ostatni_blad = None
     except poczta.BladPoczty as exc:
-        komunikat = f"Nie udalo sie wyslac: {exc}"
+        komunikat = f"Nie udało się wysłać: {exc}"
         if wpis is not None:
             wpis.ostatni_blad = str(exc)[:1000]
     db.commit()
@@ -228,7 +228,7 @@ def wyslij_teraz(
 
     if definicja.ostatni_status == "ok":
         return _wroc(f"Raport {definicja.nazwa} wyslany.")
-    return _wroc(f"Nie udalo sie wyslac: {definicja.ostatni_blad}")
+    return _wroc(f"Nie udało się wysłać: {definicja.ostatni_blad}")
 
 
 @router.get("/raporty/podglad/{rodzaj}", response_class=HTMLResponse)

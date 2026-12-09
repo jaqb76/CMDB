@@ -235,7 +235,7 @@
     form.addEventListener("submit", function (event) {
       if (!select.value) {
         event.preventDefault();
-        window.alert("Wybierz firme.");
+        window.alert("Wybierz firmę.");
         return;
       }
       form.action = form.action.replace("PODMIEN", encodeURIComponent(select.value));
@@ -306,7 +306,7 @@
       if (!pole) { return; }
       var zakryte = pole.type === "password";
       pole.type = zakryte ? "text" : "password";
-      przycisk.textContent = zakryte ? "Ukryj" : "Pokaz";
+      przycisk.textContent = zakryte ? "Ukryj" : "Pokaż";
       przycisk.setAttribute("aria-pressed", zakryte ? "true" : "false");
       pole.focus();
     });
@@ -366,7 +366,7 @@
       pole.type = "password";
       var podglad = okno.querySelector("[data-pokaz-haslo]");
       if (podglad) {
-        podglad.textContent = "Pokaz";
+        podglad.textContent = "Pokaż";
         podglad.setAttribute("aria-pressed", "false");
       }
     });
@@ -696,7 +696,7 @@
         var wzorzec = wzorce[format];
         var dobrze = !wzorzec || wzorzec.test(pole.value);
         if (dobrze && format === "nip") { dobrze = nipPoprawny(pole.value); }
-        pole.setCustomValidity(dobrze ? "" : "Sprawdz format tego pola.");
+        pole.setCustomValidity(dobrze ? "" : "Sprawdź format tego pola.");
         pole.setAttribute("aria-invalid", dobrze ? "false" : "true");
       });
       pole.addEventListener("input", function () { pole.setCustomValidity(""); });

@@ -14,9 +14,9 @@
 
 <div class="alert alert-warn">
   <b>Trzy poziomy, od najwęższego:</b> ustawienie na maszynie &rarr; ustawienie firmy
-  &rarr; wersja oficjalna. Dzięki temu można trzymac wersje probna w jednej organizacji,
-  podczas gdy pozostale pracuja na wersji oficjalnej. Serwer niczego nie wysyła —
-  agent sam sprawdza oczekiwana wersje przed swoją synchronizacja i sam pobiera plik.
+  &rarr; wersja oficjalna. Dzięki temu można trzymać wersję próbną w jednej organizacji,
+  podczas gdy pozostałe pracują na wersji oficjalnej. Serwer niczego nie wysyła —
+  agent sam sprawdza oczekiwaną wersję przed swoją synchronizacją i sam pobiera plik.
 </div>
 
 {% if import_enabled %}
@@ -47,7 +47,7 @@
         <td>
           {% if of %}<code class="strong">{{ of.version }}</code>
           {% elif system == 'linux' %}
-            <span class="muted">nie ustawiono — wskaz ponizej paczke źródeł</span>
+            <span class="muted">nie ustawiono — wskaż poniżej paczkę źródeł</span>
           {% else %}
             <span class="muted">nie ustawiono — firmy bez własnego wyboru nie będą aktualizowane</span>
           {% endif %}
@@ -64,17 +64,17 @@
   <h2>Agent dla Linuksa</h2>
   <p class="muted small">
     Na Linuksie agent jest wydawany jako <b>paczka źródeł</b>, nie plik
-    wykonywalny: PyInstaller nie kompiluje na inna architekturę, więc jeden
-    plik nie obsłużyłby zarazem serwerow x86 i Raspberry Pi. Jedna paczka
+    wykonywalny: PyInstaller nie kompiluje na inną architekturę, więc jeden
+    plik nie obsłużyłby zarazem serwerów x86 i Raspberry Pi. Jedna paczka
     działa na każdej architekturze, bo agent stoi na samej bibliotece
     standardowej Pythona.
   </p>
   <p class="muted small">
-    Paczka jest <b>zwyklym wydaniem</b> — widać ja niżej z architektura
-    <code>źródła</code>, ustawia się ja jako aktywna i przypisuje firmom tak
+    Paczka jest <b>zwykłym wydaniem</b> — widać ją niżej z architekturą
+    <code>źródła</code>, ustawia się ją jako aktywną i przypisuje firmom tak
     samo jak plik dla Windows. Aktualizacja polega na podmianie katalogu
-    <code>/opt/cmdb-agent</code>: agent pobiera paczke, sprawdza jej skrót,
-    uruchamia nowa wersje probnie i cofa zmianę, gdy ta nie wstaje.
+    <code>/opt/cmdb-agent</code>: agent pobiera paczkę, sprawdza jej skrót,
+    uruchamia nową wersję próbnie i cofa zmianę, gdy ta nie wstaje.
   </p>
   {% if import_enabled %}
   <p class="muted small">
@@ -85,16 +85,16 @@
   </p>
   {% elif paczka_zrodel %}
   <p class="muted small">
-    Serwer zbudował paczke w wersji <code class="strong">{{ paczka_zrodel.version }}</code>
-    i wpisał ja do magazynu wydan.
+    Serwer zbudował paczkę w wersji <code class="strong">{{ paczka_zrodel.version }}</code>
+    i wpisał ją do magazynu wydań.
     Instalacja nowej maszyny:
     <code>curl -fsSL &lt;adres&gt;/download/install.sh | sudo bash -s -- --token ...</code>
   </p>
   {% else %}
   <div class="alert alert-error">
-    Serwer nie zbudował paczki źródeł. Buduje się ja poleceniem
+    Serwer nie zbudował paczki źródeł. Buduje się ją poleceniem
     <code>python -m cmdb_server.pakiet ../agent</code>, można też wgrać
-    gotowa ponizej.
+    gotową poniżej.
   </div>
   {% endif %}
 </section>
@@ -102,7 +102,7 @@
 <section class="panel">
   <h2>Dostępne wersje</h2>
   <p class="muted small">
-    Rozsylane mechanizmem samoaktualizacji. Wpis z architektura
+    Rozsyłane mechanizmem samoaktualizacji. Wpis z architekturą
     <code>źródła</code> to paczka dla Linuksa — pasuje do każdej maszyny.
     Plik zbudowany PyInstallerem pasuje wyłącznie do swojej architektury.
   </p>
@@ -136,7 +136,7 @@
             <dialog id="changelog-{{ w.id }}" class="modal-card">
               <div class="modal-head"><h2>Agent {{ w.version }}</h2>
                 <button type="button" class="btn btn-small" data-dialog-close>Zamknij</button></div>
-              {% for rodzaj, etykieta in [('added', 'Dodano'), ('fixed', 'Poprawiono'), ('security', 'Bezpieczenstwo')] %}
+              {% for rodzaj, etykieta in [('added', 'Dodano'), ('fixed', 'Poprawiono'), ('security', 'Bezpieczeństwo')] %}
                 {% set pozycje = w.changelog | selectattr('category', 'equalto', rodzaj) | list %}
                 {% if pozycje %}<h3>{{ etykieta }}</h3><ul>
                   {% for pozycja in pozycje %}<li>{{ pozycja.text }}</li>{% endfor %}
@@ -152,7 +152,7 @@
           {% endif %}
           {% if not jest_oficjalna and release_admitted.get(w.id) %}
             <form method="post" action="/admin/releases/{{ w.id }}/oficjalna" class="inline-form"
-                  data-confirm="Uczynic {{ w.version }} wersja oficjalna dla {{ w.os_family }}? Obejmie to wszystkie firmy bez własnego ustawienia.">
+                  data-confirm="Uczynić {{ w.version }} wersją oficjalną dla {{ w.os_family }}? Obejmie to wszystkie firmy bez własnego ustawienia.">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button type="submit" class="btn btn-small btn-primary">Ustaw jako aktywna</button>
             </form>
@@ -175,8 +175,8 @@
 <section class="panel">
   <h2>Ustawienia firm</h2>
   <p class="muted small">
-    Wersja wybrana tutaj ma pierwszeństwo przed oficjalna — tak przygotowuje się
-    wersje probna dla jednej organizacji. Puste pole oznacza korzystanie z oficjalnej.
+    Wersja wybrana tutaj ma pierwszeństwo przed oficjalną — tak przygotowuje się
+    wersję próbną dla jednej organizacji. Puste pole oznacza korzystanie z oficjalnej.
   </p>
   {% if firmy %}
   <table class="table">
@@ -313,7 +313,7 @@
   </form>
   <p class="muted small">
     Numer wersji, system i architekturę odczytujemy z samego pliku — skrypt budujący dopisuje je
-    na jego końcu. Pole numeru wypełnij tylko dla plikow zbudowanych starszym
+    na jego końcu. Pole numeru wypełnij tylko dla plików zbudowanych starszym
     skryptem; podanie numeru sprzecznego z tym w pliku zostanie odrzucone.
     Sygnatura formatu jest sprawdzana niezależnie, więc plik dla niewłaściwego
     systemu nie przejdzie.

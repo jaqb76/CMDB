@@ -96,7 +96,7 @@ def pierscien(pozycje: list[tuple[str, int]]) -> dict:
 PALETA_WAGI = {
     "krytyczne (9+)": "#b91c1c",
     "wysokie (7-9)": "#ef4444",
-    "srednie (4-7)": "#f59e0b",
+    "średnie (4-7)": "#f59e0b",
     "niskie (<4)": "#3b82f6",
     "bez oceny": "#94a3b8",
 }

@@ -10,22 +10,22 @@ Wymagania: Python 3.9+ (Ubuntu 22.04 ma 3.10, 24.04 ma 3.12), systemd, `sudo`.
 
 ## Instalacja
 
-Jedno polecenie na maszynie docelowej — nic nie trzeba klonowac ani budowac:
+Jedno polecenie na maszynie docelowej — nic nie trzeba klonować ani budować:
 
 ```bash
 curl -fsSL https://cmdb.firma.pl/download/install.sh \
   | sudo bash -s -- --token cmdb_ent_...
 ```
 
-Skrypt pobiera z serwera zrodla agenta, **sprawdza ich skrot SHA-256** i
-uruchamia wlasciwy instalator. Adres serwera jest w skrypcie wpisany przez
-sam serwer, wiec nie podaje sie go drugi raz. Gotowe polecenie z panelu:
-zakladka **Instalacja agenta**.
+Skrypt pobiera z serwera źródła agenta, **sprawdza ich skrót SHA-256** i
+uruchamia właściwy instalator. Adres serwera jest w skrypcie wpisany przez
+sam serwer, więc nie podaje się go drugi raz. Gotowe polecenie z panelu:
+zakładka **Instalacja agenta**.
 
-Paczka wymaga tokenu firmowego — tego samego, ktorym maszyna sie rejestruje.
+Paczka wymaga tokenu firmowego — tego samego, którym maszyna się rejestruje.
 Kto go nie ma, nie pobierze agenta.
 
-Jesli wolisz zrobic to recznie albo pracujesz na kopii repozytorium:
+Jeśli wolisz zrobić to ręcznie albo pracujesz na kopii repozytorium:
 
 ```bash
 cd CMDB/agent/packaging
@@ -107,7 +107,7 @@ Opis samego monitorowania:
 
 ## Czy monitorowanie usług działa
 
-`cmdb-agent status` pokazuje osobną sekcję „monitorowanie uslug": co ta maszyna
+`cmdb-agent status` pokazuje osobną sekcję `monitorowanie uslug`: co ta maszyna
 sprawdza, jak często i z jakim wynikiem ostatniej sondy. Gdy usługa
 monitorowania nie wstała, agent mówi to wprost i podaje polecenie, które ją
 uruchamia — sam panel tego nie rozróżni, bo cel bez wyników wygląda tam tak
@@ -128,8 +128,8 @@ curl -fsSL https://cmdb.firma.pl/download/install.sh \
   | sudo bash -s -- --token cmdb_ent_...
 ```
 
-Serwer wyda wtedy aktualna paczke, a instalator nadpisze `/opt/cmdb-agent`
-i przeladuje usluge.
+Serwer wyda wtedy aktualną paczkę, a instalator nadpisze `/opt/cmdb-agent`
+i przeładuje usługę.
 
 Samoaktualizacja z panelu serwera dotyczy wersji zbudowanych PyInstallerem.
 Jeśli chcesz jej używać na Linuksie, zbuduj agenta **na maszynie o tej samej
@@ -137,7 +137,7 @@ architekturze** co maszyny docelowe i wgraj plik w panelu.
 
 ## Architektura procesora ma znaczenie
 
-ELF dla x86-64 i ELF dla ARM64 to oba „linux", ale plik zbudowany dla jednej
+ELF dla x86-64 i ELF dla ARM64 to oba „linux”, ale plik zbudowany dla jednej
 architektury nie uruchomi się na drugiej. Dlatego wydanie opisane jest parą
 **system + architektura**, a serwer proponuje maszynie wyłącznie plik zgodny z
 obiema. Architekturę odczytujemy z nagłówka pliku, nie z deklaracji
@@ -178,40 +178,40 @@ wygodne w kontenerze, gdzie proces i tak ma żyć na pierwszym planie.
 
 ## Certyfikat self-signed
 
-Przy certyfikacie wystawionym przez publiczne urzedy (Let's Encrypt) polecenia
-dzialaja bez zmian. Certyfikatowi **self-signed** maszyna docelowa nie ma
-powodu ufac i pobieranie sie nie powiedzie.
+Przy certyfikacie wystawionym przez publiczny urząd certyfikacji (Let's Encrypt)
+polecenia działają bez zmian. Certyfikatowi **self-signed** maszyna docelowa nie ma
+powodu ufać i pobieranie się nie powiedzie.
 
-Certyfikat trzeba wtedy dostarczyc **poza tym kanalem** — pobranie go z tego
-samego serwera, ktoremu jeszcze nie ufamy, niczego nie dowodzi. Skopiuj plik
-raz, np. przez `scp`, i wskaz go przy instalacji:
+Certyfikat trzeba wtedy dostarczyć **poza tym kanałem** — pobranie go z tego
+samego serwera, któremu jeszcze nie ufamy, niczego nie dowodzi. Skopiuj plik
+raz, np. przez `scp`, i wskaż go przy instalacji:
 
 ```bash
 curl -fsSL --cacert /sciezka/ca.pem https://cmdb.firma.pl/download/install.sh \
   | sudo bash -s -- --token cmdb_ent_... --ca-bundle /sciezka/ca.pem
 ```
 
-Instalator kopiuje certyfikat do `/etc/cmdb-agent/ca.pem`, wiec plik zrodlowy
-mozna potem usunac.
+Instalator kopiuje certyfikat do `/etc/cmdb-agent/ca.pem`, więc plik źródłowy
+można potem usunąć.
 
 ## Co serwer wydaje
 
-| Adres | Dostep | Zawartosc |
+| Adres | Dostęp | Zawartość |
 |---|---|---|
 | `GET /download/install.sh` | publiczny | skrypt startowy z wpisanym adresem serwera |
-| `GET /download/agent-linux.tar.gz` | token firmowy | zrodla agenta + instalator |
-| `GET /download/agent-windows.exe` | token firmowy | wersja dla Windows obowiazujaca te firme |
+| `GET /download/agent-linux.tar.gz` | token firmowy | źródła agenta + instalator |
+| `GET /download/agent-windows.exe` | token firmowy | wersja dla Windows obowiązująca tę firmę |
 
 Skrypt startowy jest publiczny, bo nie ma w nim nic tajnego, a wymaganie tokenu
-oznaczaloby podawanie go dwa razy w jednym poleceniu. Wlasciwe pliki agenta
-wymagaja tokenu.
+oznaczałoby podawanie go dwa razy w jednym poleceniu. Właściwe pliki agenta
+wymagają tokenu.
 
-Paczka jest **deterministyczna**: te same zrodla daja bajt w bajt ten sam plik,
-a wiec i ten sam skrot. Buduje sie ja po stronie serwera:
+Paczka jest **deterministyczna**: te same źródła dają bajt w bajt ten sam plik,
+a więc i ten sam skrót. Buduje się ją po stronie serwera:
 
 ```bash
 python -m cmdb_server.pakiet ../agent
 ```
 
-W obrazie Dockera dzieje sie to przy jego tworzeniu, bo katalog `server/` nie
-zawiera zrodel agenta.
+W obrazie Dockera dzieje się to przy jego tworzeniu, bo katalog `server/` nie
+zawiera źródeł agenta.

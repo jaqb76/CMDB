@@ -39,16 +39,16 @@
   <div>
     <h1>Firmy i konta</h1>
     <p class="muted small">
-      Konta widac tu pod firmami. Pelna liste - razem z technikami helpdesku,
-      ktorzy do zadnej firmy nie naleza - masz w <a href="/admin/konta">Konta i role</a>.
+      Konta widać tu pod firmami. Pełną listę - razem z technikami helpdesku,
+      którzy do żadnej firmy nie należą - masz w <a href="/admin/konta">Konta i role</a>.
     </p>
-    <p class="muted">Zakladanie organizacji, kont logowania, haseł i tokenow rejestracyjnych.</p>
+    <p class="muted">Zakładanie organizacji, kont logowania, haseł i tokenów rejestracyjnych.</p>
   </div>
 </div>
 
 {% if wydany_token %}
 <div class="alert alert-ok">
-  <div><b>Nowy token rejestracyjny — zapisz go teraz, nie pokazemy go ponownie:</b></div>
+  <div><b>Nowy token rejestracyjny — zapisz go teraz, nie pokażemy go ponownie:</b></div>
   <code class="token-value">{{ wydany_token }}</code>
   <div class="small">Ten sam token wpisuje się na wszystkich maszynach tej firmy.</div>
 </div>
@@ -146,20 +146,20 @@
       <div class="pole-hasla">
         <input id="audytor_haslo" name="password" type="password" required
                minlength="{{ min_dlugosc_hasla }}" maxlength="200" autocomplete="new-password">
-        <button type="button" class="btn btn-small btn-ghost" data-pokaz-haslo>Pokaz</button>
+        <button type="button" class="btn btn-small btn-ghost" data-pokaz-haslo>Pokaż</button>
         <button type="button" class="btn btn-small btn-ghost" data-generuj-haslo>Generuj</button>
       </div>
     </div>
     <div>
-      <label for="audytor_nazwa">Imie i nazwisko</label>
+      <label for="audytor_nazwa">Imię i nazwisko</label>
       <input id="audytor_nazwa" name="full_name" maxlength="200">
     </div>
     <div><button type="submit" class="btn btn-primary">Utwórz audytora</button></div>
   </form>
   <p class="muted small">
-    Minimum {{ min_dlugosc_hasla }} znaków. Domyślnie zakryte - "Pokaz" odslania je na czas
+    Minimum {{ min_dlugosc_hasla }} znaków. Domyślnie zakryte - „Pokaż” odsłania je na czas
     przepisania. W bazie zostaje wyłącznie skrót Argon2id, więc później nie da się go
-    odczytać: przekaz je właścicielowi konta teraz.
+    odczytać: przekaż je właścicielowi konta teraz.
   </p>
 </section>
 
@@ -193,14 +193,14 @@
       <div class="pole-hasla">
         <input id="konto_haslo" name="password" type="password" required
                minlength="{{ min_dlugosc_hasla }}" maxlength="200" autocomplete="new-password">
-        <button type="button" class="btn btn-small btn-ghost" data-pokaz-haslo>Pokaz</button>
+        <button type="button" class="btn btn-small btn-ghost" data-pokaz-haslo>Pokaż</button>
         <button type="button" class="btn btn-small btn-ghost" data-generuj-haslo>Generuj</button>
       </div>
       <div class="muted small">
-        Minimum {{ min_dlugosc_hasla }} znaków. "Pokaz" odslania hasło na czas przepisania -
+        Minimum {{ min_dlugosc_hasla }} znaków. „Pokaż” odsłania hasło na czas przepisania -
         później nie da się go odczytać, w bazie zostaje sam skrót.
       </div>
-      <label for="konto_nazwa">Imie i nazwisko</label>
+      <label for="konto_nazwa">Imię i nazwisko</label>
       <input id="konto_nazwa" name="full_name" maxlength="200">
       <label for="konto_rola">Rola</label>
       <select id="konto_rola" name="role">
@@ -266,12 +266,12 @@
       <input id="okno-haslo-pole" name="password" type="password" required
              minlength="{{ min_dlugosc_hasla }}" maxlength="200"
              autocomplete="new-password" data-pole-hasla>
-      <button type="button" class="btn btn-small btn-ghost" data-pokaz-haslo>Pokaz</button>
+      <button type="button" class="btn btn-small btn-ghost" data-pokaz-haslo>Pokaż</button>
       <button type="button" class="btn btn-small btn-ghost" data-generuj-haslo>Generuj</button>
     </div>
     <p class="small muted">
-      Co najmniej {{ min_dlugosc_hasla }} znaków. "Generuj" tworzy losowe hasło
-      i od razu je odslania, żeby dało się je przepisać.
+      Co najmniej {{ min_dlugosc_hasla }} znaków. „Generuj” tworzy losowe hasło
+      i od razu je odsłania, żeby dało się je przepisać.
     </p>
 
     <div class="okno-akcje">

@@ -16,7 +16,7 @@ Najważniejsze rozróżnienie w całym module:
 |---|---|
 | `ok`, pusta lista | **sprawdzono i nic nie brakuje** |
 | `ok`, lista niepusta | sprawdzono, brakuje wymienionych |
-| `nieznany` | **sprawdzić się nie udało** — to nie to samo co „zero braków" |
+| `nieznany` | **sprawdzić się nie udało** — to nie to samo co „zero braków” |
 
 W narzędziu do oceny bezpieczeństwa zlanie pierwszego i trzeciego przypadku
 w jedno uspokajałoby zamiast ostrzegać. Dlatego przy stanie `nieznany`
@@ -78,7 +78,7 @@ wersje pakietów z danymi dystrybucji, które pobiera serwer — patrz
 ## Czego to NIE jest
 
 To **nie jest skanowanie podatności**. Raport mówi „brakuje poprawki X
-z kieszeni bezpieczeństwa", a nie „maszyna jest podatna na CVE-2024-1234".
+z kieszeni bezpieczeństwa", a nie „maszyna jest podatna na CVE-2024-1234”.
 Pełna ocena podatności wymaga zestawienia wersji pakietów z bazą CVE
 (OVAL, OSV) i jest osobnym zagadnieniem.
 
@@ -101,7 +101,7 @@ do repozytoriów, wystarczy `"refresh_package_index": false`.
 
 ## Historia zmian
 
-Zainstalowane poprawki trafiają do historii zmian: „zainstalowano KB5001"
+Zainstalowane poprawki trafiają do historii zmian: „zainstalowano KB5001”
 to sensowne zdarzenie. Brakujące **nie** — definicje Microsoft Defender
 pojawiają się i znikają po kilka razy dziennie i utopiłyby dziennik zmian.
 Braki są stanem bieżącym, nie zdarzeniem.

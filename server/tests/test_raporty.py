@@ -417,7 +417,7 @@ def test_podglad_raportu_bez_wysylania(client, tenant_a, make_user):
 
     odpowiedz = client.get("/raporty/podglad/sprzet")
     assert odpowiedz.status_code == 200
-    assert "Inwentaryzacja sprzetu" in odpowiedz.text
+    assert "Inwentaryzacja sprzętu" in odpowiedz.text
 
 
 def test_nieznany_rodzaj_raportu_daje_404(client, tenant_a, make_user):
@@ -539,7 +539,7 @@ def test_widok_pokazuje_caly_raport(client, tenant_a, make_user):
     _login(client, "raporty@firma.pl", HASLO)
 
     strona = client.get("/raporty/widok/sprzet").text
-    assert "Inwentaryzacja sprzetu" in strona
+    assert "Inwentaryzacja sprzętu" in strona
     assert "SRV-WIDOK" in strona, "tabela maszyn musi byc na stronie"
     assert "Kolumny tabeli" in strona
 
@@ -741,8 +741,8 @@ def test_raport_wykorzystania_ma_obie_wersje_tresci(client, tenant_a):
         html, tekst = raporty.renderuj(
             raporty.zbuduj(db, db.get(Tenant, tenant_a["id"]), "wykorzystanie")
         )
-    assert "Najwieksze zajecie pamieci" in html
-    assert "Najwieksze zajecie pamieci" in tekst
+    assert "Największe zajęcie pamięci" in html
+    assert "Największe zajęcie pamięci" in tekst
     assert "<" not in tekst
 
 
@@ -817,7 +817,7 @@ def test_widok_rysuje_wykres_kolowy(client, tenant_a, make_user):
     assert "stroke-dasharray" in strona
     # Legenda z liczba i udzialem, jak w tabeli obok wykresu.
     assert "wykres-legenda" in strona
-    assert "Udzial" in strona
+    assert "Udział" in strona
     # Zadnych barw wpisanych w atrybuty - te nie znaja motywu ciemnego.
     assert "color:#1c2024" not in strona
     assert "background:#f5f6f8" not in strona

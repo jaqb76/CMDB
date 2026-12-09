@@ -28,7 +28,7 @@ serwer          ▼
 Zasada: **pełny raport w JSON, kolumny relacyjne tylko dla tego, po czym
 filtrujemy**. Dodanie nowego pola do raportu nie wymaga migracji bazy.
 
-Wyjątkiem od reguły „stanu nie zapisujemy" jest `monitory_uslug.stan`. „Bez
+Wyjątkiem od reguły „stanu nie zapisujemy” jest `monitory_uslug.stan`. „Bez
 kontaktu" przy maszynie wynika z `last_seen` w chwili patrzenia i nie musi
 nigdzie leżeć, ale o zmianie stanu usługi trzeba powiadomić w momencie,
 w którym nastąpiła — a nie wtedy, gdy ktoś akurat otworzy stronę.
@@ -38,7 +38,7 @@ podsumowane**. Agent sonduje co minutę, ale nie przysyła sondy: przysyła jede
 wiersz okna („15 sond, 9 udanych”) i same przerwy. Doba monitorowania co
 minutę to 96 wierszy zamiast 1440 na cel, a procent dostępności wychodzi z nich
 dokładnie ten sam. Okno niesie przy tym informację, że agent w ogóle
-monitorował — bez niej „usługa działała" i „nikt nie patrzył" wyglądałyby
+monitorował — bez niej „usługa działała” i „nikt nie patrzył” wyglądałyby
 w procencie identycznie.
 
 | Tabela | Rola |

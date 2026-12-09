@@ -94,7 +94,7 @@ Pod nagłówkiem jest wybór kolumn tabeli, pogrupowany tematycznie:
 Wybór zapisuje się **przy definicji raportu**, więc to, co widzisz w panelu,
 jest tym, co dostaną adresaci.
 
-### Dlaczego niektóre kolumny są oznaczone jako „wolne"
+### Dlaczego niektóre kolumny są oznaczone jako „wolne”
 
 Każda kolumna zna swoje źródło:
 
@@ -114,7 +114,7 @@ skrót tu nie wystarczy.
 
 **Konsekwencja:** zmiana `CMDB_SECRET_KEY` unieważnia zapisane hasła SMTP
 i trzeba je wpisać ponownie. To ten sam kompromis co przy ciasteczkach sesji.
-Serwer mówi wtedy wprost „nie mogę odczytać zapisanego hasła", zamiast
+Serwer mówi wtedy wprost „nie mogę odczytać zapisanego hasła”, zamiast
 próbować połączenia i zwracać mylący błąd sieciowy.
 
 Puste pole hasła przy edycji zostawia poprzednie — inaczej każda zmiana portu
@@ -137,7 +137,7 @@ wysłana cztery razy jest gorsza niż niewysłana wcale, bo uczy odbiorców
 ignorowania raportów.
 
 Błąd jednego raportu **nie zatrzymuje pozostałych**: trafia do definicji
-i jest widoczny w panelu przy „ostatniej wysyłce". Wyjątek przerwałby cały
+i jest widoczny w panelu przy „ostatniej wysyłce”. Wyjątek przerwałby cały
 przebieg.
 
 ## Zakup i gwarancja

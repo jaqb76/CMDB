@@ -27,12 +27,12 @@ from . import cve
 log = logging.getLogger(__name__)
 
 RODZAJE = {
-    "podatnosci": "Podatnosci",
-    "sprzet": "Inwentaryzacja sprzetu",
+    "podatnosci": "Podatności",
+    "sprzet": "Inwentaryzacja sprzętu",
     "gwarancje": "Gwarancje i wsparcie",
-    "wykorzystanie": "Wykorzystanie zasobow",
-    "aktualizacje": "Brakujace aktualizacje",
-    "uslugi": "Dostepnosc uslug i certyfikaty",
+    "wykorzystanie": "Wykorzystanie zasobów",
+    "aktualizacje": "Brakujące aktualizacje",
+    "uslugi": "Dostępność usług i certyfikaty",
 }
 
 CZESTOTLIWOSCI = {
@@ -199,7 +199,7 @@ def dane_gwarancje(db: Session, tenant_id: str, horyzont: int = HORYZONT_GWARANC
         "wykres": wykres(
             [
                 ("po terminie", len(po_terminie)),
-                (f"konczy sie w {horyzont} dni", len(koncza_sie)),
+                (f"kończy się w {horyzont} dni", len(koncza_sie)),
                 ("na gwarancji", len(na_gwarancji)),
                 ("brak danych", len(bez_danych)),
             ]
@@ -239,15 +239,15 @@ def dane_podatnosci(db: Session, tenant_id: str) -> dict:
             elif ocena >= 7.0:
                 wagi["wysokie (7-9)"] += 1
             elif ocena >= 4.0:
-                wagi["srednie (4-7)"] += 1
+                wagi["średnie (4-7)"] += 1
             else:
                 wagi["niskie (<4)"] += 1
 
         wiersze.append({"maszyna": maszyna, "nieznane": None, "wynik": wynik})
 
-    kolejnosc = ["krytyczne (9+)", "wysokie (7-9)", "srednie (4-7)", "niskie (<4)", "bez oceny"]
+    kolejnosc = ["krytyczne (9+)", "wysokie (7-9)", "średnie (4-7)", "niskie (<4)", "bez oceny"]
     barwy = {"krytyczne (9+)": BARWA_ALARM, "wysokie (7-9)": BARWA_ALARM,
-             "srednie (4-7)": BARWA_UWAGA}
+             "średnie (4-7)": BARWA_UWAGA}
 
     paski = []
     for numer, nazwa in enumerate(kolejnosc):
@@ -308,13 +308,13 @@ def dane_aktualizacje(db: Session, tenant_id: str) -> dict:
             # trzymanie go w rubryce "nieznane" zamienialoby ja w spis wpisow
             # recznych zamiast w liste maszyn do sprawdzenia.
             if maszyna.zrodlo == ZRODLO_AGENT:
-                nieznane.append({"maszyna": maszyna, "powod": "agent nie przyslal danych"})
+                nieznane.append({"maszyna": maszyna, "powod": "agent nie przysłał danych"})
             continue
 
         if stan.get("status") != "ok" or stan.get("count") is None:
             nieznane.append({
                 "maszyna": maszyna,
-                "powod": stan.get("detail") or "menedzer pakietow nie odpowiedzial",
+                "powod": stan.get("detail") or "menedżer pakietów nie odpowiedział",
             })
             continue
 
@@ -357,8 +357,8 @@ def dane_aktualizacje(db: Session, tenant_id: str) -> dict:
         "nieswieze": sorted(nieswieze, key=lambda w: -w["godziny"]),
         "prog_indeksu": INDEKS_NIESWIEZY_GODZIN,
         "wykres": wykres([
-            ("czekaja poprawki bezpieczenstwa", len(z_bezpieczenstwem)),
-            ("czekaja zwykle aktualizacje", len(ze_zwyklymi)),
+            ("czekają poprawki bezpieczeństwa", len(z_bezpieczenstwem)),
+            ("czekają zwykłe aktualizacje", len(ze_zwyklymi)),
             ("nic nie czeka", len(aktualne)),
             ("stan nieznany", len(nieznane)),
         ]),
@@ -543,15 +543,15 @@ def wersja_tekstowa(raport: dict) -> str:
     ]
     if raport["rodzaj"] == "podatnosci":
         linie += [
-            f"Powazne (CVSS >= 7) z gotowa poprawka: {d['powazne']}",
+            f"Poważne (CVSS >= 7) z gotową poprawką: {d['powazne']}",
             f"Wszystkie do zrobienia: {d['do_zrobienia']}",
-            f"Znane, bez dostepnej poprawki: {d['bez_poprawki']}",
+            f"Znane, bez dostępnej poprawki: {d['bez_poprawki']}",
             f"Poprawka tylko w nowszym wydaniu systemu: {d.get('do_podniesienia', 0)}",
             "",
-            "Maszyny wymagajace uwagi:",
+            "Maszyny wymagające uwagi:",
         ]
         linie += [
-            f"  {w['maszyna'].hostname}: {w['wynik']['critical_count']} powaznych, "
+            f"  {w['maszyna'].hostname}: {w['wynik']['critical_count']} poważnych, "
             f"{w['wynik']['fixable_count']} do zrobienia"
             for w in d["najgorsze"]
         ] or ["  brak"]
@@ -566,12 +566,12 @@ def wersja_tekstowa(raport: dict) -> str:
         linie += [f"  {p['etykieta']}: {p['wartosc']}" for p in d["wykres_systemy"]]
     elif raport["rodzaj"] == "gwarancje":
         linie += [
-            f"Gwarancja juz wygasla: {len(d['po_terminie'])}",
-            f"Konczy sie w {d['horyzont']} dni: {len(d['koncza_sie'])}",
-            f"Objetych wsparciem: {d['na_gwarancji']}",
+            f"Gwarancja już wygasła: {len(d['po_terminie'])}",
+            f"Kończy się w {d['horyzont']} dni: {len(d['koncza_sie'])}",
+            f"Objętych wsparciem: {d['na_gwarancji']}",
             f"Bez wpisanej daty: {len(d['bez_danych'])}",
             "",
-            "Konczy sie wkrotce:",
+            "Kończy się wkrótce:",
         ]
         linie += [
             f"  {m.hostname} ({m.model or 'brak modelu'}): {m.warranty_until}"
@@ -581,13 +581,13 @@ def wersja_tekstowa(raport: dict) -> str:
     elif raport["rodzaj"] == "wykorzystanie":
         linie += [f"Zbadanych maszyn: {d['zbadanych']}", ""]
         for klucz, tytul in (
-            ("pamiec", "Najwieksze zajecie pamieci"),
-            ("dyski", "Najpelniejsze dyski"),
-            ("procesor", "Najwieksze obciazenie procesora"),
-            ("podatnosci", "Najwiecej podatnosci do zrobienia"),
-            ("aktualizacje", "Najwiecej brakujacych aktualizacji"),
-            ("restarty", "Najdluzej bez ponownego uruchomienia"),
-            ("administratorzy", "Najwiecej kont administratorow"),
+            ("pamiec", "Największe zajęcie pamięci"),
+            ("dyski", "Najpełniejsze dyski"),
+            ("procesor", "Największe obciążenie procesora"),
+            ("podatnosci", "Najwięcej podatności do zrobienia"),
+            ("aktualizacje", "Najwięcej brakujących aktualizacji"),
+            ("restarty", "Najdłużej bez ponownego uruchomienia"),
+            ("administratorzy", "Najwięcej kont administratorów"),
         ):
             pozycje = d.get(klucz) or []
             if not pozycje:
@@ -601,26 +601,26 @@ def wersja_tekstowa(raport: dict) -> str:
 
     elif raport["rodzaj"] == "uslugi":
         linie += [
-            f"Monitorowanych uslug: {d['liczba']}",
-            f"Niedostepnych teraz: {len(d['niedostepne'])}",
-            f"Bez raportow agenta: {len(d['milczace'])}",
-            f"Bez maszyny sprawdzajacej: {len(d['osierocone'])}",
-            f"Certyfikatow po terminie: {len(d['wygasle'])}",
-            f"Certyfikatow konczacych sie wkrotce: {len(d['koncza_sie'])}",
-            ("Srednia dostepnosc (7 dni): "
+            f"Monitorowanych usług: {d['liczba']}",
+            f"Niedostępnych teraz: {len(d['niedostepne'])}",
+            f"Bez raportów agenta: {len(d['milczace'])}",
+            f"Bez maszyny sprawdzającej: {len(d['osierocone'])}",
+            f"Certyfikatów po terminie: {len(d['wygasle'])}",
+            f"Certyfikatów kończących się wkrótce: {len(d['koncza_sie'])}",
+            ("Średnia dostępność (7 dni): "
              + (f"{d['srednia_dostepnosc']}%" if d["srednia_dostepnosc"] is not None
-                else "brak pomiarow")),
+                else "brak pomiarów")),
             "",
-            "Nie odpowiadaja:",
+            "Nie odpowiadają:",
         ]
         linie += [
             f"  {c.nazwa} ({c.host}:{c.port}): {c.ostatni_blad or 'brak odpowiedzi'}"
             for c in d["niedostepne"]
         ] or ["  brak"]
-        linie += ["", "Certyfikaty wymagajace uwagi:"]
+        linie += ["", "Certyfikaty wymagające uwagi:"]
         linie += [
             f"  {c.nazwa} ({c.host}): "
-            + (f"wygasl {abs(dni)} dni temu" if dni < 0 else f"wygasa za {dni} dni")
+            + (f"wygasł {abs(dni)} dni temu" if dni < 0 else f"wygasa za {dni} dni")
             for c, dni in d["wygasle"] + d["koncza_sie"]
         ] or ["  brak"]
 
@@ -648,7 +648,7 @@ def wyslij_raport(db: Session, definicja) -> None:
         raport = zbuduj(db, tenant, definicja.rodzaj, definicja.kolumny)
         odbiorcy = adresaci(definicja, raport)
         if not odbiorcy:
-            raise poczta.BladPoczty("brak poprawnych adresow")
+            raise poczta.BladPoczty("brak poprawnych adresów")
 
         html, tekst = renderuj(raport)
         temat = f"[CMDB] {raport['tytul']} - {tenant.name}"

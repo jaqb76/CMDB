@@ -27,7 +27,7 @@ trzeba zakwalifikować. Kolejność pytań nie jest dowolna:
    numer z tematu i odpowie z telefonu, zakłada duplikat.
 2. **Czy domena nadawcy wskazuje firmę?** Wtedy powstaje nowe zgłoszenie,
    a numer nadaje firma.
-3. **Nie wskazuje** — wiadomość czeka w „Nierozpoznanych" i **nikt nie
+3. **Nie wskazuje** — wiadomość czeka w „Nierozpoznanych” i **nikt nie
    dostaje odpowiedzi**. Cisza jest celowa: odpowiedź nieznanemu nadawcy
    potwierdza mu, że adres istnieje i jest czytany.
 
@@ -35,7 +35,7 @@ Wątek wygrywa z domeną nadawcy: odpowiedź z domeny innej firmy zostaje w swoi
 zgłoszeniu, bo rozpad wątku na dwie sprawy jest gorszy niż jedna wiadomość
 w cudzej firmie — i tak widoczna tylko dla jej techników.
 
-**Autoodpowiedzi nie zakładają zgłoszeń.** „Jestem na urlopie do 15 września"
+**Autoodpowiedzi nie zakładają zgłoszeń.** „Jestem na urlopie do 15 września”
 z domeny klienta trafia do nierozpoznanych; rozpoznajemy je po `Auto-Submitted`,
 `Precedence` i typowych nadawcach (`mailer-daemon@`, `noreply@`). Bez tego
 tablica zapełnia się sprawami, których nikt nie zgłaszał, a przy włączonym
@@ -44,7 +44,7 @@ potwierdzeniu dwa automaty piszą do siebie w kółko.
 ## Numery
 
 Numeracja idzie **osobno dla każdej firmy**, a skrót firmy jest częścią numeru:
-`BON-123` (Bongo), `KLE-88` (Klepsydra), `LKS-14` (ŁKS). Bez skrótu „123" dwóch
+`BON-123` (Bongo), `KLE-88` (Klepsydra), `LKS-14` (ŁKS). Bez skrótu „123” dwóch
 firm byłoby tym samym napisem w temacie maila i odpowiedź klienta trafiałaby do
 cudzego zgłoszenia.
 
@@ -68,7 +68,7 @@ nadal wskazuje tę sprawę (tabela `helpdesk_numery_poprzednie`, zob. niżej).
 Technik nie należy do żadnej firmy (`portal_users.tenant_id` puste) — obsługuje
 tyle firm, ile mu przypisano w `helpdesk_dostepy`. Dostęp nadaje **wyłącznie
 superadmin**, bo przypisanie firmy otwiera technikowi także jej kartotekę
-w CMDB: zgłoszenie „agent nie wysyła danych" kończy się wdrożeniem innej wersji
+w CMDB: zgłoszenie „agent nie wysyła danych” kończy się wdrożeniem innej wersji
 agenta, więc technik pracuje w firmie z prawami jej operatora. Publikowanie
 wydań agenta zostaje u superadmina — kto wgrywa plik, decyduje o tym, co
 uruchomi się na maszynach klientów.
@@ -95,7 +95,7 @@ wyświetleniu, a przy każdym scalaniu można pomylić kolejność.
 O tym, czy treść wyjdzie na zewnątrz, decyduje jedno pole `rodzaj`, sprawdzane
 w jednym miejscu — w funkcji wysyłki. Komentarz wewnętrzny nie ma jak wyjść,
 nawet gdyby jakiś widok o tym zapomniał. W panelu jest celowo brzydszy od
-reszty: żółte tło, kropkowana ramka, znacznik „tylko dla techników".
+reszty: żółte tło, kropkowana ramka, znacznik „tylko dla techników”.
 
 **Odpowiedź zapisuje się przed wysyłką.** Gdyby najpierw szedł SMTP, awaria
 kasowałaby treść, którą technik właśnie napisał; teraz zostaje w wątku z opisem
@@ -138,7 +138,7 @@ nikt nie zgłosił (prywatna skrzynka pracownika), przechodzi — to nie pomyłk
 o zakończeniu, a zgłoszenie żyłoby tylko w panelu.
 
 Domyślnie zgłoszenie trafia do technika, który je zakłada, i od razu jest
-„W trakcie" — skoro właśnie rozmawia z klientem, sprawa nie czeka w pierwszej
+„W trakcie” — skoro właśnie rozmawia z klientem, sprawa nie czeka w pierwszej
 kolumnie na kogoś, kto ją przeczyta. Oba zachowania są checkboxami: dyżurny
 przyjmujący telefony może zostawić zgłoszenie nieprzypisane, a potwierdzenie
 z numerem odznaczyć, gdy rozmowa wszystko załatwiła.
@@ -147,7 +147,7 @@ z numerem odznaczyć, gdy rozmowa wszystko załatwiła.
 
 Na górnej belce, obok przełącznika motywu, stoi znacznik: **ile zgłoszeń czeka
 na naszą odpowiedź**. Widzi go tylko ten, kto obsługuje zgłoszenia. Jest tam
-zawsze — gdy nie ma na co odpowiadać, mówi „Wszystko odpisane" i jest szary.
+zawsze — gdy nie ma na co odpowiadać, mówi „Wszystko odpisane” i jest szary.
 Element, który znika, nie daje pewności: nie wiadomo, czy nic nie czeka, czy
 coś się zepsuło.
 
@@ -190,16 +190,16 @@ nie musi o tym pamiętać:
 | Zdarzenie | Status po |
 |---|---|
 | technik wysyła odpowiedź do klienta | **Oczekuje** — czekamy na klienta |
-| … a zaznaczył „zostaw w trakcie" | **W trakcie** — wiadomość była informacyjna |
+| … a zaznaczył „zostaw w trakcie” | **W trakcie** — wiadomość była informacyjna |
 | odpowiedź technika nie wyszła (awaria SMTP) | bez zmian — nie czekamy na kogoś, kto nic nie dostał |
-| klient odpisuje na zgłoszenie „Oczekuje" | **W trakcie** — piłka wraca do technika |
+| klient odpisuje na zgłoszenie „Oczekuje” | **W trakcie** — piłka wraca do technika |
 | klient odpisuje na zgłoszenie **zamknięte** | **W trakcie** — sprawa otwiera się pod tym samym numerem |
-| klient odpisuje na „Nowe" albo „W trakcie" | bez zmian |
+| klient odpisuje na „Nowe” albo „W trakcie” | bez zmian |
 | automatyczne potwierdzenie przyjęcia | bez zmian — zgłoszenie zostaje **Nowe** |
-| komentarz wewnętrzny | tylko „Nowe" → „W trakcie" (ktoś się tym zajął) |
+| komentarz wewnętrzny | tylko „Nowe” → „W trakcie” (ktoś się tym zajął) |
 
 Automaty statusu nie ruszają celowo. Gdyby potwierdzenie przyjęcia ustawiało
-„Oczekuje", kolumna „Nowe" byłaby zawsze pusta i nie dałoby się odróżnić sprawy
+„Oczekuje”, kolumna „Nowe” byłaby zawsze pusta i nie dałoby się odróżnić sprawy
 świeżej od takiej, którą ktoś już obejrzał.
 
 **Zamknięcie zgłoszenia wysyła wiadomość do klienta.** Zamknięte zgłoszenia
@@ -289,13 +289,13 @@ Wszystko, czego domena nie wskazuje firmy — także poczta z własnej domeny, b
 skrzynka służy wyłącznie helpdeskowi. Operator decyduje: utwórz zgłoszenie
 (wskazując firmę), zignoruj, albo zignoruj całą domenę.
 
-Reguła „ignoruj domenę" jest **widoczna**: tabela pokazuje, kto i kiedy ją
+Reguła „ignoruj domenę” jest **widoczna**: tabela pokazuje, kto i kiedy ją
 założył oraz ile poczty przechwyciła. Reguła odsuwa wiadomości od listy, ale
 ich nie kasuje — lądują w zignorowanych. Domeny należącej do firmy nie da się
 zignorować: jedno kliknięcie zamykałoby drogę zgłoszeniom klienta po cichu.
 
 Helpdesk **nie kasuje niczego automatycznie**. Termin usuwania zignorowanych
-i spamu ustawia człowiek w ustawieniach skrzynki; domyślnie „nigdy". Dotyczy
+i spamu ustawia człowiek w ustawieniach skrzynki; domyślnie „nigdy”. Dotyczy
 wyłącznie poczty nierozpoznanej — zgłoszeń i ich historii nie usuwa nigdy.
 
 ## Skrzynka

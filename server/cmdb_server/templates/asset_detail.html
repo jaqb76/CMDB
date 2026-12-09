@@ -54,7 +54,7 @@
     <div class="alert">
       Sprzęt wpisany ręcznie - nie ma na nim agenta, więc system operacyjny,
       oprogramowanie i podatności pozostają puste. Wszystko, co o nim wiadomo,
-      jest ponizej.
+      jest poniżej.
     </div>
   {% else %}
     <div class="alert alert-warn">Maszyna jest zarejestrowana, ale nie przysłała jeszcze żadnego raportu.</div>
@@ -63,11 +63,11 @@
 
 {% if snapshot %}
 <p class="muted">Data pomiaru: {{ snapshot.collected_at | dt }} · odebrano {{ snapshot.received_at | dt }}.
-{% if request.query_params.get('snapshot') %}<strong>Odczyt historyczny.</strong> <a href="/assets/{{ asset.id }}">Pokaz aktualny odczyt</a>{% endif %}</p>
+{% if request.query_params.get('snapshot') %}<strong>Odczyt historyczny.</strong> <a href="/assets/{{ asset.id }}">Pokaż aktualny odczyt</a>{% endif %}</p>
 {% endif %}
 
 {% if asset.enrollment_blocked %}
-<div class="alert alert-error">Agent zablokowany. Raportowanie i ponowna rejestracja sa wstrzymane.
+<div class="alert alert-error">Agent zablokowany. Raportowanie i ponowna rejestracja są wstrzymane.
 {% if ctx.can_write %}
 <form method="post" action="/assets/{{ asset.id }}/enrollment/unblock">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -187,7 +187,7 @@
 #}
 {% for identyfikator, tytul, rekord, szczegoly in [
       ('podglad-opiekuna', 'Opiekun', asset.owner, szczegoly_opiekuna),
-      ('podglad-uzytkownika', 'Uzytkownik komputera', asset.uzytkownik, szczegoly_uzytkownika),
+      ('podglad-uzytkownika', 'Użytkownik komputera', asset.uzytkownik, szczegoly_uzytkownika),
       ('podglad-lokalizacji', 'Lokalizacja', asset.lokalizacja, szczegoly_lokalizacji),
       ('podglad-dostawcy', 'Dostawca', asset.dostawca, szczegoly_dostawcy)] %}
 {% if rekord %}<dialog id="{{ identyfikator }}" class="modal-card">
@@ -413,7 +413,7 @@
         </dl>
         <p class="muted small">
           Ten sprzęt nie ma agenta, więc system, oprogramowanie i podatności
-          pozostaną przy nim puste. Zakładki, które ich dotyczą, sa ukryte —
+          pozostaną przy nim puste. Zakładki, które ich dotyczą, są ukryte —
           nie ma czego w nich pokazać.
         </p>
       </div>
@@ -499,7 +499,7 @@
     <div class="panel">
       <h2>Zakup i gwarancja</h2>
       <p class="muted small">
-        Danych z tej sekcji agent nie ma skad znać — wpisuje je człowiek.
+        Danych z tej sekcji agent nie ma skąd znać — wpisuje je człowiek.
         Data końca gwarancji zasila raport o wygasającym wsparciu.
       </p>
 
@@ -686,10 +686,10 @@
         </dl>
       </div>
       <div class="panel">
-        <h2>Pamięć i plyta</h2>
+        <h2>Pamięć i płyta</h2>
         <dl class="kv">
           <dt>RAM łącznie</dt><dd>{{ memory.total_bytes | bytes }}</dd>
-          <dt>Moduly</dt><dd>{{ (memory.modules or []) | length }}</dd>
+          <dt>Moduły</dt><dd>{{ (memory.modules or []) | length }}</dd>
           <dt>Producent</dt><dd>{{ system.manufacturer or '-' }}</dd>
           <dt>Model</dt><dd>{{ system.model or '-' }}</dd>
           <dt>Obudowa</dt><dd>{{ system.chassis or '-' }}</dd>
@@ -701,7 +701,7 @@
 
     {% if memory.modules %}
     <div class="panel">
-      <h2>Moduly pamięci</h2>
+      <h2>Moduły pamięci</h2>
       <table class="table">
         <thead><tr><th>Slot</th><th>Pojemność</th><th>Typ</th><th>Taktowanie</th><th>Producent</th><th>Numer seryjny</th></tr></thead>
         <tbody>
@@ -739,7 +739,7 @@
       <h2>Wolumeny</h2>
       {% if storage.logical_disks %}
       <table class="table">
-        <thead><tr><th>Litera</th><th>Etykieta</th><th>System plikow</th><th>Zajętość</th><th>Wolne</th><th>Rozmiar</th></tr></thead>
+        <thead><tr><th>Litera</th><th>Etykieta</th><th>System plików</th><th>Zajętość</th><th>Wolne</th><th>Rozmiar</th></tr></thead>
         <tbody>
         {% for d in storage.logical_disks %}
           {% set used_pct = d.used_percent if d.used_percent is not none else 0 %}
@@ -856,7 +856,7 @@
       {% elif braki.status != 'ok' %}
         <div class="alert alert-warn">
           <b>Nie udało się sprawdzić.</b>
-          {{ braki.detail or 'Brak szczegolow.' }}
+          {{ braki.detail or 'Brak szczegółów.' }}
           <div class="small">
             To nie znaczy, że maszyna jest aktualna — znaczy, że nie wiemy.
           </div>
@@ -890,7 +890,7 @@
         {% endif %}
         {% if braki.index_age_hours is not none and braki.index_age_hours > 168 %}
         <div class="alert alert-warn">
-          <b>Indeks pakietow ma {{ (braki.index_age_hours / 24) | round(0, 'floor') | int }} dni.</b>
+          <b>Indeks pakietów ma {{ (braki.index_age_hours / 24) | round(0, 'floor') | int }} dni.</b>
           {% if braki.index_refresh %}
             Odświeżanie przez agenta się nie udaje, a nikt nie odświeża go na maszynie.
           {% else %}
@@ -914,7 +914,7 @@
             <tr>
               <td>
                 {% if b.security %}<span class="badge badge-danger">bezpieczeństwo</span>
-                {% else %}<span class="badge">zwykla</span>{% endif %}
+                {% else %}<span class="badge">zwykła</span>{% endif %}
                 {% if b.severity %}<div class="muted small">{{ b.severity }}</div>{% endif %}
               </td>
               <td class="small"><code>{{ b.id }}</code></td>
@@ -955,7 +955,7 @@
       {% else %}
       <p class="muted">
         Brak danych. Systemy z rodziny Linux nie prowadzą osobnej listy
-        zainstalowanych poprawek — sa one częścią wersji pakietow, widocznych
+        zainstalowanych poprawek — są one częścią wersji pakietów, widocznych
         w zakładce Oprogramowanie.
       </p>
       {% endif %}
@@ -1046,9 +1046,9 @@
 
         {% if podatnosci.feed_age_hours and podatnosci.feed_age_hours > 168 %}
         <div class="alert alert-warn">
-          <b>Dane o podatnosciach maja
+          <b>Dane o podatnościach mają
           {{ (podatnosci.feed_age_hours / 24) | round(0, 'floor') | int }} dni.</b>
-          Luki opublikowane później nie sa tu uwzględnione. Odśwież kanały
+          Luki opublikowane później nie są tu uwzględnione. Odśwież kanały
           w <a href="/admin/podatnosci">administracji</a>.
         </div>
         {% endif %}
@@ -1155,7 +1155,7 @@
               <td class="small">
                 {{ p.source_package }}
                 {% if p.package_count > 1 %}
-                  <div class="muted">{{ p.package_count }} pakietow binarnych:
+                  <div class="muted">{{ p.package_count }} pakietów binarnych:
                     {{ p.packages[:3] | join(', ') }}{% if p.package_count > 3 %} i {{ p.package_count - 3 }} więcej{% endif %}</div>
                 {% elif p.packages and p.packages[0] != p.source_package %}
                   <div class="muted">{{ p.packages[0] }}</div>
@@ -1194,7 +1194,7 @@
         <p class="muted small">
           {{ podatnosci.bez_oceny }} podatności nie ma jeszcze oceny CVSS —
           pobiera się je w <a href="/admin/podatnosci">administracji</a>.
-          Dane dystrybucji ocen nie zawierają, więc pochodza z osobnego źródła.
+          Dane dystrybucji ocen nie zawierają, więc pochodzą z osobnego źródła.
         </p>
         {% endif %}
 
@@ -1204,14 +1204,14 @@
           dotyczących jądra, które już nie działa — maszyna jest uruchomiona
           z nowszego. Zalegają jeszcze pakiety
           <code>{{ podatnosci.stale_kernels | join(', ') }}</code>, bo Ubuntu
-          i Debian nie usuwaja starych jąder po aktualizacji. Sprzątnięcie:
+          i Debian nie usuwają starych jąder po aktualizacji. Sprzątnięcie:
           <code>apt autoremove --purge</code>.
         </p>
         {% endif %}
 
         <p class="muted small">
-          Porównujemy wersje <b>źródłowa</b> pakietu z wersja, w której
-          dystrybucja wydala poprawke. To nie jest skanowanie podatności: nie
+          Porównujemy wersję <b>źródłową</b> pakietu z wersją, w której
+          dystrybucja wydała poprawkę. To nie jest skanowanie podatności: nie
           sprawdzamy konfiguracji ani tego, czy podatny pakiet jest w ogóle
           uruchamiany.
         </p>
@@ -1337,7 +1337,7 @@
             <td class="small muted">{{ s.received_at | ago }}</td>
             <td class="small">{{ s.size_bytes | bytes }}</td>
             <td class="small muted"><code>{{ s.payload_hash[:12] }}</code></td>
-            <td><a class="btn btn-small" href="/assets/{{ asset.id }}?snapshot={{ s.id }}">Pokaz</a></td>
+            <td><a class="btn btn-small" href="/assets/{{ asset.id }}?snapshot={{ s.id }}">Pokaż</a></td>
           </tr>
         {% else %}
           <tr><td colspan="5" class="muted">Brak snapshotow.</td></tr>
@@ -1379,7 +1379,7 @@
   <section class="tab-panel" data-panel="raw">
     <div class="panel">
       <h2>Surowy raport JSON</h2>
-      <p class="muted small">Dokładnie to, co trafilo do bazy — źródło prawdy dla wszystkich powyższych widokow.</p>
+      <p class="muted small">Dokładnie to, co trafiło do bazy — źródło prawdy dla wszystkich powyższych widoków.</p>
       <pre class="json-dump">{{ payload | pretty_json }}</pre>
     </div>
   </section>

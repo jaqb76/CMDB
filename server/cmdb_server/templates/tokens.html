@@ -3,14 +3,14 @@
 {% block content %}
 <h1>Tokeny agentów</h1>
 <p class="muted">
-  Token rejestracyjny jest wspolny dla firmy <b>{{ ctx.tenant_slug }}</b> i służy wyłącznie
+  Token rejestracyjny jest wspólny dla firmy <b>{{ ctx.tenant_slug }}</b> i służy wyłącznie
   do pierwszego uruchomienia agenta. Po rejestracji każda maszyna otrzymuje własne,
   indywidualne poświadczenie, które można unieważnić osobno.
 </p>
 
 {% if issued %}
 <div class="alert alert-ok">
-  <div><b>Nowy token rejestracyjny — zapisz go teraz, nie pokazemy go ponownie:</b></div>
+  <div><b>Nowy token rejestracyjny — zapisz go teraz, nie pokażemy go ponownie:</b></div>
   <code class="token-value">{{ issued }}</code>
   <div class="small muted">Instalacja agenta: <code>cmdb-agent enroll --server https://cmdb.twojafirma.pl --token &lt;token&gt;</code></div>
 </div>
@@ -37,7 +37,7 @@
           <td>
             {% if ctx.can_write and not t.revoked_at %}
             <form method="post" action="/tokens/{{ t.id }}/revoke" class="inline-form"
-                  data-confirm="Wycofać token {{ t.name }}? Nowi agenci nie będą mogli się zarejestrowac.">
+                  data-confirm="Wycofać token {{ t.name }}? Nowi agenci nie będą mogli się zarejestrować.">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button type="submit" class="btn btn-small btn-danger">Wycofaj</button>
             </form>
@@ -47,7 +47,7 @@
       {% endfor %}
       </tbody>
     </table>
-    {% else %}<p class="muted">Brak tokenow. Wygeneruj pierwszy, aby zarejestrowac agenta.</p>{% endif %}
+    {% else %}<p class="muted">Brak tokenów. Wygeneruj pierwszy, aby zarejestrować agenta.</p>{% endif %}
   </section>
 
   {% if ctx.can_write %}
@@ -83,6 +83,6 @@
     {% endfor %}
     </tbody>
   </table>
-  {% else %}<p class="muted">Żaden agent nie zostal jeszcze zarejestrowany.</p>{% endif %}
+  {% else %}<p class="muted">Żaden agent nie został jeszcze zarejestrowany.</p>{% endif %}
 </section>
 {% endblock %}

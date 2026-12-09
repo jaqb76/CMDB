@@ -134,7 +134,7 @@ Zbiera dane, które w audycie bywają uznane za wrażliwe:
 
 | Dane | Po co | Jak wyłączyć |
 |---|---|---|
-| lista procesów | „jakie oprogramowanie jest tam uruchomione" | `collect_processes: false` / `-NoProcessList` przy instalacji |
+| lista procesów | „jakie oprogramowanie jest tam uruchomione” | `collect_processes: false` / `-NoProcessList` przy instalacji |
 | nazwy kont i SID | kontrola dostępu, rozliczalność | wymagane przez założenia systemu |
 | lista sesji | kto korzysta z maszyny | zbierane razem z kontami |
 | poprawki systemu | ocena aktualności | `collect_updates: false` |
@@ -155,7 +155,7 @@ zawiera gotową listę zbieranych pól do takiej rozmowy.
   obecna implementacja jest lokalna dla procesu.
 * `machine_id` z raportu musi zgadzać się z poświadczeniem, inaczej 409 —
   agent nie nadpisze cudzej maszyny nawet w obrębie własnej firmy.
-* Czas zebrania z zegara klienta jest przycinany: raport „z przyszłości"
+* Czas zebrania z zegara klienta jest przycinany: raport „z przyszłości”
   albo sprzed roku dostaje czas serwera.
 
 ## Monitorowanie usług: kto się z kim łączy
@@ -236,7 +236,7 @@ dostęp do pliku z tokenem. Zamiast tego agent publikuje osobną migawkę bez
 
 Operacje wymagające uprawnień ikona uruchamia jako osobny, podniesiony proces
 (monit UAC), a nie podnosząc uprawnień całej aplikacji działającej stale na
-pulpicie. Wyjątkiem jest „Synchronizuj teraz": instalator nadaje grupie
+pulpicie. Wyjątkiem jest „Synchronizuj teraz”: instalator nadaje grupie
 Użytkownicy prawo *uruchomienia* zadania (`GRGX`), ale nie jego zmiany — dzięki
 temu wymuszenie odświeżenia nie wymaga hasła administratora, a użytkownik nadal
 nie może podmienić tego, co zadanie uruchamia.

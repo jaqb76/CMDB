@@ -10,7 +10,7 @@
 </div>
 
 {% if komunikat %}
-<div class="alert {% if 'Nie udalo' in komunikat %}alert-error{% else %}alert-ok{% endif %}">
+<div class="alert {% if 'Nie udało' in komunikat %}alert-error{% else %}alert-ok{% endif %}">
   {{ komunikat }}
 </div>
 {% endif %}
@@ -18,21 +18,21 @@
 {% if not ctx.can_write %}
 <div class="alert">
   Konto ma uprawnienia tylko do odczytu - raporty można przeglądać
-  i otwierac, ale nie zmieniac ani wysyłać.
+  i otwierać, ale nie zmieniać ani wysyłać.
 </div>
 {% endif %}
 
 <section class="panel">
   <h2>Poczta wychodząca</h2>
   <p class="muted small">
-    Raporty ida <b>przez serwer tej firmy</b>, nie przez wspolna skrzynkę.
-    Dzięki temu wiadomości o Twoich maszynach nie przechodza przez
-    infrastrukture, do której ma dostęp ktokolwiek inny.
+    Raporty idą <b>przez serwer tej firmy</b>, nie przez wspólną skrzynkę.
+    Dzięki temu wiadomości o Twoich maszynach nie przechodzą przez
+    infrastrukturę, do której ma dostęp ktokolwiek inny.
   </p>
 
   {% if poczta and poczta.ostatni_blad %}
   <div class="alert alert-error">
-    <b>Ostatnia proba wysyłki się nie udała:</b> {{ poczta.ostatni_blad }}
+    <b>Ostatnia próba wysyłki się nie udała:</b> {{ poczta.ostatni_blad }}
   </div>
   {% endif %}
 
@@ -96,14 +96,14 @@
   <form method="post" action="/raporty/poczta/test" class="row-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <div>
-      <label for="adres">Wyslij wiadomość probna na</label>
+      <label for="adres">Wyślij wiadomość próbną na</label>
       <input id="adres" name="adres" type="email" required value="{{ user.email }}">
     </div>
     <div><button type="submit" class="btn">Sprawdź</button></div>
   </form>
   <p class="muted small">
     Poprawnie wyglądająca konfiguracja i działająca konfiguracja to dwie różne
-    rzeczy — wiadomość probna jest jedynym pewnym sprawdzeniem.
+    rzeczy — wiadomość próbna jest jedynym pewnym sprawdzeniem.
   </p>
   {% endif %}
   {% endif %}
@@ -142,7 +142,7 @@
           {% if ctx.can_write %}
           <form method="post" action="/raporty/definicje/{{ d.id }}/wyslij" class="inline-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit" class="btn btn-small btn-primary">Wyslij teraz</button>
+            <button type="submit" class="btn btn-small btn-primary">Wyślij teraz</button>
           </form>
           <form method="post" action="/raporty/definicje/{{ d.id }}/usun" class="inline-form"
                 data-confirm="Usunąć raport {{ d.nazwa }}?">
@@ -206,7 +206,7 @@
       <tr>
         <th class="kol-200">Podatności</th>
         <td class="small">Ile jest do zrobienia, ile poważnych, które maszyny
-          wymagaja uwagi. Osobno liczone podatności znane, ale bez dostępnej
+          wymagają uwagi. Osobno liczone podatności znane, ale bez dostępnej
           jeszcze poprawki.
           <a href="/raporty/widok/podatnosci">otwórz</a></td>
       </tr>

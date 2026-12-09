@@ -18,7 +18,7 @@
     {% if definicja %}
     <form method="post" action="/raporty/definicje/{{ definicja.id }}/wyslij" class="inline-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit" class="btn btn-primary">Wyslij teraz</button>
+      <button type="submit" class="btn btn-primary">Wyślij teraz</button>
     </form>
     {% endif %}
     <a class="btn" href="/raporty">Ustawienia</a>
@@ -74,7 +74,7 @@
           <span>{{ k.etykieta }}</span>
           {% if k.zrodlo == 'cve' %}
             <span class="badge badge-warn"
-                  title="Wymaga zestawienia pakietow z kanałem podatności">wolne</span>
+                  title="Wymaga zestawienia pakietów z kanałem podatności">wolne</span>
           {% endif %}
         </label>
         {% endfor %}
@@ -83,7 +83,7 @@
     </div>
 
     <div class="row-form">
-      <div><button type="submit" class="btn btn-primary">Pokaz</button></div>
+      <div><button type="submit" class="btn btn-primary">Pokaż</button></div>
       {% if definicja %}
       <div>
         <button type="submit" class="btn"
@@ -97,11 +97,11 @@
     </div>
 
     <p class="muted small">
-      Kolumny oznaczone jako <b>wolne</b> wymagaja zestawienia pakietow każdej
-      maszyny z kanałem podatności — liczymy je wyłącznie wtedy, gdy sa
+      Kolumny oznaczone jako <b>wolne</b> wymagają zestawienia pakietów każdej
+      maszyny z kanałem podatności — liczymy je wyłącznie wtedy, gdy są
       zaznaczone.
       {% if not definicja %}
-        Wybór działa na tym widoku; żeby obowiązywał takze wysyłkę poczta,
+        Wybór działa na tym widoku; żeby obowiązywał także wysyłkę pocztą,
         otwórz raport z listy w <a href="/raporty">ustawieniach</a>.
       {% endif %}
     </p>

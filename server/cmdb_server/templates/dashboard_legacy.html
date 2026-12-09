@@ -34,7 +34,7 @@
   <h2>Rodzaje sprzętu</h2>
   <ul class="chips">
     {% for rodzaj, ile in by_typ %}
-      <li><a class="chip" href="/assets?typ={{ rodzaj or '' }}">{{ typy.get(rodzaj, rodzaj or 'nieokreslony') }} <b>{{ ile }}</b></a></li>
+      <li><a class="chip" href="/assets?typ={{ rodzaj or '' }}">{{ typy.get(rodzaj, rodzaj or 'nieokreślony') }} <b>{{ ile }}</b></a></li>
     {% endfor %}
   </ul>
 </section>
@@ -99,7 +99,7 @@
         <a href="/tokens">Tokeny agentów</a> i zainstaluj agenta na maszynie.</p>
     {% endif %}
     <p class="muted small">
-      Zgłoszenia agentów. Wpisy ręczne się nie zgłaszają, więc sa niżej —
+      Zgłoszenia agentów. Wpisy ręczne się nie zgłaszają, więc są niżej —
       data przy nich mówiłaby o kontakcie, którego nie było.
     </p>
   </section>

@@ -310,7 +310,7 @@ wyglądały u agenta jak poprawna praca:
 - **pierwszy raport po starcie.** Szedł dopiero po pełnym okresie, więc przez
   kwadrans po uruchomieniu usługi działający monitor był w panelu nie do
   odróżnienia od martwego. Teraz pierwszy raport idzie po minucie.
-- **zlecone sprawdzenie.** „Sprawdź teraz" kazało sondować poza kolejnością, ale
+- **zlecone sprawdzenie.** „Sprawdź teraz” kazało sondować poza kolejnością, ale
   sam wynik czekał do końca okresu — natychmiastowe były tylko awarie. Teraz
   wymuszony wynik wraca od razu, tak jak obiecuje komunikat w panelu.
 - **raport pominięty przez serwer.** Serwer pomija cele, które w międzyczasie
@@ -326,7 +326,7 @@ poszedł — i wtedy szukać należy po stronie serwera, a nie maszyny.
 ## Sprawdzenie z poziomu maszyny
 
 Panel pokazuje, co przyszło od agenta. Nie odpowiada natomiast na pytanie
-„dlaczego nic nie przychodzi" — cel bez wyników wygląda tam tak samo, gdy
+„dlaczego nic nie przychodzi” — cel bez wyników wygląda tam tak samo, gdy
 usługa monitorowania nie wstała, gdy nikt nie przypisał tej maszynie celów
 i gdy sonda nie ma jak wyjść z sieci. Rozstrzyga to `cmdb-agent status`
 uruchomiony **na maszynie sprawdzającej**:
@@ -369,7 +369,7 @@ potwierdzenie)`, a nie jako awaria: przerwa zaczyna się przy pierwszym błędzi
 ale awarią staje się dopiero po `liczba_prob` próbach. Jedna zgubiona odpowiedź
 zdarza się w każdej sieci.
 
-To samo widać w oknie ikony w zasobniku, w wierszu „Monitorowanie usług".
+To samo widać w oknie ikony w zasobniku, w wierszu „Monitorowanie usług”.
 
 ### Usługa monitorowania nie wystartowała
 
@@ -386,7 +386,7 @@ przypadek. Rozróżnia trzy sytuacje, bo naprawia się je inaczej:
 Najczęstsza jest pierwsza. Aktualizacja podmienia plik programu, ale **nie
 zakłada jednostek systemowych** — maszyna z agentem sprzed wydania
 z monitorowaniem nigdy nie dostanie `cmdb-agent-monitor.service` ani zadania
-„CMDB Agent Monitor" z samej aktualizacji.
+„CMDB Agent Monitor” z samej aktualizacji.
 
 ```bash
 # Linux
@@ -409,10 +409,10 @@ Gdy naprawa się nie powiedzie (brak uprawnień), inwentaryzacja idzie dalej bez
 zmian, a próba powtarza się przy następnym przebiegu. Instalator nadal działa
 i nie rusza rejestracji maszyny — pozostaje drogą na skróty.
 
-Na Windows zadanie ma wyzwalacz „przy starcie systemu". Instalator uruchamia je
+Na Windows zadanie ma wyzwalacz „przy starcie systemu”. Instalator uruchamia je
 od razu, ale zadanie założone inaczej potrafi tkwić w stanie `Ready` aż do
 restartu i nic w tym czasie nie sprawdzać — dlatego status pokazuje ten stan
-osobno, zamiast mówić „nie zainstalowano".
+osobno, zamiast mówić „nie zainstalowano”.
 
 O stan usługi agent pyta **tylko na żądanie**, z wiersza poleceń. Okno statusu
 odświeża się co kilka sekund i uruchamianie tam procesu potomnego byłoby
