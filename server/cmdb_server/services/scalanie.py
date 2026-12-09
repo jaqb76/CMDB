@@ -108,9 +108,9 @@ def scal(db: Session, ctx: TenantContext, docelowy: Asset, zrodlowy: Asset,
     zeby scalenie nie bylo zdarzeniem bez sladu.
     """
     if docelowy.id == zrodlowy.id:
-        raise ValueError("nie mozna scalic wpisu z samym soba")
+        raise ValueError("nie można scalić wpisu z samym sobą")
     if docelowy.tenant_id != ctx.tenant_id or zrodlowy.tenant_id != ctx.tenant_id:
-        raise ValueError("scalanie dziala wylacznie w obrebie jednej firmy")
+        raise ValueError("scalanie działa wyłącznie w obrębie jednej firmy")
 
     przeniesione: list[str] = []
     for pole in POLA_RECZNE:

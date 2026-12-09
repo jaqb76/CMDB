@@ -441,8 +441,8 @@ def dane_uslugi(db: Session, tenant_id: str) -> dict:
         # jeszcze nie zmierzyl. Liczymy go osobno, zeby nie zawyzal sredniej.
         "bez_pomiarow": len(dostepnosci) - len(zmierzone),
         "wykres_stanow": wykres([
-            ("dziala", sum(1 for c in cele if c.stan == "ok")),
-            ("ostrzezenie", sum(1 for c in cele if c.stan == "ostrzezenie")),
+            ("działa", sum(1 for c in cele if c.stan == "ok")),
+            ("ostrzeżenie", sum(1 for c in cele if c.stan == "ostrzezenie")),
             ("awaria", sum(1 for c in cele if c.stan == "awaria")),
             ("nieznany", sum(1 for c in cele if c.stan == "nieznany")),
         ]),

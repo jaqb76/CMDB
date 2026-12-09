@@ -160,7 +160,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title="Nexassert CMDB",
-        description="Inwentaryzacja maszyn z agentow, wielofirmowa (multi-tenant).",
+        description="Inwentaryzacja maszyn z agentów, wielofirmowa (multi-tenant).",
         version="0.1.0",
         lifespan=lifespan,
         docs_url="/api/docs" if settings.env != "prod" else None,
@@ -227,7 +227,7 @@ def create_app() -> FastAPI:
                 niesie_token = "authorization" in request.headers
                 if request.url.path.startswith("/api/") or niesie_token:
                     return JSONResponse(
-                        {"detail": "wymagane polaczenie HTTPS"},
+                        {"detail": "wymagane połączenie HTTPS"},
                         status_code=status.HTTP_403_FORBIDDEN,
                     )
                 return RedirectResponse(
@@ -253,7 +253,7 @@ def create_app() -> FastAPI:
                 limit = settings.max_report_bytes
             if int(content_length) > limit:
                 return JSONResponse(
-                    {"detail": "zadanie przekracza dozwolony rozmiar"},
+                    {"detail": "żądanie przekracza dozwolony rozmiar"},
                     status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                 )
 
@@ -281,7 +281,7 @@ def create_app() -> FastAPI:
     @app.exception_handler(SuperadminRequired)
     async def superadmin_required_handler(request: Request, exc: SuperadminRequired) -> Response:
         return JSONResponse(
-            {"detail": "ta czesc panelu jest dostepna wylacznie dla superadmina"},
+            {"detail": "ta część panelu jest dostępna wyłącznie dla superadmina"},
             status_code=status.HTTP_403_FORBIDDEN,
         )
 

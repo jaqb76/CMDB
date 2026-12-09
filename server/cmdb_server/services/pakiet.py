@@ -285,27 +285,27 @@ def sprawdz_paczke(sciezka: Path) -> str:
                 # Sciezki wychodzace poza katalog paczki to klasyczna droga
                 # do nadpisania czegokolwiek na maszynie docelowej.
                 if wpis.name.startswith("/") or ".." in Path(wpis.name).parts:
-                    raise BrakZrodel(f"archiwum zawiera podejrzana sciezke: {wpis.name}")
+                    raise BrakZrodel(f"archiwum zawiera podejrzaną ścieżkę: {wpis.name}")
                 if not (wpis.isfile() or wpis.isdir()):
-                    raise BrakZrodel(f"archiwum zawiera wpis, ktory nie jest plikiem: {wpis.name}")
+                    raise BrakZrodel(f"archiwum zawiera wpis, który nie jest plikiem: {wpis.name}")
                 laczny += wpis.size
                 if laczny > LIMIT_ROZPAKOWANY:
-                    raise BrakZrodel("rozpakowane archiwum jest za duze")
+                    raise BrakZrodel("rozpakowane archiwum jest za duże")
                 nazwy.add(wpis.name)
 
             brakujace = wymagane - nazwy
             if brakujace:
                 raise BrakZrodel(
-                    "to nie jest paczka zrodel agenta - brakuje: "
+                    "to nie jest paczka źródeł agenta - brakuje: "
                     + ", ".join(sorted(brakujace))
                 )
 
             wpis = archiwum.extractfile(f"{KATALOG_W_ARCHIWUM}/cmdb_agent/__init__.py")
             tresc = wpis.read().decode("utf-8", errors="replace") if wpis else ""
     except tarfile.TarError as exc:
-        raise BrakZrodel(f"nie moge odczytac archiwum: {exc}") from exc
+        raise BrakZrodel(f"nie mogę odczytać archiwum: {exc}") from exc
     except OSError as exc:
-        raise BrakZrodel(f"nie moge otworzyc archiwum: {exc}") from exc
+        raise BrakZrodel(f"nie mogę otworzyć archiwum: {exc}") from exc
 
     dopasowanie = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', tresc, re.MULTILINE)
     if dopasowanie is None:
@@ -376,7 +376,7 @@ def zarejestruj(db, metadane: dict, katalog_paczki: Path, katalog_wydan: Path):
             storage_name=nazwa,
             sha256=odcisk,
             size_bytes=metadane["size_bytes"],
-            notes="paczka zrodel zbudowana na serwerze",
+            notes="paczka źródeł zbudowana na serwerze",
             created_by="system",
         )
     )

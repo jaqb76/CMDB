@@ -57,13 +57,13 @@ def _bearer(request: Request) -> str:
     if scheme.lower() != "bearer" or not value:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="brak naglowka Authorization: Bearer",
+            detail="brak nagłówka Authorization: Bearer",
             headers={"WWW-Authenticate": "Bearer"},
         )
     return value.strip()
 
 
-def _reject(ip: str, detail: str = "nieprawidlowy token") -> HTTPException:
+def _reject(ip: str, detail: str = "nieprawidłowy token") -> HTTPException:
     _record_failure(ip)
     return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -76,7 +76,7 @@ def _guard_throttle(ip: str) -> None:
     if _throttled(ip):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="zbyt wiele nieudanych prob uwierzytelnienia",
+            detail="zbyt wiele nieudanych prób uwierzytelnienia",
         )
 
 
@@ -99,7 +99,7 @@ def _sprawdz_token_firmowy(
     if row is None or not verify_token(token, row.token_hash):
         raise _reject(ip)
     if not row.is_usable:
-        raise _reject(ip, "token wycofany lub wygasl")
+        raise _reject(ip, "token wycofany lub wygasł")
 
     tenant = db.get(Tenant, row.tenant_id)
     if tenant is None or not tenant.is_active:
@@ -152,7 +152,7 @@ def require_agent(
     if asset is None or asset.enrollment_blocked:
         raise _reject(ip, "maszyna zablokowana przez administratora")
     if not cred.is_usable:
-        raise _reject(ip, "poswiadczenie agenta wycofane")
+        raise _reject(ip, "poświadczenie agenta wycofane")
 
     tenant = db.get(Tenant, cred.tenant_id)
     if tenant is None or not tenant.is_active:
@@ -315,7 +315,7 @@ def firmy_helpdesku(db: Session, user: PortalUser) -> set[str]:
 
 def verify_csrf(request: Request, user: PortalUser, form_token: str | None) -> None:
     if not form_token or not check_csrf_token(form_token, user.id):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="nieprawidlowy token CSRF")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="nieprawidłowy token CSRF")
 
 
 def naive_utc(value):

@@ -360,7 +360,7 @@ def ustaw_cel_maszyn(
 
     wybrane = [identyfikator for identyfikator in wybrane if identyfikator]
     if not wybrane:
-        raise BladCelu("nie wskazano zadnej maszyny")
+        raise BladCelu("nie wskazano żadnej maszyny")
 
     maszyny = db.execute(
         select(Asset).where(Asset.tenant_id == tenant_id, Asset.id.in_(wybrane))
@@ -373,7 +373,7 @@ def ustaw_cel_maszyn(
     reczne = [m.hostname for m in maszyny if m.zrodlo != ZRODLO_AGENT]
     if reczne:
         raise BladCelu(
-            "wpis reczny nie ma agenta, wiec nie da sie mu zlecic wersji: "
+            "wpis ręczny nie ma agenta, więc nie da się mu zlecić wersji: "
             + ", ".join(reczne[:5])
         )
 

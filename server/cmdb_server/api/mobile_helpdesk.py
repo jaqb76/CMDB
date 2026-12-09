@@ -74,7 +74,7 @@ def _firmy(db: Session, user: PortalUser) -> list[str]:
     """Firmy, ktorych zgloszenia widzi to konto. Pusto znaczy: nie ten panel."""
     firmy = helpdesk.firmy_technika(db, user)
     if not firmy:
-        raise HTTPException(403, "to konto nie obsluguje zgloszen - dostep do firm nadaje superadmin")
+        raise HTTPException(403, "to konto nie obsługuje zgłoszeń - dostęp do firm nadaje superadmin")
     return firmy
 
 
@@ -90,7 +90,7 @@ def _zgloszenie(db: Session, user: PortalUser, zgloszenie_id: str, *, blokuj: bo
     if zgloszenie is None:
         # Cudze zgloszenie i nieistniejace odpowiadaja tak samo: inaczej sama
         # odpowiedz mowilaby, ze taki numer istnieje.
-        raise HTTPException(404, "nie znaleziono zgloszenia")
+        raise HTTPException(404, "nie znaleziono zgłoszenia")
     return zgloszenie
 
 
@@ -324,7 +324,7 @@ def lista(
     zapytanie = select(Zgloszenie).where(Zgloszenie.tenant_id.in_(firmy))
     if tenant:
         if tenant not in firmy:
-            raise HTTPException(403, "to konto nie obsluguje tej firmy")
+            raise HTTPException(403, "to konto nie obsługuje tej firmy")
         zapytanie = zapytanie.where(Zgloszenie.tenant_id == tenant)
     if q.strip():
         wzorzec = f"%{q.strip().lower()}%"
@@ -335,7 +335,7 @@ def lista(
         ))
     if status:
         if status not in STATUSY_ZGLOSZENIA:
-            raise HTTPException(400, "nieznany status zgloszenia")
+            raise HTTPException(400, "nieznany status zgłoszenia")
         zapytanie = zapytanie.where(Zgloszenie.status == status)
 
     if scope == "mine":
@@ -566,7 +566,7 @@ def sprzet_firmy(
     """
     firmy = _firmy(db, user)
     if tenant and tenant not in firmy:
-        raise HTTPException(403, "to konto nie obsluguje tej firmy")
+        raise HTTPException(403, "to konto nie obsługuje tej firmy")
 
     zapytanie = select(Asset).where(Asset.tenant_id.in_([tenant] if tenant else firmy))
     if q.strip():
@@ -646,7 +646,7 @@ def _zalaczniki_z_plikow(pliki: list[UploadFile]) -> tuple[poczta.Zalacznik, ...
     """
     prawdziwe = [plik for plik in pliki if plik is not None and plik.filename]
     if len(prawdziwe) > MAX_PLIKOW:
-        raise HTTPException(400, f"na raz mozna dolaczyc najwyzej {MAX_PLIKOW} plikow")
+        raise HTTPException(400, f"naraz można dołączyć najwyżej {MAX_PLIKOW} plików")
 
     limit = get_settings().helpdesk_zalacznik_mb * 1024 * 1024
     wynik: list[poczta.Zalacznik] = []
@@ -657,7 +657,7 @@ def _zalaczniki_z_plikow(pliki: list[UploadFile]) -> tuple[poczta.Zalacznik, ...
         if limit and len(dane) > limit:
             raise HTTPException(
                 413,
-                f"plik {plik.filename} ma wiecej niz {get_settings().helpdesk_zalacznik_mb} MB",
+                f"plik {plik.filename} ma więcej niż {get_settings().helpdesk_zalacznik_mb} MB",
             )
         wynik.append(poczta.Zalacznik(
             nazwa=plik.filename or "zalacznik",
@@ -684,23 +684,23 @@ def zaloz(
     body = _z_formularza(NoweZgloszenie, dane)
     firmy = _firmy(db, user)
     if body.tenant_id not in firmy:
-        raise HTTPException(403, "to konto nie obsluguje tej firmy")
+        raise HTTPException(403, "to konto nie obsługuje tej firmy")
 
     adres = body.requester_email.strip().lower()
     if "@" not in adres or "." not in helpdesk.domena_adresu(adres):
-        raise HTTPException(400, "adres zglaszajacego jest potrzebny - bez niego nie ma jak odpisac")
+        raise HTTPException(400, "adres zgłaszającego jest potrzebny - bez niego nie ma jak odpisać")
     obca = helpdesk.obca_firma_adresu(db, adres, body.tenant_id)
     if obca is not None:
         raise HTTPException(
             400,
-            f"domena adresu {adres} nalezy do firmy {obca.name} - wybierz te firme albo popraw adres",
+            f"domena adresu {adres} należy do firmy {obca.name} - wybierz tę firmę albo popraw adres",
         )
 
     asset = None
     if body.asset_id:
         asset = db.get(Asset, body.asset_id)
         if asset is None or asset.tenant_id != body.tenant_id:
-            raise HTTPException(400, "sprzet nie nalezy do firmy zgloszenia")
+            raise HTTPException(400, "sprzęt nie należy do firmy zgłoszenia")
 
     # Pliki czytamy przed zapisem: odrzucony zalacznik nie ma zostawiac
     # zgloszenia zalozonego w polowie.
@@ -896,12 +896,12 @@ def sprzet(
     autor = helpdesk.opis_osoby(user)
     if body.action == "detach":
         if not helpdesk.odepnij_sprzet(db, zgloszenie, body.asset_id, autor=autor):
-            raise HTTPException(404, "ten sprzet nie jest podpiety")
+            raise HTTPException(404, "ten sprzęt nie jest podpięty")
         komunikat = "Sprzęt odpięty."
     else:
         asset = db.get(Asset, body.asset_id)
         if asset is None:
-            raise HTTPException(400, "nie znaleziono sprzetu")
+            raise HTTPException(400, "nie znaleziono sprzętu")
         try:
             helpdesk.podepnij_sprzet(db, zgloszenie, asset, dodal=autor)
         except helpdesk.BladHelpdesku as blad:
@@ -922,14 +922,14 @@ def _plik_zalacznika(zalacznik: ZalacznikWpisu) -> Path:
     sciezka = (poczta.katalog_zalacznikow() / zalacznik.sciezka).resolve()
     korzen = poczta.katalog_zalacznikow().resolve()
     if korzen not in sciezka.parents or not sciezka.is_file():
-        raise HTTPException(404, "pliku nie ma juz na dysku")
+        raise HTTPException(404, "pliku nie ma już na dysku")
     return sciezka
 
 
 def _zalacznik(db: Session, user: PortalUser, zalacznik_id: str) -> ZalacznikWpisu:
     zalacznik = db.get(ZalacznikWpisu, zalacznik_id)
     if zalacznik is None:
-        raise HTTPException(404, "nie znaleziono zalacznika")
+        raise HTTPException(404, "nie znaleziono załącznika")
     # Sprawdzamy firme zgloszenia, a nie sam identyfikator zalacznika.
     _zgloszenie(db, user, zalacznik.zgloszenie_id)
     return zalacznik
@@ -966,7 +966,7 @@ def podglad(
     with sciezka.open("rb") as plik:
         typ = poczta.do_podgladu(opis.typ_mime, plik.read(16))
     if typ is None:
-        raise HTTPException(404, "ten plik nie ma podgladu")
+        raise HTTPException(404, "ten plik nie ma podglądu")
     return FileResponse(
         sciezka, media_type=typ,
         headers={"X-Content-Type-Options": "nosniff", "Content-Disposition": "inline",

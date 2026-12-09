@@ -260,7 +260,7 @@ def store_report(
     receipt = db.get(ReportReceipt, (asset.id, report_key))
     if receipt is not None:
         if receipt.content_hash != content_hash:
-            raise HTTPException(status_code=409, detail="report_id uzyty dla innej tresci")
+            raise HTTPException(status_code=409, detail="report_id użyty dla innej treści")
         return None, False
     db.add(ReportReceipt(asset_id=asset.id, tenant_id=ctx.tenant_id,
                          report_key=report_key, content_hash=content_hash))

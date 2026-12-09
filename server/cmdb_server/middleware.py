@@ -78,7 +78,7 @@ class GzipRequestMiddleware:
             return
         except zlib.error:
             await JSONResponse(
-                {"detail": "nie udalo sie rozpakowac tresci zadania"}, status_code=400
+                {"detail": "nie udało się rozpakować treści żądania"}, status_code=400
             )(scope, receive, send)
             return
 

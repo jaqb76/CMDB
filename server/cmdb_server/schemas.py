@@ -119,7 +119,7 @@ class InventoryReport(BaseModel):
             for field in fields:
                 value = parent.get(field)
                 if value is not None and (not isinstance(value, list) or any(not isinstance(v, dict) for v in value)):
-                    raise ValueError(f"{path}.{field}: oczekiwano listy obiektow")
+                    raise ValueError(f"{path}.{field}: oczekiwano listy obiektów")
         # Znane pola tekstowe wykorzystywane m.in. jako klucze porownania.
         text_fields = {"name", "model", "serial_number", "slot", "mac_address", "version",
                        "display_name", "publisher", "manufacturer", "caption", "source_package",
@@ -141,12 +141,12 @@ class InventoryReport(BaseModel):
                 for key, value in node.items():
                     if path == "network.interfaces[]" and key == "ip_addresses" and isinstance(value, list):
                         if any(isinstance(v, str) and len(v) > 64 for v in value):
-                            raise ValueError("network.interfaces[].ip_addresses: adres zbyt dlugi")
+                            raise ValueError("network.interfaces[].ip_addresses: adres zbyt długi")
                     if path in known_records and (key in text_fields or (path == "software.updates[]" and key == "id")) and value is not None and not isinstance(value, str):
                         raise ValueError(f"{path}.{key}: oczekiwano tekstu")
                     if path == "network.interfaces[]" and key in {"ip_addresses", "gateways", "dns_servers"} and value is not None:
                         if not isinstance(value, list) or any(not isinstance(v, str) or len(v) > 255 for v in value):
-                            raise ValueError(f"{path}.{key}: oczekiwano listy tekstow")
+                            raise ValueError(f"{path}.{key}: oczekiwano listy tekstów")
                     check(value, path + "." + key)
         for section in ("hardware", "network", "software", "users", "os"):
             check(getattr(self, section), section)
@@ -155,14 +155,14 @@ class InventoryReport(BaseModel):
                             "os.caption":200, "os.version":100}.items():
             value = get(path)
             if isinstance(value, str) and len(value) > limit:
-                raise ValueError(f"{path}: maksymalnie {limit} znakow")
+                raise ValueError(f"{path}: maksymalnie {limit} znaków")
         return self
 
     @field_validator("schema_version")
     @classmethod
     def _supported_version(cls, v: int) -> int:
         if v != SCHEMA_VERSION:
-            raise ValueError(f"nieobslugiwana wersja schematu: {v} (oczekiwano {SCHEMA_VERSION})")
+            raise ValueError(f"nieobsługiwana wersja schematu: {v} (oczekiwano {SCHEMA_VERSION})")
         return v
 
 
@@ -201,7 +201,7 @@ class UpgradeResult(BaseModel):
     def _znany_status(cls, v: str) -> str:
         dozwolone = {"ok", "blad", "pobrana", "odrzucona"}
         if v not in dozwolone:
-            raise ValueError(f"status musi byc jednym z: {', '.join(sorted(dozwolone))}")
+            raise ValueError(f"status musi być jednym z: {', '.join(sorted(dozwolone))}")
         return v
 
 

@@ -82,7 +82,7 @@ def dopasuj(katalog: dict, mac: str, ip: str) -> tuple[str | None, str, str]:
         if len(kandydaci) > 1:
             return None, "", (
                 f"adres MAC {klucz_mac} wskazuje {len(kandydaci)} maszyny - "
-                "wybierz wlasciwa"
+                "wybierz właściwą"
             )
         # Znamy MAC i nie nalezy do zadnej maszyny w ewidencji. To przeslanka
         # przeciwko wiazaniu po adresie IP, a nie brak informacji.
@@ -91,9 +91,9 @@ def dopasuj(katalog: dict, mac: str, ip: str) -> tuple[str | None, str, str]:
     klucz_ip = (ip or "").strip()
     kandydaci = katalog["ip"].get(klucz_ip) or set()
     if len(kandydaci) == 1:
-        return next(iter(kandydaci)), PO_IP, f"adres {klucz_ip} zgloszony przez sama maszyne"
+        return next(iter(kandydaci)), PO_IP, f"adres {klucz_ip} zgłoszony przez samą maszynę"
     if len(kandydaci) > 1:
-        return None, "", f"adres {klucz_ip} wskazuje {len(kandydaci)} maszyny - wybierz wlasciwa"
+        return None, "", f"adres {klucz_ip} wskazuje {len(kandydaci)} maszyny - wybierz właściwą"
     return None, "", "brak maszyny o tym adresie"
 
 

@@ -135,7 +135,7 @@ def zbierz(db: Session, maszyny: list, ostatni_raport) -> dict:
             ) or 0
             aktualizacje.append(_wpis(
                 maszyna, czekajace,
-                f"w tym {bezpieczenstwa} z poprawkami bezpieczenstwa", "szt.",
+                f"w tym {bezpieczenstwa} z poprawkami bezpieczeństwa", "szt.",
             ))
 
         admini = kolumny.sciezka(raport, "users", "administrators") or []
@@ -149,7 +149,7 @@ def zbierz(db: Session, maszyny: list, ostatni_raport) -> dict:
             if wynik["status"] == cve.STATUS_OK and wynik["fixable_count"]:
                 podatnosci.append(_wpis(
                     maszyna, wynik["fixable_count"],
-                    f"w tym {wynik['critical_count']} powaznych (CVSS >= 7)", "szt.",
+                    f"w tym {wynik['critical_count']} poważnych (CVSS >= 7)", "szt.",
                 ))
 
         # Wpis reczny nie ma agenta - cisza jest tu stanem normalnym.
@@ -197,5 +197,5 @@ def _opis_obciazenia(obciazenie: dict) -> str:
     """
     if obciazenie.get("source") == "loadavg-15min":
         rdzenie = obciazenie.get("cores")
-        return f"srednia z 15 min, {obciazenie.get('load_15')} na {rdzenie} rdzeni"
-    return "probka z chwili raportu"
+        return f"średnia z 15 min, {obciazenie.get('load_15')} na {rdzenie} rdzeni"
+    return "próbka z chwili raportu"

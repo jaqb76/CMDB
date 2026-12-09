@@ -68,7 +68,7 @@ def _cel(db: Session, ctx: TenantContext, monitor_id: str, *, blokuj: bool = Fal
         zapytanie = zapytanie.with_for_update()
     monitor = db.execute(zapytanie).scalar_one_or_none()
     if monitor is None:
-        raise HTTPException(status_code=404, detail="nie znaleziono monitorowanej uslugi")
+        raise HTTPException(status_code=404, detail="nie znaleziono monitorowanej usługi")
     return monitor
 
 
@@ -114,14 +114,14 @@ def _wykonawca(db: Session, ctx: TenantContext, wykonawca_id: str,
         # Lista rozwijana i tak nie pokaze maszyny wycofanej, ale zadanie
         # da sie zlozyc z pominieciem formularza - a cel przypisany maszynie,
         # ktorej agent juz nie chodzi, nie bylby sprawdzany wcale.
-        raise HTTPException(400, "sprawdzac moze tylko aktywna maszyna z agentem")
+        raise HTTPException(400, "sprawdzać może tylko aktywna maszyna z agentem")
     zapytanie = select(func.count(MonitorUslugi.id)).where(
         MonitorUslugi.wykonawca_id == maszyna.id)
     if pomijany:
         zapytanie = zapytanie.where(MonitorUslugi.id != pomijany)
     if db.execute(zapytanie).scalar_one() >= get_settings().monitoring_max_per_agent:
         raise HTTPException(
-            400, f"maszyna {maszyna.hostname} ma juz maksymalna liczbe przypisanych celow")
+            400, f"maszyna {maszyna.hostname} ma już maksymalną liczbę przypisanych celów")
     return maszyna
 
 
@@ -228,7 +228,7 @@ def dodaj_cel(
     _zapis_dozwolony(ctx)
     verify_csrf(request, user, csrf_token)
     if monitoring.limit_osiagniety(db, ctx.tenant_id):
-        raise HTTPException(status_code=400, detail="osiagnieto limit monitorowanych uslug")
+        raise HTTPException(status_code=400, detail="osiągnięto limit monitorowanych usług")
 
     ustawienia = _z_formularza(_formularz(
         nazwa=nazwa, host=host, port=port, protokol=protokol, sciezka=sciezka,
@@ -241,7 +241,7 @@ def dodaj_cel(
     if db.execute(select(MonitorUslugi.id).where(
             MonitorUslugi.tenant_id == ctx.tenant_id,
             MonitorUslugi.nazwa == ustawienia["nazwa"])).scalar_one_or_none():
-        raise HTTPException(status_code=400, detail="cel o tej nazwie juz istnieje")
+        raise HTTPException(status_code=400, detail="cel o tej nazwie już istnieje")
 
     maszyna = _wykonawca(db, ctx, wykonawca_id)
     monitor = MonitorUslugi(tenant_id=ctx.tenant_id, utworzyl=user.email,
@@ -258,7 +258,7 @@ def dodaj_cel(
           ip=client_ip(request))
     db.commit()
     return _wroc(
-        f"Dodano cel {monitor.nazwa}. Sprawdzi go {maszyna.hostname} przy najblizszym cyklu."
+        f"Dodano cel {monitor.nazwa}. Sprawdzi go {maszyna.hostname} przy najbliższym cyklu."
     )
 
 
@@ -336,7 +336,7 @@ def zapisz_cel(
             MonitorUslugi.tenant_id == ctx.tenant_id,
             MonitorUslugi.nazwa == ustawienia["nazwa"],
             MonitorUslugi.id != monitor.id)).scalar_one_or_none():
-        raise HTTPException(status_code=400, detail="cel o tej nazwie juz istnieje")
+        raise HTTPException(status_code=400, detail="cel o tej nazwie już istnieje")
 
     maszyna = _wykonawca(db, ctx, wykonawca_id, pomijany=monitor.id)
     przed = {k: getattr(monitor, k) for k in ustawienia}
@@ -400,12 +400,12 @@ def sprawdz_cel(
     verify_csrf(request, user, csrf_token)
     monitor = _cel(db, ctx, monitor_id, blokuj=True)
     if not monitor.aktywny:
-        raise HTTPException(400, "cel jest wylaczony - najpierw go wlacz")
+        raise HTTPException(400, "cel jest wyłączony - najpierw go włącz")
     monitor.wymuszone_o = utcnow()
     audit(db, ctx, action="monitoring.wymuszone", target=monitor.nazwa, ip=client_ip(request))
     db.commit()
     wykonawca = monitor.wykonawca.hostname if monitor.wykonawca else "agent"
-    return _wroc(f"Zlecono sprawdzenie - {wykonawca} wykona je przy najblizszym cyklu.",
+    return _wroc(f"Zlecono sprawdzenie - {wykonawca} wykona je przy najbliższym cyklu.",
                  f"/monitoring/{monitor.id}")
 
 
@@ -436,7 +436,7 @@ def przelacz_cel(
           detail={"aktywny": monitor.aktywny}, ip=client_ip(request))
     db.commit()
     return _wroc(
-        f"Cel {monitor.nazwa} {'wlaczony' if monitor.aktywny else 'wylaczony'}.",
+        f"Cel {monitor.nazwa} {'włączony' if monitor.aktywny else 'wyłączony'}.",
         f"/monitoring/{monitor.id}",
     )
 
@@ -457,4 +457,4 @@ def usun_cel(
     db.delete(monitor)
     audit(db, ctx, action="monitoring.usuniety", target=nazwa, ip=client_ip(request))
     db.commit()
-    return _wroc(f"Usunieto cel {nazwa} wraz z jego historia.")
+    return _wroc(f"Usunięto cel {nazwa} wraz z jego historią.")

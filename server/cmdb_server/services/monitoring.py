@@ -102,13 +102,13 @@ def powod_odmowy(adres: str) -> str | None:
     if zmapowany is not None:
         ip = zmapowany
     if ip.is_unspecified:
-        return "adres nieokreslony"
+        return "adres nieokreślony"
     if ip.is_multicast:
-        return "adres rozgloszeniowy"
+        return "adres rozgłoszeniowy"
     if ip.is_link_local:
-        return "adres link-local - pod nim odpowiada usluga metadanych chmury"
+        return "adres link-local - pod nim odpowiada usługa metadanych chmury"
     if ip.is_loopback and not get_settings().monitoring_allow_loopback:
-        return "adres petli zwrotnej wskazuje na sama maszyne agenta"
+        return "adres pętli zwrotnej wskazuje na samą maszynę agenta"
     if ip.is_reserved:
         return "adres zarezerwowany"
     return None
@@ -238,7 +238,7 @@ def bez_wykonawcy(monitor: MonitorUslugi) -> str | None:
     if not monitor.aktywny:
         return None  # cel wylaczony swiadomie; to inna sprawa
     if monitor.wykonawca_id is None or monitor.wykonawca is None:
-        return "nie wskazano maszyny, ktora ma sprawdzac"
+        return "nie wskazano maszyny, która ma sprawdzać"
     if not monitor.wykonawca.is_active or monitor.wykonawca.lifecycle != "aktywny":
         return f"maszyna {monitor.wykonawca.hostname} jest wycofana albo nieaktywna"
     return None
@@ -379,7 +379,7 @@ def _zapisz_certyfikat(db: Session, monitor: MonitorUslugi, wpis: dict) -> None:
         opis = opisz_certyfikat(pem)
     except Exception as exc:
         log.warning("cel %s: nie moge rozebrac certyfikatu: %s", monitor.nazwa, exc)
-        monitor.cert_blad = f"nie moge odczytac certyfikatu: {exc}"[:1000]
+        monitor.cert_blad = f"nie mogę odczytać certyfikatu: {exc}"[:1000]
         return
     # Odnowiony certyfikat to nowy certyfikat: progi powiadomien licza sie
     # od poczatku, inaczej po odnowieniu nikt nie dostalby juz ostrzezenia.
@@ -411,24 +411,24 @@ def _tresc(monitor: MonitorUslugi, powod: str, naglowek: str) -> tuple[str, str,
     wiersze = [
         ("Cel", f"{monitor.nazwa} ({monitor.host}:{monitor.port}, {monitor.protokol.upper()})"),
         ("Stan", monitor.stan),
-        ("Sprawdzil", monitor.wykonawca.hostname if monitor.wykonawca else "agent"),
+        ("Sprawdził", monitor.wykonawca.hostname if monitor.wykonawca else "agent"),
         ("Sprawdzono", as_utc(monitor.ostatnie_sprawdzenie).strftime("%Y-%m-%d %H:%M:%S UTC")
          if monitor.ostatnie_sprawdzenie else "-"),
     ]
     if monitor.ostatni_adres:
         wiersze.append(("Adres", monitor.ostatni_adres))
     if monitor.ostatni_blad:
-        wiersze.append(("Blad", monitor.ostatni_blad))
+        wiersze.append(("Błąd", monitor.ostatni_blad))
     if monitor.cert_do is not None:
         wiersze.append((
-            "Certyfikat wazny do",
+            "Certyfikat ważny do",
             f"{as_utc(monitor.cert_do).strftime('%Y-%m-%d')}"
-            + (f" (za {dni} dni)" if dni is not None and dni >= 0 else " (juz wygasl)"),
+            + (f" (za {dni} dni)" if dni is not None and dni >= 0 else " (już wygasł)"),
         ))
     if monitor.cert_wystawca:
         wiersze.append(("Wystawca", monitor.cert_wystawca))
     if monitor.cert_zaufany is False:
-        wiersze.append(("Lancuch", monitor.cert_blad or "niezaufany"))
+        wiersze.append(("Łańcuch", monitor.cert_blad or "niezaufany"))
 
     temat = f"[CMDB] {naglowek}: {monitor.nazwa}"
     html = (
@@ -439,11 +439,11 @@ def _tresc(monitor: MonitorUslugi, powod: str, naglowek: str) -> tuple[str, str,
             for etykieta, wartosc in wiersze
         )
         + "</table><p style='font-size:12px; color:#6b7280'>"
-        "Wiadomosc wyslana automatycznie przez monitorowanie CMDB.</p>"
+        "Wiadomość wysłana automatycznie przez monitorowanie CMDB.</p>"
     )
     tekst = "\n".join([naglowek, "", powod, ""]
                       + [f"{etykieta}: {wartosc}" for etykieta, wartosc in wiersze]
-                      + ["", "Wiadomosc wyslana automatycznie przez monitorowanie CMDB."])
+                      + ["", "Wiadomość wysłana automatycznie przez monitorowanie CMDB."])
     return temat, html, tekst
 
 
@@ -452,7 +452,7 @@ def _wyslij(db: Session, monitor: MonitorUslugi, powod: str, naglowek: str) -> b
 
     odbiorcy = adresy(monitor)
     if not odbiorcy:
-        monitor.blad_powiadomienia = "cel ma wlaczone powiadomienia, ale nie ma adresatow"
+        monitor.blad_powiadomienia = "cel ma włączone powiadomienia, ale nie ma adresatów"
         return False
     temat, html, tekst = _tresc(monitor, powod, naglowek)
     try:
@@ -488,17 +488,17 @@ def powiadom(db: Session, monitor: MonitorUslugi) -> list[str]:
         if monitor.stan_dostepnosci != monitor.powiadomiona_dostepnosc:
             pierwsze_zgloszenie = monitor.powiadomiona_dostepnosc is None
             if monitor.stan_dostepnosci == STAN_AWARIA:
-                powod = ("Usluga nie odpowiada. Przyczyna ostatniej proby: "
+                powod = ("Usługa nie odpowiada. Przyczyna ostatniej próby: "
                          f"{monitor.ostatni_blad or 'nieznana'}.")
-                naglowek = "Usluga niedostepna"
+                naglowek = "Usługa niedostępna"
             elif pierwsze_zgloszenie:
                 # Pierwsze udane sprawdzenie nowego celu nie jest powrotem
                 # do dzialania - nie ma o czym pisac, wystarczy zapamietac.
                 monitor.powiadomiona_dostepnosc = STAN_OK
                 powod = naglowek = ""
             else:
-                powod = "Usluga znowu odpowiada."
-                naglowek = "Usluga dziala"
+                powod = "Usługa znowu odpowiada."
+                naglowek = "Usługa działa"
             if naglowek and _wyslij(db, monitor, powod, naglowek):
                 monitor.powiadomiona_dostepnosc = monitor.stan_dostepnosci
                 wyslane.append(naglowek)
@@ -527,19 +527,19 @@ def powiadom(db: Session, monitor: MonitorUslugi) -> list[str]:
         elif nowy_prog or nowy_stan:
             if monitor.weryfikuj_lancuch and monitor.cert_zaufany is False:
                 naglowek = "Certyfikat niezaufany"
-                powod = ("Lancuch certyfikatu nie przechodzi weryfikacji: "
+                powod = ("Łańcuch certyfikatu nie przechodzi weryfikacji: "
                          f"{monitor.cert_blad or 'nieznana przyczyna'}.")
             elif dni is not None and dni < 0:
-                naglowek = "Certyfikat wygasl"
-                powod = f"Certyfikat stracil waznosc {abs(dni)} dni temu."
+                naglowek = "Certyfikat wygasł"
+                powod = f"Certyfikat stracił ważność {abs(dni)} dni temu."
             elif dni is not None and prog is not None:
                 naglowek = "Certyfikat wygasa"
-                powod = f"Certyfikat traci waznosc za {dni} dni."
+                powod = f"Certyfikat traci ważność za {dni} dni."
             else:
-                naglowek = "Certyfikat w porzadku"
-                powod = ("Certyfikat zostal odnowiony albo problem ustapil - "
-                         f"waznosc do {as_utc(monitor.cert_do).strftime('%Y-%m-%d')}."
-                         if monitor.cert_do else "Problem z certyfikatem ustapil.")
+                naglowek = "Certyfikat w porządku"
+                powod = ("Certyfikat został odnowiony albo problem ustąpił - "
+                         f"ważność do {as_utc(monitor.cert_do).strftime('%Y-%m-%d')}."
+                         if monitor.cert_do else "Problem z certyfikatem ustąpił.")
             if _wyslij(db, monitor, powod, naglowek):
                 monitor.powiadomiony_prog = prog
                 monitor.powiadomiony_stan_cert = monitor.stan_certyfikatu
@@ -716,65 +716,65 @@ def sprawdz_ustawienia(dane: dict) -> dict:
     """
     nazwa = (dane.get("nazwa") or "").strip()
     if not nazwa:
-        raise ValueError("podaj nazwe celu")
+        raise ValueError("podaj nazwę celu")
 
     host = (dane.get("host") or "").strip().rstrip(".")
     if host.startswith("[") and host.endswith("]"):
         host = host[1:-1]
     if not host or len(host) > 255 or any(z in host for z in " \t/\\?#@"):
-        raise ValueError("podaj adres IP albo nazwe hosta - bez schematu i sciezki")
+        raise ValueError("podaj adres IP albo nazwę hosta - bez schematu i ścieżki")
 
     protokol = (dane.get("protokol") or "").strip().lower()
     if protokol not in PROTOKOLY_MONITORA:
-        raise ValueError("nieznany sposob sprawdzenia")
+        raise ValueError("nieznany sposób sprawdzenia")
 
     try:
         port = int(dane.get("port") or 0)
     except (TypeError, ValueError):
-        raise ValueError("port musi byc liczba") from None
+        raise ValueError("port musi być liczbą") from None
     if not 1 <= port <= 65535:
-        raise ValueError("port musi miescic sie w zakresie 1-65535")
+        raise ValueError("port musi mieścić się w zakresie 1-65535")
 
     sciezka = (dane.get("sciezka") or "/").strip() or "/"
     if protokol in PROTOKOLY_Z_HTTP:
         if not sciezka.startswith("/"):
-            raise ValueError("sciezka musi zaczynac sie od /")
+            raise ValueError("ścieżka musi zaczynać się od /")
         # Znak nowej linii w sciezce pozwolilby dopisac wlasne naglowki do
         # zadania - to nie jest teoretyczne, tylko klasyczne wstrzykniecie.
         if any(znak in sciezka for znak in "\r\n \t") or len(sciezka) > 500:
-            raise ValueError("sciezka nie moze zawierac spacji ani znakow nowej linii")
+            raise ValueError("ścieżka nie może zawierać spacji ani znaków nowej linii")
 
     try:
         kod = int(dane.get("oczekiwany_kod") or 0)
     except (TypeError, ValueError):
-        raise ValueError("oczekiwany kod musi byc liczba") from None
+        raise ValueError("oczekiwany kod musi być liczbą") from None
     if kod and not 100 <= kod <= 599:
-        raise ValueError("oczekiwany kod HTTP musi miescic sie w zakresie 100-599")
+        raise ValueError("oczekiwany kod HTTP musi mieścić się w zakresie 100-599")
 
     def zakres(klucz: str, etykieta: str, minimum: int, maksimum: int, domyslna: int) -> int:
         try:
             wartosc = int(dane.get(klucz) or domyslna)
         except (TypeError, ValueError):
-            raise ValueError(f"{etykieta}: podaj liczbe") from None
+            raise ValueError(f"{etykieta}: podaj liczbę") from None
         if not minimum <= wartosc <= maksimum:
             raise ValueError(f"{etykieta}: dozwolony zakres to {minimum}-{maksimum}")
         return wartosc
 
-    interwal = zakres("interwal_sekund", "odstep sprawdzen", MIN_INTERWAL, MAKS_INTERWAL, 60)
-    interwal_cert = zakres("interwal_certyfikatu", "odstep sprawdzania certyfikatu",
+    interwal = zakres("interwal_sekund", "odstęp sprawdzeń", MIN_INTERWAL, MAKS_INTERWAL, 60)
+    interwal_cert = zakres("interwal_certyfikatu", "odstęp sprawdzania certyfikatu",
                            MIN_INTERWAL_CERT, MAKS_INTERWAL_CERT, 86400)
     limit = zakres("limit_sekund", "limit czasu", MIN_LIMIT, MAKS_LIMIT, 10)
-    proby = zakres("liczba_prob", "liczba prob", MIN_PROB, MAKS_PROB, 2)
-    ostrzezenie = zakres("prog_ostrzezenia_dni", "prog ostrzezenia", 1, MAKS_PROG_DNI, 30)
-    alarm = zakres("prog_alarmu_dni", "prog alarmu", 0, MAKS_PROG_DNI, 7)
+    proby = zakres("liczba_prob", "liczba prób", MIN_PROB, MAKS_PROB, 2)
+    ostrzezenie = zakres("prog_ostrzezenia_dni", "próg ostrzeżenia", 1, MAKS_PROG_DNI, 30)
+    alarm = zakres("prog_alarmu_dni", "próg alarmu", 0, MAKS_PROG_DNI, 7)
     if alarm >= ostrzezenie:
-        raise ValueError("prog alarmu musi byc mniejszy niz prog ostrzezenia")
+        raise ValueError("próg alarmu musi być mniejszy niż próg ostrzeżenia")
     if limit >= interwal:
-        raise ValueError("limit czasu musi byc krotszy niz odstep miedzy sprawdzeniami")
+        raise ValueError("limit czasu musi być krótszy niż odstęp między sprawdzeniami")
 
     nazwa_tls = (dane.get("nazwa_tls") or "").strip().rstrip(".") or None
     if nazwa_tls and (len(nazwa_tls) > 255 or any(z in nazwa_tls for z in " \t/\\?#@")):
-        raise ValueError("nazwa w certyfikacie musi byc sama nazwa hosta")
+        raise ValueError("nazwa w certyfikacie musi być samą nazwą hosta")
 
     powiadamiaj = bool(dane.get("powiadamiaj"))
     adresaci = (dane.get("adresaci") or "").strip() or None
@@ -800,13 +800,13 @@ def sprawdz_ustawienia(dane: dict) -> dict:
     if powiadamiaj:
         surowe = (adresaci or "").replace(";", ",").replace("\n", ",")
         if not [a for a in surowe.split(",") if a.strip() and "@" in a]:
-            raise ValueError("powiadomienia wymagaja co najmniej jednego adresu e-mail")
+            raise ValueError("powiadomienia wymagają co najmniej jednego adresu e-mail")
     # Adres sprawdzamy dopiero na koncu: komunikat o zabronionym adresie ma
     # sens tylko wtedy, gdy reszta formularza jest juz poprawna.
     if not _adres_wpisany_recznie_dozwolony(host):
         raise ValueError(
-            "ten adres jest zabroniony: monitorowanie nie chodzi pod adresy petli "
-            "zwrotnej, link-local ani rozgloszeniowe"
+            "ten adres jest zabroniony: monitorowanie nie chodzi pod adresy pętli "
+            "zwrotnej, link-local ani rozgłoszeniowe"
         )
     return ustawienia
 

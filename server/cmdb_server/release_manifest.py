@@ -77,7 +77,7 @@ def validate(payload, repository, ref):
             require(type(artifact["size"]) is int and 0 < artifact["size"] <= 128 * 1024 * 1024)
             require(re.fullmatch(r"[0-9a-f]{64}", artifact["sha256"]))
     except (AssertionError, KeyError, TypeError, ValueError) as exc:
-        raise ManifestError("Manifest nie pasuje do zatwierdzonego repozytorium/protokolu") from exc
+        raise ManifestError("Manifest nie pasuje do zatwierdzonego repozytorium/protokołu") from exc
     return payload
 
 
@@ -103,4 +103,4 @@ def verify(envelope, public_keys, repository, ref):
         Ed25519PublicKey.from_public_bytes(raw_key).verify(decode(envelope["signature"], 64), CONTEXT + raw)
         return validate(json.loads(raw), repository, ref)
     except (KeyError, TypeError, ValueError, InvalidSignature) as exc:
-        raise ManifestError("Brak prawidlowego podpisu zatwierdzonego wydawcy") from exc
+        raise ManifestError("Brak prawidłowego podpisu zatwierdzonego wydawcy") from exc

@@ -153,7 +153,7 @@ def test_widok_zmian_filtruje_po_rodzaju(client, tenant_a, make_user):
     _login(client, "admin@firma-a.pl", "bardzo-dlugie-haslo")
 
     tylko_sprzet = client.get("/zmiany?kategoria=hardware").text
-    assert "pamiec RAM" in tylko_sprzet
+    assert "pamięć RAM" in tylko_sprzet
     assert "ProgramTestowy" not in tylko_sprzet
 
 

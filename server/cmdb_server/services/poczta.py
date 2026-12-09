@@ -52,7 +52,7 @@ def wyslij(db: Session, tenant_id: str, adresaci: list[str], temat: str,
     if konfiguracja is None:
         raise BladPoczty("firma nie ma skonfigurowanej poczty")
     if not adresaci:
-        raise BladPoczty("nie wskazano adresatow")
+        raise BladPoczty("nie wskazano adresatów")
 
     wiadomosc = EmailMessage()
     wiadomosc["Subject"] = temat
@@ -69,7 +69,7 @@ def wyslij(db: Session, tenant_id: str, adresaci: list[str], temat: str,
     # administrator szuka problemu w sieci zamiast wpisac haslo ponownie.
     # Nieczytelne haslo znaczy zwykle, ze zmienil sie CMDB_SECRET_KEY.
     if konfiguracja.uzytkownik and konfiguracja.haslo_szyfr and not haslo:
-        raise BladPoczty("nie moge odczytac zapisanego hasla SMTP - wpisz je ponownie")
+        raise BladPoczty("nie mogę odczytać zapisanego hasła SMTP - wpisz je ponownie")
 
     try:
         with _polaczenie(konfiguracja) as polaczenie:
@@ -88,7 +88,7 @@ def sprawdz(db: Session, tenant_id: str, adres: str) -> None:
     """Wysyla wiadomosc probna - jedyny pewny sposob sprawdzenia ustawien."""
     wyslij(
         db, tenant_id, [adres],
-        "Nexassert: wiadomosc probna",
-        "<p>Ustawienia poczty dzialaja. Ta wiadomosc zostala wyslana z portalu Nexassert.</p>",
-        "Ustawienia poczty dzialaja. Ta wiadomosc zostala wyslana z portalu Nexassert.",
+        "Nexassert: wiadomość próbna",
+        "<p>Ustawienia poczty działają. Ta wiadomość została wysłana z portalu Nexassert.</p>",
+        "Ustawienia poczty działają. Ta wiadomość została wysłana z portalu Nexassert.",
     )

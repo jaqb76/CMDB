@@ -19,7 +19,7 @@ def add_relation(db: Session, ctx: TenantContext, source_id: str, target_id: str
     if not ctx.can_write:
         raise HTTPException(403, "konto ma uprawnienia tylko do odczytu")
     if kind not in RELATION_KINDS or source_id == target_id:
-        raise HTTPException(422, "nieprawidlowy rodzaj relacji lub relacja do samego siebie")
+        raise HTTPException(422, "nieprawidłowy rodzaj relacji lub relacja do samego siebie")
     # Chroni kontrole cykli i kardynalnosci przed rownoleglymi zapisami.
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
                {"key": "relations:" + ctx.tenant_id})
@@ -34,20 +34,20 @@ def add_relation(db: Session, ctx: TenantContext, source_id: str, target_id: str
     }
     source_types, target_types = allowed[kind]
     if source.typ not in source_types or target.typ not in target_types:
-        raise HTTPException(422, "typy zasobow nie pasuja do kierunku relacji")
+        raise HTTPException(422, "typy zasobów nie pasują do kierunku relacji")
     rows = list_relations(db, ctx)
     adjacency = {}
     for row in rows:
         if (row.source_id, row.target_id, row.kind) == (source_id, target_id, kind):
             return row, False
         if kind in {"vm_host", "host_cluster"} and row.source_id == source_id and row.kind == kind:
-            raise HTTPException(409, "zasob ma juz taka relacje; usun ja przed zmiana")
+            raise HTTPException(409, "zasób ma już taką relację; usuń ją przed zmianą")
         adjacency.setdefault(row.source_id, set()).add(row.target_id)
     pending, seen = [target_id], set()
     while pending:
         node = pending.pop()
         if node == source_id:
-            raise HTTPException(409, "relacja utworzylaby cykl zaleznosci")
+            raise HTTPException(409, "relacja utworzyłaby cykl zależności")
         if node not in seen:
             seen.add(node)
             pending.extend(adjacency.get(node, ()))

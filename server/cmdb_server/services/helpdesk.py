@@ -107,7 +107,7 @@ def dodaj_domene(db: Session, tenant_id: str, domena: str, dodal: str | None = N
     """
     czysta = normalizuj_domene(domena)
     if not czysta or "." not in czysta:
-        raise BladHelpdesku(f"'{domena}' nie wyglada na domene")
+        raise BladHelpdesku(f"'{domena}' nie wygląda na domenę")
 
     istniejaca = wlasciciel_domeny(db, czysta)
     if istniejaca is not None:
@@ -115,7 +115,7 @@ def dodaj_domene(db: Session, tenant_id: str, domena: str, dodal: str | None = N
             return istniejaca
         wlasciciel = db.get(Tenant, istniejaca.tenant_id)
         nazwa = wlasciciel.name if wlasciciel else istniejaca.tenant_id
-        raise BladHelpdesku(f"domena {czysta} nalezy juz do firmy {nazwa}")
+        raise BladHelpdesku(f"domena {czysta} należy już do firmy {nazwa}")
 
     wpis = HelpdeskDomena(tenant_id=tenant_id, domena=czysta, dodal=dodal)
     db.add(wpis)
@@ -163,7 +163,7 @@ def zapewnij_firme(
     kandydat = (skrot or proponuj_skrot(tenant.name)).strip().upper()
     if not re.fullmatch(r"[A-Z0-9]{2,8}", kandydat):
         raise BladHelpdesku(
-            f"skrot '{kandydat}' musi miec 2-8 znakow, same litery lub cyfry bez ogonkow"
+            f"skrót '{kandydat}' musi mieć 2-8 znaków, same litery lub cyfry bez ogonków"
         )
 
     ostateczny, licznik = kandydat, 1
@@ -197,7 +197,7 @@ def nadaj_numer(db: Session, tenant_id: str) -> tuple[int, str]:
         .returning(HelpdeskFirma.skrot, HelpdeskFirma.licznik)
     ).one_or_none()
     if wiersz is None:
-        raise BladHelpdesku("firma nie jest wlaczona do helpdesku")
+        raise BladHelpdesku("firma nie jest włączona do helpdesku")
     skrot, numer = wiersz
     return numer, numer_pelny(skrot, numer)
 
@@ -450,7 +450,7 @@ def przypisz(
     """Zmiana odpowiedzialnego. Zawsze zostawia slad, bo to jest historia sprawy."""
     if technik is not None and not ma_dostep(db, technik, zgloszenie.tenant_id):
         raise BladHelpdesku(
-            f"{technik.email} nie ma dostepu do firmy tego zgloszenia"
+            f"{technik.email} nie ma dostępu do firmy tego zgłoszenia"
         )
     poprzedni = zgloszenie.technik_id
     zgloszenie.technik_id = technik.id if technik else None
@@ -592,16 +592,16 @@ def dodaj_czas(
     bo ujemny czas pracy nic nie znaczy.
     """
     if minuty == 0:
-        raise BladHelpdesku("podaj liczbe minut")
+        raise BladHelpdesku("podaj liczbę minut")
     if not ma_dostep(db, technik, zgloszenie.tenant_id):
-        raise BladHelpdesku(f"{technik.email} nie ma dostepu do firmy tego zgloszenia")
+        raise BladHelpdesku(f"{technik.email} nie ma dostępu do firmy tego zgłoszenia")
     if minuty < 0:
         if not (opis or "").strip():
             raise BladHelpdesku("korekta na minus wymaga opisu - napisz, co prostujesz")
         juz, _ = czas_zgloszenia(db, zgloszenie.id)
         if juz + minuty < 0:
             raise BladHelpdesku(
-                f"na zgloszeniu jest {formatuj_czas(juz)}, wiec nie da sie odjac wiecej"
+                f"na zgłoszeniu jest {formatuj_czas(juz)}, więc nie da się odjąć więcej"
             )
 
     wpis = CzasPracy(
@@ -727,7 +727,7 @@ def podepnij_sprzet(
 ) -> ZgloszenieSprzet:
     """Wiaze zgloszenie ze sprzetem. Sprzet musi nalezec do firmy zgloszenia."""
     if asset.tenant_id != zgloszenie.tenant_id:
-        raise BladHelpdesku("sprzet nalezy do innej firmy niz zgloszenie")
+        raise BladHelpdesku("sprzęt należy do innej firmy niż zgłoszenie")
 
     istniejace = db.execute(
         select(ZgloszenieSprzet).where(

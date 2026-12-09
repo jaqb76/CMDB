@@ -42,7 +42,7 @@ class Przerwa(BaseModel):
     @model_validator(mode="after")
     def _kolejnosc(self):
         if self.do is not None and self.do < self.od:
-            raise ValueError("przerwa nie moze konczyc sie przed swoim poczatkiem")
+            raise ValueError("przerwa nie może kończyć się przed swoim początkiem")
         return self
 
 
@@ -59,9 +59,9 @@ class Okno(BaseModel):
     @model_validator(mode="after")
     def _spojnosc(self):
         if self.do < self.od:
-            raise ValueError("okno nie moze konczyc sie przed swoim poczatkiem")
+            raise ValueError("okno nie może kończyć się przed swoim początkiem")
         if self.udanych > self.sond:
-            raise ValueError("udanych sond nie moze byc wiecej niz wszystkich")
+            raise ValueError("udanych sond nie może być więcej niż wszystkich")
         return self
 
 
@@ -131,9 +131,9 @@ class RaportDostepnosci(BaseModel):
     @model_validator(mode="after")
     def _znany_protokol(self):
         if self.protocol != MONITORING_PROTOCOL:
-            raise ValueError(f"nieobslugiwana wersja protokolu monitorowania: {self.protocol}")
+            raise ValueError(f"nieobsługiwana wersja protokołu monitorowania: {self.protocol}")
         if self.powod not in {"okresowy", "zdarzenie", "start"}:
-            raise ValueError("powod musi byc jednym z: okresowy, zdarzenie, start")
+            raise ValueError("powód musi być jednym z: okresowy, zdarzenie, start")
         return self
 
 

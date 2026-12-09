@@ -99,7 +99,7 @@ class SettingsWindow:
         self.token_entry = ttk.Entry(frame, textvariable=self.token_var, width=48, show="*")
         self.token_entry.grid(row=3, column=1, columnspan=2, sticky="we", pady=4)
         ttk.Checkbutton(
-            frame, text="Pokaz token", variable=self.show_token_var, command=self._toggle_token
+            frame, text="Pokaż token", variable=self.show_token_var, command=self._toggle_token
         ).grid(row=4, column=1, sticky="w")
 
         ttk.Separator(frame, orient="horizontal").grid(
@@ -111,7 +111,7 @@ class SettingsWindow:
         ttk.Button(frame, text="Wybierz...", command=self._pick_ca).grid(row=6, column=2, sticky="w")
         ttk.Label(
             frame,
-            text="tylko gdy serwer ma certyfikat wewnetrznego CA firmy",
+            text="tylko gdy serwer ma certyfikat wewnętrznego CA firmy",
             foreground="#666",
         ).grid(row=7, column=1, columnspan=2, sticky="w")
 
@@ -121,11 +121,11 @@ class SettingsWindow:
         )
 
         ttk.Checkbutton(
-            frame, text="Zbieraj liste uruchomionych procesow", variable=self.processes_var
+            frame, text="Zbieraj listę uruchomionych procesów", variable=self.processes_var
         ).grid(row=9, column=1, columnspan=2, sticky="w", pady=4)
 
         if is_admin():
-            discovery = ttk.LabelFrame(frame, text="Wykrywanie urzadzen w sieci", padding=8)
+            discovery = ttk.LabelFrame(frame, text="Wykrywanie urządzeń w sieci", padding=8)
             discovery.grid(row=10, column=0, columnspan=3, sticky="we", pady=(12, 4))
             ttk.Label(discovery, text="Zarządzane centralnie przez administratora Nexassert.",
                       wraplength=500).pack(anchor="w")
@@ -144,7 +144,7 @@ class SettingsWindow:
         # Sprawdzenie polaczenia nie zapisuje niczego - mozna go uzyc, zanim
         # zdecydujemy sie na rejestracje.
         self.check_button = ttk.Button(
-            buttons, text="Sprawdz polaczenie", command=self._on_check
+            buttons, text="Sprawdź połączenie", command=self._on_check
         )
         self.check_button.pack(side="left")
         self.save_button = ttk.Button(
@@ -158,8 +158,8 @@ class SettingsWindow:
 
         if not is_admin():
             self._set_message(
-                "Uwaga: okno nie ma uprawnien administratora - zapis konfiguracji "
-                "moze sie nie powiesc.",
+                "Uwaga: okno nie ma uprawnień administratora - zapis konfiguracji "
+                "może się nie powieść.",
                 "#8a6100",
             )
 
@@ -202,8 +202,8 @@ class SettingsWindow:
             return None
         if not server.startswith("https://"):
             self._set_message(
-                "Adres musi zaczynac sie od https:// - agent nie wysyla danych "
-                "ani tokenu po nieszyfrowanym polaczeniu.",
+                "Adres musi zaczynać się od https:// - agent nie wysyła danych "
+                "ani tokenu po nieszyfrowanym połączeniu.",
                 "#a52222",
             )
             return None
@@ -213,7 +213,7 @@ class SettingsWindow:
             return None
         if token and not token.startswith("cmdb_ent_"):
             self._set_message(
-                "To nie wyglada na token rejestracyjny - powinien zaczynac sie od 'cmdb_ent_'.",
+                "To nie wygląda na token rejestracyjny - powinien zaczynać się od 'cmdb_ent_'.",
                 "#a52222",
             )
             return None
@@ -226,7 +226,7 @@ class SettingsWindow:
         try:
             hours = max(1, min(24, int(self.interval_var.get())))
         except ValueError:
-            self._set_message("Odstep miedzy raportami musi byc liczba godzin.", "#a52222")
+            self._set_message("Odstęp między raportami musi być liczbą godzin.", "#a52222")
             return None
 
         # Starsze instalacje zachowaly zuzyty bootstrap w agent.conf. Samo
@@ -275,7 +275,7 @@ class SettingsWindow:
             os.replace(tmp, self.config_path)
             return True
         except (OSError, ValueError) as exc:
-            messagebox.showerror("Zapis konfiguracji", f"Nie moge zapisac konfiguracji: {exc}")
+            messagebox.showerror("Zapis konfiguracji", f"Nie mogę zapisać konfiguracji: {exc}")
             return False
         finally:
             try:
@@ -287,11 +287,11 @@ class SettingsWindow:
         """Diagnostyka polaczenia - bez zapisywania konfiguracji."""
         server = self.server_var.get().strip().rstrip("/")
         if not server.startswith("https://"):
-            self._set_message("Podaj adres serwera zaczynajacy sie od https://", "#a52222")
+            self._set_message("Podaj adres serwera zaczynający się od https://", "#a52222")
             return
 
         self.check_button.configure(state="disabled", text="Sprawdzam...")
-        self._set_message("Sprawdzam polaczenie...", "#333")
+        self._set_message("Sprawdzam połączenie...", "#333")
         ca = self.ca_var.get().strip() or None
         threading.Thread(
             target=self._check_worker, args=(server, ca), daemon=True
@@ -305,7 +305,7 @@ class SettingsWindow:
             report, healthy = render_report(server, ca)
             self.check_results.put((report, healthy))
         except Exception as exc:
-            self.check_results.put((f"Diagnostyka nie powiodla sie: {exc}", False))
+            self.check_results.put((f"Diagnostyka nie powiodła się: {exc}", False))
 
     def _poll_check_result(self) -> None:
         try:
@@ -314,16 +314,16 @@ class SettingsWindow:
             self.root.after(150, self._poll_check_result)
             return
 
-        self.check_button.configure(state="normal", text="Sprawdz polaczenie")
+        self.check_button.configure(state="normal", text="Sprawdź połączenie")
         self._set_message(
-            "Polaczenie z serwerem dziala." if healthy else "Polaczenie nie dziala - szczegoly ponizej.",
+            "Połączenie z serwerem działa." if healthy else "Połączenie nie działa - szczegóły poniżej.",
             "#1c6b34" if healthy else "#a52222",
         )
         self._show_report(report)
 
     def _show_report(self, report: str) -> None:
         window = tk.Toplevel(self.root)
-        window.title("Diagnostyka polaczenia")
+        window.title("Diagnostyka połączenia")
         text = tk.Text(window, width=94, height=20, wrap="word", font=("Consolas", 9))
         text.insert("1.0", report)
         text.configure(state="disabled")
@@ -342,15 +342,15 @@ class SettingsWindow:
 
         if self._already_enrolled(candidate.server_url) and not candidate.enrollment_token:
             self.saved = True
-            messagebox.showinfo("Gotowe", "Zapisano ustawienia. Zostana uzyte przy nastepnej synchronizacji. "
-                                "Mozesz wybrac Synchronizuj teraz z menu ikony.")
+            messagebox.showinfo("Gotowe", "Zapisano ustawienia. Zostaną użyte przy następnej synchronizacji. "
+                                "Możesz wybrać Synchronizuj teraz z menu ikony.")
             self.root.destroy()
             return
 
         self.save_button.configure(state="disabled")
         self.progress.grid(row=12, column=0, columnspan=3, sticky="we")
         self.progress.start(12)
-        self._set_message("Rejestruje maszyne w serwerze...", "#333")
+        self._set_message("Rejestruję maszynę w serwerze...", "#333")
 
         # Rejestracja idzie przez siec - w osobnym watku, zeby okno nie zamarlo.
         threading.Thread(target=self._enroll_worker, daemon=True).start()
@@ -397,15 +397,15 @@ class SettingsWindow:
             firma = state.tenant_slug or "(nieznana)"
             messagebox.showinfo(
                 "Gotowe",
-                f"Maszyna zostala zarejestrowana w firmie: {firma}\n\n"
-                "Agent bedzie raportowal automatycznie zgodnie z harmonogramem.",
+                f"Maszyna została zarejestrowana w firmie: {firma}\n\n"
+                "Agent będzie raportował automatycznie zgodnie z harmonogramem.",
             )
             self.root.destroy()
             return
 
         reason = _explain_failure(returncode, output)
         self._set_message(reason, "#a52222")
-        messagebox.showerror("Rejestracja nie powiodla sie", reason)
+        messagebox.showerror("Rejestracja nie powiodła się", reason)
 
     def run(self) -> bool:
         self.root.mainloop()
@@ -416,38 +416,38 @@ def _explain_failure(returncode: int, output: str) -> str:
     """Zamienia kod wyjscia i log na komunikat zrozumialy dla uzytkownika."""
     if returncode == TIMEOUT_RETURNCODE:
         return (
-            "Rejestracja nie odpowiedziala w wyznaczonym czasie.\n\n"
-            "Najczestsze przyczyny:\n"
-            "- zapora blokuje polaczenie (pakiety sa odrzucane po cichu, "
-            "wiec agent czeka do konca limitu),\n"
-            "- adres 'localhost' rozwiazuje sie na IPv6, a serwer nasluchuje "
-            "tylko na IPv4 - sprobuj wpisac https://127.0.0.1:8443,\n"
-            "- serwer nie zdazyl wystartowac.\n\n"
-            "Szczegoly znajdziesz w dzienniku agenta (menu ikony: Pokaz dziennik)."
+            "Rejestracja nie odpowiedziała w wyznaczonym czasie.\n\n"
+            "Najczęstsze przyczyny:\n"
+            "- zapora blokuje połączenie (pakiety są odrzucane po cichu, "
+            "więc agent czeka do końca limitu),\n"
+            "- adres 'localhost' rozwiązuje się na IPv6, a serwer nasłuchuje "
+            "tylko na IPv4 - spróbuj wpisać https://127.0.0.1:8443,\n"
+            "- serwer nie zdążył wystartować.\n\n"
+            "Szczegóły znajdziesz w dzienniku agenta (menu ikony: Pokaż dziennik)."
         )
     lowered = output.lower()
     if "certificate_verify_failed" in lowered or "certificate verify failed" in lowered:
         return (
-            "Nie udalo sie zweryfikowac certyfikatu serwera. Jesli serwer uzywa "
-            "certyfikatu wewnetrznego CA firmy, wskaz plik CA w polu 'Certyfikat CA'."
+            "Nie udało się zweryfikować certyfikatu serwera. Jeśli serwer używa "
+            "certyfikatu wewnętrznego CA firmy, wskaż plik CA w polu 'Certyfikat CA'."
         )
     if returncode == 2 or "401" in output:
         return (
-            "Serwer odrzucil token. Sprawdz, czy token nie zostal wycofany "
-            "i czy skopiowales go w calosci."
+            "Serwer odrzucił token. Sprawdź, czy token nie został wycofany "
+            "i czy skopiowałeś go w całości."
         )
     if returncode == 3:
         return (
-            "Brak lacznosci z serwerem. Sprawdz adres, polaczenie sieciowe "
+            "Brak łączności z serwerem. Sprawdź adres, połączenie sieciowe "
             "i czy zapora przepuszcza ruch HTTPS do serwera Nexassert."
         )
     if returncode == 4:
         return (
-            "Odcisk certyfikatu serwera nie zgadza sie z przypietym. "
-            "Skontaktuj sie z administratorem - moze to oznaczac podszycie sie pod serwer."
+            "Odcisk certyfikatu serwera nie zgadza się z przypiętym. "
+            "Skontaktuj się z administratorem - może to oznaczać podszycie się pod serwer."
         )
-    tail = output.strip().splitlines()[-1] if output.strip() else "brak szczegolow"
-    return f"Rejestracja nie powiodla sie (kod {returncode}): {tail}"
+    tail = output.strip().splitlines()[-1] if output.strip() else "brak szczegółów"
+    return f"Rejestracja nie powiodła się (kod {returncode}): {tail}"
 
 
 def open_settings(config: AgentConfig, config_path: Path | None = None) -> bool:
