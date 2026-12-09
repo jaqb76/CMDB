@@ -114,13 +114,13 @@ def test_stary_indeks_jest_zglaszany(client, tenant_a, make_user):
     _zaloguj(client, make_user, tenant_a)
 
     strona = client.get(f"/assets/{asset_id}").text
-    assert "Indeks pakietow ma 30 dni" in strona
+    assert "Indeks pakietów ma 30 dni" in strona
 
 
 def test_swiezy_indeks_nie_wywoluje_ostrzezenia(client, tenant_a, make_user):
     asset_id = _wyslij(client, tenant_a, _braki([], index_age_hours=3.0))
     _zaloguj(client, make_user, tenant_a)
-    assert "Indeks pakietow ma" not in client.get(f"/assets/{asset_id}").text
+    assert "Indeks pakietów ma" not in client.get(f"/assets/{asset_id}").text
 
 
 def test_starszy_agent_nie_udaje_ze_sprawdzil(client, tenant_a, make_user):
