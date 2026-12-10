@@ -20,7 +20,7 @@ def acquire():
     ctypes.set_last_error(0)
     handle = kernel.CreateMutexW(None, False, name)
     if not handle:
-        raise OSError(ctypes.get_last_error(), "Nie mozna utworzyc blokady ikony")
+        raise OSError(ctypes.get_last_error(), "Nie można utworzyć blokady ikony")
     if ctypes.get_last_error() == 183:
         kernel.CloseHandle(handle)
         return False

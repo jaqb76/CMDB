@@ -52,7 +52,7 @@ MEMORY_TYPES = {
 # Grupy, ktorych sklad ma znaczenie dla bezpieczenstwa - po SID, nie po nazwie.
 SECURITY_GROUPS = {
     "S-1-5-32-544": "Administratorzy",
-    "S-1-5-32-555": "Uzytkownicy pulpitu zdalnego",
+    "S-1-5-32-555": "Użytkownicy pulpitu zdalnego",
     "S-1-5-32-551": "Operatorzy kopii zapasowych",
 }
 
@@ -103,7 +103,7 @@ def run_powershell(script: str, timeout: int = 180):
     try:
         return json.loads(text)
     except json.JSONDecodeError as exc:
-        raise CommandError(f"PowerShell zwrocil dane spoza JSON: {text[:200]}") from exc
+        raise CommandError(f"PowerShell zwrócił dane spoza JSON: {text[:200]}") from exc
 
 
 def items_of(result) -> list:
@@ -198,7 +198,7 @@ class WindowsCollector(BaseCollector):
         # Ostatecznosc: nazwa maszyny. Sygnalizujemy to jawnie w raporcie.
         self.record_error(
             "identity.machine_id",
-            "brak wiarygodnego UUID/MachineGuid - uzyto nazwy maszyny jako identyfikatora",
+            "brak wiarygodnego UUID/MachineGuid - użyto nazwy maszyny jako identyfikatora",
         )
         return f"win-host-{platform.node().lower()}"
 
@@ -661,7 +661,7 @@ class WindowsCollector(BaseCollector):
         except CommandError as exc:
             return poprawki.wynik(
                 "windows-update", poprawki.STATUS_NIEZNANY,
-                f"wyszukiwanie aktualizacji nie powiodlo sie: {exc}",
+                f"wyszukiwanie aktualizacji nie powiodło się: {exc}",
             )
 
         if not isinstance(odpowiedz, dict) or odpowiedz.get("status") != "ok":
@@ -670,7 +670,7 @@ class WindowsCollector(BaseCollector):
                 detal = clean(odpowiedz.get("detail"))
             return poprawki.wynik(
                 "windows-update", poprawki.STATUS_NIEZNANY,
-                detal or "usluga Windows Update nie zwrocila wyniku",
+                detal or "usługa Windows Update nie zwróciła wyniku",
             )
 
         braki = []

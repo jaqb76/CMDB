@@ -171,7 +171,7 @@ def test_test_polaczenia_jedzie_do_agenta_i_wraca_z_wynikiem(client, tenant_a, m
                                      "klastry": [{"ext_id": KLASTER, "nazwa": "K"}]}) == "przyjeto"
     assert polityka(client, enrolled, nonce="d" * 32)["policy"] == {"enabled": False, "test": False}
     tresc = client.get(f"/assets/{enrolled['asset_id']}?funkcja=nutanix").text
-    assert "polaczenie OK" in tresc and "pc.2024.3.1" in tresc
+    assert "połączenie OK" in tresc and "pc.2024.3.1" in tresc
 
 
 # --- synchronizacja ---------------------------------------------------------

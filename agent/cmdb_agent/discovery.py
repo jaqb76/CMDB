@@ -37,10 +37,10 @@ def private_network(value):
 def networks_for(cidrs, max_hosts):
     networks = list(ipaddress.collapse_addresses(private_network(c) for c in cidrs))
     if len(networks) > 32:
-        raise ValueError("Maksymalnie 32 rozlaczne zakresy CIDR.")
+        raise ValueError("Maksymalnie 32 rozłączne zakresy CIDR.")
     count = sum(n.num_addresses if n.prefixlen >= 31 else n.num_addresses - 2 for n in networks)
     if count > max_hosts:
-        raise ValueError(f"Zakres zawiera {count} adresow; limit wynosi {max_hosts}. Podziel siec na mniejsze zakresy.")
+        raise ValueError(f"Zakres zawiera {count} adresów; limit wynosi {max_hosts}. Podziel sieć na mniejsze zakresy.")
     return networks
 
 
@@ -51,7 +51,7 @@ def validate_config(config):
         if isinstance(value, bool) or not isinstance(value, int) or not lo <= value <= hi:
             raise ValueError(f"{field}: dozwolony zakres {lo}–{hi}.")
     if not isinstance(config.discovery_cidrs, list) or any(not isinstance(c, str) for c in config.discovery_cidrs):
-        raise ValueError("discovery_cidrs musi byc lista zakresow CIDR.")
+        raise ValueError("discovery_cidrs musi być listą zakresów CIDR.")
     if len(config.discovery_cidrs) > 32:
         raise ValueError("Maksymalnie 32 zakresy CIDR.")
     networks_for(config.discovery_cidrs, config.discovery_max_hosts)
@@ -99,7 +99,7 @@ def local_subnets():
         rows = json.loads(_command(["ip", "-j", "-4", "address", "show", "up"]))
         cidrs = [f"{a['local']}/{a['prefixlen']}" for r in rows for a in r.get("addr_info", []) if a.get("scope") == "global"]
     else:
-        raise ValueError("Automatyczne podsieci sa dostepne na Windows/Linux; podaj zakresy recznie.")
+        raise ValueError("Automatyczne podsieci są dostępne na Windows/Linux; podaj zakresy ręcznie.")
     result = []
     for cidr in cidrs:
         try:
@@ -285,7 +285,7 @@ def scan(config):
             cidrs += local_subnets()
         networks = networks_for(cidrs, config.discovery_max_hosts)
         if not networks:
-            raise ValueError("Nie znaleziono prywatnej podsieci. Podaj zakresy CIDR recznie.")
+            raise ValueError("Nie znaleziono prywatnej podsieci. Podaj zakresy CIDR ręcznie.")
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         result["errors"].append(clean_text(str(exc), 500))
         return result
@@ -316,12 +316,12 @@ def scan(config):
             if wpis.get("self"):
                 # Bez tego wiersz "maszyna znalazla sama siebie" niczym sie nie
                 # rozni od zwyklego znaleziska, a to inna klasa pewnosci.
-                device["evidence"] = ["Adres wlasnego interfejsu skanera."] + device["evidence"][:31]
+                device["evidence"] = ["Adres własnego interfejsu skanera."] + device["evidence"][:31]
         # A local host may answer ARP but filter every TCP probe. Only a
         # Reachable entry is evidence of activity; Stale/Permanent is not.
         for ip, entry in cache.items():
             if ip in targets and ip not in found and entry["reachable"]:
-                podstawa = ("Adres wlasnego interfejsu skanera; brak odpowiedzi TCP w badanym zestawie."
+                podstawa = ("Adres własnego interfejsu skanera; brak odpowiedzi TCP w badanym zestawie."
                             if entry.get("self") else
                             "Aktywny wpis ARP (Reachable); brak odpowiedzi TCP w badanym zestawie.")
                 result["devices"].append({"ip": ip, "mac": entry["mac"], "hostname": "", "ports": [],
@@ -334,7 +334,7 @@ def scan(config):
         result["errors"].append("Nie odczytano MAC: " + clean_text(str(exc), 400))
     result["complete"] = complete
     if not complete:
-        result["errors"].append("Osiagnieto limit czasu; wynik czesciowy. Podziel zakres lub zwieksz budzet.")
+        result["errors"].append("Osiągnięto limit czasu; wynik częściowy. Podziel zakres lub zwiększ budżet.")
     return result
 
 
@@ -348,7 +348,7 @@ def limit_result(result, max_bytes=1024 * 1024):
         size = len(json.dumps(device, ensure_ascii=False).encode("utf-8")) + 2
         if used + size > max_bytes:
             result["complete"] = False
-            result["errors"].append("Limit rozmiaru wynikow (1 MiB); wynik czesciowy. Podziel zakres skanowania.")
+            result["errors"].append("Limit rozmiaru wyników (1 MiB); wynik częściowy. Podziel zakres skanowania.")
             break
         result["devices"].append(device)
         used += size
@@ -358,16 +358,16 @@ def limit_result(result, max_bytes=1024 * 1024):
 def authorized_config(config, state, client):
     """Fresh, nonce-bound policy only. Persisted state is NEVER authorization."""
     if client is None or not state.is_enrolled:
-        raise ValueError("brak uwierzytelnionego polaczenia z CMDB")
+        raise ValueError("brak uwierzytelnionego połączenia z CMDB")
     nonce = secrets.token_hex(16)
     payload = client.get("/api/v1/agent/discovery-policy?nonce=" + nonce, state.agent_token)
     if (not isinstance(payload, dict) or type(payload.get("protocol")) is not int or payload.get("protocol") != 1 or
             payload.get("nonce") != nonce or payload.get("asset_id") != state.asset_id or
             payload.get("machine_id") != state.machine_id):
-        raise ValueError("niezgodna odpowiedz polityki CMDB")
+        raise ValueError("niezgodna odpowiedź polityki CMDB")
     expires = datetime.fromisoformat(payload["expires_at"].replace("Z", "+00:00"))
     if expires.tzinfo is None or not 0 < (expires - datetime.now(timezone.utc)).total_seconds() <= 65:
-        raise ValueError("wygasla lub niepoprawna waznosc polityki CMDB")
+        raise ValueError("wygasła lub niepoprawna ważność polityki CMDB")
     revision = payload["revision"]
     policy = payload["policy"]
     expected = {"enabled", "auto_subnets", "cidrs", "interval_seconds", "max_hosts", "rate", "budget_seconds"}

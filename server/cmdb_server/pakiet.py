@@ -16,10 +16,10 @@ from .services import pakiet
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="buduje paczke zrodel agenta")
+    parser = argparse.ArgumentParser(description="buduje paczkę źródeł agenta")
     parser.add_argument("zrodla", type=Path, help="katalog agent/ z repozytorium")
     parser.add_argument("--do", type=Path, default=None,
-                        help="katalog wydan (domyslnie z ustawien serwera)")
+                        help="katalog wydań (domyślnie z ustawień serwera)")
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -28,11 +28,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         metadane = pakiet.zbuduj(args.zrodla, katalog_wydan)
     except pakiet.BrakZrodel as exc:
-        print(f"BLAD: {exc}", file=sys.stderr)
+        print(f"BŁĄD: {exc}", file=sys.stderr)
         return 2
 
     print(f"wersja   : {metadane['version']}")
-    print(f"plikow   : {metadane['files']}")
+    print(f"plików   : {metadane['files']}")
     print(f"rozmiar  : {metadane['size_bytes']} B")
     print(f"sha256   : {metadane['sha256']}")
     print(f"zapisano : {pakiet.sciezka_archiwum(katalog_wydan)}")

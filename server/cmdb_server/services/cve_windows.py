@@ -248,10 +248,10 @@ def odswiez(db: Session, pobierz, wydania: set[str] | None = None) -> str:
         log.warning("kanal msrc: %s", exc)
         _odnotuj_wydania(db, "blad", str(exc)[:500], wydania)
         db.commit()
-        return f"blad: {exc}"
+        return f"błąd: {exc}"
     _odnotuj_wydania(db, wydania=wydania)
     db.commit()
-    return f"{pobrane} nowych biuletynow z {len(biuletyny)}"
+    return f"{pobrane} nowych biuletynów z {len(biuletyny)}"
 
 
 # --- dopasowanie --------------------------------------------------------------

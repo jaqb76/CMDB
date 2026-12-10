@@ -114,7 +114,7 @@ w `%ProgramData%\CMDB\monitoring-state.json`. Ręczne uruchomienie:
 
 ### Czy to w ogóle działa
 
-`cmdb-agent status` pokazuje osobną sekcję `monitorowanie uslug`: co ta maszyna
+`cmdb-agent status` pokazuje osobną sekcję `monitorowanie usług`: co ta maszyna
 sprawdza, jak często i z jakim wynikiem ostatniej sondy. Gdy zadanie nie wstało,
 agent mówi to wprost — sam panel tego nie rozróżni, bo cel bez wyników wygląda
 tam tak samo jak cel nikomu nieprzypisany.
@@ -271,12 +271,12 @@ do końca limitów:
 ```
 
 ```
-  [OK  ] Adres serwera                        0.00 s  127.0.0.1:8443
-  [OK  ] Rozwiazanie nazwy                    0.00 s  127.0.0.1 (IPv4)
-  [BLAD] Polaczenie TCP 127.0.0.1 (IPv4)      5.01 s  brak odpowiedzi - zapora odrzuca pakiety po cichu
+  [OK   ] Adres serwera                        0.00 s  127.0.0.1:8443
+  [OK   ] Rozwiązanie nazwy                    0.00 s  127.0.0.1 (IPv4)
+  [BŁĄD ] Połączenie TCP 127.0.0.1 (IPv4)      5.01 s  brak odpowiedzi - zapora odrzuca pakiety po cichu
 
-  Wynik: polaczenie NIE dziala.
-  Podpowiedz: Brak odpowiedzi na TCP zwykle oznacza regule zapory...
+  Wynik: połączenie NIE działa.
+  Podpowiedź: Brak odpowiedzi na TCP zwykle oznacza regułę zapory...
 ```
 
 To samo jest pod przyciskiem **Sprawdź połączenie** w oknie ustawień (działa
@@ -320,10 +320,10 @@ Get-ScheduledTaskInfo -TaskName "CMDB Agent"   # ostatni wynik zadania
 Przykładowe wyjście `status`:
 
 ```
-stan                 : brak lacznosci z serwerem
+stan                 : brak łączności z serwerem
 ostatnia udana synchr: 2026-08-19 20:10:00 (7 min temu)
-ostatnia proba       : 2026-08-19 20:17:19 (przed chwila)
-ostatni blad         : nie udalo sie polaczyc z serwerem po 4 probach
+ostatnia próba       : 2026-08-19 20:17:19 (przed chwilą)
+ostatni błąd         : nie udało się połączyć z serwerem po 4 próbach
 raporty w buforze    : 1
 ```
 

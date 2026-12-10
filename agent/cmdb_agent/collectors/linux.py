@@ -161,7 +161,7 @@ class LinuxCollector(BaseCollector):
         if uuid:
             return f"linux-uuid-{uuid.lower()}"
         self.record_error(
-            "identity.machine_id", "brak /etc/machine-id - uzyto nazwy maszyny"
+            "identity.machine_id", "brak /etc/machine-id - użyto nazwy maszyny"
         )
         return f"linux-host-{platform.node().lower()}"
 
@@ -660,7 +660,7 @@ class LinuxCollector(BaseCollector):
             packages.sort(key=lambda p: p["name"].lower())
             return self.limit(packages)
 
-        self.record_error("software.packages", "nie znaleziono obslugiwanego menedzera pakietow")
+        self.record_error("software.packages", "nie znaleziono obsługiwanego menedżera pakietów")
         return []
 
     def collect_services(self) -> list:

@@ -82,7 +82,7 @@ def _firmy(db: Session, user: PortalUser) -> list[str]:
     if not firmy:
         raise HTTPException(
             status_code=403,
-            detail="to konto nie obsluguje zgloszen - dostep do firm nadaje superadmin",
+            detail="to konto nie obsługuje zgłoszeń - dostęp do firm nadaje superadmin",
         )
     return firmy
 
@@ -90,7 +90,7 @@ def _firmy(db: Session, user: PortalUser) -> list[str]:
 def _superadmin(user: PortalUser) -> None:
     if not helpdesk.prowadzi_helpdesk(user):
         raise HTTPException(
-            status_code=403, detail="ta czesc helpdesku nalezy do superadmina"
+            status_code=403, detail="ta część helpdesku należy do superadmina"
         )
 
 
@@ -106,7 +106,7 @@ def _zgloszenie(db: Session, user: PortalUser, zgloszenie_id: str, *, blokuj: bo
     if zgloszenie is None:
         # Cudze zgloszenie i nieistniejace odpowiadaja tak samo: inaczej sama
         # odpowiedz mowilaby, ze taki numer istnieje.
-        raise HTTPException(status_code=404, detail="nie znaleziono zgloszenia")
+        raise HTTPException(status_code=404, detail="nie znaleziono zgłoszenia")
     return zgloszenie
 
 
@@ -458,7 +458,7 @@ def dopisz_wiadomosc(
     zgloszenie = _zgloszenie(db, user, zgloszenie_id, blokuj=True)
     verify_csrf(request, user, csrf_token)
     if not tresc.strip():
-        raise HTTPException(status_code=400, detail="pusta wiadomosc")
+        raise HTTPException(status_code=400, detail="pusta wiadomość")
 
     powrot = f"/helpdesk/zgloszenie/{zgloszenie.id}"
     autor = helpdesk.opis_osoby(user)
@@ -584,7 +584,7 @@ def dodaj_czas(
             ile = -ile
         helpdesk.dodaj_czas(db, zgloszenie, user, ile, opis.strip() or None)
     except (ValueError, helpdesk.BladHelpdesku) as blad:
-        raise HTTPException(status_code=400, detail=str(blad) or "podaj liczbe minut") from blad
+        raise HTTPException(status_code=400, detail=str(blad) or "podaj liczbę minut") from blad
     db.commit()
 
     czynnosc = "Dopisano" if ile > 0 else "Odjęto"
@@ -612,7 +612,7 @@ def zmien_sprzet(
     else:
         asset = db.get(Asset, asset_id)
         if asset is None:
-            raise HTTPException(status_code=400, detail="nie znaleziono sprzetu")
+            raise HTTPException(status_code=400, detail="nie znaleziono sprzętu")
         try:
             helpdesk.podepnij_sprzet(
                 db, zgloszenie, asset, dodal=helpdesk.opis_osoby(user)
@@ -632,7 +632,7 @@ def pobierz_zalacznik(
     """Plik z wiadomosci. Sprawdzamy firme, nie sam identyfikator zalacznika."""
     zalacznik = db.get(ZalacznikWpisu, zalacznik_id)
     if zalacznik is None:
-        raise HTTPException(status_code=404, detail="nie znaleziono zalacznika")
+        raise HTTPException(status_code=404, detail="nie znaleziono załącznika")
     _zgloszenie(db, user, zalacznik.zgloszenie_id)
 
     sciezka = _plik_zalacznika(zalacznik)
@@ -662,14 +662,14 @@ def podglad_zalacznika(
     """
     zalacznik = db.get(ZalacznikWpisu, zalacznik_id)
     if zalacznik is None:
-        raise HTTPException(status_code=404, detail="nie znaleziono zalacznika")
+        raise HTTPException(status_code=404, detail="nie znaleziono załącznika")
     _zgloszenie(db, user, zalacznik.zgloszenie_id)
 
     sciezka = _plik_zalacznika(zalacznik)
     with sciezka.open("rb") as plik:
         typ = poczta.do_podgladu(zalacznik.typ_mime, plik.read(16))
     if typ is None:
-        raise HTTPException(status_code=404, detail="ten plik nie ma podgladu")
+        raise HTTPException(status_code=404, detail="ten plik nie ma podglądu")
 
     return FileResponse(
         sciezka, media_type=typ,
@@ -686,7 +686,7 @@ def _plik_zalacznika(zalacznik: ZalacznikWpisu) -> Path:
     sciezka = (poczta.katalog_zalacznikow() / zalacznik.sciezka).resolve()
     korzen = poczta.katalog_zalacznikow().resolve()
     if korzen not in sciezka.parents or not sciezka.is_file():
-        raise HTTPException(status_code=404, detail="pliku nie ma juz na dysku")
+        raise HTTPException(status_code=404, detail="pliku nie ma już na dysku")
     return sciezka
 
 
@@ -753,13 +753,13 @@ def decyzja_o_wiadomosci(
 
     wiadomosc = db.get(NierozpoznanaWiadomosc, wiadomosc_id)
     if wiadomosc is None:
-        raise HTTPException(status_code=404, detail="nie znaleziono wiadomosci")
+        raise HTTPException(status_code=404, detail="nie znaleziono wiadomości")
 
     powrot = "/helpdesk/nierozpoznane"
     if akcja == "utworz":
         firma = db.get(Tenant, tenant_id) if tenant_id else None
         if firma is None:
-            raise HTTPException(status_code=400, detail="wskaz firme")
+            raise HTTPException(status_code=400, detail="wskaż firmę")
         try:
             zgloszenie = helpdesk.utworz_zgloszenie(
                 db, tenant_id=firma.id,
@@ -816,7 +816,7 @@ def przywroc_domene(
 
     regula = db.get(IgnorowanaDomena, regula_id)
     if regula is None:
-        raise HTTPException(status_code=404, detail="nie znaleziono reguly")
+        raise HTTPException(status_code=404, detail="nie znaleziono reguły")
     domena = regula.domena
     poczta.przywroc_domene(db, domena)
     db.commit()
@@ -880,7 +880,7 @@ def wlacz_firme(
     db.commit()
     return _wroc(
         "/helpdesk/firmy",
-        f"{tenant.name} obsluguje helpdesk. Numery zgloszen: {wpis.skrot}-1, {wpis.skrot}-2...",
+        f"{tenant.name} obsługuje helpdesk. Numery zgłoszeń: {wpis.skrot}-1, {wpis.skrot}-2...",
     )
 
 
@@ -926,7 +926,7 @@ def usun_domene(
     db.commit()
     return _wroc(
         "/helpdesk/firmy",
-        f"Poczta z {domena} trafi od teraz do nierozpoznanych. Stare zgloszenia zostaja.",
+        f"Poczta z {domena} trafi od teraz do nierozpoznanych. Stare zgłoszenia zostają.",
     )
 
 
@@ -952,7 +952,7 @@ def zmien_dostep(
     konto = db.get(PortalUser, user_id)
     tenant = db.get(Tenant, tenant_id)
     if konto is None or tenant is None:
-        raise HTTPException(status_code=400, detail="wskaz konto i firme")
+        raise HTTPException(status_code=400, detail="wskaż konto i firmę")
 
     if akcja == "odbierz":
         helpdesk.odbierz_dostep(db, konto.id, tenant.id)

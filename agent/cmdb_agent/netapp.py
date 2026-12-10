@@ -73,7 +73,7 @@ class Ontap:
     def get(self, sciezka: str, opcjonalne: bool = False):
         adres = self.adres + sciezka
         if not adres.startswith("https://"):
-            raise BladNetapp("adres ONTAP musi byc po https")
+            raise BladNetapp("adres ONTAP musi być po https")
         zadanie = urllib.request.Request(adres, method="GET", headers={
             "Authorization": self._autoryzacja, "Accept": "application/json",
             "User-Agent": f"cmdb-agent/{__version__}"})
@@ -88,25 +88,25 @@ class Ontap:
             if opcjonalne and exc.code in (403, 404):
                 return None
             if exc.code == 401:
-                raise BladNetapp(f"ONTAP odrzucil dane logowania (HTTP 401) - sprawdz uzytkownika i haslo"
-                                 f" oraz czy konto ma aplikacje http{opis}") from None
+                raise BladNetapp(f"ONTAP odrzucił dane logowania (HTTP 401) - sprawdź użytkownika i hasło"
+                                 f" oraz czy konto ma aplikację http{opis}") from None
             if exc.code == 403:
-                raise BladNetapp(f"konto nie ma uprawnien do {sciezka_bez} (HTTP 403){opis}"
-                                 " - nadaj mu role readonly") from None
+                raise BladNetapp(f"konto nie ma uprawnień do {sciezka_bez} (HTTP 403){opis}"
+                                 " - nadaj mu rolę readonly") from None
             if exc.code == 404:
                 raise BladNetapp(f"ONTAP nie zna {sciezka_bez} (HTTP 404) - czy to ONTAP 9.6+"
                                  " i adres klastra (management LIF)?") from None
-            raise BladNetapp(f"ONTAP odpowiedzial bledem HTTP {exc.code} dla {sciezka_bez}{opis}") from None
+            raise BladNetapp(f"ONTAP odpowiedział błędem HTTP {exc.code} dla {sciezka_bez}{opis}") from None
         except urllib.error.URLError as exc:
             powod = exc.reason
             if isinstance(powod, ssl.SSLCertVerificationError):
                 raise BladNetapp(f"certyfikat ONTAP nie jest zaufany na tej maszynie: {powod.verify_message}"
-                                 " - wklej w konfiguracji CA albo sam certyfikat klastra (zostanie przypiety)") from None
-            raise BladNetapp(f"brak polaczenia z {self.adres}: {powod}") from None
+                                 " - wklej w konfiguracji CA albo sam certyfikat klastra (zostanie przypięty)") from None
+            raise BladNetapp(f"brak połączenia z {self.adres}: {powod}") from None
         except (TimeoutError, OSError) as exc:
-            raise BladNetapp(f"brak polaczenia z {self.adres}: {exc}") from None
+            raise BladNetapp(f"brak połączenia z {self.adres}: {exc}") from None
         except ValueError:
-            raise BladNetapp(f"ONTAP zwrocil odpowiedz, ktora nie jest JSON-em ({sciezka_bez})") from None
+            raise BladNetapp(f"ONTAP zwrócił odpowiedź, która nie jest JSON-em ({sciezka_bez})") from None
 
     def obiekt(self, sciezka: str, pola: str) -> dict:
         """Pojedynczy obiekt (np. /api/cluster). Nieznane pole - ponownie z fields=*."""
@@ -135,7 +135,7 @@ class Ontap:
                 return []
             wynik.extend(r for r in dane.get("records") or [] if isinstance(r, dict))
             if len(wynik) > MAKS_OBIEKTOW:
-                raise BladNetapp(f"ponad {MAKS_OBIEKTOW} obiektow w {sciezka} - odczyt przerwany")
+                raise BladNetapp(f"ponad {MAKS_OBIEKTOW} obiektów w {sciezka} - odczyt przerwany")
             nastepna = _z(dane, "_links.next.href")
             if nastepna and not str(nastepna).startswith("/api/"):
                 nastepna = None  # nie idziemy pod adres spoza API
@@ -252,7 +252,7 @@ def wykonaj(ontap: Ontap, rodzaj: str) -> dict:
     start = time.monotonic()
     k = ontap.obiekt("/api/cluster", "name,uuid,version,serial_number,location,contact,management_interfaces")
     if not k.get("uuid"):
-        raise BladNetapp("ONTAP nie podal identyfikatora klastra (uuid)")
+        raise BladNetapp("ONTAP nie podał identyfikatora klastra (uuid)")
     ip = next((_z(i, "ip.address") for i in k.get("management_interfaces") or [] if isinstance(i, dict)), None)
     wezly = [wezel(w) for w in ontap.lista(
         "/api/cluster/nodes", "name,uuid,serial_number,model,system_id,version,state,uptime,ha,"

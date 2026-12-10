@@ -8,7 +8,7 @@ from .duplicates import znajdz_duplikaty
 from .ustawienia import prog_bez_kontaktu
 
 QUALITY_LABELS = {
-    "errors": "Bledy kolektorow",
+    "errors": "Błędy kolektorów",
     "stale": "Nieaktualne odczyty",
     "owner": "Brak opiekuna",
     "duplicates": "Podejrzenie duplikatu",

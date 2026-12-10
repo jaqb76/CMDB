@@ -82,7 +82,7 @@ def test_failed_sync_keeps_last_successful_date(tmp_path):
     assert snapshot.last_sync_at == good
     assert snapshot.last_attempt_at != snapshot.last_sync_at
     assert snapshot.last_status == "offline"
-    assert snapshot.status_label == "brak lacznosci z serwerem"
+    assert snapshot.status_label == "brak łączności z serwerem"
     assert snapshot.last_error == "Connection refused"
 
 
@@ -100,7 +100,7 @@ def test_spooled_reports_are_reported(tmp_path):
     state = AgentState(agent_token="t", asset_id="a", last_status="ok", last_sync_at=_iso(minutes=2))
     snapshot = status.build_status(_config(tmp_path), state, spooled=3)
     assert snapshot.spooled_reports == 3
-    assert any("oczekujace" in w for w in snapshot.warnings)
+    assert any("oczekujące" in w for w in snapshot.warnings)
 
 
 def test_published_file_contains_no_secrets(tmp_path):
@@ -182,11 +182,11 @@ def test_state_round_trip_keeps_sync_fields(tmp_path):
     try:
         save_state(path, original)
     except StateWriteError:
-        _pytest.skip("Windows: katalog stanu zastrzezony dla SYSTEM i administratorow")
+        _pytest.skip("Windows: katalog stanu zastrzeżony dla SYSTEM i administratorów")
 
     loaded = load_state(path)
     if not loaded.agent_token and os.name == "nt":
-        _pytest.skip("Windows: plik stanu nieczytelny dla zwyklego uzytkownika")
+        _pytest.skip("Windows: plik stanu nieczytelny dla zwyklego użytkownika")
 
     assert loaded.last_sync_at == original.last_sync_at
     assert loaded.last_status == "ok"
@@ -196,7 +196,7 @@ def test_state_round_trip_keeps_sync_fields(tmp_path):
 def test_formatting_helpers():
     assert status.format_local("") == "brak"
     assert status.format_relative("") == "nigdy"
-    assert status.format_relative(_iso(seconds=10)) == "przed chwila"
+    assert status.format_relative(_iso(seconds=10)) == "przed chwilą"
     assert status.format_relative(_iso(minutes=30)) == "30 min temu"
     assert status.format_relative(_iso(hours=5)) == "5 godz. temu"
     assert status.format_relative(_iso(days=3)) == "3 dni temu"

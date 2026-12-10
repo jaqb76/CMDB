@@ -107,11 +107,11 @@ def powod_odmowy(adres: str) -> str | None:
     if zmapowany is not None:
         ip = zmapowany
     if ip.is_unspecified:
-        return "adres nieokreslony"
+        return "adres nieokreślony"
     if ip.is_multicast:
-        return "adres rozgloszeniowy"
+        return "adres rozgłoszeniowy"
     if ip.is_link_local:
-        return "adres link-local - pod nim odpowiada usluga metadanych chmury"
+        return "adres link-local - pod nim odpowiada usługa metadanych chmury"
     if ip.is_reserved:
         return "adres zarezerwowany"
     return None
@@ -127,9 +127,9 @@ def rozwiaz(host: str, port: int) -> tuple[int, tuple]:
     try:
         wyniki = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except socket.gaierror as exc:
-        raise BladCelu(f"nie moge rozwiazac nazwy: {exc.strerror or exc}") from exc
+        raise BladCelu(f"nie mogę rozwiązać nazwy: {exc.strerror or exc}") from exc
     if not wyniki:
-        raise BladCelu("nazwa nie wskazuje na zaden adres")
+        raise BladCelu("nazwa nie wskazuje na żaden adres")
 
     odmowy = []
     for rodzina, _typ, _proto, _kanon, sockaddr in wyniki:
@@ -204,7 +204,7 @@ def _linia_statusu(gniazdo, cel: dict) -> int:
     linia = bufor.split(b"\r\n", 1)[0].decode("latin-1", "replace")
     czesci = linia.split(" ", 2)
     if len(czesci) < 2 or not czesci[0].upper().startswith("HTTP/") or not czesci[1].isdigit():
-        raise BladCelu(f"odpowiedz nie wyglada na HTTP: {linia[:120] or '(pusta)'}")
+        raise BladCelu(f"odpowiedź nie wygląda na HTTP: {linia[:120] or '(pusta)'}")
     return int(czesci[1])
 
 
@@ -233,7 +233,7 @@ def _po_tls(gniazdo, cel: dict, wynik: Wynik, rodzina: int, sockaddr: tuple, zde
     wynik.tls_zestawione = True
     der = tunel.getpeercert(binary_form=True)
     if not der:
-        wynik.cert_blad = wynik.cert_blad or "serwer nie przedstawil certyfikatu"
+        wynik.cert_blad = wynik.cert_blad or "serwer nie przedstawił certyfikatu"
         return tunel
     # Odcisk liczymy zawsze - to po nim poznajemy, czy jest sens cokolwiek
     # wysylac. Sam certyfikat dokladamy wylacznie przy zmianie.
@@ -267,7 +267,7 @@ def sonduj(cel: dict, zdejmij_cert: bool = False) -> Wynik:
     except BladCelu as exc:
         wynik.blad = str(exc)[:500]
     except ssl.SSLError as exc:
-        wynik.blad = f"blad TLS: {exc.reason or exc}"[:500]
+        wynik.blad = f"błąd TLS: {exc.reason or exc}"[:500]
     except socket.timeout:
         wynik.blad = f"brak odpowiedzi w {cel['limit_sekund']} s"
     except OSError as exc:
@@ -430,19 +430,19 @@ def sprawdz_cel(surowy: dict) -> dict:
     if not cel["id"] or not cel["host"]:
         raise ValueError("cel bez identyfikatora albo adresu")
     if cel["protokol"] not in PROTOKOLY:
-        raise ValueError(f"nieznany protokol: {cel['protokol']}")
+        raise ValueError(f"nieznany protokół: {cel['protokol']}")
     if not 1 <= cel["port"] <= 65535:
         raise ValueError("port poza zakresem")
     if not MIN_INTERWAL <= cel["interwal_sekund"] <= MAKS_INTERWAL:
-        raise ValueError("odstep sond poza dozwolonym zakresem")
+        raise ValueError("odstęp sond poza dozwolonym zakresem")
     if not MIN_INTERWAL_CERT <= cel["interwal_certyfikatu"] <= MAKS_INTERWAL_CERT:
-        raise ValueError("odstep sprawdzania certyfikatu poza dozwolonym zakresem")
+        raise ValueError("odstęp sprawdzania certyfikatu poza dozwolonym zakresem")
     if not MIN_LIMIT <= cel["limit_sekund"] <= MAKS_LIMIT:
         raise ValueError("limit czasu poza dozwolonym zakresem")
     if cel["limit_sekund"] >= cel["interwal_sekund"]:
-        raise ValueError("limit czasu nie moze byc dluzszy niz odstep sond")
+        raise ValueError("limit czasu nie może być dłuższy niż odstęp sond")
     if not cel["sciezka"].startswith("/") or any(z in cel["sciezka"] for z in "\r\n \t"):
-        raise ValueError("niepoprawna sciezka HTTP")
+        raise ValueError("niepoprawna ścieżka HTTP")
     return cel
 
 
@@ -454,22 +454,22 @@ def pobierz_polityke(client, state) -> dict:
     naprawde - agent chodzilby dalej po ostatniej znanej liscie.
     """
     if client is None or not state.is_enrolled:
-        raise ValueError("brak uwierzytelnionego polaczenia z CMDB")
+        raise ValueError("brak uwierzytelnionego połączenia z CMDB")
     nonce = secrets.token_hex(16)
     payload = client.get("/api/v1/agent/monitoring-policy?nonce=" + nonce, state.agent_token)
     if (not isinstance(payload, dict) or payload.get("protocol") != 1 or
             payload.get("nonce") != nonce or payload.get("asset_id") != state.asset_id or
             payload.get("machine_id") != state.machine_id):
-        raise ValueError("niezgodna odpowiedz polityki monitorowania")
+        raise ValueError("niezgodna odpowiedź polityki monitorowania")
     wygasa = datetime.fromisoformat(payload["expires_at"].replace("Z", "+00:00"))
     if wygasa.tzinfo is None or not 0 < (wygasa - _teraz()).total_seconds() <= 65:
-        raise ValueError("wygasla lub niepoprawna waznosc polityki monitorowania")
+        raise ValueError("wygasła lub niepoprawna ważność polityki monitorowania")
 
     polityka = payload["policy"]
     if not isinstance(polityka, dict) or not isinstance(polityka.get("cele"), list):
         raise ValueError("niepoprawny format polityki monitorowania")
     if len(polityka["cele"]) > MAKS_CELOW:
-        raise ValueError("polityka zawiera zbyt wiele celow")
+        raise ValueError("polityka zawiera zbyt wiele celów")
 
     cele = []
     for surowy in polityka["cele"]:
@@ -698,8 +698,8 @@ class Monitor:
         self.pominieto = int((odpowiedz or {}).get("pominieto") or 0)
         if self.pominieto and not self.przyjeto:
             self.ostatni_blad = (
-                f"serwer pominal wszystkie cele ({self.pominieto}) - "
-                "nie jestem juz ich wykonawca albo zostaly wylaczone")
+                f"serwer pominął wszystkie cele ({self.pominieto}) - "
+                "nie jestem już ich wykonawcą albo zostały wyłączone")
             log.warning("raport monitorowania przyjety, ale %s", self.ostatni_blad)
         else:
             self.ostatni_blad = ""

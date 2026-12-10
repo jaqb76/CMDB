@@ -20,15 +20,15 @@ class ScanPolicy(BaseModel):
         networks = []
         for cidr in self.cidrs:
             if len(cidr) > 64:
-                raise ValueError("zbyt dlugi CIDR")
+                raise ValueError("zbyt długi CIDR")
             network = ipaddress.ip_network(cidr, strict=False)
             if network.version != 4 or not any(network.subnet_of(n) for n in private):
-                raise ValueError("dozwolone sa tylko prywatne podsieci IPv4")
+                raise ValueError("dozwolone są tylko prywatne podsieci IPv4")
             networks.append(network)
         networks = list(ipaddress.collapse_addresses(networks))
         if sum(n.num_addresses if n.prefixlen >= 31 else n.num_addresses - 2 for n in networks) > self.max_hosts:
-            raise ValueError("zakres przekracza limit hostow")
+            raise ValueError("zakres przekracza limit hostów")
         if self.enabled and not self.auto_subnets and not networks:
-            raise ValueError("podaj CIDR lub wlacz automatyczne podsieci")
+            raise ValueError("podaj CIDR lub włącz automatyczne podsieci")
         self.cidrs = [str(n) for n in networks]
         return self

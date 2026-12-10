@@ -103,7 +103,7 @@ class VCenter:
     def __enter__(self) -> "VCenter":
         wynik = self._zadanie("POST", "/api/session", naglowki={"Authorization": self._basic})
         if not isinstance(wynik, str) or not wynik:
-            raise BladVcenter("vCenter nie zwrocil identyfikatora sesji")
+            raise BladVcenter("vCenter nie zwrócił identyfikatora sesji")
         self._sesja = wynik
         self._basic = ""
         return self
@@ -191,26 +191,26 @@ class VCenter:
                 return (wynik, odpowiedz.headers) if z_naglowkami else wynik
         except urllib.error.HTTPError as exc:
             if exc.code == 401:
-                raise BladVcenter("vCenter odrzucil dane logowania (HTTP 401) - sprawdz uzytkownika"
-                                  " (np. cmdb-ro@vsphere.local) i haslo") from None
+                raise BladVcenter("vCenter odrzucił dane logowania (HTTP 401) - sprawdź użytkownika"
+                                  " (np. cmdb-ro@vsphere.local) i hasło") from None
             if exc.code == 403:
-                raise BladVcenter("konto nie ma uprawnien do odczytu (HTTP 403) - nadaj mu role"
-                                  " Read-only na poziomie vCenter z propagacja") from None
+                raise BladVcenter("konto nie ma uprawnień do odczytu (HTTP 403) - nadaj mu rolę"
+                                  " Read-only na poziomie vCenter z propagacją") from None
             if exc.code == 404 and sciezka == "/api/session":
                 raise BladVcenter("vCenter nie zna /api/session (HTTP 404) - wymagany vSphere 7.0 U2"
                                   " lub nowszy") from None
-            raise BladVcenter(f"vCenter odpowiedzial bledem HTTP {exc.code} dla {sciezka}"
+            raise BladVcenter(f"vCenter odpowiedział błędem HTTP {exc.code} dla {sciezka}"
                               f"{_opis_bledu(exc)}") from None
         except urllib.error.URLError as exc:
             powod = exc.reason
             if isinstance(powod, ssl.SSLCertVerificationError):
                 raise BladVcenter(f"certyfikat vCenter nie jest zaufany na tej maszynie: {powod.verify_message}"
                                   " - dodaj CA vCenter (VMCA) do systemu albo wklej je w konfiguracji") from None
-            raise BladVcenter(f"brak polaczenia z {self.adres}: {powod}") from None
+            raise BladVcenter(f"brak połączenia z {self.adres}: {powod}") from None
         except (TimeoutError, OSError) as exc:
-            raise BladVcenter(f"brak polaczenia z {self.adres}: {exc}") from None
+            raise BladVcenter(f"brak połączenia z {self.adres}: {exc}") from None
         except ValueError:
-            raise BladVcenter(f"vCenter zwrocil odpowiedz, ktora nie jest JSON-em ({sciezka})") from None
+            raise BladVcenter(f"vCenter zwrócił odpowiedź, która nie jest JSON-em ({sciezka})") from None
 
     def lista(self, sciezka: str, parametry: dict | None = None) -> list[dict]:
         wynik = self.get(sciezka, parametry)

@@ -314,14 +314,14 @@ def test_certyfikat_w_raporcie_tylko_przy_zmianie_odcisku():
 def test_polityka_odrzuca_cel_z_zabojczym_odstepem():
     """Serwer sprawdza to u siebie, ale agent nie moze na tym polegac:
     to jego maszyne obciazy odstep ustawiony na sekunde."""
-    with pytest.raises(ValueError, match="odstep sond"):
+    with pytest.raises(ValueError, match="odstęp sond"):
         monitoring.sprawdz_cel({"id": "c1", "host": "a.pl", "port": 443,
                                 "protokol": "https", "interwal_sekund": 1,
                                 "limit_sekund": 1})
 
 
 def test_polityka_odrzuca_wstrzykniecie_w_sciezke():
-    with pytest.raises(ValueError, match="sciezka"):
+    with pytest.raises(ValueError, match="ścieżka"):
         monitoring.sprawdz_cel({"id": "c1", "host": "a.pl", "port": 443,
                                 "protokol": "https", "interwal_sekund": 60,
                                 "limit_sekund": 10,
@@ -329,7 +329,7 @@ def test_polityka_odrzuca_wstrzykniecie_w_sciezke():
 
 
 def test_polityka_odrzuca_nieznany_protokol():
-    with pytest.raises(ValueError, match="protokol"):
+    with pytest.raises(ValueError, match="protokół"):
         monitoring.sprawdz_cel({"id": "c1", "host": "a.pl", "port": 443,
                                 "protokol": "gopher", "interwal_sekund": 60,
                                 "limit_sekund": 10})
@@ -353,7 +353,7 @@ class KlientZaslepka:
 
     def post(self, sciezka, token, payload):
         if self.odmawiaj:
-            raise RuntimeError("brak lacznosci")
+            raise RuntimeError("brak łączności")
         self.wyslane.append(payload)
         return {"przyjeto": len(payload["cele"]), "pominieto": 0,
                 "interwal_raportu": 900}
@@ -386,7 +386,7 @@ def test_pobrana_polityka_musi_zgadzac_sie_z_maszyna():
         return odpowiedz
 
     klient.get = obca_odpowiedz
-    with pytest.raises(ValueError, match="niezgodna odpowiedz"):
+    with pytest.raises(ValueError, match="niezgodna odpowiedź"):
         monitoring.pobierz_polityke(klient, StanZaslepka())
 
 
@@ -421,7 +421,7 @@ def test_nieudane_pobranie_polityki_nie_wylacza_monitorowania():
     monitor.odswiez_polityke()
 
     def odmow(sciezka, token):
-        raise RuntimeError("serwer niedostepny")
+        raise RuntimeError("serwer niedostępny")
 
     klient.get = odmow
     assert monitor.odswiez_polityke() is False
@@ -781,7 +781,7 @@ def test_serwer_pominal_wszystko_a_agent_tego_nie_widzial(tmp_path):
 
     assert monitor.wyslij() is True          # serwer przyjal polaczenie...
     assert monitor.ostatni_blad               # ...ale agent wie, ze nic nie wpisano
-    assert "pominal" in monitor.ostatni_blad
+    assert "pominął" in monitor.ostatni_blad
     assert monitor.status()["pominieto"] == 1
 
 

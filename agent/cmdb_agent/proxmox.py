@@ -91,16 +91,16 @@ class ProxmoxVE:
     def __enter__(self) -> "ProxmoxVE":
         uzytkownik, haslo = self._konto
         if "@" not in uzytkownik.split("!", 1)[0]:
-            raise BladProxmox("podaj uzytkownika z realmem, np. cmdb@pve albo cmdb@pam"
+            raise BladProxmox("podaj użytkownika z realmem, np. cmdb@pve albo cmdb@pam"
                               " (token API: cmdb@pve!nazwa-tokenu)")
         if self.token:
             self._naglowki = {"Authorization": f"PVEAPIToken={uzytkownik}={haslo}"}
         else:
             bilet = self._zadanie("POST", "/access/ticket", tresc={"username": uzytkownik, "password": haslo})
             if isinstance(bilet, dict) and bilet.get("NeedTFA"):
-                raise BladProxmox("konto ma wlaczone 2FA - uzyj tokenu API (uzytkownik@realm!token)")
+                raise BladProxmox("konto ma włączone 2FA - użyj tokenu API (użytkownik@realm!token)")
             if not isinstance(bilet, dict) or not bilet.get("ticket"):
-                raise BladProxmox("Proxmox nie zwrocil biletu logowania")
+                raise BladProxmox("Proxmox nie zwrócił biletu logowania")
             # Bilet wprost, jak klienci API Proxmoxa - nie ma w nim ";" ani spacji.
             self._naglowki = {"Cookie": "PVEAuthCookie=" + str(bilet["ticket"])}
         self._konto = ("", "")
@@ -146,22 +146,22 @@ class ProxmoxVE:
             # Proxmox podaje przyczyne w wierszu statusu (np. "permission denied").
             powod = f" ({str(exc.reason)[:200]})" if exc.reason else ""
             if exc.code == 401:
-                raise BladProxmox("Proxmox odrzucil dane logowania (HTTP 401) - sprawdz uzytkownika z realmem"
-                                  " (np. cmdb@pve) i haslo albo identyfikator i sekret tokenu") from None
+                raise BladProxmox("Proxmox odrzucił dane logowania (HTTP 401) - sprawdź użytkownika z realmem"
+                                  " (np. cmdb@pve) i hasło albo identyfikator i sekret tokenu") from None
             if exc.code == 403:
-                raise BladProxmox("konto nie ma uprawnien do odczytu (HTTP 403) - nadaj mu role PVEAuditor"
-                                  f" na sciezce / z propagacja{powod}") from None
-            raise BladProxmox(f"Proxmox odpowiedzial bledem HTTP {exc.code} dla {sciezka}{powod}") from None
+                raise BladProxmox("konto nie ma uprawnień do odczytu (HTTP 403) - nadaj mu rolę PVEAuditor"
+                                  f" na ścieżce / z propagacją{powod}") from None
+            raise BladProxmox(f"Proxmox odpowiedział błędem HTTP {exc.code} dla {sciezka}{powod}") from None
         except urllib.error.URLError as exc:
             powod = exc.reason
             if isinstance(powod, ssl.SSLCertVerificationError):
                 raise BladProxmox(f"certyfikat Proxmoxa nie jest zaufany na tej maszynie: {powod.verify_message}"
                                   " - wklej w konfiguracji CA klastra (/etc/pve/pve-root-ca.pem)") from None
-            raise BladProxmox(f"brak polaczenia z {self.adres}: {powod}") from None
+            raise BladProxmox(f"brak połączenia z {self.adres}: {powod}") from None
         except (TimeoutError, OSError) as exc:
-            raise BladProxmox(f"brak polaczenia z {self.adres}: {exc}") from None
+            raise BladProxmox(f"brak połączenia z {self.adres}: {exc}") from None
         except ValueError:
-            raise BladProxmox(f"Proxmox zwrocil odpowiedz, ktora nie jest JSON-em ({sciezka})") from None
+            raise BladProxmox(f"Proxmox zwrócił odpowiedź, która nie jest JSON-em ({sciezka})") from None
 
 
 # --- splaszczenie odpowiedzi -------------------------------------------------
@@ -403,8 +403,8 @@ def wykonaj(pve: ProxmoxVE, rodzaj: str) -> dict:
         wpis_klastra = next((s for s in stan if s.get("type") == "cluster" and s.get("name")), None)
         wezly = [s for s in stan if s.get("type") == "node" and s.get("name")]
         if not wezly:
-            raise BladProxmox("konto nie widzi zadnego wezla - nadaj role PVEAuditor na sciezce /"
-                              " (token z oddzielnymi uprawnieniami potrzebuje wlasnego wpisu ACL)")
+            raise BladProxmox("konto nie widzi żadnego węzła - nadaj rolę PVEAuditor na ścieżce /"
+                              " (token z oddzielnymi uprawnieniami potrzebuje własnego wpisu ACL)")
         klaster_id = _tekst(wpis_klastra.get("name"), 64) if wpis_klastra else None
         klastry = [klaster(wpis_klastra, wersja, len(wezly))] if wpis_klastra else []
         hosty = [host(w, klaster_id) for w in wezly]

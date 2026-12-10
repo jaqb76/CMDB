@@ -197,7 +197,7 @@ def test_test_polaczenia_czyta_jeden_serwer(tmp_path):
 
 def test_bledy(tmp_path):
     with falszywe_ome(tmp_path) as (adres, pem, _, _s):
-        with pytest.raises(ome.BladOme, match="odrzucil dane logowania.*password is invalid"):
+        with pytest.raises(ome.BladOme, match="odrzucił dane logowania.*password is invalid"):
             ome.wykonaj(ome.Ome(adres, "cmdb-ro", "zle", pem), "test")
         with pytest.raises(ome.BladOme, match="nie jest zaufany"):
             ome.wykonaj(ome.Ome(adres, "cmdb-ro", "tajne"), "test")

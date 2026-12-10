@@ -63,7 +63,7 @@ def sprawdz_baze(adres: str) -> None:
     except SQLAlchemyError as blad:
         nazwa = adres.rsplit("/", 1)[-1]
         fail(
-            f"nie moge polaczyc sie z baza {adres.split('@')[-1]}: "
+            f"nie mogę połączyć się z bazą {adres.split('@')[-1]}: "
             f"{str(blad).splitlines()[0]}",
             "CMDB dziala wylacznie na PostgreSQL. Zaloz baze, np.:\n"
             "    psql -U postgres -c \"CREATE ROLE cmdb LOGIN PASSWORD 'cmdb'\"\n"
@@ -73,7 +73,7 @@ def sprawdz_baze(adres: str) -> None:
 
 
 def fail(message: str, hint: str = "") -> None:
-    print(f"\n  BLAD: {message}")
+    print(f"\n  BŁĄD: {message}")
     if hint:
         print(f"  {hint}")
     sys.exit(1)
@@ -176,10 +176,10 @@ def ensure_certificate() -> list[str]:
     addresses = local_addresses()
 
     if CERT_PATH.is_file() and KEY_PATH.is_file():
-        print(f"  certyfikat        : {CERT_PATH} (istniejacy)")
+        print(f"  certyfikat        : {CERT_PATH} (istniejący)")
     else:
         make_certificate(sorted(set(hostnames)), addresses)
-        print(f"  certyfikat        : {CERT_PATH} (nowy, wazny {CERT_DAYS} dni)")
+        print(f"  certyfikat        : {CERT_PATH} (nowy, ważny {CERT_DAYS} dni)")
     return addresses
 
 
@@ -209,7 +209,7 @@ def bootstrap_database() -> str:
             db.flush()
             print(f"  firma             : {TENANT_NAME} ({TENANT_SLUG})")
         else:
-            print(f"  firma             : {tenant.name} ({tenant.slug}) (istniejaca)")
+            print(f"  firma             : {tenant.name} ({tenant.slug}) (istniejąca)")
 
         user = db.execute(
             select(PortalUser).where(PortalUser.email == ADMIN_EMAIL)
@@ -226,7 +226,7 @@ def bootstrap_database() -> str:
             )
             print(f"  konto panelu      : {ADMIN_EMAIL}")
         else:
-            print(f"  konto panelu      : {ADMIN_EMAIL} (istniejace)")
+            print(f"  konto panelu      : {ADMIN_EMAIL} (istniejące)")
 
         # Token pokazujemy tylko raz, wiec zapisujemy go obok bazy.
         if TOKEN_PATH.is_file():
@@ -238,7 +238,7 @@ def bootstrap_database() -> str:
                 )
             ).scalars().first()
             if token_value and still_valid is not None:
-                print("  token agenta      : (istniejacy)")
+                print("  token agenta      : (istniejący)")
                 return token_value
 
         token = generate_token("ent")
@@ -270,11 +270,11 @@ def print_instructions(token: str, port: int, addresses: list[str]) -> None:
         print(f"  (z innej maszyny w sieci: https://{lan[0]}:{port})")
     print(f"\n  Token         : {token}")
     print(f"\n  Certyfikat CA : {CERT_PATH}")
-    print("\n  Certyfikat jest self-signed, wiec agent musi go dostac jawnie -")
-    print("  wskaz powyzszy plik w polu 'Certyfikat CA' okna ustawien.")
+    print("\n  Certyfikat jest self-signed, więc agent musi go dostać jawnie -")
+    print("  wskaż powyższy plik w polu 'Certyfikat CA' okna ustawień.")
 
     print("\n" + line)
-    print("  AGENT - z wiersza polecen")
+    print("  AGENT - z wiersza poleceń")
     print(line)
     print("\n  cmdb-agent.exe --server https://localhost:%d ^" % port)
     print(f"      --token {token} ^")
@@ -286,21 +286,21 @@ def print_instructions(token: str, port: int, addresses: list[str]) -> None:
     print(line)
     print(f"\n  https://localhost:{port}/")
     print(f"  login : {ADMIN_EMAIL}")
-    print(f"  haslo : {ADMIN_PASSWORD}")
-    print("\n  Przegladarka ostrzeze o certyfikacie self-signed - to oczekiwane.")
+    print(f"  hasło : {ADMIN_PASSWORD}")
+    print("\n  Przeglądarka ostrzeże o certyfikacie self-signed - to oczekiwane.")
     print(line + "\n")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Uruchamia serwer CMDB do testow")
+    parser = argparse.ArgumentParser(description="Uruchamia serwer CMDB do testów")
     parser.add_argument("--port", type=int, default=8443)
     parser.add_argument(
         "--host", default="0.0.0.0",
-        help="0.0.0.0 = dostepny takze dla innych maszyn w sieci lokalnej",
+        help="0.0.0.0 = dostępny także dla innych maszyn w sieci lokalnej",
     )
     parser.add_argument(
         "--print-only", action="store_true",
-        help="tylko wypisz dane dostepowe, bez uruchamiania serwera",
+        help="tylko wypisz dane dostępowe, bez uruchamiania serwera",
     )
     args = parser.parse_args()
 
@@ -332,7 +332,7 @@ def main() -> int:
     if args.print_only:
         return 0
 
-    print(f"  Serwer startuje na https://{args.host}:{args.port}  (Ctrl+C konczy)\n")
+    print(f"  Serwer startuje na https://{args.host}:{args.port}  (Ctrl+C kończy)\n")
     command = [
         sys.executable, "-m", "uvicorn", "cmdb_server.main:app",
         "--host", args.host, "--port", str(args.port),

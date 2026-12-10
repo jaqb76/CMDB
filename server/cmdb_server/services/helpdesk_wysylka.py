@@ -184,7 +184,7 @@ def _wyslij(konfiguracja: HelpdeskUstawienia, wiadomosc: EmailMessage) -> None:
     # przyczyne bledem sieci, a nieczytelne haslo znaczy zwykle, ze zmienil
     # sie CMDB_SECRET_KEY.
     if konfiguracja.smtp_uzytkownik and konfiguracja.smtp_haslo_szyfr and not haslo:
-        raise BladWysylki("nie moge odczytac zapisanego hasla SMTP - wpisz je ponownie")
+        raise BladWysylki("nie mogę odczytać zapisanego hasła SMTP - wpisz je ponownie")
 
     try:
         with _polaczenie(konfiguracja) as polaczenie:
@@ -219,7 +219,7 @@ def _dolacz_pliki(db: Session, wpis: WpisZgloszenia, wiadomosc: EmailMessage) ->
             dane = sciezka.read_bytes()
         except OSError as blad:
             raise BladWysylki(
-                f"nie moge odczytac zalacznika {zalacznik.nazwa}: {blad}"
+                f"nie mogę odczytać załącznika {zalacznik.nazwa}: {blad}"
             ) from blad
         # Typ deklaruje nadawca pliku, wiec moze byc bylejaki. Do naglowka
         # wpuszczamy go tylko w postaci "cos/cos"; reszta idzie jako zwykle

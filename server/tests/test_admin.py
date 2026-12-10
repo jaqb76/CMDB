@@ -968,7 +968,7 @@ def test_paczke_zrodel_da_sie_ustawic_jako_aktywna(client, make_user, tmp_path, 
 def test_etykieta_tlumaczy_czym_jest_architektura_zrodla(client, make_user, tmp_path, monkeypatch):
     _zarejestruj_paczke(tmp_path, monkeypatch)
     _superadmin(client, make_user)
-    assert "kazda architektura" in client.get("/admin/wersje").text
+    assert "każda architektura" in client.get("/admin/wersje").text
 
 
 def test_brak_paczki_jest_zglaszany_wprost(client, make_user, tmp_path, monkeypatch):

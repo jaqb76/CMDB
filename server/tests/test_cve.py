@@ -268,7 +268,7 @@ def test_nierozpoznana_dystrybucja_to_stan_nieznany():
                                  "software": {"packages": [_pakiet("curl", "1.0")]}})
     assert wynik["status"] == "nieznany"
     assert wynik["count"] is None, "nie wiemy - nie wolno pokazac zera"
-    assert "nie rozpoznaje dystrybucji" in wynik["detail"]
+    assert "nie rozpoznaję dystrybucji" in wynik["detail"]
 
 
 # --- rozpoznanie wydania ----------------------------------------------------

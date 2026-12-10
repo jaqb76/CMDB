@@ -100,7 +100,7 @@ class CephDashboard:
         odpowiedz = self._zadanie("/api/auth", "POST", tresc, uwierzytelnij=False)
         self.token = (odpowiedz or {}).get("token") if isinstance(odpowiedz, dict) else None
         if not self.token:
-            raise BladCeph("Ceph Dashboard nie zwrocil tokenu po zalogowaniu")
+            raise BladCeph("Ceph Dashboard nie zwrócił tokenu po zalogowaniu")
 
     def wyloguj(self) -> None:
         if not self.token:
@@ -115,8 +115,8 @@ class CephDashboard:
                  uwierzytelnij: bool = True, opcjonalne: bool = False):
         adres = self.adres + sciezka
         if not (adres.startswith("https://") or (self.bez_tls and adres.startswith("http://"))):
-            raise BladCeph(f"adres bez https ({self.adres}) - haslo nie moze isc otwartym tekstem;"
-                           " zezwol na polaczenie bez TLS w konfiguracji albo uzyj https")
+            raise BladCeph(f"adres bez https ({self.adres}) - hasło nie może iść otwartym tekstem;"
+                           " zezwól na połączenie bez TLS w konfiguracji albo użyj https")
         naglowki = {"Accept": ACCEPT, "User-Agent": f"cmdb-agent/{__version__}"}
         if tresc is not None:
             naglowki["Content-Type"] = "application/json"
@@ -135,30 +135,30 @@ class CephDashboard:
                 return None
             opis = _opis_bledu(exc)
             if exc.code in (400, 401) and sciezka_bez == "/api/auth":
-                raise BladCeph(f"Ceph Dashboard odrzucil dane logowania (HTTP {exc.code}) - sprawdz"
-                               f" uzytkownika i haslo{opis}") from None
+                raise BladCeph(f"Ceph Dashboard odrzucił dane logowania (HTTP {exc.code}) - sprawdź"
+                               f" użytkownika i hasło{opis}") from None
             if exc.code == 401:
-                raise BladCeph(f"Ceph Dashboard odrzucil token (HTTP 401){opis}") from None
+                raise BladCeph(f"Ceph Dashboard odrzucił token (HTTP 401){opis}") from None
             if exc.code == 403:
-                raise BladCeph(f"konto nie ma uprawnien do {sciezka_bez} (HTTP 403){opis}"
-                               " - nadaj mu role read-only") from None
+                raise BladCeph(f"konto nie ma uprawnień do {sciezka_bez} (HTTP 403){opis}"
+                               " - nadaj mu rolę read-only") from None
             if exc.code == 404:
                 raise BladCeph(f"Ceph Dashboard nie zna {sciezka_bez} (HTTP 404) - czy adres wskazuje"
                                " Dashboard (mgr, zwykle port 8443)?") from None
             if exc.code == 415 or exc.code == 406:
-                raise BladCeph(f"Ceph Dashboard nie obsluguje API v1.0 ({sciezka_bez}, HTTP {exc.code})"
+                raise BladCeph(f"Ceph Dashboard nie obsługuje API v1.0 ({sciezka_bez}, HTTP {exc.code})"
                                " - wymagany Ceph Pacific lub nowszy") from None
-            raise BladCeph(f"Ceph Dashboard odpowiedzial bledem HTTP {exc.code} dla {sciezka_bez}{opis}") from None
+            raise BladCeph(f"Ceph Dashboard odpowiedział błędem HTTP {exc.code} dla {sciezka_bez}{opis}") from None
         except urllib.error.URLError as exc:
             powod = exc.reason
             if isinstance(powod, ssl.SSLCertVerificationError):
                 raise BladCeph(f"certyfikat Ceph Dashboard nie jest zaufany na tej maszynie: {powod.verify_message}"
-                               " - wklej w konfiguracji CA albo sam certyfikat Dashboardu (zostanie przypiety)") from None
-            raise BladCeph(f"brak polaczenia z {self.adres}: {powod}") from None
+                               " - wklej w konfiguracji CA albo sam certyfikat Dashboardu (zostanie przypięty)") from None
+            raise BladCeph(f"brak połączenia z {self.adres}: {powod}") from None
         except (TimeoutError, OSError) as exc:
-            raise BladCeph(f"brak polaczenia z {self.adres}: {exc}") from None
+            raise BladCeph(f"brak połączenia z {self.adres}: {exc}") from None
         except ValueError:
-            raise BladCeph(f"Ceph Dashboard zwrocil odpowiedz, ktora nie jest JSON-em ({sciezka_bez})") from None
+            raise BladCeph(f"Ceph Dashboard zwrócił odpowiedź, która nie jest JSON-em ({sciezka_bez})") from None
 
     def _po_przekierowaniu(self, cel: str, sciezka: str, metoda: str, tresc, uwierzytelnij: bool, opcjonalne: bool):
         """Mgr w trybie standby wskazuje aktywny mgr ("https://<ip>:8443/").
@@ -391,7 +391,7 @@ def wykonaj(dash: CephDashboard, rodzaj: str) -> dict:
         zdrowie = minimal.get("health") or {}
         fsid = _fsid(dash, minimal)
         if not fsid:
-            raise BladCeph("Ceph Dashboard nie podal fsid klastra - nie da sie go jednoznacznie wpisac do ewidencji")
+            raise BladCeph("Ceph Dashboard nie podał fsid klastra - nie da się go jednoznacznie wpisać do ewidencji")
         mapa_osd = [o for o in _z(minimal, "osd_map.osds") or [] if isinstance(o, dict)]
         mony = _z(minimal, "mon_status.monmap.mons") or []
         kworum = _z(minimal, "mon_status.quorum") or []

@@ -151,12 +151,12 @@ class Openstack:
         odpowiedz, naglowki = self._zadanie(self.adres + "/auth/tokens", "POST", tresc, uwierzytelnij=False)
         self.token = naglowki.get("X-Subject-Token")
         if not self.token:
-            raise BladOpenstack("Keystone nie zwrocil tokenu (brak naglowka X-Subject-Token)")
+            raise BladOpenstack("Keystone nie zwrócił tokenu (brak nagłówka X-Subject-Token)")
         self.katalog = [u for u in _z(odpowiedz, "token.catalog") or [] if isinstance(u, dict)]
         self.projekt_id = str(_z(odpowiedz, "token.project.id") or "")
         if not self.katalog and not self.adres_compute:
             self.wyloguj()  # wyjatek z __enter__ omija __exit__
-            raise BladOpenstack("token bez katalogu uslug - konto nie ma roli w projekcie"
+            raise BladOpenstack("token bez katalogu usług - konto nie ma roli w projekcie"
                                 " albo application credential nie ma zakresu")
 
     def wyloguj(self) -> None:
@@ -175,8 +175,8 @@ class Openstack:
                  naglowki: dict | None = None, uwierzytelnij: bool = True,
                  opcjonalne: bool = False, nova: bool = True):
         if not (adres.startswith("https://") or (self.bez_tls and adres.startswith("http://"))):
-            raise BladOpenstack(f"adres bez https ({adres.split('?')[0]}) - token nie moze isc otwartym"
-                                " tekstem; zezwol na polaczenie bez TLS w konfiguracji albo uzyj https")
+            raise BladOpenstack(f"adres bez https ({adres.split('?')[0]}) - token nie może iść otwartym"
+                                " tekstem; zezwól na połączenie bez TLS w konfiguracji albo użyj https")
         wszystkie = {"Accept": "application/json", "User-Agent": f"cmdb-agent/{__version__}"}
         if nova:  # mikrowersja Novy - innym uslugom nic do niej (Cinder odpowiadal 400)
             wszystkie.update({"OpenStack-API-Version": f"compute {MIKROWERSJA}",
@@ -197,21 +197,21 @@ class Openstack:
                 return None, {}
             opis = _opis_bledu(exc)
             if exc.code == 401:
-                raise BladOpenstack("Keystone odrzucil dane logowania (HTTP 401) - sprawdz"
-                                    f" uzytkownika/ID poswiadczenia, haslo, domene i projekt{opis}") from None
+                raise BladOpenstack("Keystone odrzucił dane logowania (HTTP 401) - sprawdź"
+                                    f" użytkownika/ID poświadczenia, hasło, domenę i projekt{opis}") from None
             if exc.code == 403:
-                raise BladOpenstack(f"konto nie ma uprawnien do {sciezka} (HTTP 403){opis}"
-                                    " - odczyt hypervisorow i maszyn wszystkich projektow wymaga roli admin") from None
+                raise BladOpenstack(f"konto nie ma uprawnień do {sciezka} (HTTP 403){opis}"
+                                    " - odczyt hypervisorów i maszyn wszystkich projektów wymaga roli admin") from None
             if exc.code == 404 and sciezka.endswith("/auth/tokens") and not self.projekt:
                 # Keystone tak odpowiada na nieznane ID application credential.
                 raise BladOpenstack(f"Keystone nie zna application credential o ID {self.uzytkownik!r} (HTTP 404)"
-                                    " - przy logowaniu uzytkownikiem i haslem wpisz projekt (np. admin)") from None
+                                    " - przy logowaniu użytkownikiem i hasłem wpisz projekt (np. admin)") from None
             if exc.code == 404:
                 raise BladOpenstack(f"OpenStack nie zna {sciezka} (HTTP 404){opis} - czy adres wskazuje Keystone v3,"
-                                    " a adres Compute konczy sie na /v2.1?") from None
+                                    " a adres Compute kończy się na /v2.1?") from None
             if exc.code == 406:
-                raise BladOpenstack(f"Nova nie obsluguje mikrowersji {MIKROWERSJA} - wymagany OpenStack Pike lub nowszy") from None
-            raise BladOpenstack(f"OpenStack odpowiedzial bledem HTTP {exc.code} dla {sciezka}{opis}") from None
+                raise BladOpenstack(f"Nova nie obsługuje mikrowersji {MIKROWERSJA} - wymagany OpenStack Pike lub nowszy") from None
+            raise BladOpenstack(f"OpenStack odpowiedział błędem HTTP {exc.code} dla {sciezka}{opis}") from None
         except urllib.error.URLError as exc:
             powod = exc.reason
             if isinstance(powod, ssl.SSLCertVerificationError):
@@ -219,11 +219,11 @@ class Openstack:
                                     " - dodaj firmowe CA do systemu albo wklej je w konfiguracji") from None
             if isinstance(powod, BladOpenstack):
                 raise powod from None
-            raise BladOpenstack(f"brak polaczenia z {adres.split('?')[0]}: {powod}") from None
+            raise BladOpenstack(f"brak połączenia z {adres.split('?')[0]}: {powod}") from None
         except (TimeoutError, OSError) as exc:
-            raise BladOpenstack(f"brak polaczenia z {adres.split('?')[0]}: {exc}") from None
+            raise BladOpenstack(f"brak połączenia z {adres.split('?')[0]}: {exc}") from None
         except ValueError:
-            raise BladOpenstack(f"OpenStack zwrocil odpowiedz, ktora nie jest JSON-em ({sciezka})") from None
+            raise BladOpenstack(f"OpenStack zwrócił odpowiedź, która nie jest JSON-em ({sciezka})") from None
 
     def get(self, adres: str, parametry: dict | None = None, opcjonalne: bool = False, nova: bool = True):
         if parametry:
@@ -247,7 +247,7 @@ class Openstack:
                 raise BladOpenstack(f"nieoczekiwany format odpowiedzi {urllib.parse.urlsplit(adres).path}")
             wynik.extend(d for d in dane if isinstance(d, dict))
             if len(wynik) > MAKS_OBIEKTOW:
-                raise BladOpenstack(f"ponad {MAKS_OBIEKTOW} obiektow w {klucz} - odczyt przerwany")
+                raise BladOpenstack(f"ponad {MAKS_OBIEKTOW} obiektów w {klucz} - odczyt przerwany")
             if len(dane) < STRONA or not dane or not dane[-1].get("id"):
                 return wynik
             marker = dane[-1]["id"]
@@ -422,7 +422,7 @@ def _wersja_novy(chmura: Openstack, adres: str) -> str | None:
     except ValueError:
         return _tekst(f"Nova API {wersja}", 128)
     if (glowna, podrzedna) < (2, 53):
-        raise BladOpenstack(f"Nova obsluguje mikrowersje do {wersja}, a odczyt wymaga {MIKROWERSJA}"
+        raise BladOpenstack(f"Nova obsługuje mikrowersje do {wersja}, a odczyt wymaga {MIKROWERSJA}"
                             " - wymagany OpenStack Pike lub nowszy")
     return _tekst(f"Nova API {wersja}", 128)
 
@@ -451,7 +451,7 @@ def wykonaj(chmura: Openstack, rodzaj: str) -> dict:
     with chmura:
         compute, wolumeny_url = chmura.uslugi()
         if not compute:
-            raise BladOpenstack("katalog uslug nie ma Novy (typ compute) - czy to projekt z maszynami?")
+            raise BladOpenstack("katalog usług nie ma Novy (typ compute) - czy to projekt z maszynami?")
         wersje = {region: _wersja_novy(chmura, adres) for region, adres in compute.items()}
         wynik = {"rodzaj": rodzaj, "ok": True, "wersja_pc": next((w for w in wersje.values() if w), None)}
         if rodzaj == "test":

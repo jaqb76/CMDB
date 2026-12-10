@@ -17,6 +17,6 @@ def get_collector(config) -> BaseCollector:
 
         return LinuxCollector(config)
     raise RuntimeError(
-        f"system '{sys.platform}' nie jest jeszcze obslugiwany - "
+        f"system '{sys.platform}' nie jest jeszcze obsługiwany - "
         "dodaj kolektor w cmdb_agent/collectors/"
     )

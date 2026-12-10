@@ -107,7 +107,7 @@ Opis samego monitorowania:
 
 ## Czy monitorowanie usług działa
 
-`cmdb-agent status` pokazuje osobną sekcję `monitorowanie uslug`: co ta maszyna
+`cmdb-agent status` pokazuje osobną sekcję `monitorowanie usług`: co ta maszyna
 sprawdza, jak często i z jakim wynikiem ostatniej sondy. Gdy usługa
 monitorowania nie wstała, agent mówi to wprost i podaje polecenie, które ją
 uruchamia — sam panel tego nie rozróżni, bo cel bez wyników wygląda tam tak

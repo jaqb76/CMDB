@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     argumenty = list(argv if argv is not None else sys.argv[1:])
     if not argumenty:
-        raise SystemExit("wejscie: podaj polecenie do uruchomienia")
+        raise SystemExit("wejście: podaj polecenie do uruchomienia")
 
     try:
         odtworz_jesli_uzbrojone()

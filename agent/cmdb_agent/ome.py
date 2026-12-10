@@ -94,7 +94,7 @@ class Ome:
         self.token = naglowki.get("X-Auth-Token")
         self.sesja = str((dane or {}).get("Id") or "") or None
         if not self.token:
-            raise BladOme("OME nie zwrocil tokenu sesji (brak naglowka X-Auth-Token)")
+            raise BladOme("OME nie zwrócił tokenu sesji (brak nagłówka X-Auth-Token)")
 
     def wyloguj(self) -> None:
         if not self.token:
@@ -110,7 +110,7 @@ class Ome:
                  uwierzytelnij: bool = True, opcjonalne: bool = False):
         adres = self.adres + sciezka
         if not adres.startswith("https://"):
-            raise BladOme("adres OME musi byc po https")
+            raise BladOme("adres OME musi być po https")
         naglowki = {"Accept": "application/json", "User-Agent": f"cmdb-agent/{__version__}"}
         if tresc is not None:
             naglowki["Content-Type"] = "application/json"
@@ -127,24 +127,24 @@ class Ome:
                 return None, {}
             opis = _opis_bledu(exc)
             if exc.code in (400, 401) and sciezka_bez.startswith("/api/SessionService"):
-                raise BladOme(f"OME odrzucil dane logowania (HTTP {exc.code}) - sprawdz uzytkownika i haslo{opis}") from None
+                raise BladOme(f"OME odrzucił dane logowania (HTTP {exc.code}) - sprawdź użytkownika i hasło{opis}") from None
             if exc.code == 401:
-                raise BladOme(f"OME odrzucil token sesji (HTTP 401){opis}") from None
+                raise BladOme(f"OME odrzucił token sesji (HTTP 401){opis}") from None
             if exc.code == 403:
-                raise BladOme(f"konto nie ma uprawnien do {sciezka_bez} (HTTP 403){opis} - nadaj mu role VIEWER") from None
+                raise BladOme(f"konto nie ma uprawnień do {sciezka_bez} (HTTP 403){opis} - nadaj mu rolę VIEWER") from None
             if exc.code == 404:
                 raise BladOme(f"OME nie zna {sciezka_bez} (HTTP 404) - czy adres wskazuje OpenManage Enterprise?") from None
-            raise BladOme(f"OME odpowiedzial bledem HTTP {exc.code} dla {sciezka_bez}{opis}") from None
+            raise BladOme(f"OME odpowiedział błędem HTTP {exc.code} dla {sciezka_bez}{opis}") from None
         except urllib.error.URLError as exc:
             powod = exc.reason
             if isinstance(powod, ssl.SSLCertVerificationError):
                 raise BladOme(f"certyfikat OME nie jest zaufany na tej maszynie: {powod.verify_message}"
-                              " - wklej w konfiguracji CA albo sam certyfikat OME (zostanie przypiety)") from None
-            raise BladOme(f"brak polaczenia z {self.adres}: {powod}") from None
+                              " - wklej w konfiguracji CA albo sam certyfikat OME (zostanie przypięty)") from None
+            raise BladOme(f"brak połączenia z {self.adres}: {powod}") from None
         except (TimeoutError, OSError) as exc:
-            raise BladOme(f"brak polaczenia z {self.adres}: {exc}") from None
+            raise BladOme(f"brak połączenia z {self.adres}: {exc}") from None
         except ValueError:
-            raise BladOme(f"OME zwrocil odpowiedz, ktora nie jest JSON-em ({sciezka_bez})") from None
+            raise BladOme(f"OME zwrócił odpowiedź, która nie jest JSON-em ({sciezka_bez})") from None
 
     def get(self, sciezka: str, opcjonalne: bool = False):
         return self._zadanie(sciezka, opcjonalne=opcjonalne)[0]
@@ -163,7 +163,7 @@ class Ome:
             if maks is not None and len(wynik) >= maks:
                 return wynik[:maks]
             if len(wynik) > MAKS_URZADZEN:
-                raise BladOme(f"ponad {MAKS_URZADZEN} serwerow w OME - odczyt przerwany")
+                raise BladOme(f"ponad {MAKS_URZADZEN} serwerów w OME - odczyt przerwany")
             razem = dane.get("@odata.count")
             if len(strona) < STRONA or (isinstance(razem, int) and len(wynik) >= razem):
                 return wynik

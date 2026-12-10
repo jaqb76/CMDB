@@ -22,7 +22,7 @@ def generate(directory):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Utworz nowy katalog kluczy publikacji; nie nadpisuje plikow")
+    parser = argparse.ArgumentParser(description="Utwórz nowy katalog kluczy publikacji; nie nadpisuje plików")
     parser.add_argument("directory", type=Path)
     args = parser.parse_args()
     generate(args.directory)

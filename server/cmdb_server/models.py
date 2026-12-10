@@ -68,7 +68,7 @@ ZRODLA_WIRTUALIZACJI = (ZRODLO_NUTANIX, ZRODLO_VMWARE, ZRODLO_OPENSTACK, ZRODLO_
 TYP_KOMPUTER = "komputer"
 TYPY_SPRZETU: dict[str, str] = {
     TYP_KOMPUTER: "Komputer / serwer",
-    "siec": "Sprzet sieciowy",
+    "siec": "Sprzęt sieciowy",
     "drukarka": "Drukarka / skaner",
     "monitor": "Monitor",
     "telefon": "Telefon / tablet",
@@ -1283,8 +1283,8 @@ PROTOKOL_TLS = "tls"
 PROTOKOL_HTTP = "http"
 PROTOKOL_HTTPS = "https"
 PROTOKOLY_MONITORA: dict[str, str] = {
-    PROTOKOL_TCP: "TCP - port przyjmuje polaczenia",
-    PROTOKOL_TLS: "TLS - polaczenie szyfrowane i certyfikat",
+    PROTOKOL_TCP: "TCP - port przyjmuje połączenia",
+    PROTOKOL_TLS: "TLS - połączenie szyfrowane i certyfikat",
     PROTOKOL_HTTP: "HTTP - kod odpowiedzi serwera WWW",
     PROTOKOL_HTTPS: "HTTPS - kod odpowiedzi i certyfikat",
 }

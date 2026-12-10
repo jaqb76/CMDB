@@ -86,7 +86,7 @@ def test_archiwum_ze_sciezka_wychodzaca_poza_katalog_jest_odrzucane(tmp_path):
         info.size = len(dane)
         tar.addfile(info, io.BytesIO(dane))
 
-    with pytest.raises(upgrade.UpgradeError, match="podejrzana sciezke"):
+    with pytest.raises(upgrade.UpgradeError, match="podejrzaną ścieżkę"):
         upgrade._rozpakuj(archiwum, tmp_path / "cel")
 
 
@@ -213,7 +213,7 @@ def _zastosuj(monkeypatch, klient, frozen=False, korzen=None):
     monkeypatch.setattr(
         upgrade, "diagnoza_instalacji",
         lambda: (korzen, None) if korzen else (
-            None, "brak instalacji ze zrodel - uruchom install-agent.sh"))
+            None, "brak instalacji ze źródeł - uruchom install-agent.sh"))
     monkeypatch.setattr(upgrade, "sprawdz_oferte", lambda c, t: klient.oferta)
     zgloszone = []
     monkeypatch.setattr(
@@ -241,7 +241,7 @@ def test_plik_wykonywalny_nie_bierze_paczki_zrodel(monkeypatch):
     zgloszone = _zastosuj(monkeypatch, klient, frozen=True)
 
     assert zgloszone[0][1] == "odrzucona"
-    assert "paczke zrodel" in zgloszone[0][2]
+    assert "paczkę źródeł" in zgloszone[0][2]
 
 
 def test_instalacja_ze_zrodel_nie_bierze_pliku(monkeypatch, tmp_path):
@@ -281,7 +281,7 @@ def test_timer_uzywa_harmonogramu_kalendarzowego():
     # Szukamy dyrektywy, a nie slowa - w komentarzu wystepuje z wyjasnieniem,
     # dlaczego wlasnie jej nie uzywamy.
     dyrektywy = [w.strip() for w in tresc.splitlines() if not w.strip().startswith("#")]
-    assert not any(w.startswith("OnUnitActiveSec=") for w in dyrektywy),         "monotoniczny odstep uniewaznia Persistent"
+    assert not any(w.startswith("OnUnitActiveSec=") for w in dyrektywy),         "monotoniczny odstęp uniewaznia Persistent"
 
 
 def test_timer_ma_przebieg_po_starcie_systemu():

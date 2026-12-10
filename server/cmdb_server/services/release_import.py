@@ -66,7 +66,7 @@ class Github:
         try:
             remaining = self.deadline - time.monotonic()
             if remaining <= 0:
-                raise ImportFailure("Limit czasu importu; kolejna proba w nastepnym cyklu")
+                raise ImportFailure("Limit czasu importu; kolejna próba w następnym cyklu")
             with self.opener.open(Request(url, headers=headers), timeout=min(20, remaining)) as response:
                 while True:
                     if time.monotonic() >= self.deadline:
@@ -83,15 +83,15 @@ class Github:
                         destination.write(block)
         except HTTPError as exc:
             # No token, signed URL or response body in logs or the admin panel.
-            raise ImportFailure(f"GitHub HTTP {exc.code}; sprawdz dostep i limit API") from None
+            raise ImportFailure(f"GitHub HTTP {exc.code}; sprawdź dostęp i limit API") from None
         except (URLError, TimeoutError, OSError):
-            raise ImportFailure("Blad polaczenia TLS/sieci podczas importu") from None
+            raise ImportFailure("Błąd połączenia TLS/sieci podczas importu") from None
         return bytes(data)
 
     def releases(self, page):
         rows = json.loads(self._read(f"/releases?per_page=100&page={page}", 4 * 1024 * 1024))
         if not isinstance(rows, list) or len(rows) > 100:
-            raise ImportFailure("Niepoprawna lista wydan GitHub")
+            raise ImportFailure("Niepoprawna lista wydań GitHub")
         return rows
 
     def asset(self, identifier, limit, destination=None):
@@ -102,13 +102,13 @@ class Github:
 
 def check_bytes(path, artifact):
     if path.stat().st_size != artifact["size"]:
-        raise ImportFailure("Rozmiar pliku nie zgadza sie z podpisanym manifestem")
+        raise ImportFailure("Rozmiar pliku nie zgadza się z podpisanym manifestem")
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     if digest.hexdigest() != artifact["sha256"]:
-        raise ImportFailure("SHA-256 pliku nie zgadza sie z podpisanym manifestem")
+        raise ImportFailure("SHA-256 pliku nie zgadza się z podpisanym manifestem")
 
 
 def check_artifact(path, artifact, manifest):
@@ -116,9 +116,9 @@ def check_artifact(path, artifact, manifest):
     if artifact["kind"] == "worker" and (
             architektura.wykryj_z_pliku(path) != artifact["arch"] or
             architektura.podsystem_pe(path) != architektura.PE_GUI):
-        raise ImportFailure("Niepoprawny format polaczonego workera Windows")
+        raise ImportFailure("Niepoprawny format połączonego workera Windows")
     if artifact["kind"] == "source" and pakiet.sprawdz_paczke(path) != manifest["version"]:
-        raise ImportFailure("Wersja paczki Linux nie zgadza sie z manifestem")
+        raise ImportFailure("Wersja paczki Linux nie zgadza się z manifestem")
     if artifact["kind"] == "setup" and path.read_bytes()[:2] != b"MZ":
         raise ImportFailure("Niepoprawny format instalatora")
 
@@ -139,7 +139,7 @@ def repair_existing(db, existing, envelope, manifest, by_name, github, settings)
         if evidence.release_id is None:
             continue
         if evidence.envelope != envelope:
-            raise ImportFailure("Podpisany manifest istniejacego wydania ulegl zmianie")
+            raise ImportFailure("Podpisany manifest istniejącego wydania uległ zmianie")
         row = db.get(AgentRelease, evidence.release_id)
         if row is None:
             # Wydanie skasowano, a slad po nim zostal. To jest wlasnie sytuacja,
@@ -164,7 +164,7 @@ def repair_existing(db, existing, envelope, manifest, by_name, github, settings)
     for artifact, storage_name, _ in requested:
         target = root / storage_name
         if target.resolve().parent != root:
-            raise ImportFailure("Niepoprawna sciezka pliku w katalogu wydan")
+            raise ImportFailure("Niepoprawna ścieżka pliku w katalogu wydań")
         try:
             check_artifact(target, artifact, manifest)
         except (OSError, ImportFailure, pakiet.BrakZrodel):
@@ -199,11 +199,11 @@ def import_release(db, release, github, settings):
         return 0
     assets = release.get("assets", [])
     if not isinstance(assets, list) or len(assets) > 30:
-        raise ImportFailure("Niepoprawna lista plikow wydania")
+        raise ImportFailure("Niepoprawna lista plików wydania")
     by_name = {}
     for asset in assets:
         if asset["name"] in by_name:
-            raise ImportFailure("Powtorzona nazwa pliku wydania")
+            raise ImportFailure("Powtórzona nazwa pliku wydania")
         by_name[asset["name"]] = asset
     if "cmdb-release.json" not in by_name:
         return 0  # unrelated/legacy release, never a trusted worker
@@ -235,7 +235,7 @@ def import_release(db, release, github, settings):
                 collision = db.scalar(select(AgentRelease).where(AgentRelease.version == manifest["version"],
                     AgentRelease.os_family == artifact["os"], AgentRelease.arch == artifact["arch"]))
                 if collision is not None:
-                    raise ImportFailure("Kolizja wersji; import nigdy nie nadpisuje istniejacego wydania")
+                    raise ImportFailure("Kolizja wersji; import nigdy nie nadpisuje istniejącego wydania")
             stored = {}
             for kind, (path, artifact) in paths.items():
                 suffix = ".tar.gz" if kind == "source" else ".exe"
@@ -297,7 +297,7 @@ def sync_once():
                         for release in releases:
                             if time.monotonic() >= github.deadline:
                                 complete = False
-                                errors.append("Limit czasu; pozostale wydania w nastepnym cyklu")
+                                errors.append("Limit czasu; pozostałe wydania w następnym cyklu")
                                 break
                             try:
                                 count += import_release(db, release, github, settings)
@@ -305,17 +305,17 @@ def sync_once():
                                 errors.append(str(exc)[:180])
                             except Exception:
                                 db.rollback()
-                                errors.append("Niepoprawne dane wydania lub blad zapisu; sprawdz konfiguracje")
+                                errors.append("Niepoprawne dane wydania lub błąd zapisu; sprawdź konfigurację")
                         if page > 1 and complete:
                             state.next_page = 2 if len(releases) < 100 else page + 1
                         if page == 1 and len(releases) < 100:
                             state.next_page = 2
                             break
                     except Exception as exc:
-                        errors.append(str(exc)[:180] if isinstance(exc, ImportFailure) else "Blad pobierania listy wydan")
+                        errors.append(str(exc)[:180] if isinstance(exc, ImportFailure) else "Błąd pobierania listy wydań")
                         break
                 state.state = "error" if errors else "ok"
-                state.detail = "; ".join(errors[:3]) if errors else f"Dodano wydan: {count}. Przypisania maszyn bez zmian."
+                state.detail = "; ".join(errors[:3]) if errors else f"Dodano wydań: {count}. Przypisania maszyn bez zmian."
                 if not errors:
                     state.last_success = utcnow()
                 db.commit()

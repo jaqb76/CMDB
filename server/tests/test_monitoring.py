@@ -480,7 +480,7 @@ def test_uszkodzony_certyfikat_nie_wywraca_raportu(client, tenant_a):
     with SessionLocal() as db:
         monitor = db.get(MonitorUslugi, monitor_id)
         assert monitor.cert_do is None
-        assert "nie moge odczytac certyfikatu" in monitor.cert_blad
+        assert "nie mogę odczytać certyfikatu" in monitor.cert_blad
         assert monitor.stan_dostepnosci == "ok"     # usluga sama dziala
 
 
@@ -861,10 +861,10 @@ def podstawa(**nadpisania) -> dict:
     ({"port": 0}, "1-65535"),
     ({"protokol": "gopher"}, "nieznany sposob"),
     ({"sciezka": "/health\r\nX-Ustawione: 1"}, "nowej linii"),
-    ({"interwal_sekund": 5}, "odstep sprawdzen"),
-    ({"interwal_certyfikatu": 60}, "odstep sprawdzania certyfikatu"),
+    ({"interwal_sekund": 5}, "odstęp sprawdzeń"),
+    ({"interwal_certyfikatu": 60}, "odstęp sprawdzania certyfikatu"),
     ({"limit_sekund": 60, "interwal_sekund": 60}, "krotszy niz odstep"),
-    ({"prog_alarmu_dni": 60}, "mniejszy niz prog ostrzezenia"),
+    ({"prog_alarmu_dni": 60}, "mniejszy niż próg ostrzeżenia"),
     ({"powiadamiaj": True, "adresaci": "to nie jest adres"}, "adresu e-mail"),
     ({"nazwa": "   "}, "podaj nazwe"),
 ])

@@ -55,7 +55,7 @@ def _linux(nazwa: str = USLUGA_LINUX) -> dict:
         timeout=LIMIT_SEKUND,
     )
     if wynik.returncode != 0:
-        return {"stan": "nieznany", "szczegol": "systemctl odmowil odpowiedzi"}
+        return {"stan": "nieznany", "szczegol": "systemctl odmówił odpowiedzi"}
     pola = {}
     for linia in wynik.stdout.decode("utf-8", errors="replace").splitlines():
         klucz, _, wartosc = linia.partition("=")
@@ -87,7 +87,7 @@ def _windows(nazwa: str = ZADANIE_WINDOWS) -> dict:
         timeout=LIMIT_SEKUND,
     )
     if wynik.returncode != 0:
-        return {"stan": "nieznany", "szczegol": "harmonogram zadan nie odpowiedzial"}
+        return {"stan": "nieznany", "szczegol": "harmonogram zadań nie odpowiedział"}
     stan = wynik.stdout.decode("utf-8-sig", errors="replace").strip()
     if stan == "BRAK" or not stan:
         return {"stan": "brak", "szczegol": f'zadanie "{nazwa}" nie istnieje'}
@@ -107,11 +107,11 @@ def _stan(nazwa_linux: str, nazwa_windows: str) -> dict:
             return _windows(nazwa_windows)
         if sys.platform.startswith("linux") and os.path.isdir("/run/systemd/system"):
             return _linux(nazwa_linux)
-        return {"stan": "nieznany", "szczegol": "nie wiem, jak zapytac ten system"}
+        return {"stan": "nieznany", "szczegol": "nie wiem, jak zapytać ten system"}
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         # Status ma sie wypisac takze wtedy, gdy zapytanie sie nie powiodlo.
         log.debug("nie moge sprawdzic uslugi %s: %s", nazwa_linux, exc)
-        return {"stan": "nieznany", "szczegol": "nie udalo sie zapytac systemu"}
+        return {"stan": "nieznany", "szczegol": "nie udało się zapytać systemu"}
 
 
 def stan_uslugi_monitora() -> dict:
@@ -161,7 +161,7 @@ def podpowiedz(stan: str) -> list[str]:
 # Odpowiednik tego, co pisze install-agent.sh. Rozjazd z instalatorem lapie
 # test - jedno zachowanie opisane w dwoch jezykach musi byc pilnowane.
 JEDNOSTKA_LINUX = """[Unit]
-Description=Monitorowanie dostepnosci uslug CMDB
+Description=Monitorowanie dostępności usług CMDB
 Documentation=https://github.com/jaqb76/CMDB
 After=network-online.target
 Wants=network-online.target
@@ -169,8 +169,8 @@ Wants=network-online.target
 [Service]
 Type=simple
 ExecStart=/usr/local/bin/cmdb-agent --config {konfiguracja} monitor
-# Zatrzymanie ma dokonczyc raport, a nie uciac go w polowie: agent lapie
-# SIGTERM i wysyla ostatnie podsumowanie, zanim zakonczy prace.
+# Zatrzymanie ma dokończyć raport, a nie uciąć go w połowie: agent łapie
+# SIGTERM i wysyła ostatnie podsumowanie, zanim zakończy pracę.
 KillSignal=SIGTERM
 TimeoutStopSec=30
 Restart=always
@@ -199,7 +199,7 @@ def _zaloz_linux(konfiguracja, katalog_danych) -> str:
         if wynik.returncode != 0:
             blad = wynik.stderr.decode("utf-8", errors="replace").strip()
             raise OSError(f"{' '.join(polecenie)}: {blad or wynik.returncode}")
-    return f"zalozylem i uruchomilem {USLUGA_LINUX}"
+    return f"założyłem i uruchomiłem {USLUGA_LINUX}"
 
 
 def _zaloz_windows(konfiguracja, katalog_programu, plik_programu) -> str:
@@ -231,7 +231,7 @@ def _zaloz_windows(konfiguracja, katalog_programu, plik_programu) -> str:
     if wynik.returncode != 0:
         blad = wynik.stderr.decode("utf-8", errors="replace").strip()
         raise OSError(f"Register-ScheduledTask: {blad or wynik.returncode}")
-    return f'zalozylem i uruchomilem zadanie "{ZADANIE_WINDOWS}"'
+    return f'założyłem i uruchomiłem zadanie "{ZADANIE_WINDOWS}"'
 
 
 def zrestartuj_monitor() -> str | None:
@@ -274,7 +274,7 @@ def zrestartuj_monitor() -> str | None:
         log.warning("nie udalo sie zrestartowac monitorowania: %s", blad or wynik.returncode)
         return None
     log.info("monitorowanie wznowione na nowej wersji")
-    return "zrestartowalem monitorowanie"
+    return "zrestartowałem monitorowanie"
 
 
 def zapewnij_usluge_monitora(config, sciezka_konfiguracji) -> str | None:
@@ -312,7 +312,7 @@ def zapewnij_usluge_monitora(config, sciezka_konfiguracji) -> str | None:
             opis = _zaloz_linux(sciezka_konfiguracji, config.data_dir)
 
         znacznik.parent.mkdir(parents=True, exist_ok=True)
-        znacznik.write_text("zalozona przez agenta po aktualizacji\n", encoding="utf-8")
+        znacznik.write_text("założona przez agenta po aktualizacji\n", encoding="utf-8")
         log.info("monitorowanie uslug: %s", opis)
         return opis
     except (OSError, subprocess.SubprocessError, ValueError) as exc:

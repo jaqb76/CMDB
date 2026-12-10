@@ -332,7 +332,7 @@ i gdy sonda nie ma jak wyjść z sieci. Rozstrzyga to `cmdb-agent status`
 uruchomiony **na maszynie sprawdzającej**:
 
 ```
-monitorowanie uslug  : Działa · sprawdza 2 usł.
+monitorowanie usług  : Działa · sprawdza 2 usł.
 ostatnia sonda       : 2026-09-09 07:40:59 (przed chwilą)
 ostatni raport       : 2026-09-09 07:35:19 (6 min temu)
 
@@ -374,10 +374,10 @@ To samo widać w oknie ikony w zasobniku, w wierszu „Monitorowanie usług”.
 ### Usługa monitorowania nie wystartowała
 
 Gdy pętla milczy, `cmdb-agent status` **pyta o to sam system** i dopisuje
-wiersz `usluga w systemie` wraz z poleceniem naprawiającym dokładnie ten
+wiersz `usługa w systemie` wraz z poleceniem naprawiającym dokładnie ten
 przypadek. Rozróżnia trzy sytuacje, bo naprawia się je inaczej:
 
-| `usluga w systemie` | Co się stało | Naprawa |
+| `usługa w systemie` | Co się stało | Naprawa |
 |---|---|---|
 | `nie istnieje` | agent aktualizowany w miejscu | instalator agenta |
 | `zarejestrowane, ale nie uruchomione` / `inactive` | usługa jest, nie chodzi | uruchomić ją |

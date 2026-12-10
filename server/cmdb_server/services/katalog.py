@@ -123,12 +123,12 @@ def normalizuj_domene(wpis: str) -> str:
 def sid_z_bajtow(dane: bytes) -> str:
     """Binarny objectSid -> "S-1-5-21-...". Format opisany w MS-DTYP 2.4.2."""
     if len(dane) < 8:
-        raise ValueError("za krotki SID")
+        raise ValueError("za krótki SID")
     rewizja = dane[0]
     ile = dane[1]
     autorytet = int.from_bytes(dane[2:8], "big")
     if len(dane) < 8 + 4 * ile:
-        raise ValueError("uciety SID")
+        raise ValueError("ucięty SID")
     podrzedne = struct.unpack("<" + "I" * ile, dane[8:8 + 4 * ile])
     return "S-" + "-".join([str(rewizja), str(autorytet), *map(str, podrzedne)])
 
@@ -208,7 +208,7 @@ class KlientLdap3:
             polaczenie.open()
             if self.katalog.starttls and not polaczenie.server.ssl:
                 if not polaczenie.start_tls():
-                    raise BladKatalogu("serwer odrzucil StartTLS")
+                    raise BladKatalogu("serwer odrzucił StartTLS")
             if not polaczenie.bind():
                 wynik = polaczenie.result or {}
                 # 49 = invalidCredentials; wszystko inne to problem katalogu.
@@ -223,7 +223,7 @@ class KlientLdap3:
     def _serwisowe(self):
         polaczenie = self._polacz(self.katalog.bind_dn, self.haslo_serwisowe)
         if polaczenie is None:
-            raise BladKatalogu("katalog odrzucil konto serwisowe - sprawdz login i haslo")
+            raise BladKatalogu("katalog odrzucił konto serwisowe - sprawdź login i hasło")
         return polaczenie
 
     # -- odczyt --

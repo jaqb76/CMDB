@@ -69,7 +69,7 @@ def _zaloguj(polaczenie, konfiguracja: HelpdeskUstawienia):
 
     haslo = sekrety.odszyfruj(konfiguracja.imap_haslo_szyfr)
     if konfiguracja.imap_uzytkownik and konfiguracja.imap_haslo_szyfr and not haslo:
-        raise BladOdbioru("nie moge odczytac zapisanego hasla IMAP - wpisz je ponownie")
+        raise BladOdbioru("nie mogę odczytać zapisanego hasła IMAP - wpisz je ponownie")
     if konfiguracja.imap_uzytkownik and haslo:
         polaczenie.login(konfiguracja.imap_uzytkownik, haslo)
 

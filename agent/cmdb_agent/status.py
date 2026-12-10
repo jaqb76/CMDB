@@ -42,8 +42,8 @@ MONITORING_STALE_SECONDS = 120
 STATUS_LABELS = {
     "never": "jeszcze nie synchronizowano",
     "ok": "synchronizacja poprawna",
-    "error": "serwer odrzucil raport",
-    "offline": "brak lacznosci z serwerem",
+    "error": "serwer odrzucił raport",
+    "offline": "brak łączności z serwerem",
     "not_configured": "agent nieskonfigurowany",
 }
 
@@ -106,7 +106,7 @@ def build_status(config, state: AgentState, spooled: int = 0) -> AgentStatus:
 
     warnings = []
     if spooled:
-        warnings.append(f"raporty oczekujace na wyslanie: {spooled}")
+        warnings.append(f"raporty oczekujące na wysłanie: {spooled}")
     # Cisza monitorowania wyglada dokladnie tak samo jak sprawna usluga, wiec
     # sama musi byc widoczna - inaczej nikt sie nie dowie, ze nic nie jest
     # sprawdzane. Pytamy o to tylko agenta zarejestrowanego: na maszynie, ktora
@@ -114,10 +114,10 @@ def build_status(config, state: AgentState, spooled: int = 0) -> AgentStatus:
     # doniesienie o nim tylko zaglusza to, czego naprawde brakuje.
     if state.is_enrolled and monitoring.get("stan") == "brak":
         warnings.append(
-            "monitorowanie uslug nie bylo na tej maszynie uruchomione "
-            "(usluga cmdb-agent-monitor)")
+            "monitorowanie usług nie było na tej maszynie uruchomione "
+            "(usługa cmdb-agent-monitor)")
     elif state.is_enrolled and monitoring.get("stan") == "zatrzymane":
-        warnings.append("proces monitorowania uslug nie odpowiada")
+        warnings.append("proces monitorowania usług nie odpowiada")
     stale_after = timedelta(seconds=config.report_interval_seconds * 3)
     last_sync = _parse_iso(state.last_sync_at)
     if last_sync and datetime.now(timezone.utc) - last_sync > stale_after:
@@ -318,9 +318,9 @@ def format_relative(value: str) -> str:
     delta = datetime.now(timezone.utc) - parsed
     seconds = int(delta.total_seconds())
     if seconds < 0:
-        return "za chwile"
+        return "za chwilę"
     if seconds < 60:
-        return "przed chwila"
+        return "przed chwilą"
     if seconds < 3600:
         return f"{seconds // 60} min temu"
     if seconds < 86400:

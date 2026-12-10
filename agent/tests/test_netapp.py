@@ -157,7 +157,7 @@ def test_starszy_ontap_bez_pola_i_bez_snapmirror(tmp_path):
 
 def test_bledy(tmp_path):
     with falszywy_ontap(tmp_path) as (adres, pem, _):
-        with pytest.raises(netapp.BladNetapp, match="odrzucil dane logowania.*not authorized"):
+        with pytest.raises(netapp.BladNetapp, match="odrzucił dane logowania.*not authorized"):
             netapp.wykonaj(netapp.Ontap(adres, "cmdb-ro", "zle", pem), "test")
         with pytest.raises(netapp.BladNetapp, match="nie jest zaufany"):
             netapp.wykonaj(netapp.Ontap(adres, "cmdb-ro", "tajne"), "test")

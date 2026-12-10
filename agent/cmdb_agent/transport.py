@@ -84,7 +84,7 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
         if actual != self.pin_sha256:
             self.close()
             raise CertificatePinError(
-                f"odcisk certyfikatu serwera ({actual}) nie zgadza sie z przypietym "
+                f"odcisk certyfikatu serwera ({actual}) nie zgadza się z przypiętym "
                 f"({self.pin_sha256})"
             )
 
@@ -119,7 +119,7 @@ class CmdbClient:
         max_retries: int = 4,
     ):
         if not server_url.startswith("https://"):
-            raise ValueError("adres serwera musi uzywac https://")
+            raise ValueError("adres serwera musi używać https://")
         self.base_url = server_url.rstrip("/")
         self.timeout = timeout
         self.max_retries = max_retries
@@ -164,7 +164,7 @@ class CmdbClient:
                 )
                 time.sleep(delay)
 
-        raise TransportError(f"nie udalo sie polaczyc z serwerem po {self.max_retries} probach: {last_error}")
+        raise TransportError(f"nie udało się połączyć z serwerem po {self.max_retries} próbach: {last_error}")
 
     def get(self, path: str, token: str) -> dict:
         """Zapytanie GET zwracajace JSON (sprawdzenie oczekiwanej wersji agenta)."""
@@ -213,7 +213,7 @@ class CmdbClient:
                         pobrano += len(fragment)
                         if pobrano > max_bytes:
                             raise TransportError(
-                                f"pobierany plik przekracza {max_bytes} bajtow - przerwano"
+                                f"pobierany plik przekracza {max_bytes} bajtów - przerwano"
                             )
                         skrot.update(fragment)
                         wyjscie.write(fragment)
@@ -224,7 +224,7 @@ class CmdbClient:
             raise ApiError(exc.code, detail) from exc
 
         if pobrano == 0:
-            raise TransportError("serwer zwrocil pusty plik")
+            raise TransportError("serwer zwrócił pusty plik")
         return skrot.hexdigest()
 
     def _send(self, url: str, body: bytes, headers: dict) -> dict:
@@ -251,7 +251,7 @@ class CmdbClient:
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise ApiError(code, f"serwer odeslal przekierowanie na {newurl} - sprawdz adres w konfiguracji")
+        raise ApiError(code, f"serwer odesłał przekierowanie na {newurl} - sprawdź adres w konfiguracji")
 
 
 def _extract_detail(exc: urllib.error.HTTPError) -> str:

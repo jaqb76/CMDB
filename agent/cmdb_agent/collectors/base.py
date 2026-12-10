@@ -58,7 +58,7 @@ class BaseCollector:
         cap = getattr(self.config, "max_items_per_section", 5000)
         if len(items) > cap:
             self.record_error(
-                "limit", f"lista przycieta z {len(items)} do {cap} pozycji"
+                "limit", f"lista przycięta z {len(items)} do {cap} pozycji"
             )
             return items[:cap]
         return items

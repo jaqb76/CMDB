@@ -26,7 +26,7 @@ SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}$")
 def _tenant_by_slug(db, slug: str) -> Tenant:
     tenant = db.execute(select(Tenant).where(Tenant.slug == slug)).scalar_one_or_none()
     if tenant is None:
-        sys.exit(f"blad: nie ma firmy o identyfikatorze '{slug}'")
+        sys.exit(f"błąd: nie ma firmy o identyfikatorze '{slug}'")
     return tenant
 
 
@@ -38,14 +38,14 @@ def cmd_init_db(_args: argparse.Namespace) -> None:
 def cmd_tenant_create(args: argparse.Namespace) -> None:
     slug = args.slug.strip().lower()
     if not SLUG_RE.match(slug):
-        sys.exit("blad: slug moze zawierac tylko male litery, cyfry i myslnik (2-63 znaki)")
+        sys.exit("błąd: slug może zawierać tylko małe litery, cyfry i myślnik (2-63 znaki)")
     with session_scope() as db:
         if db.execute(select(Tenant).where(Tenant.slug == slug)).scalar_one_or_none():
-            sys.exit(f"blad: firma '{slug}' juz istnieje")
+            sys.exit(f"błąd: firma '{slug}' już istnieje")
         tenant = Tenant(name=args.name.strip(), slug=slug)
         db.add(tenant)
         db.flush()
-        print(f"utworzono firme: {tenant.name} (slug={tenant.slug}, id={tenant.id})")
+        print(f"utworzono firmę: {tenant.name} (slug={tenant.slug}, id={tenant.id})")
 
 
 def cmd_tenant_list(_args: argparse.Namespace) -> None:
@@ -59,19 +59,19 @@ def cmd_tenant_list(_args: argparse.Namespace) -> None:
             count = len(
                 db.execute(select(Asset.id).where(Asset.tenant_id == t.id)).scalars().all()
             )
-            status = "aktywna" if t.is_active else "wylaczona"
+            status = "aktywna" if t.is_active else "wyłączona"
             print(f"{t.slug:<20} {t.name:<32} {count:>7}  {status}")
 
 
 def cmd_user_create(args: argparse.Namespace) -> None:
     email = args.email.strip().lower()
-    password = args.password or getpass.getpass("haslo: ")
+    password = args.password or getpass.getpass("hasło: ")
     if len(password) < 12:
-        sys.exit("blad: haslo musi miec co najmniej 12 znakow")
+        sys.exit("błąd: hasło musi mieć co najmniej 12 znaków")
 
     with session_scope() as db:
         if db.execute(select(PortalUser).where(PortalUser.email == email)).scalar_one_or_none():
-            sys.exit(f"blad: uzytkownik {email} juz istnieje")
+            sys.exit(f"błąd: użytkownik {email} już istnieje")
         from .services import konta_lokalne
 
         try:
@@ -79,18 +79,18 @@ def cmd_user_create(args: argparse.Namespace) -> None:
         except ValueError as blad:
             # Takie konto i tak by sie nie zalogowalo: haslo dla tej domeny
             # sprawdza AD, nie CMDB.
-            sys.exit(f"blad: {blad}")
+            sys.exit(f"błąd: {blad}")
 
         if args.superadmin and args.audytor:
-            sys.exit("blad: konto jest albo superadminem, albo audytorem - nie obydwoma")
+            sys.exit("błąd: konto jest albo superadminem, albo audytorem - nie obydwoma")
 
         tenant_id = None
         if args.superadmin or args.audytor:
             if args.tenant:
-                sys.exit("blad: konto obejmujace wszystkie firmy nie ma wlasnej firmy")
+                sys.exit("błąd: konto obejmujące wszystkie firmy nie ma własnej firmy")
         else:
             if not args.tenant:
-                sys.exit("blad: podaj --tenant, --superadmin albo --audytor")
+                sys.exit("błąd: podaj --tenant, --superadmin albo --audytor")
             tenant_id = _tenant_by_slug(db, args.tenant).id
 
         db.add(
@@ -112,7 +112,7 @@ def cmd_user_create(args: argparse.Namespace) -> None:
             scope = "audytor (wszystkie firmy, tylko odczyt)"
         else:
             scope = f"firma {args.tenant}"
-        print(f"utworzono uzytkownika {email} - {scope}")
+        print(f"utworzono użytkownika {email} - {scope}")
 
 
 def cmd_user_password(args: argparse.Namespace) -> None:
@@ -124,18 +124,18 @@ def cmd_user_password(args: argparse.Namespace) -> None:
     uwierzytelnieniem - i wystarczajacym, bo kto ma serwer, ma i baze.
     """
     email = args.email.strip().lower()
-    password = args.password or getpass.getpass("nowe haslo: ")
+    password = args.password or getpass.getpass("nowe hasło: ")
     if len(password) < 12:
-        sys.exit("blad: haslo musi miec co najmniej 12 znakow")
+        sys.exit("błąd: hasło musi mieć co najmniej 12 znaków")
 
     with session_scope() as db:
         konto = db.execute(
             select(PortalUser).where(PortalUser.email == email)
         ).scalar_one_or_none()
         if konto is None:
-            sys.exit(f"blad: nie ma uzytkownika {email}")
+            sys.exit(f"błąd: nie ma użytkownika {email}")
         if konto.zrodlo != "lokalne":
-            sys.exit(f"blad: {email} loguje sie przez {konto.zrodlo} - haslo zmienia sie tam")
+            sys.exit(f"błąd: {email} loguje się przez {konto.zrodlo} - hasło zmienia się tam")
         konto.password_hash = hash_password(password)
         konto.session_version = PortalUser.session_version + 1
         if args.bez_2fa:
@@ -143,8 +143,8 @@ def cmd_user_password(args: argparse.Namespace) -> None:
             konto.totp_wlaczone = False
             konto.totp_szyfr = None
             konto.totp_ostatni_krok = None
-            print("zdjeto weryfikacje dwuetapowa")
-        print(f"ustawiono nowe haslo konta {email}")
+            print("zdjęto weryfikację dwuetapową")
+        print(f"ustawiono nowe hasło konta {email}")
 
 
 def cmd_token_issue(args: argparse.Namespace) -> None:
@@ -163,7 +163,7 @@ def cmd_token_issue(args: argparse.Namespace) -> None:
         )
         print(f"token rejestracyjny dla firmy '{tenant.slug}' ({args.name}):\n")
         print(f"  {token.plaintext}\n")
-        print("Zapisz go teraz - w bazie zostaje wylacznie skrot SHA-256.")
+        print("Zapisz go teraz - w bazie zostaje wyłącznie skrót SHA-256.")
         print("Instalacja agenta:")
         print(f"  cmdb-agent enroll --server https://cmdb.example.com --token {token.plaintext}")
 
@@ -188,7 +188,7 @@ def cmd_owner_add(args: argparse.Namespace) -> None:
         try:
             slowniki.zapisz_wpis(db, ctx, wpis, dane)
         except Exception as blad:                      # noqa: BLE001
-            sys.exit(f"blad: {blad}")
+            sys.exit(f"błąd: {blad}")
         print(f"dodano opiekuna {args.name} <{email}> do firmy {tenant.slug}")
 
 
@@ -236,7 +236,7 @@ def cmd_odtworz_zmiany(args: argparse.Namespace) -> None:
                     )
                     wykryte += 1
             lacznie += wykryte
-            print(f"  {maszyna.hostname:20} {len(raporty):3} raportow -> {wykryte:4} zmian")
+            print(f"  {maszyna.hostname:20} {len(raporty):3} raportów -> {wykryte:4} zmian")
 
         print()
         print(f"odtworzono {lacznie} zmian")
@@ -256,7 +256,7 @@ def cmd_odblokuj(args: argparse.Namespace) -> None:
 
     with session_scope() as db:
         ile = logowanie.odblokuj(db, args.email, args.ip, args.wszystko)
-    print(f"zdjeto blokad: {ile}" if ile else "nie bylo czego zdejmowac")
+    print(f"zdjęto blokad: {ile}" if ile else "nie było czego zdejmować")
 
 
 def cmd_demo_secret(_args: argparse.Namespace) -> None:
@@ -282,7 +282,7 @@ def cmd_kopia(args: argparse.Namespace) -> None:
             if args.rotuj:
                 kopie.rotuj()
     except kopie.BladKopii as blad:
-        sys.exit(f"blad: {blad}")
+        sys.exit(f"błąd: {blad}")
     print(f"{kopia.nazwa}  {_rozmiar(kopia.rozmiar)}  ({kopia.rodzaj})")
 
 
@@ -317,18 +317,18 @@ def cmd_przywroc(args: argparse.Namespace) -> None:
     if not sciezka.is_file():
         kopia = kopie.znajdz(args.plik)
         if kopia is None:
-            sys.exit(f"blad: nie ma pliku ani kopii o nazwie '{args.plik}'")
+            sys.exit(f"błąd: nie ma pliku ani kopii o nazwie '{args.plik}'")
         sciezka = kopia.sciezka
 
     try:
         opis = kopie.sprawdz_archiwum(sciezka)
     except kopie.BladKopii as blad:
-        sys.exit(f"blad: {blad}")
+        sys.exit(f"błąd: {blad}")
 
     print(f"kopia z {opis.get('utworzono')}, wersja {opis.get('wersja')}, "
           f"instancja {opis.get('instancja')}")
     if not args.tak:
-        potwierdzenie = input("To ZASTAPI obecna baze. Wpisz 'tak', zeby kontynuowac: ")
+        potwierdzenie = input("To ZASTĄPI obecną bazę. Wpisz 'tak', żeby kontynuować: ")
         if potwierdzenie.strip().lower() != "tak":
             sys.exit("przerwane")
 
@@ -342,7 +342,7 @@ def cmd_przywroc(args: argparse.Namespace) -> None:
             kopie.uzbroj(sciezka, autor="cli")
             print("uzbrojone - uruchom: docker compose restart server")
     except kopie.BladKopii as blad:
-        sys.exit(f"blad: {blad}")
+        sys.exit(f"błąd: {blad}")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -351,38 +351,38 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("init-db", help="tworzy schemat bazy").set_defaults(func=cmd_init_db)
 
-    p = sub.add_parser("tenant-create", help="dodaje firme (tenant)")
+    p = sub.add_parser("tenant-create", help="dodaje firmę (tenant)")
     p.add_argument("--name", required=True)
-    p.add_argument("--slug", required=True, help="krotki identyfikator, np. 'abc'")
+    p.add_argument("--slug", required=True, help="krótki identyfikator, np. 'abc'")
     p.set_defaults(func=cmd_tenant_create)
 
     sub.add_parser("tenant-list", help="lista firm").set_defaults(func=cmd_tenant_list)
 
-    p = sub.add_parser("user-create", help="dodaje uzytkownika panelu")
+    p = sub.add_parser("user-create", help="dodaje użytkownika panelu")
     p.add_argument("--email", required=True)
-    p.add_argument("--password", help="pominiete = zapyta interaktywnie")
+    p.add_argument("--password", help="pominięte = zapyta interaktywnie")
     p.add_argument("--full-name", dest="full_name")
     p.add_argument("--tenant", help="slug firmy")
     p.add_argument("--role", choices=["admin", "viewer"], default="viewer")
-    p.add_argument("--superadmin", action="store_true", help="dostep do wszystkich firm")
+    p.add_argument("--superadmin", action="store_true", help="dostęp do wszystkich firm")
     p.add_argument("--audytor", action="store_true",
-                   help="podglad wszystkich firm, bez prawa zapisu")
+                   help="podgląd wszystkich firm, bez prawa zapisu")
     p.set_defaults(func=cmd_user_create)
 
-    p = sub.add_parser("user-password", help="ustawia nowe haslo istniejacemu kontu")
+    p = sub.add_parser("user-password", help="ustawia nowe hasło istniejącemu kontu")
     p.add_argument("--email", required=True)
-    p.add_argument("--password", help="pominiete = zapyta interaktywnie")
+    p.add_argument("--password", help="pominięte = zapyta interaktywnie")
     p.add_argument("--bez-2fa", action="store_true",
-                   help="zdejmuje tez weryfikacje dwuetapowa (zgubiony telefon)")
+                   help="zdejmuje też weryfikację dwuetapową (zgubiony telefon)")
     p.set_defaults(func=cmd_user_password)
 
     p = sub.add_parser("token-issue", help="wydaje token rejestracyjny dla firmy")
     p.add_argument("--tenant", required=True)
     p.add_argument("--name", default="token rejestracyjny")
-    p.add_argument("--days", type=int, default=0, help="waznosc w dniach (0 = bezterminowo)")
+    p.add_argument("--days", type=int, default=0, help="ważność w dniach (0 = bezterminowo)")
     p.set_defaults(func=cmd_token_issue)
 
-    p = sub.add_parser("owner-add", help="dodaje opiekuna zasobow")
+    p = sub.add_parser("owner-add", help="dodaje opiekuna zasobów")
     p.add_argument("--tenant", required=True)
     p.add_argument("--name", required=True)
     p.add_argument("--email", required=True)
@@ -390,9 +390,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--department")
     p.set_defaults(func=cmd_owner_add)
 
-    p = sub.add_parser("odblokuj", help="zdejmuje blokade logowania")
+    p = sub.add_parser("odblokuj", help="zdejmuje blokadę logowania")
     p.add_argument("--email", help="konto do odblokowania")
-    p.add_argument("--ip", help="adres, z ktorego przychodzily proby")
+    p.add_argument("--ip", help="adres, z którego przychodziły próby")
     p.add_argument("--wszystko", action="store_true", help="zdejmij wszystkie blokady")
     p.set_defaults(func=cmd_odblokuj)
 
@@ -400,28 +400,28 @@ def build_parser() -> argparse.ArgumentParser:
         func=cmd_demo_secret
     )
 
-    p = sub.add_parser("kopia", help="robi kopie zapasowa (baza + pliki)")
+    p = sub.add_parser("kopia", help="robi kopię zapasową (baza + pliki)")
     p.add_argument("--rodzaj", default="reczna",
                    choices=["dzienna", "tygodniowa", "reczna"])
     p.add_argument("--nocna", action="store_true",
-                   help="zadanie z crona: w niedziele tygodniowa, potem rotacja")
-    p.add_argument("--rotuj", action="store_true", help="po kopii usun nadmiarowe")
+                   help="zadanie z crona: w niedzielę tygodniowa, potem rotacja")
+    p.add_argument("--rotuj", action="store_true", help="po kopii usuń nadmiarowe")
     p.set_defaults(func=cmd_kopia)
 
     sub.add_parser("kopie", help="lista kopii na dysku").set_defaults(
         func=cmd_kopie_lista
     )
 
-    p = sub.add_parser("przywroc", help="przywraca kopie zapasowa")
-    p.add_argument("plik", help="sciezka do archiwum albo nazwa kopii z listy")
+    p = sub.add_parser("przywroc", help="przywraca kopię zapasową")
+    p.add_argument("plik", help="ścieżka do archiwum albo nazwa kopii z listy")
     p.add_argument("--teraz", action="store_true",
-                   help="odtworz natychmiast - WYLACZNIE przy zatrzymanym serwerze")
+                   help="odtwórz natychmiast - WYŁĄCZNIE przy zatrzymanym serwerze")
     p.add_argument("--tak", action="store_true", help="bez pytania o potwierdzenie")
     p.set_defaults(func=cmd_przywroc)
 
     sub.add_parser(
         "odtworz-zmiany",
-        help="odtwarza historie zmian z raportow juz zapisanych w bazie",
+        help="odtwarza historię zmian z raportów już zapisanych w bazie",
     ).set_defaults(func=cmd_odtworz_zmiany)
     return parser
 

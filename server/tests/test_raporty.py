@@ -457,7 +457,7 @@ def test_tabela_zawiera_wybrane_atrybuty(client, tenant_a):
     # Kolejnosc jest taka, jak podana - normalizacja do kolejnosci
     # katalogu nastepuje przy ZAPISIE definicji, nie przy budowaniu.
     assert [k["etykieta"] for k in raport["kolumny"]] == [
-        "Nazwa", "Adres IP", "Pamiec", "Procesor",
+        "Nazwa", "Adres IP", "Pamięć", "Procesor",
     ]
     assert len(raport["wiersze"]) == 1
     assert raport["wiersze"][0]["komorki"][0]["wartosc"] == "SRV-KOL"

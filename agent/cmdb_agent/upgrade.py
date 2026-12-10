@@ -168,7 +168,7 @@ def _zglos(client: CmdbClient, token: str, wersja: str, status: str, detail: str
 def _pobierz_i_sprawdz(client: CmdbClient, token: str, oferta: dict, cel: Path) -> None:
     oczekiwany = (oferta.get("sha256") or "").strip().lower()
     if len(oczekiwany) != 64:
-        raise UpgradeError("serwer nie podal poprawnego skrotu SHA-256 - odmawiam podmiany")
+        raise UpgradeError("serwer nie podał poprawnego skrótu SHA-256 - odmawiam podmiany")
 
     cel.unlink(missing_ok=True)
     faktyczny = client.download(SCIEZKA_PLIKU, token, cel, MAX_ROZMIAR)
@@ -177,7 +177,7 @@ def _pobierz_i_sprawdz(client: CmdbClient, token: str, oferta: dict, cel: Path) 
     if not hmac.compare_digest(faktyczny, oczekiwany):
         cel.unlink(missing_ok=True)
         raise UpgradeError(
-            f"skrot pobranego pliku ({faktyczny[:16]}...) nie zgadza sie "
+            f"skrót pobranego pliku ({faktyczny[:16]}...) nie zgadza się "
             f"z podanym przez serwer ({oczekiwany[:16]}...)"
         )
 
@@ -222,7 +222,7 @@ def _czy_dziala(plik: Path, expected_version: str) -> tuple[bool, str]:
 
     opis = (wynik.stdout or wynik.stderr or b"").decode("utf-8", errors="replace").strip()
     if wynik.returncode != 0 or opis != f"cmdb-agent {expected_version}":
-        return False, "niezgodna wersja lub odpowiedz --version"
+        return False, "niezgodna wersja lub odpowiedź --version"
     if sys.platform == "win32":
         nonce = secrets.token_hex(16)
         try:
@@ -243,9 +243,9 @@ def _czy_dziala(plik: Path, expected_version: str) -> tuple[bool, str]:
                     or payload.get("nonce") != nonce
                     or payload.get("discovery_control") != "cmdb-policy-v1"
                     or not wymagane.issubset(set(payload.get("commands") or []))):
-                return False, "brak zgodnego protokolu workera/polityki CMDB"
+                return False, "brak zgodnego protokołu workera/polityki CMDB"
         except (OSError, subprocess.SubprocessError, ValueError):
-            return False, "test protokolu workera nie powiodl sie"
+            return False, "test protokołu workera nie powiódł się"
     return True, opis
 
 
@@ -309,15 +309,15 @@ def zastosuj(config, state, client: CmdbClient) -> str | None:
     przeszkoda = None
     if biezacy is None and korzen is None:
         przeszkoda = powod_braku or (
-            "agent nie dziala z instalacji zalozonej instalatorem - "
+            "agent nie działa z instalacji założonej instalatorem - "
             "uruchom ponownie install-agent.sh"
         )
     elif zrodla and korzen is None:
         # Podmiana katalogu plikiem wykonywalnym - albo odwrotnie - zostawilaby
         # maszyne bez dzialajacego agenta.
-        przeszkoda = "serwer wskazuje paczke zrodel, a agent dziala z pliku wykonywalnego"
+        przeszkoda = "serwer wskazuje paczkę źródeł, a agent działa z pliku wykonywalnego"
     elif not zrodla and korzen is not None:
-        przeszkoda = "serwer wskazuje plik wykonywalny, a agent jest zainstalowany ze zrodel"
+        przeszkoda = "serwer wskazuje plik wykonywalny, a agent jest zainstalowany ze źródeł"
 
     if przeszkoda:
         log.warning("nie moge zainstalowac wersji %s: %s", oferta["version"], przeszkoda)
@@ -364,7 +364,7 @@ def zastosuj(config, state, client: CmdbClient) -> str | None:
             stara.rename(biezacy)
         except OSError as exc:
             log.critical("PRZYWROCENIE POPRZEDNIEJ WERSJI NIE POWIODLO SIE: %s", exc)
-        _zglos(client, state.agent_token, wersja, "blad", f"nowa wersja nie uruchamia sie: {opis}")
+        _zglos(client, state.agent_token, wersja, "blad", f"nowa wersja nie uruchamia się: {opis}")
         return None
 
     log.info("zainstalowano wersje agenta %s (%s)", wersja, opis)
@@ -421,13 +421,13 @@ def diagnoza_instalacji() -> tuple[Path | None, str | None]:
     odrzucaly kazda aktualizacje i nie mialy jak z tego wyjsc.
     """
     if getattr(sys, "frozen", False):
-        return None, "agent dziala z pliku wykonywalnego, nie ze zrodel"
+        return None, "agent działa z pliku wykonywalnego, nie ze źródeł"
 
     korzen = Path(__file__).resolve().parent.parent
     if not (korzen / ZNACZNIK_INSTALACJI).is_file():
         if korzen != KATALOG_INSTALACJI:
             return None, (
-                f"katalog {korzen} nie wyglada na instalacje agenta - brakuje "
+                f"katalog {korzen} nie wygląda na instalację agenta - brakuje "
                 f"znacznika {ZNACZNIK_INSTALACJI}; uruchom install-agent.sh"
             )
         # Instalacja sprzed wprowadzenia znacznika. Odtwarzamy go, zeby przy
@@ -437,7 +437,7 @@ def diagnoza_instalacji() -> tuple[Path | None, str | None]:
                 "odtworzony przez agenta", encoding="utf-8")
             log.info("odtworzylem znacznik instalacji w %s", korzen)
         except OSError as exc:
-            return None, f"nie moge zalozyc znacznika instalacji w {korzen}: {exc}"
+            return None, f"nie mogę założyć znacznika instalacji w {korzen}: {exc}"
 
     if not os.access(korzen, os.W_OK):
         # Najczestsza przyczyna nie ma nic wspolnego z prawami pliku:
@@ -445,7 +445,7 @@ def diagnoza_instalacji() -> tuple[Path | None, str | None]:
         # do odczytu poza tym, co wymieniono w ReadWritePaths. Spod powloki
         # katalog wyglada wtedy normalnie i diagnoza schodzi na manowce.
         return None, (
-            f"katalog {korzen} jest tylko do odczytu dla uslugi (uid "
+            f"katalog {korzen} jest tylko do odczytu dla usługi (uid "
             f"{getattr(os, 'geteuid', lambda: '?')()}) - dopisz go do "
             f"ReadWritePaths w jednostce cmdb-agent.service albo uruchom "
             f"ponownie install-agent.sh"
@@ -469,9 +469,9 @@ def _rozpakuj(archiwum: Path, cel: Path) -> Path:
             # Sciezka wychodzaca poza katalog docelowy pozwolilaby nadpisac
             # dowolny plik na maszynie.
             if wpis.name.startswith("/") or ".." in Path(wpis.name).parts:
-                raise UpgradeError(f"archiwum zawiera podejrzana sciezke: {wpis.name}")
+                raise UpgradeError(f"archiwum zawiera podejrzaną ścieżkę: {wpis.name}")
             if not (wpis.isfile() or wpis.isdir()):
-                raise UpgradeError(f"archiwum zawiera wpis, ktory nie jest plikiem: {wpis.name}")
+                raise UpgradeError(f"archiwum zawiera wpis, który nie jest plikiem: {wpis.name}")
         # Filtr "data" odrzuca dowiazania, pliki urzadzen i sciezki wychodzace
         # poza katalog. Sprawdzamy to takze sami wyzej, ale niech zabezpieczenie
         # biblioteki tez dziala. Starsze wydania Pythona 3.9 go nie znaja.
@@ -509,9 +509,9 @@ def _czy_zrodla_dzialaja(korzen: Path, oczekiwana: str) -> tuple[bool, str]:
 
     opis = (wynik.stdout or wynik.stderr).decode("utf-8", errors="replace").strip()
     if wynik.returncode != 0:
-        return False, opis or f"kod wyjscia {wynik.returncode}"
+        return False, opis or f"kod wyjścia {wynik.returncode}"
     if oczekiwana not in opis:
-        return False, f"zglasza '{opis}', a oczekiwano wersji {oczekiwana}"
+        return False, f"zgłasza '{opis}', a oczekiwano wersji {oczekiwana}"
     return True, opis
 
 
@@ -554,7 +554,7 @@ def zastosuj_zrodla(config, state, client: CmdbClient, korzen: Path, oferta: dic
 
         dziala, opis = _czy_zrodla_dzialaja(rozpakowany, wersja)
         if not dziala:
-            raise UpgradeError(f"nowa wersja nie uruchamia sie: {opis}")
+            raise UpgradeError(f"nowa wersja nie uruchamia się: {opis}")
 
         zapasowy = _podmien_katalog(korzen, rozpakowany)
     except (UpgradeError, TransportError, ApiError, OSError) as exc:

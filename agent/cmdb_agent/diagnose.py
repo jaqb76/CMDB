@@ -32,7 +32,7 @@ OK = "ok"
 WARN = "warn"
 ERROR = "error"
 
-_MARKS = {OK: "OK   ", WARN: "UWAGA", ERROR: "BLAD "}
+_MARKS = {OK: "OK   ", WARN: "UWAGA", ERROR: "BŁĄD "}
 
 
 @dataclass
@@ -74,13 +74,13 @@ def resolve(host: str, port: int) -> tuple[list[tuple], Step]:
 
     result, error, seconds = _timed(do)
     if error is not None:
-        return [], Step("Rozwiazanie nazwy", ERROR, f"{type(error).__name__}: {error}", seconds)
+        return [], Step("Rozwiązanie nazwy", ERROR, f"{type(error).__name__}: {error}", seconds)
 
     families = []
     for family, _, _, _, sockaddr in result:
         label = "IPv6" if family == socket.AF_INET6 else "IPv4"
         families.append(f"{sockaddr[0]} ({label})")
-    return result, Step("Rozwiazanie nazwy", OK, ", ".join(families), seconds)
+    return result, Step("Rozwiązanie nazwy", OK, ", ".join(families), seconds)
 
 
 def probe_tcp(addrinfo: list[tuple]) -> tuple[tuple | None, list[Step]]:
@@ -89,7 +89,7 @@ def probe_tcp(addrinfo: list[tuple]) -> tuple[tuple | None, list[Step]]:
     working = None
     for family, socktype, proto, _, sockaddr in addrinfo:
         label = "IPv6" if family == socket.AF_INET6 else "IPv4"
-        name = f"Polaczenie TCP {sockaddr[0]} ({label})"
+        name = f"Połączenie TCP {sockaddr[0]} ({label})"
 
         def do(family=family, socktype=socktype, proto=proto, sockaddr=sockaddr):
             sock = socket.socket(family, socktype, proto)
@@ -110,7 +110,7 @@ def probe_tcp(addrinfo: list[tuple]) -> tuple[tuple | None, list[Step]]:
                 Step(name, ERROR, "brak odpowiedzi - zapora odrzuca pakiety po cichu", seconds)
             )
         elif isinstance(error, ConnectionRefusedError):
-            steps.append(Step(name, ERROR, "odmowa - nikt nie nasluchuje na tym adresie", seconds))
+            steps.append(Step(name, ERROR, "odmowa - nikt nie nasłuchuje na tym adresie", seconds))
         else:
             steps.append(Step(name, ERROR, f"{type(error).__name__}: {error}", seconds))
     return working, steps
@@ -136,11 +136,11 @@ def probe_tls(host: str, sockaddr, family, ca_bundle: str | None) -> Step:
         # podczas gdy problemem jest nazwa hosta albo data waznosci.
         reason = (getattr(error, "verify_message", "") or str(error)).lower()
         if "hostname mismatch" in reason or "doesn't match" in reason:
-            detail = f"certyfikat nie obejmuje nazwy '{host}' - uzyj nazwy lub adresu z certyfikatu"
+            detail = f"certyfikat nie obejmuje nazwy '{host}' - użyj nazwy lub adresu z certyfikatu"
         elif "expired" in reason:
-            detail = "certyfikat serwera wygasl"
+            detail = "certyfikat serwera wygasł"
         else:
-            detail = "certyfikat niezaufany - wskaz plik CA serwera (--ca-bundle)"
+            detail = "certyfikat niezaufany - wskaż plik CA serwera (--ca-bundle)"
         return Step("Uzgodnienie TLS", ERROR, detail, seconds)
     return Step("Uzgodnienie TLS", ERROR, f"{type(error).__name__}: {error}", seconds)
 
@@ -157,10 +157,10 @@ def probe_health(base_url: str, ca_bundle: str | None) -> Step:
 
     result, error, seconds = _timed(do)
     if error is None:
-        return Step("Odpowiedz serwera CMDB", OK, f"schema_version={result.get('schema_version')}", seconds)
+        return Step("Odpowiedź serwera CMDB", OK, f"schema_version={result.get('schema_version')}", seconds)
     if isinstance(error, urllib.error.HTTPError):
-        return Step("Odpowiedz serwera CMDB", ERROR, f"HTTP {error.code}", seconds)
-    return Step("Odpowiedz serwera CMDB", ERROR, f"{type(error).__name__}: {error}", seconds)
+        return Step("Odpowiedź serwera CMDB", ERROR, f"HTTP {error.code}", seconds)
+    return Step("Odpowiedź serwera CMDB", ERROR, f"{type(error).__name__}: {error}", seconds)
 
 
 def run_diagnostics(server_url: str, ca_bundle: str | None = None) -> tuple[list[Step], list[str]]:
@@ -174,13 +174,13 @@ def run_diagnostics(server_url: str, ca_bundle: str | None = None) -> tuple[list
 
     if parsed.scheme != "https":
         steps.append(Step("Adres serwera", ERROR, "agent wymaga https://", 0.0))
-        return steps, ["Popraw adres serwera - agent nie wysyla danych po http."]
+        return steps, ["Popraw adres serwera - agent nie wysyła danych po http."]
     steps.append(Step("Adres serwera", OK, f"{host}:{port}", 0.0))
 
     addrinfo, resolve_step = resolve(host, port)
     steps.append(resolve_step)
     if not addrinfo:
-        hints.append("Sprawdz pisownie nazwy serwera i ustawienia DNS.")
+        hints.append("Sprawdź pisownię nazwy serwera i ustawienia DNS.")
         return steps, hints
 
     working, tcp_steps = probe_tcp(addrinfo)
@@ -198,24 +198,24 @@ def run_diagnostics(server_url: str, ca_bundle: str | None = None) -> tuple[list
 
     skipped = [s for s in tcp_steps if s.status == WARN]
     if skipped:
-        families = ", ".join(s.name.replace("Polaczenie TCP ", "") for s in skipped)
+        families = ", ".join(s.name.replace("Połączenie TCP ", "") for s in skipped)
         hint = (
-            f"Nazwa rozwiazuje sie takze na {families}, gdzie serwer nie nasluchuje. "
-            "Polaczenie dziala, ale agent traci czas na nieudana probe"
+            f"Nazwa rozwiązuje się także na {families}, gdzie serwer nie nasłuchuje. "
+            "Połączenie działa, ale agent traci czas na nieudaną próbę"
         )
         if wasted >= 0.5:
-            hint += f" - okolo {wasted:.1f} s przy kazdym zadaniu"
-        hint += ". Wpisz adres IPv4 wprost (np. https://127.0.0.1:8443), zeby to pominac."
+            hint += f" - około {wasted:.1f} s przy każdym zadaniu"
+        hint += ". Wpisz adres IPv4 wprost (np. https://127.0.0.1:8443), żeby to pominąć."
         hints.append(hint)
 
     if any(s.status == ERROR and "zapora" in s.detail for s in tcp_steps):
         hints.append(
-            "Brak odpowiedzi na TCP zwykle oznacza regule zapory odrzucajaca pakiety. "
-            "Sprawdz Zapore Windows Defender po stronie serwera."
+            "Brak odpowiedzi na TCP zwykle oznacza regułę zapory odrzucającą pakiety. "
+            "Sprawdź Zaporę Windows Defender po stronie serwera."
         )
 
     if working is None:
-        hints.append("Zaden adres nie przyjal polaczenia - upewnij sie, ze serwer dziala.")
+        hints.append("Żaden adres nie przyjął połączenia - upewnij się, że serwer działa.")
         return steps, hints
 
     family, _, _, sockaddr = working
@@ -225,13 +225,13 @@ def run_diagnostics(server_url: str, ca_bundle: str | None = None) -> tuple[list
         if "niezaufany" in tls_step.detail:
             hints.append(
                 "Certyfikat self-signed wymaga jawnego wskazania pliku CA - "
-                "pole 'Certyfikat CA' w oknie ustawien albo --ca-bundle."
+                "pole 'Certyfikat CA' w oknie ustawień albo --ca-bundle."
             )
         elif "nie obejmuje nazwy" in tls_step.detail:
             hints.append(
-                "Wpisz w agencie dokladnie te nazwe lub adres, na ktory wystawiono "
+                "Wpisz w agencie dokładnie tę nazwę lub adres, na który wystawiono "
                 "certyfikat. Skrypt quickstart.py wystawia go dla 'localhost', "
-                "nazwy maszyny i adresow lokalnych."
+                "nazwy maszyny i adresów lokalnych."
             )
         return steps, hints
     if not tls_step.ok:
@@ -243,7 +243,7 @@ def run_diagnostics(server_url: str, ca_bundle: str | None = None) -> tuple[list
 
 def render_report(server_url: str, ca_bundle: str | None = None) -> tuple[str, bool]:
     steps, hints = run_diagnostics(server_url, ca_bundle)
-    lines = [f"\nDiagnostyka polaczenia z {server_url}\n"]
+    lines = [f"\nDiagnostyka połączenia z {server_url}\n"]
     lines += [step.render() for step in steps]
 
     healthy = not any(step.is_error for step in steps)
@@ -251,12 +251,12 @@ def render_report(server_url: str, ca_bundle: str | None = None) -> tuple[str, b
 
     lines.append("")
     if not healthy:
-        lines.append("  Wynik: polaczenie NIE dziala.")
+        lines.append("  Wynik: połączenie NIE działa.")
     elif warned:
-        lines.append("  Wynik: polaczenie dziala, ale da sie je przyspieszyc.")
+        lines.append("  Wynik: połączenie działa, ale da się je przyspieszyć.")
     else:
-        lines.append("  Wynik: polaczenie sprawne.")
+        lines.append("  Wynik: połączenie sprawne.")
     for hint in hints:
-        lines.append(f"\n  Podpowiedz: {hint}")
+        lines.append(f"\n  Podpowiedź: {hint}")
     lines.append("")
     return "\n".join(lines), healthy

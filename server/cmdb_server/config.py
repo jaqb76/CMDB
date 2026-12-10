@@ -159,7 +159,7 @@ class Settings(BaseSettings):
         import re
         for digest, build in value.items():
             if not re.fullmatch(r"[0-9a-f]{64}", digest):
-                raise ValueError("trusted_windows_builds: wymagany maly hex SHA-256")
+                raise ValueError("trusted_windows_builds: wymagany mały hex SHA-256")
             if (set(build) != {"version", "arch"} or
                     not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?", build["version"]) or
                     build["arch"] not in {"x86_64", "x86", "aarch64", "arm"}):
@@ -240,7 +240,7 @@ class Settings(BaseSettings):
             raise RuntimeError("Import wydań wymaga zaufanych kluczy i zatwierdzonej gałęzi")
         if not self.database_url.startswith("postgresql"):
             raise RuntimeError(
-                "CMDB dziala wylacznie na PostgreSQL - ustaw CMDB_DATABASE_URL "
+                "CMDB działa wyłącznie na PostgreSQL - ustaw CMDB_DATABASE_URL "
                 "w postaci postgresql+psycopg://uzytkownik:haslo@host:5432/baza "
                 f"(jest: {self.database_url.split('://')[0]})"
             )
@@ -248,11 +248,11 @@ class Settings(BaseSettings):
             return
         problems = []
         if self.secret_key == "dev-only-insecure-key-change-me" or len(self.secret_key) < 32:
-            problems.append("CMDB_SECRET_KEY musi byc ustawiony i miec >= 32 znaki")
+            problems.append("CMDB_SECRET_KEY musi być ustawiony i mieć >= 32 znaki")
         if not self.require_https:
-            problems.append("CMDB_REQUIRE_HTTPS musi byc wlaczone w trybie prod")
+            problems.append("CMDB_REQUIRE_HTTPS musi być włączone w trybie prod")
         if problems:
-            raise RuntimeError("Bledna konfiguracja produkcyjna: " + "; ".join(problems))
+            raise RuntimeError("Błędna konfiguracja produkcyjna: " + "; ".join(problems))
 
 
 @lru_cache

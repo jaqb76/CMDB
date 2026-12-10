@@ -176,7 +176,7 @@ def test_brak_paczki_daje_czytelny_blad(client, tenant_a):
     Bez fixture "paczka" w magazynie nie ma zadnego wydania dla Linuksa."""
     odpowiedz = client.get("/download/agent-linux.tar.gz", headers=_naglowek(tenant_a["token"]))
     assert odpowiedz.status_code == 503
-    assert "nie zostala przygotowana" in odpowiedz.json()["detail"]
+    assert "nie została przygotowana" in odpowiedz.json()["detail"]
 
 
 # --- agent dla Windows ------------------------------------------------------
@@ -256,7 +256,7 @@ def test_zadanie_z_tokenem_po_http_jest_odrzucane(client, tenant_a, paczka, monk
         follow_redirects=False,
     )
     assert odpowiedz.status_code == 403
-    assert odpowiedz.json()["detail"] == "wymagane polaczenie HTTPS"
+    assert odpowiedz.json()["detail"] == "wymagane połączenie HTTPS"
 
 
 def test_skrypt_bez_tokenu_po_http_jest_przekierowywany(client, monkeypatch):
@@ -593,7 +593,7 @@ def test_obce_archiwum_jest_odrzucane(client, make_user):
         follow_redirects=False,
     )
     assert odpowiedz.status_code == 400
-    assert "paczka zrodel agenta" in odpowiedz.text
+    assert "paczka źródeł agenta" in odpowiedz.text
 
 
 # --- sprawdzenie zywotnosci -------------------------------------------------

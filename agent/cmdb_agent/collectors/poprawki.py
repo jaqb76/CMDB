@@ -264,7 +264,7 @@ def odswiez_indeks_apt(katalog: Path, co_ile_godzin: float, timeout: int = 300) 
                 stan.update(status=STATUS_OK, detail=None, udane=time.time())
             else:
                 stan.update(status="blad",
-                            detail=f"apt-get update zakonczyl sie kodem {kod}: {_ogon(wyjscie)}")
+                            detail=f"apt-get update zakończył się kodem {kod}: {_ogon(wyjscie)}")
         _zapisz_stan_odswiezenia(katalog, stan)
 
     ma_indeks = stan.get("udane") is not None
@@ -319,11 +319,11 @@ def braki_apt(timeout: int = 120, katalog: Path | None = None,
     try:
         wyjscie, kod = _uruchom(polecenie, timeout=timeout)
     except (CommandError, OSError) as exc:
-        return wynik("apt", STATUS_NIEZNANY, f"apt-get nie odpowiedzial: {exc}",
+        return wynik("apt", STATUS_NIEZNANY, f"apt-get nie odpowiedział: {exc}",
                      index_age_hours=wiek, index_refresh=odswiezenie)
 
     if kod != 0:
-        return wynik("apt", STATUS_NIEZNANY, f"apt-get zakonczyl sie kodem {kod}",
+        return wynik("apt", STATUS_NIEZNANY, f"apt-get zakończył się kodem {kod}",
                      index_age_hours=wiek, index_refresh=odswiezenie)
 
     return wynik("apt", STATUS_OK, entries=parsuj_apt(wyjscie), index_age_hours=wiek,
@@ -398,7 +398,7 @@ def braki_dnf(timeout: int = 180, katalog: Path | None = None,
                              index_age_hours=wiek, index_refresh=odswiezenie)
             odswiezenie = {
                 "status": "blad",
-                "detail": f"{narzedzie} zakonczyl sie kodem {kod}: {_ogon(wyjscie)}",
+                "detail": f"{narzedzie} zakończył się kodem {kod}: {_ogon(wyjscie)}",
             }
 
     wiek = wiek_indeksu(ZNACZNIKI_DNF)
@@ -406,12 +406,12 @@ def braki_dnf(timeout: int = 180, katalog: Path | None = None,
         # -C uzywa wylacznie danych z cache - bez ruchu sieciowego.
         wyjscie, kod, bezpieczenstwa = _sprawdz_dnf(narzedzie, ["-C"], timeout)
     except (CommandError, OSError) as exc:
-        return wynik(narzedzie, STATUS_NIEZNANY, f"{narzedzie} nie odpowiedzial: {exc}",
+        return wynik(narzedzie, STATUS_NIEZNANY, f"{narzedzie} nie odpowiedział: {exc}",
                      index_age_hours=wiek, index_refresh=odswiezenie)
 
     # 0 = nic do aktualizacji, 100 = sa aktualizacje. Reszta to blad.
     if kod not in (0, 100):
-        return wynik(narzedzie, STATUS_NIEZNANY, f"{narzedzie} zakonczyl sie kodem {kod}",
+        return wynik(narzedzie, STATUS_NIEZNANY, f"{narzedzie} zakończył się kodem {kod}",
                      index_age_hours=wiek, index_refresh=odswiezenie)
     if kod == 0:
         return wynik(narzedzie, STATUS_OK, entries=[], index_age_hours=wiek,
@@ -437,5 +437,5 @@ def braki_linux(timeout: int = 180, katalog: Path | None = None,
     return wynik(
         "nieznany",
         STATUS_NIEZNANY,
-        "nie rozpoznano menedzera pakietow (obslugiwane: apt, dnf, yum)",
+        "nie rozpoznano menedżera pakietów (obsługiwane: apt, dnf, yum)",
     )

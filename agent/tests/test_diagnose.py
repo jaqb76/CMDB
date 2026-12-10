@@ -26,7 +26,7 @@ def test_interactive_budget_fits_in_process_timeout():
     zrozumialego komunikatu."""
     budget = worst_case_seconds(INTERACTIVE_TIMEOUT_SECONDS, INTERACTIVE_MAX_RETRIES)
     assert budget < INTERACTIVE_PROCESS_TIMEOUT, (
-        f"agent moze potrzebowac {budget:.0f} s, a okno ubija go po "
+        f"agent może potrzebowac {budget:.0f} s, a okno ubija go po "
         f"{INTERACTIVE_PROCESS_TIMEOUT} s"
     )
 
@@ -57,7 +57,7 @@ def test_http_address_is_rejected_before_any_probe():
 
 def test_unknown_host_reports_resolution_failure():
     steps, hints = diagnose.run_diagnostics("https://nie-ma-takiej-nazwy.invalid:8443")
-    resolution = [s for s in steps if s.name == "Rozwiazanie nazwy"]
+    resolution = [s for s in steps if s.name == "Rozwiązanie nazwy"]
     assert resolution and resolution[0].ok is False
     assert any("DNS" in h for h in hints)
 
@@ -70,10 +70,10 @@ def test_closed_port_reports_refusal():
     sock.close()
 
     steps, hints = diagnose.run_diagnostics(f"https://127.0.0.1:{port}")
-    tcp = [s for s in steps if s.name.startswith("Polaczenie TCP")]
+    tcp = [s for s in steps if s.name.startswith("Połączenie TCP")]
     assert tcp and tcp[0].ok is False
     assert "odmowa" in tcp[0].detail
-    assert any("serwer dziala" in h for h in hints)
+    assert any("serwer działa" in h for h in hints)
 
 
 def test_silent_drop_reports_firewall(monkeypatch):
@@ -84,7 +84,7 @@ def test_silent_drop_reports_firewall(monkeypatch):
     monkeypatch.setattr(socket.socket, "connect", timeout)
     monkeypatch.setattr(diagnose, "PROBE_TIMEOUT", 0.4)
     steps, hints = diagnose.run_diagnostics("https://10.255.255.1:8443")
-    tcp = [s for s in steps if s.name.startswith("Polaczenie TCP")]
+    tcp = [s for s in steps if s.name.startswith("Połączenie TCP")]
     assert tcp and tcp[0].ok is False
     assert "zapora" in tcp[0].detail
     assert any("zapory" in h for h in hints)
@@ -107,7 +107,7 @@ def test_healthy_connection_passes_every_step(tls_server, monkeypatch):
     # Serwer testowy konczy na TLS - krok HTTP pomijamy.
     monkeypatch.setattr(
         diagnose, "probe_health",
-        lambda url, ca: diagnose.Step("Odpowiedz serwera CMDB", diagnose.OK, "schema_version=1", 0.01),
+        lambda url, ca: diagnose.Step("Odpowiedź serwera CMDB", diagnose.OK, "schema_version=1", 0.01),
     )
     steps, hints = diagnose.run_diagnostics(f"https://127.0.0.1:{port}", ca_path)
     assert all(step.ok for step in steps), [s.render() for s in steps if not s.ok]
@@ -130,7 +130,7 @@ def test_working_ipv4_is_not_reported_as_failure(tls_server, monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", fake_getaddrinfo)
     monkeypatch.setattr(
         diagnose, "probe_health",
-        lambda url, ca: diagnose.Step("Odpowiedz serwera CMDB", diagnose.OK, "schema_version=1", 0.01),
+        lambda url, ca: diagnose.Step("Odpowiedź serwera CMDB", diagnose.OK, "schema_version=1", 0.01),
     )
 
     steps, hints = diagnose.run_diagnostics(f"https://localhost:{port}", ca_path)
@@ -138,11 +138,11 @@ def test_working_ipv4_is_not_reported_as_failure(tls_server, monkeypatch):
     ipv6_step = [s for s in steps if "IPv6" in s.name]
     assert ipv6_step and ipv6_step[0].status == diagnose.WARN
     assert not any(step.is_error for step in steps), [s.render() for s in steps if s.is_error]
-    assert any("dziala" in h for h in hints)
+    assert any("działa" in h for h in hints)
 
     report, healthy = diagnose.render_report(f"https://localhost:{port}", ca_path)
     assert healthy is True
-    assert "NIE dziala" not in report
+    assert "NIE działa" not in report
     assert "UWAGA" in report
 
 
@@ -163,7 +163,7 @@ def test_all_addresses_failing_is_still_an_error(monkeypatch):
 def test_report_renders_and_reports_health():
     report, healthy = diagnose.render_report("http://zle.firma.pl")
     assert healthy is False
-    assert "BLAD" in report
+    assert "BŁĄD" in report
     assert "Wynik" in report
 
 

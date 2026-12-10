@@ -144,7 +144,7 @@ def sprawdz_poczte(
     wpis = db.get(UstawieniaPoczty, ctx.tenant_id)
     try:
         poczta.sprawdz(db, ctx.tenant_id, adres.strip())
-        komunikat = f"Wiadomosc probna wyslana na {adres.strip()}."
+        komunikat = f"Wiadomość próbna wysłana na {adres.strip()}."
         if wpis is not None:
             wpis.ostatni_blad = None
     except poczta.BladPoczty as exc:
@@ -173,7 +173,7 @@ def dodaj_raport(
     if rodzaj not in raporty.RODZAJE:
         raise HTTPException(status_code=400, detail="nieznany rodzaj raportu")
     if czestotliwosc not in raporty.CZESTOTLIWOSCI:
-        raise HTTPException(status_code=400, detail="nieznana czestotliwosc")
+        raise HTTPException(status_code=400, detail="nieznana częstotliwość")
 
     definicja = DefinicjaRaportu(
         tenant_id=ctx.tenant_id,
@@ -208,7 +208,7 @@ def usun_raport(
     db.delete(definicja)
     audit(db, ctx, action="raport.usuniety", target=nazwa, ip=client_ip(request))
     db.commit()
-    return _wroc(f"Usunieto raport {nazwa}.")
+    return _wroc(f"Usunięto raport {nazwa}.")
 
 
 @router.post("/raporty/definicje/{raport_id}/wyslij")
@@ -227,7 +227,7 @@ def wyslij_teraz(
     raporty.wyslij_raport(db, definicja)
 
     if definicja.ostatni_status == "ok":
-        return _wroc(f"Raport {definicja.nazwa} wyslany.")
+        return _wroc(f"Raport {definicja.nazwa} wysłany.")
     return _wroc(f"Nie udało się wysłać: {definicja.ostatni_blad}")
 
 

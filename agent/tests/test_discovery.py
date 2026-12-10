@@ -180,7 +180,7 @@ def test_wlasny_adres_dostaje_mac_z_interfejsu(monkeypatch):
     wynik = discovery.scan(_config(cidrs=["192.168.1.160/29"], max_hosts=8))
     znalezione = {d["ip"]: d for d in wynik["devices"]}
     assert znalezione["192.168.1.165"]["mac"] == "84:5c:f3:51:17:fb"
-    assert "wlasnego interfejsu" in znalezione["192.168.1.165"]["evidence"][0]
+    assert "własnego interfejsu" in znalezione["192.168.1.165"]["evidence"][0]
 
 
 def test_wlasny_interfejs_wygrywa_z_tablica_arp(monkeypatch):
@@ -206,7 +206,7 @@ def test_blad_odczytu_interfejsow_nie_przerywa_skanu(monkeypatch):
     from cmdb_agent import discovery
 
     def wybuch():
-        raise OSError("brak dostepu do interfejsow")
+        raise OSError("brak dostępu do interfejsow")
 
     monkeypatch.setattr(discovery, "neighbors", lambda: {})
     monkeypatch.setattr(discovery, "own_addresses", wybuch)

@@ -200,7 +200,7 @@ def test_fsid_z_osobnego_zasobu(tmp_path):
 
 def test_bledy_i_http(tmp_path):
     with falszywy_dashboard(tmp_path) as (adres, pem, _, tokeny):
-        with pytest.raises(ceph.BladCeph, match="odrzucil dane logowania.*Invalid credentials"):
+        with pytest.raises(ceph.BladCeph, match="odrzucił dane logowania.*Invalid credentials"):
             ceph.wykonaj(ceph.CephDashboard(adres, "cmdb-ro", "zle", pem), "test")
         with pytest.raises(ceph.BladCeph, match="nie jest zaufany"):
             ceph.wykonaj(ceph.CephDashboard(adres, "cmdb-ro", "tajne"), "test")

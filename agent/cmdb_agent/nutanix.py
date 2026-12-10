@@ -73,16 +73,16 @@ def pobierz_polityke(client, state, sciezka: str = "/api/v1/agent/nutanix-policy
     Wspolna dla Prism Central i vCenter - rozni je tylko adres konfiguracji.
     """
     if client is None or not state.is_enrolled:
-        raise ValueError("brak uwierzytelnionego polaczenia z CMDB")
+        raise ValueError("brak uwierzytelnionego połączenia z CMDB")
     nonce = secrets.token_hex(16)
     payload = client.get(sciezka + "?nonce=" + nonce, state.agent_token)
     if (not isinstance(payload, dict) or payload.get("protocol") != 1 or
             payload.get("nonce") != nonce or payload.get("asset_id") != state.asset_id or
             payload.get("machine_id") != state.machine_id):
-        raise ValueError(f"niezgodna odpowiedz konfiguracji {nazwa}")
+        raise ValueError(f"niezgodna odpowiedź konfiguracji {nazwa}")
     wygasa = datetime.fromisoformat(str(payload["expires_at"]).replace("Z", "+00:00"))
     if wygasa.tzinfo is None or not 0 < (wygasa - _teraz()).total_seconds() <= 65:
-        raise ValueError(f"wygasla lub niepoprawna waznosc konfiguracji {nazwa}")
+        raise ValueError(f"wygasła lub niepoprawna ważność konfiguracji {nazwa}")
     # Serwer z wieloma polaczeniami wysyla liste; starszy - jedno "policy".
     surowe = payload.get("polaczenia")
     if surowe is None:
@@ -106,7 +106,7 @@ def _polaczenie(polityka: dict, nazwa: str) -> dict:
         # http tylko w OpenStacku i Cephie i tylko po jawnej zgodzie w panelu.
         bez_tls = nazwa in ("OpenStack", "Ceph") and polityka.get("bez_tls") is True
         if not (adres.startswith("https://") or (bez_tls and adres.startswith("http://"))):
-            raise ValueError(f"adres {nazwa} musi byc po https")
+            raise ValueError(f"adres {nazwa} musi być po https")
         wynik.update(
             adres=adres.rstrip("/"),
             uzytkownik=str(polityka.get("uzytkownik") or ""),
@@ -209,22 +209,22 @@ class PrismCentral:
                 return json.loads(odpowiedz.read().decode("utf-8") or "{}")
         except urllib.error.HTTPError as exc:
             if exc.code == 401:
-                raise BladPrism("Prism odrzucil dane logowania (HTTP 401) - sprawdz uzytkownika i haslo") from None
+                raise BladPrism("Prism odrzucił dane logowania (HTTP 401) - sprawdź użytkownika i hasło") from None
             if exc.code == 403:
-                raise BladPrism("konto nie ma uprawnien do odczytu (HTTP 403) - nadaj mu role Viewer") from None
+                raise BladPrism("konto nie ma uprawnień do odczytu (HTTP 403) - nadaj mu rolę Viewer") from None
             if exc.code == 404:
                 raise BladPrism(f"Prism nie zna {sciezka} (HTTP 404) - czy to Prism Central z API v4 (pc.2024.3 lub nowszy)?") from None
-            raise BladPrism(f"Prism odpowiedzial bledem HTTP {exc.code} dla {sciezka}") from None
+            raise BladPrism(f"Prism odpowiedział błędem HTTP {exc.code} dla {sciezka}") from None
         except urllib.error.URLError as exc:
             powod = exc.reason
             if isinstance(powod, ssl.SSLCertVerificationError):
                 raise BladPrism(f"certyfikat Prism nie jest zaufany na tej maszynie: {powod.verify_message}"
                                 " - dodaj firmowe CA do systemu albo wklej je w konfiguracji") from None
-            raise BladPrism(f"brak polaczenia z {self.adres}: {powod}") from None
+            raise BladPrism(f"brak połączenia z {self.adres}: {powod}") from None
         except (TimeoutError, OSError) as exc:
-            raise BladPrism(f"brak polaczenia z {self.adres}: {exc}") from None
+            raise BladPrism(f"brak połączenia z {self.adres}: {exc}") from None
         except ValueError:
-            raise BladPrism(f"Prism zwrocil odpowiedz, ktora nie jest JSON-em ({sciezka})") from None
+            raise BladPrism(f"Prism zwrócił odpowiedź, która nie jest JSON-em ({sciezka})") from None
 
     def lista(self, sciezka: str, maks_stron: int | None = None) -> list[dict]:
         wynik: list[dict] = []
@@ -241,7 +241,7 @@ class PrismCentral:
                     or (maks_stron is not None and strona >= maks_stron)):
                 return wynik
             if len(wynik) >= MAKS_OBIEKTOW:
-                raise BladPrism(f"ponad {MAKS_OBIEKTOW} obiektow w {sciezka} - odczyt przerwany")
+                raise BladPrism(f"ponad {MAKS_OBIEKTOW} obiektów w {sciezka} - odczyt przerwany")
 
 
 class _BezPrzekierowan(urllib.request.HTTPRedirectHandler):
@@ -485,7 +485,7 @@ class CzytnikNutanix:
             if rodzaj == "odczyt":
                 st.nastepny_odczyt = min(st.nastepny_odczyt, time.monotonic() + PONOWIENIE_PO_BLEDZIE)
         except Exception as exc:  # nieznany ksztalt odpowiedzi nie moze zabic monitora
-            tresc.update(rodzaj=rodzaj, ok=False, blad=f"blad agenta: {type(exc).__name__}: {exc}"[:2000])
+            tresc.update(rodzaj=rodzaj, ok=False, blad=f"błąd agenta: {type(exc).__name__}: {exc}"[:2000])
             st.ostatni_blad = tresc["blad"]
             log.exception("%s %s: blad agenta", etykieta, rodzaj)
         finally:

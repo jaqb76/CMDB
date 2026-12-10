@@ -98,13 +98,13 @@ def save_state(path: Path, state: AgentState) -> None:
         fd = os.open(tmp_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except PermissionError as exc:
         raise StateWriteError(
-            f"brak uprawnien do zapisu w {path.parent}. Katalog z poswiadczeniem "
-            "agenta jest zastrzezony dla SYSTEM i administratorow - uruchom "
+            f"brak uprawnień do zapisu w {path.parent}. Katalog z poświadczeniem "
+            "agenta jest zastrzeżony dla SYSTEM i administratorów - uruchom "
             "agenta jako administrator albo przez zadanie harmonogramu."
         ) from exc
     except OSError as exc:
         raise StateWriteError(
-            f"nie moge utworzyc pliku tymczasowego w {path.parent}: {exc}"
+            f"nie mogę utworzyć pliku tymczasowego w {path.parent}: {exc}"
         ) from exc
 
     try:

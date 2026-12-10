@@ -141,7 +141,7 @@ def render_admin(request: Request, template: str, user: PortalUser, strona: str,
 
 def sprawdz_csrf(user: PortalUser, token: str | None) -> None:
     if not token or not check_csrf_token(token, user.id):
-        raise HTTPException(status_code=403, detail="nieprawidlowy token CSRF")
+        raise HTTPException(status_code=403, detail="nieprawidłowy token CSRF")
 
 
 def _konto_do_zmiany(db: Session, user: PortalUser, user_id: str) -> PortalUser:
@@ -160,7 +160,7 @@ def _konto_do_zmiany(db: Session, user: PortalUser, user_id: str) -> PortalUser:
     if konto.id == user.id:
         raise HTTPException(
             status_code=400,
-            detail="wlasnego konta nie da sie wylaczyc ani usunac - popros innego administratora",
+            detail="własnego konta nie da się wyłączyć ani usunąć - poproś innego administratora",
         )
     return konto
 
@@ -543,10 +543,10 @@ def utworz_firme(
     if not SLUG_RE.match(identyfikator):
         raise HTTPException(
             status_code=400,
-            detail="identyfikator moze zawierac male litery, cyfry i myslnik (2-63 znaki)",
+            detail="identyfikator może zawierać małe litery, cyfry i myślnik (2-63 znaki)",
         )
     if db.execute(select(Tenant).where(Tenant.slug == identyfikator)).scalar_one_or_none():
-        raise HTTPException(status_code=400, detail="firma o tym identyfikatorze juz istnieje")
+        raise HTTPException(status_code=400, detail="firma o tym identyfikatorze już istnieje")
 
     firma = Tenant(name=name.strip(), slug=identyfikator)
     db.add(firma)
@@ -594,12 +594,12 @@ def utworz_konto(
     if len(password) < MIN_DLUGOSC_HASLA:
         raise HTTPException(
             status_code=400,
-            detail=f"haslo musi miec co najmniej {MIN_DLUGOSC_HASLA} znakow",
+            detail=f"hasło musi mieć co najmniej {MIN_DLUGOSC_HASLA} znaków",
         )
     if role not in {"admin", "viewer"}:
         raise HTTPException(status_code=400, detail="nieznana rola")
     if db.execute(select(PortalUser).where(PortalUser.email == adres)).scalar_one_or_none():
-        raise HTTPException(status_code=400, detail="konto o tym adresie juz istnieje")
+        raise HTTPException(status_code=400, detail="konto o tym adresie już istnieje")
     _sprawdz_adres_lokalny(db, adres)
 
     db.add(
@@ -734,10 +734,10 @@ def utworz_konto_globalne(
     if len(password) < MIN_DLUGOSC_HASLA:
         raise HTTPException(
             status_code=400,
-            detail=f"haslo musi miec co najmniej {MIN_DLUGOSC_HASLA} znakow",
+            detail=f"hasło musi mieć co najmniej {MIN_DLUGOSC_HASLA} znaków",
         )
     if db.execute(select(PortalUser).where(PortalUser.email == adres)).scalar_one_or_none():
-        raise HTTPException(status_code=400, detail="konto o tym adresie juz istnieje")
+        raise HTTPException(status_code=400, detail="konto o tym adresie już istnieje")
     _sprawdz_adres_lokalny(db, adres)
 
     db.add(
@@ -788,7 +788,7 @@ def ustaw_haslo_konta(
     if len(password) < MIN_DLUGOSC_HASLA:
         raise HTTPException(
             status_code=400,
-            detail=f"haslo musi miec co najmniej {MIN_DLUGOSC_HASLA} znakow",
+            detail=f"hasło musi mieć co najmniej {MIN_DLUGOSC_HASLA} znaków",
         )
 
     from ..services import biometria
@@ -894,14 +894,14 @@ def zapisz_ustawienia(
     if not SLUG_RE.match(nowy_slug):
         raise HTTPException(
             status_code=400,
-            detail="identyfikator moze zawierac male litery, cyfry i myslnik (2-63 znaki)",
+            detail="identyfikator może zawierać małe litery, cyfry i myślnik (2-63 znaki)",
         )
     if nowy_slug != firma.slug:
         zajety = db.execute(
             select(Tenant).where(Tenant.slug == nowy_slug, Tenant.id != firma.id)
         ).scalar_one_or_none()
         if zajety is not None:
-            raise HTTPException(status_code=400, detail="ten identyfikator jest juz zajety")
+            raise HTTPException(status_code=400, detail="ten identyfikator jest już zajęty")
 
     def liczba(wartosc: str, nazwa: str, minimum: int, maksimum: int) -> int | None:
         tekst = wartosc.strip()
@@ -910,17 +910,17 @@ def zapisz_ustawienia(
         try:
             liczbowa = int(tekst)
         except ValueError:
-            raise HTTPException(status_code=400, detail=f"{nazwa}: podaj liczbe") from None
+            raise HTTPException(status_code=400, detail=f"{nazwa}: podaj liczbę") from None
         if not minimum <= liczbowa <= maksimum:
             raise HTTPException(
                 status_code=400,
-                detail=f"{nazwa}: wartosc musi miescic sie w zakresie {minimum}-{maksimum}",
+                detail=f"{nazwa}: wartość musi mieścić się w zakresie {minimum}-{maksimum}",
             )
         return liczbowa
 
-    godziny = liczba(report_interval_hours, "czestotliwosc raportowania", 1, 168)
-    prog = liczba(stale_after_hours, "prog braku kontaktu", 1, 8760)
-    retencja = liczba(snapshot_retention, "retencja raportow", 0, 10000)
+    godziny = liczba(report_interval_hours, "częstotliwość raportowania", 1, 168)
+    prog = liczba(stale_after_hours, "próg braku kontaktu", 1, 8760)
+    retencja = liczba(snapshot_retention, "retencja raportów", 0, 10000)
 
     poprzednie = {"slug": firma.slug, "name": firma.name}
     firma.name = name.strip() or firma.name
@@ -1107,7 +1107,7 @@ async def wgraj_wersje(
 
     system = os_family.strip().lower()
     if settings.release_import_enabled:
-        raise HTTPException(403, "Wlaczony automatyczny import: reczny upload wydan jest zablokowany")
+        raise HTTPException(403, "Włączony automatyczny import: ręczne wgrywanie wydań jest zablokowane")
     if system not in SYSTEMY:
         raise HTTPException(status_code=400, detail="nieznany system operacyjny")
 
@@ -1164,7 +1164,7 @@ async def wgraj_wersje(
             if arch is None:
                 raise HTTPException(
                     status_code=400,
-                    detail="nie rozpoznaje architektury pliku - czy to na pewno program?",
+                    detail="nie rozpoznaję architektury pliku - czy to na pewno program?",
                 )
 
             # A footer is not proof of worker support. Only independently
@@ -1181,7 +1181,7 @@ async def wgraj_wersje(
             raise HTTPException(
                 status_code=400,
                 detail="plik nie zawiera numeru wersji - zbuduj go aktualnym "
-                       "build-agent.ps1 albo podaj numer recznie",
+                       "build-agent.ps1 albo podaj numer ręcznie",
             )
         if not WERSJA_RE.fullmatch(numer):
             raise HTTPException(status_code=400, detail="niepoprawny numer wersji")
@@ -1190,7 +1190,7 @@ async def wgraj_wersje(
         if wykryta and podany and wykryta != podany:
             raise HTTPException(
                 status_code=400,
-                detail=f"plik zglasza wersje {wykryta}, a podano {podany}",
+                detail=f"plik zgłasza wersję {wykryta}, a podano {podany}",
             )
         if wykryty_system and wykryty_system != system:
             raise HTTPException(
@@ -1208,7 +1208,7 @@ async def wgraj_wersje(
             raise HTTPException(
                 status_code=400,
                 detail=f"wersja {numer} dla {SYSTEMY[system]['etykieta']} "
-                       f"({architektura.etykieta(arch)}) juz istnieje",
+                       f"({architektura.etykieta(arch)}) już istnieje",
             )
 
         odcisk = skrot.hexdigest()
@@ -1314,7 +1314,7 @@ async def wgraj_aplikacje(
     if not wersja_apk:
         raise HTTPException(status_code=400, detail="podaj numer wersji - nie ma go w nazwie pliku")
     if len(wersja_apk) > 32:
-        raise HTTPException(status_code=400, detail="numer wersji jest za dlugi")
+        raise HTTPException(status_code=400, detail="numer wersji jest za długi")
 
     katalog = mobilna.katalog()
     tymczasowy = katalog / f".wgrywanie-{utcnow().timestamp()}"
@@ -1399,7 +1399,7 @@ def usun_wersje(
     if uzywana:
         raise HTTPException(
             status_code=400,
-            detail="wersja jest gdzies ustawiona jako docelowa - najpierw zmien cel",
+            detail="wersja jest gdzieś ustawiona jako docelowa - najpierw zmień cel",
         )
 
     (katalog_wersji() / wydanie.storage_name).unlink(missing_ok=True)
@@ -1701,7 +1701,7 @@ def zapros(
     if "@" not in adres or len(adres) > 255:
         raise HTTPException(status_code=400, detail="podaj adres e-mail")
     if db.execute(select(PortalUser).where(PortalUser.email == adres)).scalar_one_or_none():
-        raise HTTPException(status_code=400, detail="konto o tym adresie juz istnieje")
+        raise HTTPException(status_code=400, detail="konto o tym adresie już istnieje")
     _sprawdz_adres_lokalny(db, adres)
     if zakres not in ZAKRESY:
         raise HTTPException(status_code=400, detail="nieznany rodzaj konta")
@@ -1835,10 +1835,10 @@ def utworz_konto_dowolne(
     if len(password) < MIN_DLUGOSC_HASLA:
         raise HTTPException(
             status_code=400,
-            detail=f"haslo musi miec co najmniej {MIN_DLUGOSC_HASLA} znakow",
+            detail=f"hasło musi mieć co najmniej {MIN_DLUGOSC_HASLA} znaków",
         )
     if db.execute(select(PortalUser).where(PortalUser.email == adres)).scalar_one_or_none():
-        raise HTTPException(status_code=400, detail="konto o tym adresie juz istnieje")
+        raise HTTPException(status_code=400, detail="konto o tym adresie już istnieje")
     _sprawdz_adres_lokalny(db, adres)
     if zakres not in ZAKRESY:
         raise HTTPException(status_code=400, detail="nieznany rodzaj konta")
@@ -1942,7 +1942,7 @@ def zmien_firmy_technika(
     konto = db.get(PortalUser, user_id)
     firma = db.get(Tenant, tenant_id) if tenant_id else None
     if konto is None or firma is None:
-        raise HTTPException(status_code=400, detail="wskaz konto i firme")
+        raise HTTPException(status_code=400, detail="wskaż konto i firmę")
 
     if akcja == "odbierz":
         helpdesk.odbierz_dostep(db, konto.id, firma.id)
@@ -2234,7 +2234,7 @@ async def przywroc_kopie(
                         return _wroc_do_kopii(
                             blad=f"Plik przekracza {limit // 1048576} MB — "
                                  "przy tej wielkości użyj scp i polecenia "
-                                 "'python -m cmdb_server.cli przywroc'."
+                                 "'python -m cmdb_server.cli przywróć'."
                         )
                     plik.write(kawalek)
             zrodlo = wgrany.filename

@@ -342,4 +342,4 @@ def test_powod_decyzji_jest_zapisany_slowami(tenant_a):
         obce = poczta.zakwalifikuj(db, poczta.przeczytaj(_mail(nadawca="x@gmail.com")))
 
         assert "bongo.pl" in nowe.powod and "Firma A" in nowe.powod
-        assert "gmail.com" in obce.powod and "nie nalezy" in obce.powod
+        assert "gmail.com" in obce.powod and "nie należy" in obce.powod

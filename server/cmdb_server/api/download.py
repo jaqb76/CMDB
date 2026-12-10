@@ -67,7 +67,7 @@ def _skrypt(nazwa: str) -> str:
     log.error("brak skryptu startowego %s (szukano w: %s)", nazwa, kandydaci)
     raise HTTPException(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-        detail=f"skrypt {nazwa} jest niedostepny na tym serwerze",
+        detail=f"skrypt {nazwa} jest niedostępny na tym serwerze",
     )
 
 
@@ -152,7 +152,7 @@ def paczka_linux(
         log.error("brak paczki zrodel agenta w magazynie wydan")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="paczka agenta dla Linuksa nie zostala przygotowana na tym serwerze",
+            detail="paczka agenta dla Linuksa nie została przygotowana na tym serwerze",
         )
 
     sciezka = upgrades.sciezka_pliku(wydanie)
@@ -160,7 +160,7 @@ def paczka_linux(
         log.error("brak pliku paczki %s w magazynie (%s)", wydanie.version, sciezka)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="plik paczki jest niedostepny na serwerze",
+            detail="plik paczki jest niedostępny na serwerze",
         )
 
     log.info("firma %s pobiera zrodla agenta %s", tenant.slug, wydanie.version)
@@ -197,14 +197,14 @@ def ikona_windows(
         # Brak ikony nie jest bledem instalacji - agent dziala bez niej.
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="dla tej firmy nie wgrano wariantu z ikona w zasobniku",
+            detail="dla tej firmy nie wgrano wariantu z ikoną w zasobniku",
         )
 
     sciezka = upgrades.sciezka_pliku(wydanie)
     if not sciezka.is_file():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="plik jest niedostepny na serwerze",
+            detail="plik jest niedostępny na serwerze",
         )
 
     log.info("firma %s pobiera ikone agenta %s", tenant.slug, wydanie.version)
@@ -244,7 +244,7 @@ def instalator_windows(
         log.error("brak pliku wersji %s w magazynie (%s)", wydanie.version, sciezka)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="plik wersji jest niedostepny na serwerze",
+            detail="plik wersji jest niedostępny na serwerze",
         )
 
     log.info("firma %s pobiera agenta dla Windows %s", tenant.slug, wydanie.version)

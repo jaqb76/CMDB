@@ -48,7 +48,7 @@ def test_apt_rozpoznaje_poprawki_bezpieczenstwa():
     braki = {b["id"]: b["security"] for b in poprawki.parsuj_apt(APT_WYJSCIE)}
     assert braki["libssl3"] is True
     assert braki["openssh-server"] is True
-    assert braki["vim-common"] is False, "jammy-updates to nie kieszen bezpieczenstwa"
+    assert braki["vim-common"] is False, "jammy-updates to nie kieszen bezpieczeństwa"
 
 
 def test_apt_podaje_wersje_obecna_i_nowa():
@@ -92,7 +92,7 @@ def test_dnf_odcina_architekture_od_nazwy():
 def test_brak_brakow_to_co_innego_niz_brak_wiedzy():
     """Sedno calego modulu."""
     sprawdzone = poprawki.wynik("apt", poprawki.STATUS_OK, entries=[])
-    nieznane = poprawki.wynik("apt", poprawki.STATUS_NIEZNANY, "apt-get nie odpowiedzial")
+    nieznane = poprawki.wynik("apt", poprawki.STATUS_NIEZNANY, "apt-get nie odpowiedział")
 
     assert sprawdzone["count"] == 0
     assert sprawdzone["security_count"] == 0
@@ -131,7 +131,7 @@ def test_bez_znanego_menedzera_stan_jest_nieznany(monkeypatch):
     w = poprawki.braki_linux()
     assert w["status"] == poprawki.STATUS_NIEZNANY
     assert w["count"] is None
-    assert "menedzera pakietow" in w["detail"]
+    assert "menedżera pakietów" in w["detail"]
 
 
 def test_apt_nie_odswieza_indeksu(monkeypatch):
@@ -150,7 +150,7 @@ def test_apt_nie_odswieza_indeksu(monkeypatch):
 
     assert len(wywolania) == 1
     polecenie = wywolania[0]
-    assert "update" not in polecenie, f"agent nie moze odswiezac indeksu: {polecenie}"
+    assert "update" not in polecenie, f"agent nie może odswiezac indeksu: {polecenie}"
     assert "-s" in polecenie, "brak symulacji - to by faktycznie instalowalo"
     assert "Debug::NoLocking=1" in polecenie
 
@@ -213,7 +213,7 @@ def _apt_podstawiony(wywolania, kod_update=0):
     def podstawiony(polecenie, timeout=0):
         wywolania.append(polecenie)
         if "update" in polecenie:
-            return "E: nie mozna pobrac\n" if kod_update else "", kod_update
+            return "E: nie można pobrać\n" if kod_update else "", kod_update
         return APT_WYJSCIE, 0
     return podstawiony
 
@@ -262,7 +262,7 @@ def test_apt_nieudane_odswiezenie_wraca_do_indeksu_systemowego(monkeypatch, tmp_
 
     assert w["status"] == poprawki.STATUS_OK, "lista brakow z indeksu systemowego zostaje"
     assert w["index_refresh"]["status"] == "blad"
-    assert "nie mozna pobrac" in w["index_refresh"]["detail"]
+    assert "nie można pobrać" in w["index_refresh"]["detail"]
     assert "-c" not in wywolania[-1], "bez udanego pobrania czytamy indeks systemowy"
 
     # Kolejny raport nie ponawia od razu - niedostepne lustro to minuty czekania.

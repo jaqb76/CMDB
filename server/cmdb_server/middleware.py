@@ -35,7 +35,7 @@ def _gunzip_limited(data: bytes, max_bytes: int) -> bytes:
             raise DecompressionLimitExceeded()
         chunk = decompressor.decompress(decompressor.unconsumed_tail, _CHUNK)
     if not decompressor.eof:
-        raise zlib.error("niekompletny strumien gzip")
+        raise zlib.error("niekompletny strumień gzip")
     return bytes(out)
 
 
@@ -78,7 +78,7 @@ class GzipRequestMiddleware:
             return
         except zlib.error:
             await JSONResponse(
-                {"detail": "nie udalo sie rozpakowac tresci zadania"}, status_code=400
+                {"detail": "nie udało się rozpakować treści żądania"}, status_code=400
             )(scope, receive, send)
             return
 

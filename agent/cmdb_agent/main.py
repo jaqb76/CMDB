@@ -306,14 +306,14 @@ def do_status(config: AgentConfig, state: AgentState, as_json: bool = False) -> 
     )
     if snapshot.last_attempt_at and snapshot.last_attempt_at != snapshot.last_sync_at:
         print(
-            "ostatnia proba       : "
+            "ostatnia próba       : "
             f"{status.format_local(snapshot.last_attempt_at)}"
             f" ({status.format_relative(snapshot.last_attempt_at)})"
         )
     if snapshot.last_error:
-        print(f"ostatni blad         : {snapshot.last_error}")
+        print(f"ostatni błąd         : {snapshot.last_error}")
     if snapshot.next_sync_estimate:
-        print(f"nastepna okolo       : {status.format_local(snapshot.next_sync_estimate)}")
+        print(f"następna około       : {status.format_local(snapshot.next_sync_estimate)}")
     if spooled:
         print(f"raporty w buforze    : {spooled}")
     _wypisz_monitorowanie(snapshot.monitoring)
@@ -331,7 +331,7 @@ def _wypisz_monitorowanie(monitoring: dict) -> None:
     awarie z trzema roznymi naprawami.
     """
     print()
-    print(f"monitorowanie uslug  : {status.monitoring_label(monitoring)}")
+    print(f"monitorowanie usług  : {status.monitoring_label(monitoring)}")
     stan = monitoring.get("stan")
     if stan in ("brak", "zatrzymane"):
         # Petla milczy. Pytamy system, CZEMU - bo "nie zainstalowano" i
@@ -339,7 +339,7 @@ def _wypisz_monitorowanie(monitoring: dict) -> None:
         from . import uslugi
 
         usluga = uslugi.stan_uslugi_monitora()
-        print(f"usluga w systemie    : {usluga['szczegol']}")
+        print(f"usługa w systemie    : {usluga['szczegol']}")
         for linia in uslugi.podpowiedz(usluga["stan"]):
             print(f"                       {linia}")
         if stan == "brak":
@@ -357,10 +357,10 @@ def _wypisz_monitorowanie(monitoring: dict) -> None:
             f" ({status.format_relative(monitoring['ostatni_raport_o'])})"
         )
     if monitoring.get("pominieto"):
-        print(f"wpisy w raporcie     : przyjete {monitoring.get('przyjeto', 0)}"
-              f", pominiete {monitoring['pominieto']}")
+        print(f"wpisy w raporcie     : przyjęte {monitoring.get('przyjeto', 0)}"
+              f", pominięte {monitoring['pominieto']}")
     if monitoring.get("ostatni_blad"):
-        print(f"blad monitorowania   : {monitoring['ostatni_blad']}")
+        print(f"błąd monitorowania   : {monitoring['ostatni_blad']}")
     for klucz, nazwa in (("nutanix", "Nutanix"), ("vmware", "VMware"), ("openstack", "OpenStack"),
                           ("proxmox", "Proxmox"), ("ceph", "Ceph"), ("ome", "OME"),
                           ("netapp", "NetApp")):
@@ -375,7 +375,7 @@ def _wypisz_monitorowanie(monitoring: dict) -> None:
             print(f"{'odczyt ' + etykieta:<21}: "
                   f"{status.format_local(odczyt) + ' (' + status.format_relative(odczyt) + ')' if odczyt else '-'}")
             if wpis.get("ostatni_blad"):
-                print(f"{'blad odczytu ' + etykieta:<21}: {wpis['ostatni_blad']}")
+                print(f"{'błąd odczytu ' + etykieta:<21}: {wpis['ostatni_blad']}")
 
     lista = monitoring.get("lista") or []
     if not lista:
@@ -409,7 +409,7 @@ def _wypisz_monitorowanie(monitoring: dict) -> None:
             # nie znaczy "nic nie sprawdzono" - lepiej nie pokazywac nic.
             if wpis.get("sond_w_okresie"):
                 wiersz += (f", udanych {wpis.get('udanych_w_okresie', 0)}"
-                           f"/{wpis['sond_w_okresie']} w biezacym okresie")
+                           f"/{wpis['sond_w_okresie']} w bieżącym okresie")
             print(wiersz)
         if wpis.get("przerwa_od") and sonda.get("potwierdzona_awaria"):
             print(f"      przerwa trwa od {status.format_local(wpis['przerwa_od'])}")
@@ -459,11 +459,11 @@ def do_configure(config: AgentConfig, config_path: Path | None) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="cmdb-agent", description="Agent inwentaryzacyjny CMDB")
-    parser.add_argument("--config", type=Path, help="sciezka do pliku konfiguracyjnego")
+    parser.add_argument("--config", type=Path, help="ścieżka do pliku konfiguracyjnego")
     parser.add_argument("--server", help="adres serwera, np. https://cmdb.firma.pl")
     parser.add_argument("--token", help="firmowy token rejestracyjny")
-    parser.add_argument("--ca-bundle", help="wlasny plik CA (wewnetrzne PKI)")
-    parser.add_argument("--pin-sha256", help="przypiety odcisk SHA-256 certyfikatu serwera")
+    parser.add_argument("--ca-bundle", help="własny plik CA (wewnętrzne PKI)")
+    parser.add_argument("--pin-sha256", help="przypięty odcisk SHA-256 certyfikatu serwera")
     parser.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     parser.add_argument("--version", action="version", version=f"cmdb-agent {__version__}")
     # Ustawiany przez agenta, ktory sam siebie uruchomil po podmianie pliku -
@@ -472,19 +472,19 @@ def build_parser() -> argparse.ArgumentParser:
                         action="store_true", help=argparse.SUPPRESS)
 
     sub = parser.add_subparsers(dest="command", required=True)
-    probe = sub.add_parser("worker-probe", help="bezpieczny test protokolu workera, bez konfiguracji i sieci")
+    probe = sub.add_parser("worker-probe", help="bezpieczny test protokołu workera, bez konfiguracji i sieci")
     probe.add_argument("--nonce", required=True)
-    sub.add_parser("enroll", help="rejestruje maszyne i zapisuje wlasne poswiadczenie")
-    sub.add_parser("run", help="zbiera i wysyla jeden raport")
-    sub.add_parser("loop", help="dziala w petli z ustawionym interwalem")
-    sub.add_parser("monitor", help="monitoruje dostepnosc uslug (proces ciagly)")
-    show = sub.add_parser("show", help="zbiera raport i wypisuje go bez wysylania")
-    show.add_argument("--out", help="zapisz do pliku zamiast na standardowe wyjscie")
-    status_cmd = sub.add_parser("status", help="pokazuje stan agenta i ostatnia synchronizacje")
+    sub.add_parser("enroll", help="rejestruje maszynę i zapisuje własne poświadczenie")
+    sub.add_parser("run", help="zbiera i wysyła jeden raport")
+    sub.add_parser("loop", help="działa w pętli z ustawionym interwałem")
+    sub.add_parser("monitor", help="monitoruje dostępność usług (proces ciągły)")
+    show = sub.add_parser("show", help="zbiera raport i wypisuje go bez wysyłania")
+    show.add_argument("--out", help="zapisz do pliku zamiast na standardowe wyjście")
+    status_cmd = sub.add_parser("status", help="pokazuje stan agenta i ostatnią synchronizację")
     status_cmd.add_argument("--json", action="store_true", help="wypisz w formacie JSON")
-    sub.add_parser("gui", help="uruchamia ikone w zasobniku systemowym")
+    sub.add_parser("gui", help="uruchamia ikonę w zasobniku systemowym")
     sub.add_parser("configure", help="otwiera okno konfiguracji (adres serwera i token)")
-    sub.add_parser("doctor", help="sprawdza polaczenie z serwerem etap po etapie")
+    sub.add_parser("doctor", help="sprawdza połączenie z serwerem etap po etapie")
     return parser
 
 

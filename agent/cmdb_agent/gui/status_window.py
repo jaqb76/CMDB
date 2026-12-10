@@ -122,7 +122,7 @@ class StatusWindow:
                 f"  ({status_module.format_relative(snapshot.last_sync_at)})"
             )
         else:
-            self.values["last_sync"].set("jeszcze nie bylo udanej synchronizacji")
+            self.values["last_sync"].set("jeszcze nie było udanej synchronizacji")
 
         if snapshot.last_attempt_at and snapshot.last_attempt_at != snapshot.last_sync_at:
             self.values["last_attempt"].set(
@@ -150,7 +150,7 @@ class StatusWindow:
         self._refresh_job = self.window.after(REFRESH_MS, self.refresh)
 
     def _sync_clicked(self) -> None:
-        self.sync_button.configure(state="disabled", text="Synchronizuje...")
+        self.sync_button.configure(state="disabled", text="Synchronizuję...")
         self.on_sync()
         # Wynik pojawi sie w pliku statusu - przycisk odblokowujemy po chwili.
         self.window.after(4000, self._restore_sync_button)

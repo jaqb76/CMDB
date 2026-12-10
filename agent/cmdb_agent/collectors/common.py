@@ -17,7 +17,7 @@ def run_command(args: list[str], timeout: int = 120, check: bool = True) -> str:
     """Uruchamia proces bez powloki i zwraca stdout jako tekst."""
     stdout, kod, stderr = _uruchom(args, timeout)
     if check and kod != 0:
-        raise CommandError(f"{args[0]} zakonczyl sie kodem {kod}: {stderr.strip()[:300]}")
+        raise CommandError(f"{args[0]} zakończył się kodem {kod}: {stderr.strip()[:300]}")
     return stdout
 
 
@@ -47,7 +47,7 @@ def _uruchom(args: list[str], timeout: int) -> tuple[str, int, str]:
     except FileNotFoundError as exc:
         raise CommandError(f"nie znaleziono programu {args[0]}") from exc
     except subprocess.TimeoutExpired as exc:
-        raise CommandError(f"{args[0]} przekroczyl limit {timeout} s") from exc
+        raise CommandError(f"{args[0]} przekroczył limit {timeout} s") from exc
 
     return (
         completed.stdout.decode("utf-8", errors="replace"),

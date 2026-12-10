@@ -113,13 +113,13 @@ class AgentConfig:
             raise ValueError("nie ustawiono adresu serwera (--server / CMDB_AGENT_SERVER_URL)")
         if not self.server_url.startswith("https://"):
             raise ValueError(
-                "adres serwera musi zaczynac sie od https:// - agent nie wysyla "
-                "danych ani tokenow po nieszyfrowanym polaczeniu"
+                "adres serwera musi zaczynać się od https:// - agent nie wysyła "
+                "danych ani tokenów po nieszyfrowanym połączeniu"
             )
         if self.ca_bundle and not Path(self.ca_bundle).is_file():
             raise ValueError(f"nie znaleziono pliku CA: {self.ca_bundle}")
         if self.pin_sha256 and len(self.pin_sha256.replace(":", "")) != 64:
-            raise ValueError("pin_sha256 musi byc 64-znakowym skrotem SHA-256 w zapisie hex")
+            raise ValueError("pin_sha256 musi być 64-znakowym skrótem SHA-256 w zapisie hex")
 
 
 _ENV_MAP = {
@@ -167,7 +167,7 @@ def load_config(config_path: Path | None = None, overrides: dict | None = None) 
         config.config_access_denied = path
         raw_text = None
     except OSError as exc:
-        raise ValueError(f"nie moge odczytac pliku konfiguracyjnego {path}: {exc}") from exc
+        raise ValueError(f"nie mogę odczytać pliku konfiguracyjnego {path}: {exc}") from exc
 
     if raw_text is not None:
         try:
@@ -230,7 +230,7 @@ def forget_enrollment_token(config: AgentConfig) -> None:
         os.replace(tmp, path)
     except Exception as exc:
         logging.getLogger(__name__).warning(
-            "nie usunieto tokenu rejestracyjnego z konfiguracji; usun go recznie (%s)", type(exc).__name__)
+            "nie usunięto tokenu rejestracyjnego z konfiguracji; usuń go ręcznie (%s)", type(exc).__name__)
     finally:
         try:
             tmp.unlink(missing_ok=True)

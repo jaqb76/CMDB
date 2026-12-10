@@ -32,7 +32,7 @@ BOK = 160.0
 # Wiecej segmentow niz barw w palecie oznacza powtorki, a wykres kolowy
 # z kilkunastoma kawalkami i tak przestaje byc czytelny. Nadmiar laczymy.
 MAKS_SEGMENTOW = len(PALETA) - 1
-POZOSTALE = "pozostale"
+POZOSTALE = "pozostałe"
 
 
 def _skrot(pozycje: list[tuple[str, int]]) -> list[tuple[str, int]]:

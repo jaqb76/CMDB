@@ -25,7 +25,7 @@ def _candidate(db, ctx, device_id, *, lock=False):
         query = query.with_for_update()
     row = db.execute(query).scalar_one_or_none()
     if row is None:
-        raise HTTPException(404, "nie znaleziono wykrytego urzadzenia")
+        raise HTTPException(404, "nie znaleziono wykrytego urządzenia")
     return row
 
 
@@ -88,13 +88,13 @@ def save_policy(asset_id: str, request: Request, enabled: bool = Form(False), au
         raise HTTPException(400, "polityka wymaga aktywnego zasobu z agentem")
     row = db.get(DiscoveryPolicy, asset.id)
     if revision != (row.revision if row else "unassigned"):
-        raise HTTPException(409, "polityka zmienila sie; odswiez formularz")
+        raise HTTPException(409, "polityka zmieniła się; odśwież formularz")
     try:
         policy = ScanPolicy(enabled=enabled, auto_subnets=auto_subnets,
             cidrs=[v.strip() for v in cidrs.replace("\n", ",").split(",") if v.strip()],
             interval_seconds=interval_seconds, max_hosts=max_hosts, rate=rate, budget_seconds=budget_seconds)
     except ValidationError:
-        raise HTTPException(422, "Niepoprawna polityka: sprawdz prywatne CIDR, limit hostow i limity czasu/tempa.")
+        raise HTTPException(422, "Niepoprawna polityka: sprawdź prywatne CIDR, limit hostów i limity czasu/tempa.")
     previous = row.config if row else ScanPolicy().model_dump()
     if row is None:
         row = DiscoveryPolicy(asset_id=asset.id, tenant_id=ctx.tenant_id)
@@ -142,7 +142,7 @@ def adopt(device_id: str, request: Request, hostname: str = Form(..., max_length
         action = "discovery.linked"
     else:
         if typ not in {"komputer", "drukarka", "siec", "inne"} or not hostname.strip():
-            raise HTTPException(422, "podaj nazwe i prawidlowy typ urzadzenia")
+            raise HTTPException(422, "podaj nazwę i prawidłowy typ urządzenia")
         asset = Asset(tenant_id=ctx.tenant_id, machine_id=f"reczne:{uuid4()}",
                       hostname=hostname.strip(), typ=typ, zrodlo="reczne", primary_ip=device.ip,
                       facts={"network_discovery": device.observation, "scanner_id": device.scanner_id})
@@ -151,7 +151,7 @@ def adopt(device_id: str, request: Request, hostname: str = Form(..., max_length
         action = "discovery.adopted"
     device.asset_id = asset.id
     device.link_mode = dopasowanie.RECZNIE
-    device.link_reason = "potwierdzone przez " + (user.email or "uzytkownika panelu")
+    device.link_reason = "potwierdzone przez " + (user.email or "użytkownika panelu")
     audit(db, ctx, action=action, target=device.id,
           detail={"asset_id": asset.id, "scanner_id": device.scanner_id, "ip": device.ip}, ip=client_ip(request))
     db.commit()
