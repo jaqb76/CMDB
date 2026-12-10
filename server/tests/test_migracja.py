@@ -224,7 +224,7 @@ def test_konfiguracja_odrzuca_silnik_inny_niz_postgres():
     from cmdb_server.config import Settings
 
     ustawienia = Settings(database_url="sqlite:///./cmdb.db")
-    with pytest.raises(RuntimeError, match="wylacznie na PostgreSQL"):
+    with pytest.raises(RuntimeError, match="wyłącznie na PostgreSQL"):
         ustawienia.validate_for_runtime()
 
 

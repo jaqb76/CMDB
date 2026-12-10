@@ -68,7 +68,7 @@ def _liczba_rhel(db) -> int:
 def test_niezmieniony_kanal_nie_jest_pobierany_ani_przepisywany(serwer, monkeypatch):
     s = serwer({"rhel-9.oval.xml.bz2": bz2.compress(OVAL.encode())})
     with SessionLocal() as db:
-        assert cve.odswiez(db, {"rhel": {"9"}})["rhel/9"].endswith("wpisow")
+        assert cve.odswiez(db, {"rhel": {"9"}})["rhel/9"].endswith("wpisów")
         przed = _liczba_rhel(db)
 
     czytane = []
@@ -89,7 +89,7 @@ def test_zmieniony_kanal_jest_pobierany_od_nowa(serwer):
         cve.odswiez(db, {"rhel": {"9"}})
     s.pliki["rhel-9.oval.xml.bz2"] = bz2.compress(OVAL.replace("27.el9", "28.el9").encode())
     with SessionLocal() as db:
-        assert cve.odswiez(db, {"rhel": {"9"}})["rhel/9"].endswith("wpisow")
+        assert cve.odswiez(db, {"rhel": {"9"}})["rhel/9"].endswith("wpisów")
         wpis = db.execute(select(CveEntry).where(
             CveEntry.package == "openssl", CveEntry.cve == "CVE-2023-5678")).scalar_one()
     assert wpis.fixed_version == "1:3.0.7-28.el9"
@@ -103,7 +103,7 @@ def test_nowa_wersja_odczytu_wymusza_pelne_pobranie(serwer, monkeypatch):
         cve.odswiez(db, {"rhel": {"9"}})
     monkeypatch.setattr(cve, "WERSJA_ODCZYTU", "v-nastepna")
     with SessionLocal() as db:
-        assert cve.odswiez(db, {"rhel": {"9"}})["rhel/9"].endswith("wpisow")
+        assert cve.odswiez(db, {"rhel": {"9"}})["rhel/9"].endswith("wpisów")
     assert s.zapytania[1][1] is None
 
 

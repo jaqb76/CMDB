@@ -1024,7 +1024,7 @@ def test_nie_da_sie_zlecic_wersji_wpisowi_recznemu(client, tenant_a, make_user):
         follow_redirects=False,
     )
     assert odpowiedz.status_code == 400
-    assert "reczny" in odpowiedz.text
+    assert "ręczny" in odpowiedz.text
 
 
 def test_wersje_agenta_sortowane_liczbowo():

@@ -742,7 +742,7 @@ def test_brakujacy_skrypt_daje_czytelny_blad(client, monkeypatch):
     monkeypatch.setattr(Path, "read_text", lambda self, **kw: (_ for _ in ()).throw(OSError()))
     odpowiedz = client.get("/download/install.ps1")
     assert odpowiedz.status_code == 503
-    assert "niedostepny" in odpowiedz.json()["detail"]
+    assert "niedostępny" in odpowiedz.json()["detail"]
 
 
 # --- rejestracja paczki: powtorzenia i wyscig -------------------------------
@@ -927,7 +927,7 @@ def test_brak_ikony_nie_jest_bledem_instalacji(client, tenant_a):
         "/download/agent-windows-tray.exe", headers=_naglowek(tenant_a["token"])
     )
     assert odpowiedz.status_code == 404
-    assert "ikona" in odpowiedz.json()["detail"]
+    assert "ikoną" in odpowiedz.json()["detail"]
 
 
 def test_skrypt_startowy_pobiera_jeden_program():

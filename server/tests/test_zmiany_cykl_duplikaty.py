@@ -91,7 +91,7 @@ def test_wykrywa_zmiane_sprzetu():
     nowy["hardware"]["memory"]["total_bytes"] = 34359738368
 
     zmiany = wykryj_zmiany(stary, nowy)
-    pamiec = [z for z in zmiany if "pamiec" in z["label"]]
+    pamiec = [z for z in zmiany if "pamięć" in z["label"]]
     assert pamiec and pamiec[0]["old_value"] == "16 GB" and pamiec[0]["new_value"] == "32 GB"
 
 

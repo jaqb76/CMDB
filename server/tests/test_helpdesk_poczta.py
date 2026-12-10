@@ -289,7 +289,7 @@ def test_domeny_firmy_nie_da_sie_zignorowac(tenant_a):
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         db.commit()
-        with pytest.raises(helpdesk.BladHelpdesku, match="zakladac zgloszenia"):
+        with pytest.raises(helpdesk.BladHelpdesku, match="zakładać zgłoszenia"):
             poczta.ignoruj_domene(db, "bongo.pl")
 
 
