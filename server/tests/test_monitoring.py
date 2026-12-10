@@ -517,7 +517,7 @@ def test_powiadomienie_idzie_przy_zmianie_i_tylko_przy_zmianie(client, tenant_a,
                                               blad="connection refused")],
                       powod="zdarzenie")
     assert len(wyslane) == 1
-    assert "niedostepna" in wyslane[0]["temat"]
+    assert "niedostępna" in wyslane[0]["temat"]
     assert wyslane[0]["adresaci"] == ["dyzur@firma.pl"]
     assert "connection refused" in wyslane[0]["tekst"]
 
@@ -581,7 +581,7 @@ def test_odnowiony_certyfikat_zeruje_progi_i_potwierdza_naprawe(client, tenant_a
     # Nowy certyfikat = nowy odcisk. Ktos poprosil o odnowienie i chce wiedziec,
     # ze zadzialalo.
     wyslij_raport(client, enrolled, [wpis(monitor_id, tls=stan_tls(certyfikat_pem(365)))])
-    assert len(wyslane) == 2 and "porzadku" in wyslane[-1]["temat"]
+    assert len(wyslane) == 2 and "porządku" in wyslane[-1]["temat"]
     with SessionLocal() as db:
         monitor = db.get(MonitorUslugi, monitor_id)
         assert monitor.stan_certyfikatu == "ok"
@@ -608,7 +608,7 @@ def test_niezaufany_lancuch_zglasza_sie_od_razu(client, tenant_a, wyslane):
 
     wyslij_raport(client, enrolled, [wpis(monitor_id, tls=stan_tls(
         odcisk=odcisk, zaufany=True))])
-    assert len(wyslane) == 2 and "porzadku" in wyslane[-1]["temat"]
+    assert len(wyslane) == 2 and "porządku" in wyslane[-1]["temat"]
 
 
 def test_nieudana_wysylka_nie_gubi_powiadomienia(client, tenant_a, monkeypatch):

@@ -347,7 +347,7 @@ def test_nie_da_sie_przypisac_zgloszenia_technikowi_bez_dostepu(tenant_a, tenant
             db, tenant_id=tenant_a["id"], temat="Drukarka", tresc="",
             zglaszajacy_email="jan@bongo.pl",
         )
-        with pytest.raises(helpdesk.BladHelpdesku, match="dostepu"):
+        with pytest.raises(helpdesk.BladHelpdesku, match="dostępu"):
             helpdesk.przypisz(db, zgloszenie, obcy, autor="operator")
 
 

@@ -151,7 +151,7 @@ def test_brak_miejsca_zatrzymuje_kopie(client, tenant_a, kopie, monkeypatch):
     Uzycie = namedtuple("Uzycie", "total used free")
     monkeypatch.setattr(kopie.shutil, "disk_usage", lambda _sciezka: Uzycie(100, 99, 1))
 
-    with pytest.raises(kopie.BladKopii, match="za malo miejsca"):
+    with pytest.raises(kopie.BladKopii, match="za mało miejsca"):
         kopie.utworz("reczna")
 
 

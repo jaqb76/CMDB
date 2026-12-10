@@ -683,7 +683,7 @@ def test_obciazenie_opisuje_swoje_zrodlo(client, tenant_a):
 
     opisy = {p["maszyna"].hostname: p["opis"] for p in _wykorzystanie(tenant_a["id"])["procesor"]}
     assert "15 min" in opisy["LINUX"]
-    assert "probka" in opisy["WINDOWS"]
+    assert "próbka" in opisy["WINDOWS"]
 
 
 def test_maszyna_bez_danych_o_zasobach_nie_trafia_na_liste(client, tenant_a):

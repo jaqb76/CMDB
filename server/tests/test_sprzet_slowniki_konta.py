@@ -618,7 +618,7 @@ def test_superadmin_usuwa_konto_ale_nie_swoje(client, tenant_a, make_user):
     wlasne = client.post(f"/admin/users/{moje}/usun", data={"csrf_token": csrf},
                          follow_redirects=False)
     assert wlasne.status_code == 400
-    assert "wlasnego konta" in wlasne.text
+    assert "własnego konta" in wlasne.text
 
     cudze = client.post(f"/admin/users/{obce}/usun", data={"csrf_token": csrf},
                         follow_redirects=False)

@@ -593,7 +593,7 @@ def test_obce_archiwum_jest_odrzucane(client, make_user):
         follow_redirects=False,
     )
     assert odpowiedz.status_code == 400
-    assert "paczka zrodel agenta" in odpowiedz.text
+    assert "paczka źródeł agenta" in odpowiedz.text
 
 
 # --- sprawdzenie zywotnosci -------------------------------------------------
@@ -742,7 +742,7 @@ def test_brakujacy_skrypt_daje_czytelny_blad(client, monkeypatch):
     monkeypatch.setattr(Path, "read_text", lambda self, **kw: (_ for _ in ()).throw(OSError()))
     odpowiedz = client.get("/download/install.ps1")
     assert odpowiedz.status_code == 503
-    assert "niedostepny" in odpowiedz.json()["detail"]
+    assert "niedostępny" in odpowiedz.json()["detail"]
 
 
 # --- rejestracja paczki: powtorzenia i wyscig -------------------------------
