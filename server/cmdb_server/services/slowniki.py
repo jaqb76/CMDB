@@ -49,7 +49,7 @@ def _klucz(wartosc: str) -> str:
 
 def sprawdz_kategorie(kategoria: str) -> str:
     if kategoria not in KATEGORIE_SLOWNIKA:
-        raise ValueError(f"nieznana kategoria slownika: {kategoria}")
+        raise ValueError(f"nieznana kategoria słownika: {kategoria}")
     return kategoria
 
 
@@ -229,7 +229,7 @@ def wybierz(db: Session, ctx: TenantContext, kategoria: str,
         WpisSlownika.kategoria == kategoria,
     )).scalar_one_or_none()
     if pozycja is None:
-        raise ValueError("wpis spoza firmy lub niewlasciwego slownika")
+        raise ValueError("wpis spoza firmy lub niewłaściwego słownika")
     return pozycja
 
 

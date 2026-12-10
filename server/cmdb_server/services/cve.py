@@ -111,11 +111,11 @@ def _pobierz_kanal(adres: str, walidator: str | None) -> tuple[bytes | None, str
     except urllib.error.HTTPError as exc:
         if exc.code == 304:
             return None, walidator
-        raise BladKanalu(f"nie udalo sie pobrac {adres}: {exc}") from exc
+        raise BladKanalu(f"nie udało się pobrać {adres}: {exc}") from exc
     except (urllib.error.URLError, OSError, TimeoutError) as exc:
-        raise BladKanalu(f"nie udalo sie pobrac {adres}: {exc}") from exc
+        raise BladKanalu(f"nie udało się pobrać {adres}: {exc}") from exc
     if len(dane) > LIMIT_POBIERANIA:
-        raise BladKanalu(f"kanal {adres} przekracza dozwolony rozmiar")
+        raise BladKanalu(f"kanał {adres} przekracza dozwolony rozmiar")
     nowy = f"{WERSJA_ODCZYTU}|{etag}|{zmieniony}" if (etag or zmieniony) else None
     return dane, nowy
 
@@ -140,7 +140,7 @@ def wpisy_debian(surowe: bytes, wydania: set[str]) -> list[dict]:
     try:
         dane = json.loads(surowe)
     except ValueError as exc:
-        raise BladKanalu(f"kanal Debiana nie jest poprawnym JSON-em: {exc}") from exc
+        raise BladKanalu(f"kanał Debiana nie jest poprawnym JSON-em: {exc}") from exc
 
     wpisy = []
     for pakiet, podatnosci in dane.items():
@@ -201,7 +201,7 @@ def wpisy_ubuntu(surowe: bytes, wydania: set[str]) -> list[dict]:
     try:
         dane = json.loads(bz2.decompress(surowe))
     except (ValueError, OSError) as exc:
-        raise BladKanalu(f"nie moge odczytac kanalu Ubuntu: {exc}") from exc
+        raise BladKanalu(f"nie mogę odczytać kanału Ubuntu: {exc}") from exc
 
     najlepsze: dict[tuple[str, str, str], dict] = {}
     for biuletyn in dane.values():
@@ -276,7 +276,7 @@ def wpisy_rhel(surowe: bytes, wydanie: str) -> list[dict]:
                 # od razu, inaczej caly dokument zostalby w pamieci.
                 element.clear()
     except (ET.ParseError, OSError, EOFError, ValueError) as exc:
-        raise BladKanalu(f"nie moge odczytac kanalu RHEL {wydanie}: {exc}") from exc
+        raise BladKanalu(f"nie mogę odczytać kanału RHEL {wydanie}: {exc}") from exc
     return list(najlepsze.values())
 
 
@@ -538,13 +538,13 @@ def odswiez(db: Session, wydania: dict[str, set[str]]) -> dict:
             for wydanie in wybrane:
                 _zapisz_stan(db, source, wydanie, "blad", str(exc)[:500])
             db.commit()
-            podsumowanie[source] = f"blad: {exc}"
+            podsumowanie[source] = f"błąd: {exc}"
             continue
 
         for wydanie in wybrane:
             zapisz_kanal(db, source, wydanie,
                          [w for w in wszystkie if w["release"] == wydanie], walidator)
-        podsumowanie[source] = f"{len(wszystkie)} wpisow"
+        podsumowanie[source] = f"{len(wszystkie)} wpisów"
 
     for wydanie in sorted(wydania.get("rhel") or set()):
         klucz = f"rhel/{wydanie}"
@@ -560,10 +560,10 @@ def odswiez(db: Session, wydania: dict[str, set[str]]) -> dict:
             log.warning("kanal %s: %s", klucz, exc)
             _zapisz_stan(db, "rhel", wydanie, "blad", str(exc)[:500])
             db.commit()
-            podsumowanie[klucz] = f"blad: {exc}"
+            podsumowanie[klucz] = f"błąd: {exc}"
             continue
         zapisz_kanal(db, "rhel", wydanie, wpisy, walidator)
-        podsumowanie[klucz] = f"{len(wpisy)} wpisow"
+        podsumowanie[klucz] = f"{len(wpisy)} wpisów"
 
     # Windows: jeden zestaw biuletynow MSRC na wszystkie wydania.
     if wydania.get(cve_windows.ZRODLO):
@@ -755,9 +755,9 @@ def dopasuj(db: Session, payload: dict) -> dict:
     if wydanie is None:
         return _wynik(
             STATUS_NIEZNANY,
-            "nie rozpoznaje dystrybucji tej maszyny - obslugiwane sa Debian, "
+            "nie rozpoznaję dystrybucji tej maszyny - obsługiwane są Debian, "
             "Ubuntu oraz RHEL z pochodnymi (Rocky, Alma, CentOS); agent musi "
-            "podac ID i wersje z /etc/os-release (od wersji 0.5.4)",
+            "podać ID i wersję z /etc/os-release (od wersji 0.5.4)",
         )
     source, release = wydanie
 
@@ -769,7 +769,7 @@ def dopasuj(db: Session, payload: dict) -> dict:
 
     pakiety = (payload.get("software") or {}).get("packages") or []
     if not pakiety:
-        return _wynik(STATUS_NIEZNANY, "raport nie zawiera listy pakietow")
+        return _wynik(STATUS_NIEZNANY, "raport nie zawiera listy pakietów")
 
     rpm = source == "rhel"
     resolved_repo_cves = repo_meta.repo_resolved_cves(payload) if rpm else set()
@@ -962,7 +962,7 @@ def _dopasuj_windows(db: Session, payload: dict, wydanie: str) -> dict:
         return _wynik(
             STATUS_NIEZNANY,
             "agent nie podaje numeru poprawki kompilacji Windows (UBR) - "
-            "zaktualizuj agenta; bez tego nie da sie porownac maszyny "
+            "zaktualizuj agenta; bez tego nie da się porównać maszyny "
             "z danymi Microsoftu",
         )
     stan = db.execute(select(CveFeed).where(
@@ -972,8 +972,8 @@ def _dopasuj_windows(db: Session, payload: dict, wydanie: str) -> dict:
                       f"nie pobrano jeszcze danych Microsoftu dla kompilacji {wydanie}")
     if not stan.entries:
         return _wynik(STATUS_NIEZNANY,
-                      f"dane Microsoftu nie opisuja kompilacji {wydanie} - "
-                      "to wydanie moze byc juz bez wsparcia")
+                      f"dane Microsoftu nie opisują kompilacji {wydanie} - "
+                      "to wydanie może być już bez wsparcia")
 
     znalezione = cve_windows.znajdz(db, wydanie, kompilacja)
     _dolacz_oceny(db, cve_windows.ZRODLO, wydanie, znalezione, False)
@@ -1407,7 +1407,7 @@ def podatnosci_z_pliku_nvd(surowe: bytes):
             if pozycja >= len(bufor):
                 bufor, pozycja = "", 0
                 if not dolej():
-                    raise BladKanalu("plik NVD urywa sie w srodku listy")
+                    raise BladKanalu("plik NVD urywa się w środku listy")
                 continue
             if bufor[pozycja] == "]":
                 return
@@ -1423,7 +1423,7 @@ def podatnosci_z_pliku_nvd(surowe: bytes):
             if pozycja > _PORCJA_ODCZYTU:
                 bufor, pozycja = bufor[pozycja:], 0
     except (OSError, EOFError, UnicodeDecodeError) as exc:
-        raise BladKanalu(f"nie moge odczytac pliku NVD: {exc}") from exc
+        raise BladKanalu(f"nie mogę odczytać pliku NVD: {exc}") from exc
 
 
 def oceny_z_plikow_nvd(db: Session, cves: list[str], postep=None) -> dict:
@@ -1671,7 +1671,7 @@ def wpisy_cwe(surowe: bytes) -> list[dict]:
                 element.clear()
         return wynik
     except (zipfile.BadZipFile, StopIteration, ET.ParseError, OSError, KeyError) as exc:
-        raise BladKanalu(f"nie moge odczytac katalogu CWE: {exc}") from exc
+        raise BladKanalu(f"nie mogę odczytać katalogu CWE: {exc}") from exc
 
 
 def odswiez_cwe(db: Session) -> str | None:
@@ -1690,12 +1690,12 @@ def odswiez_cwe(db: Session) -> str | None:
         log.warning("katalog CWE: %s", exc)
         _zapisz_stan(db, "cwe", "mitre", "blad", str(exc)[:500])
         db.commit()
-        return f"blad: {exc}"
+        return f"błąd: {exc}"
     db.execute(delete(CweEntry))
     db.bulk_save_objects([CweEntry(**w) for w in wpisy])
     _zapisz_stan(db, "cwe", "mitre", STATUS_OK, None, len(wpisy))
     db.commit()
-    return f"{len(wpisy)} slabosci"
+    return f"{len(wpisy)} słabości"
 
 
 # --- szczegoly jednej podatnosci ------------------------------------------------

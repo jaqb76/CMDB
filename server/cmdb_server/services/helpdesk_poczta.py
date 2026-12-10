@@ -276,7 +276,7 @@ class Kwalifikacja:
 def zakwalifikuj(db: Session, wiadomosc: Wiadomosc) -> Kwalifikacja:
     """Decyzja o jednej wiadomosci. Niczego nie zapisuje."""
     if not wiadomosc.nadawca or "@" not in wiadomosc.nadawca:
-        return Kwalifikacja(DECYZJA_ZIGNORUJ, "wiadomosc bez czytelnego nadawcy")
+        return Kwalifikacja(DECYZJA_ZIGNORUJ, "wiadomość bez czytelnego nadawcy")
 
     zgloszenie = dopasuj_watek(db, wiadomosc)
     if zgloszenie is not None:
@@ -287,7 +287,7 @@ def zakwalifikuj(db: Session, wiadomosc: Wiadomosc) -> Kwalifikacja:
                 "wiadomość do przeniesionego zgłoszenia spoza obecnej firmy — wymaga weryfikacji")
         return Kwalifikacja(
             DECYZJA_DOPISZ,
-            f"odpowiedz w watku {zgloszenie.numer_pelny}",
+            f"odpowiedź w wątku {zgloszenie.numer_pelny}",
             zgloszenie=zgloszenie,
             firma=db.get(Tenant, zgloszenie.tenant_id),
         )
@@ -300,7 +300,7 @@ def zakwalifikuj(db: Session, wiadomosc: Wiadomosc) -> Kwalifikacja:
             # pelna spraw, ktorych nikt nie zglaszal.
             return Kwalifikacja(
                 DECYZJA_NIEROZPOZNANA,
-                "wiadomosc automatyczna z domeny klienta - nie zaklada zgloszenia",
+                "wiadomość automatyczna z domeny klienta - nie zakłada zgłoszenia",
                 firma=firma,
             )
         return Kwalifikacja(DECYZJA_NOWE, f"domena {wiadomosc.domena} -> {firma.name}", firma=firma)
@@ -309,7 +309,7 @@ def zakwalifikuj(db: Session, wiadomosc: Wiadomosc) -> Kwalifikacja:
         return Kwalifikacja(DECYZJA_ZIGNORUJ, f"domena {wiadomosc.domena} jest ignorowana")
 
     return Kwalifikacja(
-        DECYZJA_NIEROZPOZNANA, f"domena {wiadomosc.domena} nie nalezy do zadnej firmy"
+        DECYZJA_NIEROZPOZNANA, f"domena {wiadomosc.domena} nie należy do żadnej firmy"
     )
 
 
@@ -386,8 +386,8 @@ def ignoruj_domene(db: Session, domena: str, zalozyl: str | None = None) -> Igno
     if wlasciciel is not None:
         firma = db.get(Tenant, wlasciciel.tenant_id)
         raise helpdesk.BladHelpdesku(
-            f"domena {czysta} nalezy do firmy {firma.name if firma else '?'} "
-            "- jej poczta ma zakladac zgloszenia"
+            f"domena {czysta} należy do firmy {firma.name if firma else '?'} "
+            "- jej poczta ma zakładać zgłoszenia"
         )
 
     istniejaca = domena_ignorowana(db, czysta)

@@ -180,7 +180,7 @@ def test_blad_sieci_zostawia_stare_dane():
         raise cve.BladKanalu("brak sieci")
 
     with SessionLocal() as db:
-        assert cve_windows.odswiez(db, awaria).startswith("blad")
+        assert cve_windows.odswiez(db, awaria).startswith("błąd")
         stan = db.execute(select(CveFeed).where(
             CveFeed.source == "msrc", CveFeed.release == "20348-server")).scalar_one()
         assert stan.status == "blad"

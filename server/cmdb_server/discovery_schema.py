@@ -26,7 +26,7 @@ class DiscoveredDevice(BaseModel):
     def safe_text(cls, value):
         for text in value if isinstance(value, list) else [value]:
             if "\x00" in text or any(0xD800 <= ord(c) <= 0xDFFF for c in text):
-                raise ValueError("discovery: niedozwolony znak w tekscie")
+                raise ValueError("discovery: niedozwolony znak w tekście")
         return value
 
     @field_validator("ip")
@@ -57,17 +57,17 @@ class NetworkDiscovery(BaseModel):
         if self.scanned_at.tzinfo is None:
             self.scanned_at = self.scanned_at.replace(tzinfo=timezone.utc)
         if self.scanned_at > datetime.now(timezone.utc) + timedelta(minutes=10):
-            raise ValueError("discovery: data skanowania z przyszlosci")
+            raise ValueError("discovery: data skanowania z przyszłości")
         networks = [ip_network(c, strict=True) for c in self.ranges]
         if any(n.version != 4 or not any(n.subnet_of(p) for p in PRIVATE) for n in networks):
             raise ValueError("discovery: tylko prywatne zakresy IPv4")
         total = sum(n.num_addresses if n.prefixlen >= 31 else n.num_addresses - 2 for n in networks)
         if total > 4096 or self.total_hosts != total or self.attempted_hosts > total:
-            raise ValueError("discovery: niespojny zakres lub licznik")
+            raise ValueError("discovery: niespójny zakres lub licznik")
         if self.complete and self.attempted_hosts != total:
-            raise ValueError("discovery: niepelny skan oznaczony jako pelny")
+            raise ValueError("discovery: niepełny skan oznaczony jako pełny")
         if len({d.ip for d in self.devices}) != len(self.devices):
-            raise ValueError("discovery: powtorzony adres IP")
+            raise ValueError("discovery: powtórzony adres IP")
         if len(self.devices) > total or any(not any(d.ip in n for n in networks) for d in self.devices):
-            raise ValueError("discovery: urzadzenie poza zakresem")
+            raise ValueError("discovery: urządzenie poza zakresem")
         return self

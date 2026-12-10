@@ -114,7 +114,7 @@ SKALARY: list[tuple[str, str, str]] = [
     ("os.build", "os", "numer kompilacji systemu"),
     ("hardware.cpu.model", "hardware", "procesor"),
     ("hardware.cpu.logical_cores", "hardware", "liczba rdzeni logicznych"),
-    ("hardware.memory.total_bytes", "hardware", "pamiec RAM"),
+    ("hardware.memory.total_bytes", "hardware", "pamięć RAM"),
     ("hardware.system.manufacturer", "hardware", "producent"),
     ("hardware.system.model", "hardware", "model"),
     ("hardware.system.serial_number", "hardware", "numer seryjny"),

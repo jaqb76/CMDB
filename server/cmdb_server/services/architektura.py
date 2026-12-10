@@ -31,7 +31,7 @@ ETYKIETY = {
     "x86": "x86 (32-bit Intel/AMD)",
     # Paczka zrodel nie jest zbudowana pod zadna architekture - agent stoi na
     # samej bibliotece standardowej, wiec dziala wszedzie tam, gdzie jest Python.
-    "zrodla": "zrodla (kazda architektura)",
+    "zrodla": "źródła (każda architektura)",
 }
 
 # Wartosci pola e_machine w naglowku ELF.

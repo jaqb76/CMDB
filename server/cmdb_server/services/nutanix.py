@@ -242,13 +242,13 @@ def normalizuj_adres(adres: str, port: int | None = 9440, sciezka: bool = False,
         adres = "https://" + adres
     schemat = adres.split("://", 1)[0].lower()
     if schemat != "https" and not (http and schemat == "http"):
-        raise ValueError("adres musi zaczynac sie od https://")
+        raise ValueError("adres musi zaczynać się od https://")
     adres = schemat + adres[len(schemat):]
     reszta = adres[len(schemat) + 3:]
     host, _, sciezka_adresu = reszta.partition("/")
     if (not host or "@" in reszta or any(z.isspace() for z in reszta) or "?" in reszta or "#" in reszta
             or (sciezka_adresu and not sciezka)):
-        raise ValueError("podaj sam adres, np. https://nazwa.firma.pl, bez sciezki")
+        raise ValueError("podaj sam adres, np. https://nazwa.firma.pl, bez ścieżki")
     if port and ":" not in host.rsplit("]", 1)[-1] and not sciezka_adresu:
         adres += f":{port}"
     return adres
@@ -259,7 +259,7 @@ def sprawdz_ca(pem: str) -> str | None:
     if not pem:
         return None
     if "-----BEGIN CERTIFICATE-----" not in pem or len(pem) > 20_000:
-        raise ValueError("certyfikat CA musi byc w formacie PEM (-----BEGIN CERTIFICATE-----)")
+        raise ValueError("certyfikat CA musi być w formacie PEM (-----BEGIN CERTIFICATE-----)")
     return pem
 
 
@@ -284,7 +284,7 @@ def przyjmij(db: Session, czytnik: Asset, wynik: WynikNutanix, dostawca: str = N
     teraz = utcnow()
     if wynik.rodzaj == "test":
         row.test_o, row.test_ok = teraz, wynik.ok
-        row.test_opis = (_opis_testu(wynik, dostawca) if wynik.ok else (wynik.blad or "nieznany blad"))[:2000]
+        row.test_opis = (_opis_testu(wynik, dostawca) if wynik.ok else (wynik.blad or "nieznany błąd"))[:2000]
         return "przyjeto"
 
     # Odczyt wykonany na starej konfiguracji (np. innym adresie) nie moze
@@ -293,7 +293,7 @@ def przyjmij(db: Session, czytnik: Asset, wynik: WynikNutanix, dostawca: str = N
         return "pominieto"
     row.odczyt_o, row.odczyt_ok = teraz, wynik.ok
     if not wynik.ok:
-        row.odczyt_blad = (wynik.blad or "nieznany blad")[:2000]
+        row.odczyt_blad = (wynik.blad or "nieznany błąd")[:2000]
         return "przyjeto"
     row.odczyt_blad = None
     row.odczyt_liczby = (synchronizacja or synchronizuj)(db, czytnik, wynik, dostawca, _przestrzen(row, dostawca), row)
@@ -333,7 +333,7 @@ def _przestrzen(row, dostawca: str) -> str:
 
 
 def _opis_testu(wynik: WynikNutanix, dostawca: str = NUTANIX) -> str:
-    czesci = ["polaczenie OK"]
+    czesci = ["połączenie OK"]
     if wynik.wersja_pc:
         czesci.append(f"{DOSTAWCY[dostawca]['platforma']} {wynik.wersja_pc}")
     if DOSTAWCY[dostawca].get("sprzet"):

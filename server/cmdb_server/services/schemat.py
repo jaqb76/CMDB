@@ -112,35 +112,35 @@ FORMATY: dict[str, dict] = {
         "normalizuj": _norm_kod_pocztowy,
         "przyklad": "00-950",
         "kontrolka": "text",
-        "blad": "kod pocztowy ma postac 00-000",
+        "blad": "kod pocztowy ma postać 00-000",
     },
     "email": {
         "wzorzec": r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$",
         "normalizuj": _norm_email,
         "przyklad": "serwis@dostawca.pl",
         "kontrolka": "email",
-        "blad": "to nie wyglada na adres e-mail",
+        "blad": "to nie wygląda na adres e-mail",
     },
     "telefon": {
         "wzorzec": r"^\+?[\d ]{6,20}$",
         "normalizuj": _norm_telefon,
         "przyklad": "+48 22 579 00 00",
         "kontrolka": "tel",
-        "blad": "numer moze zawierac tylko cyfry, spacje i prefiks +",
+        "blad": "numer może zawierać tylko cyfry, spacje i prefiks +",
     },
     "url": {
         "wzorzec": r"^https?://[^\s/]+\.[^\s]*$",
         "normalizuj": _norm_url,
         "przyklad": "https://support.dostawca.pl",
         "kontrolka": "url",
-        "blad": "to nie wyglada na adres strony",
+        "blad": "to nie wygląda na adres strony",
     },
     "nip": {
         "wzorzec": r"^\d{10}$",
         "normalizuj": _norm_nip,
         "przyklad": "1234563218",
         "kontrolka": "text",
-        "blad": "NIP ma 10 cyfr i poprawna sume kontrolna",
+        "blad": "NIP ma 10 cyfr i poprawną sumę kontrolną",
         "dodatkowe": _suma_nip,
     },
     "godziny": {
@@ -148,7 +148,7 @@ FORMATY: dict[str, dict] = {
         "normalizuj": lambda w: " ".join(w.split()),
         "przyklad": "pn-pt 8:00-17:00",
         "kontrolka": "text",
-        "blad": "opis godzin jest za dlugi",
+        "blad": "opis godzin jest za długi",
     },
 }
 
@@ -181,17 +181,17 @@ class Pole(BaseModel):
             if self.format not in FORMATY:
                 raise ValueError(f"nieznany format: {self.format}")
             if self.typ != "tekst":
-                raise ValueError("format dotyczy wylacznie pol tekstowych")
+                raise ValueError("format dotyczy wyłącznie pól tekstowych")
         if self.typ == "wybor" and not self.opcje:
             raise ValueError("pole wyboru wymaga listy opcji")
         if self.typ != "wybor" and self.opcje:
             raise ValueError("opcje ma tylko pole wyboru")
         if self.typ == "odwolanie" and not self.cel:
-            raise ValueError("odwolanie wymaga wskazania celu")
+            raise ValueError("odwołanie wymaga wskazania celu")
         if self.rola is not None and self.rola not in ROLE:
             raise ValueError(f"nieznana rola: {self.rola}")
         if self.min is not None and self.max is not None and self.min > self.max:
-            raise ValueError("min nie moze byc wieksze od max")
+            raise ValueError("min nie może być większe od max")
         return self
 
 
@@ -207,10 +207,10 @@ class Schemat(BaseModel):
     def bez_powtorzen(cls, pola):
         klucze = [pole.klucz for pole in pola]
         if len(set(klucze)) != len(klucze):
-            raise ValueError("klucze pol musza byc rozne")
+            raise ValueError("klucze pól muszą być różne")
         role = [pole.rola for pole in pola if pole.rola]
         if len(set(role)) != len(role):
-            raise ValueError("jedna rola moze byc przypisana tylko do jednego pola")
+            raise ValueError("jedna rola może być przypisana tylko do jednego pola")
         return pola
 
     @model_validator(mode="after")
@@ -221,7 +221,7 @@ class Schemat(BaseModel):
         if self.kategoria == KATEGORIA_SPRZETU:
             return self
         if self.pola and not any(p.w_etykiecie for p in self.pola):
-            raise ValueError("co najmniej jedno pole musi budowac etykiete wpisu")
+            raise ValueError("co najmniej jedno pole musi budować etykietę wpisu")
         return self
 
     def pole(self, klucz: str) -> Pole | None:
@@ -263,11 +263,11 @@ def _sprawdz_pole(pole: Pole, surowa: Any) -> Any:
         try:
             liczba = float(str(surowa).replace(",", "."))
         except ValueError:
-            raise ValueError("wpisz liczbe")
+            raise ValueError("wpisz liczbę")
         if pole.min is not None and liczba < pole.min:
-            raise ValueError(f"nie mniej niz {pole.min:g}")
+            raise ValueError(f"nie mniej niż {pole.min:g}")
         if pole.max is not None and liczba > pole.max:
-            raise ValueError(f"nie wiecej niz {pole.max:g}")
+            raise ValueError(f"nie więcej niż {pole.max:g}")
         return int(liczba) if liczba.is_integer() else liczba
 
     if pole.typ == "data":
@@ -281,7 +281,7 @@ def _sprawdz_pole(pole: Pole, surowa: Any) -> Any:
 
     if pole.typ == "wybor":
         if str(surowa) not in pole.opcje:
-            raise ValueError("wybierz wartosc z listy")
+            raise ValueError("wybierz wartość z listy")
         return str(surowa)
 
     if pole.typ == "odwolanie":
@@ -290,7 +290,7 @@ def _sprawdz_pole(pole: Pole, surowa: Any) -> Any:
     tekst = str(surowa)
     if pole.typ == "notatka":
         if len(tekst) > MAKS_NOTATKI:
-            raise ValueError(f"najwyzej {MAKS_NOTATKI} znakow")
+            raise ValueError(f"najwyżej {MAKS_NOTATKI} znaków")
         return tekst
 
     if pole.format:
@@ -304,7 +304,7 @@ def _sprawdz_pole(pole: Pole, surowa: Any) -> Any:
         return tekst
 
     if len(tekst) > MAKS_TEKSTU:
-        raise ValueError(f"najwyzej {MAKS_TEKSTU} znakow")
+        raise ValueError(f"najwyżej {MAKS_TEKSTU} znaków")
     return tekst
 
 

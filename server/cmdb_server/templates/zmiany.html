@@ -22,7 +22,7 @@
       <option value="{{ d }}" {% if filtry.dni == d %}selected{% endif %}>ostatnie {{ d }} dni</option>
     {% endfor %}
   </select>
-  <button type="submit" class="btn btn-primary btn-small">Pokaz</button>
+  <button type="submit" class="btn btn-primary btn-small">Pokaż</button>
   <a class="btn btn-small btn-ghost" href="/zmiany">Wyczyść</a>
 </form>
 
@@ -55,8 +55,8 @@
   </ul>
   <p class="muted small">
     Pokazane maksymalnie {{ limit_raportow }} najnowszych raportów ze zmianami; każdy
-    w całości. Zmiany powstaja tylko przy realnej różnicy między raportami —
-    cykliczne raporty bez zmian nie tworza wpisów.
+    w całości. Zmiany powstają tylko przy realnej różnicy między raportami —
+    cykliczne raporty bez zmian nie tworzą wpisów.
   </p>
   {% else %}
     <p class="muted">

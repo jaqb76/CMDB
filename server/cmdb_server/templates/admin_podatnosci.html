@@ -10,7 +10,7 @@
 
 <div class="page-head">
   <div>
-    <h1>Dane o podatnosciach</h1>
+    <h1>Dane o podatnościach</h1>
     <p class="muted">Kanały, z których zestawiamy inwentarz z lukami bezpieczeństwa.</p>
     <p class="muted small">
       {% if co_ile_godzin %}
@@ -70,12 +70,12 @@
 </section>
 
 <div class="alert alert-warn">
-  <b>Źródłem sa dane samych dystrybucji, nie baza NVD.</b>
-  Debian, Ubuntu i Red Hat latają wstecznie, nie zmieniajac numeru wersji: pakiet
-  <code>22.08.8-6+deb12u1</code> zawiera poprawke, o której numer upstream
+  <b>Źródłem są dane samych dystrybucji, nie baza NVD.</b>
+  Debian, Ubuntu i Red Hat łatają wstecznie, nie zmieniając numeru wersji: pakiet
+  <code>22.08.8-6+deb12u1</code> zawiera poprawkę, o której numer upstream
   <code>22.08.8</code> nic nie mówi. Porównywanie wersji z NVD dawałoby lawinę
-  fałszywych alarmów — wiarygodna odpowiedz ma tylko ta dystrybucja, która
-  poprawke wydala.
+  fałszywych alarmów — wiarygodną odpowiedź ma tylko ta dystrybucja, która
+  poprawkę wydała.
 </div>
 
 <section class="panel">
@@ -107,7 +107,7 @@
   </table>
   {% else %}
   <p class="muted">
-    Nie pobrano jeszcze żadnych danych. Do czasu pobrania maszyny pokazuja stan
+    Nie pobrano jeszcze żadnych danych. Do czasu pobrania maszyny pokazują stan
     <b>nieznany</b> — a nie „brak podatności”, bo tego nie wiemy.
   </p>
   {% endif %}
@@ -116,8 +116,8 @@
 <section class="panel">
   <h2>Wydania w użyciu we flocie</h2>
   <p class="muted small">
-    Pobieramy dane wyłącznie dla tych wydan. Kanał Debiana ma 86 MB, więc wpisy
-    dla wydania, którego nikt nie używa, były by czystym obciążeniem.
+    Pobieramy dane wyłącznie dla tych wydań. Kanał Debiana ma 86 MB, więc wpisy
+    dla wydania, którego nikt nie używa, byłyby czystym obciążeniem.
   </p>
   <p class="muted small">
     Windows (<code>msrc</code>): biuletyny Microsoftu z ostatnich 24 miesięcy.
@@ -136,8 +136,8 @@
   {% else %}
   <p class="muted">
     Żadna maszyna nie zgłosiła jeszcze rozpoznawalnej dystrybucji. Identyfikator
-    i nazwe kodowa wydania podaje agent od wersji 0.5.4 — starsze przysyłają
-    tylko nazwe wyswietlana, z której dało by się je jedynie zgadywac.
+    i nazwę kodową wydania podaje agent od wersji 0.5.4 — starsze przysyłają
+    tylko nazwę wyświetlaną, z której dałoby się je jedynie zgadywać.
   </p>
   {% endif %}
 </section>
@@ -145,9 +145,9 @@
 <section class="panel">
   <h2>Oceny CVSS</h2>
   <p class="muted small">
-    Dane dystrybucji mówią, czy pakiet jest podatny, ale nie podaja wagi
-    w skali CVSS — Debian ma własna skale, Ubuntu nie podaje żadnej. Oceny
-    pochodza z NVD i sa buforowane na stale: dla wydanego CVE zmieniaja się
+    Dane dystrybucji mówią, czy pakiet jest podatny, ale nie podają wagi
+    w skali CVSS — Debian ma własną skalę, Ubuntu nie podaje żadnej. Oceny
+    pochodzą z NVD i są buforowane na stałe: dla wydanego CVE zmieniają się
     rzadko.
   </p>
   <p class="muted small">
@@ -157,16 +157,16 @@
   </p>
   <p class="muted small">
     NVD dopuszcza 5 zapytań na 30 sekund, więc pierwszy przebieg obejmuje do
-    200 podatności; kolejne kliknięcie dobiera nastepna porcje. Ustawienie
+    200 podatności; kolejne kliknięcie dobiera następną porcję. Ustawienie
     <code>CMDB_NVD_API_KEY</code> podnosi limit do 50 na 30 sekund —
-    klucz jest bezplatny.
+    klucz jest bezpłatny.
   </p>
 </section>
 
 <section class="panel">
-  <h2>Czego to nie zastapi</h2>
+  <h2>Czego to nie zastąpi</h2>
   <p class="muted small">
-    Raport mówi „zainstalowana wersja jest starsza niż ta z poprawka na CVE-X”.
+    Raport mówi „zainstalowana wersja jest starsza niż ta z poprawką na CVE-X”.
     Nie sprawdza konfiguracji, nie bada usług sieciowych i nie wie, czy podatny
     pakiet jest w ogóle uruchamiany. Do pełnej oceny służy skaner podatności —
     to zestawienie odpowiada na węższe, ale konkretne pytanie: czego brakuje.
@@ -178,7 +178,7 @@
     jest pusta — to nie znaczy, że takich luk nie ma.
   </p>
   <p class="muted small">
-    Wydania Ubuntu z przyrostkiem <code>+esm</code> pochodza z rozszerzonego
+    Wydania Ubuntu z przyrostkiem <code>+esm</code> pochodzą z rozszerzonego
     wsparcia (Ubuntu Pro). Poprawka istnieje, ale bez subskrypcji może nie być
     dostępna do zainstalowania.
   </p>

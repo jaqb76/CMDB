@@ -440,7 +440,7 @@ def login_submit(
         audit(db, None, action="login.blocked", target=email, ip=ip, actor=email)
         db.commit()
         return odmow(
-            f"Logowanie zablokowane po nieudanych probach. Sprobuj po "
+            f"Logowanie zablokowane po nieudanych próbach. Spróbuj po "
             f"{do_kiedy.strftime('%Y-%m-%d %H:%M')} UTC.",
             status.HTTP_429_TOO_MANY_REQUESTS,
         )
@@ -463,7 +463,7 @@ def login_submit(
         )
         if zalozona is not None:
             return odmow(
-                f"Zbyt wiele nieudanych prob. Logowanie zablokowane do "
+                f"Zbyt wiele nieudanych prób. Logowanie zablokowane do "
                 f"{zalozona.strftime('%Y-%m-%d %H:%M')} UTC.",
                 status.HTTP_429_TOO_MANY_REQUESTS,
             )
@@ -536,7 +536,7 @@ def switch_tenant(
     # i tak nie pokaza, a uzytkownik widzialby pusty panel zamiast odmowy.
     tenant = next((t for t in firmy_konta(db, user) if t.slug == slug), None)
     if tenant is None:
-        raise HTTPException(status_code=403, detail="to konto nie ma dostepu do tej firmy")
+        raise HTTPException(status_code=403, detail="to konto nie ma dostępu do tej firmy")
     # Dalej wylacznie na karte maszyny - dowolny adres zrobilby z tej trasy
     # otwarte przekierowanie.
     cel = dalej if _KARTA_MASZYNY.match(dalej) else "/"
@@ -846,7 +846,7 @@ async def utworz_sprzet(
     _require_write(ctx)
 
     if not rodzaje.wpis_rodzaju(db, ctx, typ):
-        raise HTTPException(status_code=400, detail="nieznany rodzaj sprzetu")
+        raise HTTPException(status_code=400, detail="nieznany rodzaj sprzętu")
     pola = _dane_recznego_sprzetu(
         {"nazwa": nazwa, "producent": producent, "model": model,
          "numer_seryjny": numer_seryjny, "ip": ip, "uwagi": uwagi}
@@ -922,14 +922,14 @@ async def zapisz_dane_sprzetu(
 
     sprzet = scoping.get_asset(db, ctx, asset_id)
     if sprzet is None:
-        raise HTTPException(status_code=404, detail="nie znaleziono sprzetu")
+        raise HTTPException(status_code=404, detail="nie znaleziono sprzętu")
     if sprzet.zrodlo != ZRODLO_RECZNE:
         raise HTTPException(
             status_code=400,
-            detail="dane maszyny z agentem pochodza z jej raportow i nie edytuje sie ich recznie",
+            detail="dane maszyny z agentem pochodzą z jej raportów i nie edytuje się ich ręcznie",
         )
     if not rodzaje.wpis_rodzaju(db, ctx, typ):
-        raise HTTPException(status_code=400, detail="nieznany rodzaj sprzetu")
+        raise HTTPException(status_code=400, detail="nieznany rodzaj sprzętu")
 
     pola = _dane_recznego_sprzetu(
         {"nazwa": nazwa, "producent": producent, "model": model,
@@ -1023,11 +1023,11 @@ def usun_sprzet(
 
     sprzet = scoping.get_asset(db, ctx, asset_id)
     if sprzet is None:
-        raise HTTPException(status_code=404, detail="nie znaleziono sprzetu")
+        raise HTTPException(status_code=404, detail="nie znaleziono sprzętu")
     if sprzet.zrodlo != ZRODLO_RECZNE:
         raise HTTPException(
             status_code=400,
-            detail="maszyne z agentem mozna wycofac, ale nie usunac - historia raportow zostaje",
+            detail="maszynę z agentem można wycofać, ale nie usunąć - historia raportów zostaje",
         )
     nazwa = sprzet.hostname
     db.delete(sprzet)
@@ -1322,7 +1322,7 @@ def revoke_credential(
         )
     ).scalar_one_or_none()
     if credential is None:
-        raise HTTPException(status_code=404, detail="nie znaleziono poswiadczenia")
+        raise HTTPException(status_code=404, detail="nie znaleziono poświadczenia")
 
     credential.revoked_at = utcnow()
     asset.enrollment_blocked = True
@@ -1599,12 +1599,12 @@ async def zlec_wersje_agenta(
         raise HTTPException(status_code=400, detail=str(blad)) from blad
 
     audit(db, ctx, action="agent.upgrade_requested",
-          target=wydanie.version if wydanie else "(bez wlasnego ustawienia)",
+          target=wydanie.version if wydanie else "(bez własnego ustawienia)",
           detail={"zakres": objete}, ip=client_ip(request))
     db.commit()
 
-    opis = f"wersje {wydanie.version}" if wydanie else "powrot do wersji oficjalnej"
-    komunikat = f"Zlecono {opis} dla: {objete}. Agent pobierze ja przy swoim najblizszym cyklu."
+    opis = f"wersję {wydanie.version}" if wydanie else "powrót do wersji oficjalnej"
+    komunikat = f"Zlecono {opis} dla: {objete}. Agent pobierze ją przy swoim najbliższym cyklu."
     return RedirectResponse(
         f"/wersje-agentow?komunikat={quote(komunikat)}", status_code=status.HTTP_303_SEE_OTHER
     )
@@ -1703,7 +1703,7 @@ def dodaj_do_slownika(
     verify_csrf(request, user, csrf_token)
     _require_write(ctx)
     if kategoria not in KATEGORIE_SLOWNIKA:
-        raise HTTPException(status_code=400, detail="nieznana kategoria slownika")
+        raise HTTPException(status_code=400, detail="nieznana kategoria słownika")
     dodana = slowniki.nowy_szkic(db, ctx, kategoria)
     cel = dodana.id
     audit(db, ctx, action="slownik.dodany", target=kategoria + ":" + dodana.wartosc,
@@ -1726,7 +1726,7 @@ def karta_wpisu(
 
     wpis = slowniki.wpis(db, ctx, wpis_id)
     if wpis is None:
-        raise HTTPException(status_code=404, detail="nie znaleziono wpisu slownika")
+        raise HTTPException(status_code=404, detail="nie znaleziono wpisu słownika")
     opis = slowniki.schemat(db, ctx, wpis.kategoria)
     try:
         bledy = json.loads(blad) if blad else {}
@@ -1763,7 +1763,7 @@ async def zapisz_wpis_slownika(
     _require_write(ctx)
     wpis = slowniki.wpis(db, ctx, wpis_id)
     if wpis is None:
-        raise HTTPException(status_code=404, detail="nie znaleziono wpisu slownika")
+        raise HTTPException(status_code=404, detail="nie znaleziono wpisu słownika")
     dane = {klucz[5:]: wartosc for klucz, wartosc in formularz.items()
             if klucz.startswith("pole_")}
     try:
@@ -1794,7 +1794,7 @@ def usun_ze_slownika(
     _require_write(ctx)
     wpis = slowniki.usun(db, ctx, wpis_id)
     if wpis is None:
-        raise HTTPException(status_code=404, detail="nie znaleziono wpisu slownika")
+        raise HTTPException(status_code=404, detail="nie znaleziono wpisu słownika")
     audit(db, ctx, action="slownik.usuniety", target=wpis.kategoria + ":" + wpis.wartosc,
           ip=client_ip(request))
     db.commit()
@@ -1817,7 +1817,7 @@ def widok_schematu(
 
     _require_write(ctx)
     if kategoria not in KATEGORIE_SLOWNIKA:
-        raise HTTPException(status_code=404, detail="nieznana kategoria slownika")
+        raise HTTPException(status_code=404, detail="nieznana kategoria słownika")
     opis = slowniki.schemat(db, ctx, kategoria)
     limity = {"pola": definicje.MAKS_POL, "opcje": definicje.MAKS_OPCJI}
     uzycia = {p.klucz: slowniki.uzycie_pola(db, ctx, kategoria, p.klucz) for p in opis.pola}
@@ -1860,7 +1860,7 @@ def zapisz_schemat_slownika(
     verify_csrf(request, user, csrf_token)
     _require_write(ctx)
     if kategoria not in KATEGORIE_SLOWNIKA:
-        raise HTTPException(status_code=404, detail="nieznana kategoria slownika")
+        raise HTTPException(status_code=404, detail="nieznana kategoria słownika")
 
     poprzedni = slowniki.schemat(db, ctx, kategoria)
     try:
@@ -1881,8 +1881,8 @@ def zapisz_schemat_slownika(
             db.rollback()
             return _blad_schematu(
                 kategoria,
-                "pole '" + klucz + "' ma wartosci w " + str(ile)
-                + " wpisach - najpierw je wyczysc")
+                "pole '" + klucz + "' ma wartości w " + str(ile)
+                + " wpisach - najpierw je wyczyść")
 
     slowniki.zapisz_schemat(db, ctx, kategoria, nowy)
     audit(db, ctx, action="slownik.schemat", target=kategoria,
@@ -1913,7 +1913,7 @@ def wyczysc_pole_schematu(
     verify_csrf(request, user, csrf_token)
     _require_write(ctx)
     if kategoria not in KATEGORIE_SLOWNIKA:
-        raise HTTPException(status_code=404, detail="nieznana kategoria slownika")
+        raise HTTPException(status_code=404, detail="nieznana kategoria słownika")
     ile = slowniki.wyczysc_pole(db, ctx, kategoria, klucz)
     audit(db, ctx, action="slownik.pole_wyczyszczone", target=kategoria + ":" + klucz,
           detail={"wpisow": ile}, ip=client_ip(request))
@@ -1937,7 +1937,7 @@ def widok_pol_rodzaju(
     _require_write(ctx)
     wpis = rodzaje.wpis_rodzaju(db, ctx, klucz)
     if wpis is None:
-        raise HTTPException(status_code=404, detail="nieznany rodzaj sprzetu")
+        raise HTTPException(status_code=404, detail="nieznany rodzaj sprzętu")
     opis = rodzaje.schemat_pol(db, ctx, klucz)
     limity = {"pola": definicje_pol.MAKS_POL, "opcje": definicje_pol.MAKS_OPCJI}
     uzycia = {p.klucz: rodzaje.uzycie_pola(db, ctx, klucz, p.klucz) for p in opis.pola}
@@ -1975,7 +1975,7 @@ def zapisz_pola_rodzaju(
     verify_csrf(request, user, csrf_token)
     _require_write(ctx)
     if rodzaje.wpis_rodzaju(db, ctx, klucz) is None:
-        raise HTTPException(status_code=404, detail="nieznany rodzaj sprzetu")
+        raise HTTPException(status_code=404, detail="nieznany rodzaj sprzętu")
 
     poprzedni = rodzaje.schemat_pol(db, ctx, klucz)
     try:
@@ -1992,8 +1992,8 @@ def zapisz_pola_rodzaju(
         if ile:
             db.rollback()
             return _blad_pol_rodzaju(
-                klucz, "pole '" + pole + "' ma wartosci przy " + str(ile)
-                + " sprzetach - najpierw je wyczysc")
+                klucz, "pole '" + pole + "' ma wartości przy " + str(ile)
+                + " sprzętach - najpierw je wyczyść")
 
     rodzaje.zapisz_schemat_pol(db, ctx, klucz, nowy)
     audit(db, ctx, action="rodzaj.pola", target=klucz,
@@ -2023,7 +2023,7 @@ def wyczysc_pole_rodzaju(
     verify_csrf(request, user, csrf_token)
     _require_write(ctx)
     if rodzaje.wpis_rodzaju(db, ctx, klucz) is None:
-        raise HTTPException(status_code=404, detail="nieznany rodzaj sprzetu")
+        raise HTTPException(status_code=404, detail="nieznany rodzaj sprzętu")
     ile = rodzaje.wyczysc_pole(db, ctx, klucz, pole)
     audit(db, ctx, action="rodzaj.pole_wyczyszczone", target=klucz + ":" + pole,
           detail={"sprzetu": ile}, ip=client_ip(request))
@@ -2101,13 +2101,13 @@ def zmien_wlasne_haslo(
         audit(db, None, action="haslo.zmiana_odrzucona", target=user.email,
               ip=client_ip(request), actor=user.email)
         db.commit()
-        return odmow("Dotychczasowe haslo jest nieprawidlowe.")
+        return odmow("Dotychczasowe hasło jest nieprawidłowe.")
     if nowe != powtorzone:
-        return odmow("Powtorzone haslo rozni sie od nowego.")
+        return odmow("Powtórzone hasło różni się od nowego.")
     if len(nowe) < MIN_DLUGOSC_HASLA:
-        return odmow(f"Haslo musi miec co najmniej {MIN_DLUGOSC_HASLA} znakow.")
+        return odmow(f"Hasło musi mieć co najmniej {MIN_DLUGOSC_HASLA} znaków.")
     if nowe == obecne:
-        return odmow("Nowe haslo musi rozni sie od dotychczasowego.")
+        return odmow("Nowe hasło musi różnić się od dotychczasowego.")
 
     from ..services import biometria
 

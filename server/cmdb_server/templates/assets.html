@@ -120,7 +120,7 @@
           <div class="muted">{{ platformy[a.zrodlo].producent }}, odczyt {{ a.last_seen | ago }}</div>
         {% else %}
           {{ a.last_seen | ago }}
-          {% if f.collector_errors %}<span class="badge badge-warn" title="błędy kolektorow">{{ f.collector_errors }}</span>{% endif %}
+          {% if f.collector_errors %}<span class="badge badge-warn" title="błędy kolektorów">{{ f.collector_errors }}</span>{% endif %}
           <div class="muted">agent {{ a.agent_version or '?' }}</div>
         {% endif %}
       </td>

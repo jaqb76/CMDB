@@ -78,7 +78,7 @@ def enroll(
     ).scalar_one_or_none()
 
     if asset is not None and asset.enrollment_blocked:
-        raise HTTPException(status_code=403, detail="maszyna zablokowana; administrator musi zezwolic na rejestracje")
+        raise HTTPException(status_code=403, detail="maszyna zablokowana; administrator musi zezwolić na rejestrację")
 
     created = asset is None
     if asset is None:
@@ -170,7 +170,7 @@ def submit_inventory(
     if report.machine_id != asset.machine_id:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="machine_id nie zgadza sie z poswiadczeniem - wymagana ponowna rejestracja",
+            detail="machine_id nie zgadza się z poświadczeniem - wymagana ponowna rejestracja",
         )
 
     snapshot, changed = store_report(db, ctx, asset, report)
@@ -523,7 +523,7 @@ def pobierz_wersje(
         log.error("brak pliku wersji %s w magazynie (%s)", wydanie.version, sciezka)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="plik wersji jest niedostepny na serwerze",
+            detail="plik wersji jest niedostępny na serwerze",
         )
 
     upgrades.zapisz_wynik(db, asset, wydanie, "pobrana")

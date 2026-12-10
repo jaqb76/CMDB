@@ -22,7 +22,7 @@ podatności, o ile serwer ma świeże dane.
 wersji: pakiet `22.08.8-6+deb12u1` zawiera poprawkę, o której numer upstream
 `22.08.8` nic nie mówi. Porównywanie wersji z NVD dałoby lawinę fałszywych
 alarmów, bo NVD opisuje wersje upstream. Wiarygodną odpowiedź na pytanie
-„czy **ta** wersja jest podatna" ma wyłącznie dystrybucja, która poprawkę wydała.
+„czy **ta** wersja jest podatna” ma wyłącznie dystrybucja, która poprawkę wydała.
 
 ## Trzy kategorie zamiast jednej liczby
 
@@ -30,12 +30,12 @@ alarmów, bo NVD opisuje wersje upstream. Wiarygodną odpowiedź na pytanie
 |---|---|
 | **do zrobienia** | poprawka istnieje, maszyna jej nie ma — jedyna kategoria, na którą można zareagować |
 | **bez poprawki** | dystrybucja uznaje sprawę za istotną, ale poprawki jeszcze nie ma |
-| **drobne** | dystrybucja świadomie nie wyda poprawki (`nodsa`, zwykle „Minor issue") |
+| **drobne** | dystrybucja świadomie nie wyda poprawki (`nodsa`, zwykle „Minor issue”) |
 
 Bez tego podziału lista tonie: na Debianie 12 typowa maszyna ma ~110 rzeczy do
 zrobienia i ~300 pozycji, na które i tak nic nie poradzi.
 
-Osobno, jak wszędzie w tym systemie: **stan „nieznany" to nie zero.**
+Osobno, jak wszędzie w tym systemie: **stan „nieznany” to nie zero.**
 Nierozpoznana dystrybucja albo niepobrane dane kończą się `null`, nie `0`,
 a panel mówi wprost, że nie sprawdziliśmy.
 
@@ -95,7 +95,7 @@ czyli fałszywy alarm na pakiecie, który był aktualny.
 
 Dane dystrybucji mówią, **czy** pakiet jest podatny, ale nie podają wagi
 w skali CVSS — Debian ma własną skalę `urgency`, Ubuntu nie podaje żadnej.
-Ocena („Base Score: 6.5 MEDIUM") pochodzi więc z NVD i jest buforowana na
+Ocena („Base Score: 6.5 MEDIUM”) pochodzi więc z NVD i jest buforowana na
 stałe: dla wydanego CVE zmienia się rzadko.
 
 Pobieramy oceny **wyłącznie dla podatności faktycznie znalezionych** na
@@ -155,7 +155,7 @@ aktualizacja jądra i restart. Dlatego nad listą jest zestawienie po pakiecie
 poważnych i od której wersji wszystkie są naprawione. Pakiety jądra są
 oznaczone osobno, z przypomnieniem, że nowe jądro działa dopiero po restarcie.
 
-Kafelek **„poważne (CVSS ≥ 7) z gotową poprawką"** to lista, od której zaczyna
+Kafelek **„poważne (CVSS ≥ 7) z gotową poprawką”** to lista, od której zaczyna
 się pracę: rzeczy jednocześnie groźne i możliwe do naprawienia od ręki.
 
 ## Odświeżanie
@@ -189,7 +189,7 @@ Serwer musi mieć dostęp do: `security-tracker.debian.org`, `usn.ubuntu.com`,
 
 ## Czego to nie zastąpi
 
-Raport mówi „zainstalowana wersja jest starsza niż ta z poprawką na CVE-X".
+Raport mówi „zainstalowana wersja jest starsza niż ta z poprawką na CVE-X”.
 Nie sprawdza konfiguracji, nie bada usług sieciowych i nie wie, czy podatny
 pakiet jest w ogóle uruchamiany. Do pełnej oceny służy skaner podatności —
 to zestawienie odpowiada na węższe, ale konkretne pytanie: **czego brakuje**.

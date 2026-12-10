@@ -480,7 +480,7 @@ def test_uszkodzony_certyfikat_nie_wywraca_raportu(client, tenant_a):
     with SessionLocal() as db:
         monitor = db.get(MonitorUslugi, monitor_id)
         assert monitor.cert_do is None
-        assert "nie moge odczytac certyfikatu" in monitor.cert_blad
+        assert "nie mogę odczytać certyfikatu" in monitor.cert_blad
         assert monitor.stan_dostepnosci == "ok"     # usluga sama dziala
 
 
@@ -517,14 +517,14 @@ def test_powiadomienie_idzie_przy_zmianie_i_tylko_przy_zmianie(client, tenant_a,
                                               blad="connection refused")],
                       powod="zdarzenie")
     assert len(wyslane) == 1
-    assert "niedostepna" in wyslane[0]["temat"]
+    assert "niedostępna" in wyslane[0]["temat"]
     assert wyslane[0]["adresaci"] == ["dyzur@firma.pl"]
     assert "connection refused" in wyslane[0]["tekst"]
 
     wyslij_raport(client, enrolled, [wpis(monitor_id)], powod="zdarzenie")
     wyslij_raport(client, enrolled, [wpis(monitor_id)])
     assert len(wyslane) == 2
-    assert "dziala" in wyslane[1]["temat"]
+    assert "działa" in wyslane[1]["temat"]
 
 
 def test_jedna_zgubiona_odpowiedz_to_jeszcze_nie_awaria(client, tenant_a, wyslane):
@@ -565,7 +565,7 @@ def test_certyfikat_zglasza_sie_na_kazdym_progu_ale_raz(client, tenant_a, wyslan
     assert len(wyslane) == 2
 
     wyslij_raport(client, enrolled, [wpis(monitor_id, tls=stan_tls(certyfikat_pem(-2)))])
-    assert len(wyslane) == 3 and "wygasl" in wyslane[-1]["temat"].lower()
+    assert len(wyslane) == 3 and "wygasł" in wyslane[-1]["temat"].lower()
 
 
 def test_odnowiony_certyfikat_zeruje_progi_i_potwierdza_naprawe(client, tenant_a, wyslane):
@@ -581,7 +581,7 @@ def test_odnowiony_certyfikat_zeruje_progi_i_potwierdza_naprawe(client, tenant_a
     # Nowy certyfikat = nowy odcisk. Ktos poprosil o odnowienie i chce wiedziec,
     # ze zadzialalo.
     wyslij_raport(client, enrolled, [wpis(monitor_id, tls=stan_tls(certyfikat_pem(365)))])
-    assert len(wyslane) == 2 and "porzadku" in wyslane[-1]["temat"]
+    assert len(wyslane) == 2 and "porządku" in wyslane[-1]["temat"]
     with SessionLocal() as db:
         monitor = db.get(MonitorUslugi, monitor_id)
         assert monitor.stan_certyfikatu == "ok"
@@ -608,7 +608,7 @@ def test_niezaufany_lancuch_zglasza_sie_od_razu(client, tenant_a, wyslane):
 
     wyslij_raport(client, enrolled, [wpis(monitor_id, tls=stan_tls(
         odcisk=odcisk, zaufany=True))])
-    assert len(wyslane) == 2 and "porzadku" in wyslane[-1]["temat"]
+    assert len(wyslane) == 2 and "porządku" in wyslane[-1]["temat"]
 
 
 def test_nieudana_wysylka_nie_gubi_powiadomienia(client, tenant_a, monkeypatch):
@@ -859,14 +859,14 @@ def podstawa(**nadpisania) -> dict:
     ({"host": "https://uslugi.firma.pl/health"}, "bez schematu"),
     ({"host": "169.254.169.254"}, "zabroniony"),
     ({"port": 0}, "1-65535"),
-    ({"protokol": "gopher"}, "nieznany sposob"),
+    ({"protokol": "gopher"}, "nieznany sposób"),
     ({"sciezka": "/health\r\nX-Ustawione: 1"}, "nowej linii"),
-    ({"interwal_sekund": 5}, "odstep sprawdzen"),
-    ({"interwal_certyfikatu": 60}, "odstep sprawdzania certyfikatu"),
-    ({"limit_sekund": 60, "interwal_sekund": 60}, "krotszy niz odstep"),
-    ({"prog_alarmu_dni": 60}, "mniejszy niz prog ostrzezenia"),
+    ({"interwal_sekund": 5}, "odstęp sprawdzeń"),
+    ({"interwal_certyfikatu": 60}, "odstęp sprawdzania certyfikatu"),
+    ({"limit_sekund": 60, "interwal_sekund": 60}, "krótszy niż odstęp"),
+    ({"prog_alarmu_dni": 60}, "mniejszy niż próg ostrzeżenia"),
     ({"powiadamiaj": True, "adresaci": "to nie jest adres"}, "adresu e-mail"),
-    ({"nazwa": "   "}, "podaj nazwe"),
+    ({"nazwa": "   "}, "podaj nazwę"),
 ])
 def test_bledne_ustawienia_sa_odrzucane(nadpisania, fragment):
     with pytest.raises(ValueError) as blad:

@@ -51,14 +51,14 @@ siedzi ani od kogo została kupiona. Te informacje wpisuje człowiek:
 |---|---|---|
 | Opiekun | strona sprzętu | osoba odpowiedzialna za sprzęt |
 | Użytkownik komputera | strona sprzętu | osoba, która przy nim pracuje — zwykle ktoś inny niż opiekun |
-| Lokalizacja | strona sprzętu | np. „Serwerownia A", „pokój 214" |
+| Lokalizacja | strona sprzętu | np. „Serwerownia A”, „pokój 214” |
 | Dział | lista osób | przypisany do osoby, nie do maszyny |
-| Dostawca, faktura, gwarancja | zakładka „Zakup i gwarancja" | podstawa raportu o wygasającym wsparciu |
+| Dostawca, faktura, gwarancja | zakładka „Zakup i gwarancja” | podstawa raportu o wygasającym wsparciu |
 
 **Sprzęt bez agenta** (drukarki, switche, monitory, telefony) dodaje się
 ręcznie przyciskiem *Dodaj sprzęt ręcznie* na liście. Taki wpis ma rodzaj,
 lokalizację, opiekuna i dane zakupowe, ale nie ma raportu — i dlatego nigdy
-nie trafia na listę „bez kontaktu": urządzenie bez agenta nie odezwie się
+nie trafia na listę „bez kontaktu”: urządzenie bez agenta nie odezwie się
 nigdy, więc alarm byłby stały i fałszywy. Wpis ręczny wolno usunąć; maszynę
 z agentem można tylko wycofać, bo niesie historię raportów.
 
@@ -67,7 +67,7 @@ wartość wpisana w formularzu od razu do nich trafia i od następnego razu
 podpowiada się na liście. Wpisania własnej wartości nic nie blokuje —
 wymuszanie wyboru z listy kończy się pustym polem, gdy ktoś nie znajdzie
 swojego działu. Porównanie ignoruje wielkość liter i nadmiarowe spacje, więc
-„magazyn" nie zakłada drugiego wpisu obok „Magazyn". Zawartość słowników
+„magazyn” nie zakłada drugiego wpisu obok „Magazyn”. Zawartość słowników
 przegląda się na stronie *Słowniki*.
 
 ## Konta i uprawnienia
@@ -118,7 +118,7 @@ startuje serwer i wypisuje gotowe dane do wklejenia w agencie:
 
 Agent wysyła dane **wyłącznie po HTTPS**, więc serwer startuje z TLS nawet
 w trybie testowym. Certyfikat jest self-signed, dlatego agent musi dostać go
-jawnie — wskaż wypisany plik w polu „Certyfikat CA" okna ustawień albo podaj
+jawnie — wskaż wypisany plik w polu „Certyfikat CA” okna ustawień albo podaj
 `--ca-bundle`. Uruchomienie jest idempotentne: kolejne starty używają
 istniejącego certyfikatu i tokenu.
 
@@ -315,7 +315,7 @@ trafia do swojej sprawy, a nie zakłada drugiej.
 | Z telefonu | technik zakłada zgłoszenie w imieniu klienta; dalej idzie tą samą drogą co mail |
 | Nierozpoznane | poczta z obcej domeny czeka na decyzję operatora; nikt nie dostaje odpowiedzi |
 | Wątek | wiadomości, odpowiedzi, komentarze wewnętrzne i zdarzenia w jednej rozmowie |
-| Status | idzie za pocztą: odpowiedź do klienta → „Oczekuje", jego odpowiedź → „W trakcie" |
+| Status | idzie za pocztą: odpowiedź do klienta → „Oczekuje”, jego odpowiedź → „W trakcie” |
 | Czyja piłka | znacznik na belce liczy zgłoszenia czekające na naszą odpowiedź; kasuje go tylko wysłana wiadomość |
 | Zamknięcie | wysyła klientowi wiadomość o zakończeniu, z podsumowaniem technika |
 | Czas pracy | każdy technik dopisuje swoje minuty; pomyłkę prostuje wpis na minus (`-15`) |
@@ -325,7 +325,7 @@ trafia do swojej sprawy, a nie zakłada drugiej.
 
 Technik nie należy do żadnej firmy: obsługuje te, które przypisze mu
 superadmin, i w każdej z nich pracuje z prawami jej operatora — łącznie
-z wdrożeniem innej wersji agenta, bo „agent nie wysyła danych" też bywa
+z wdrożeniem innej wersji agenta, bo „agent nie wysyła danych” też bywa
 zgłoszeniem.
 
 Szczegóły: [`docs/helpdesk.md`](docs/helpdesk.md).
@@ -396,7 +396,7 @@ agent nie jest w stanie zaraportować maszyny do cudzej firmy.
 | [`docs/helpdesk.md`](docs/helpdesk.md) | zgłoszenia z maili, rozpoznawanie wątków, czas pracy, raporty, dostępy techników |
 | [`docs/baza-wiedzy.md`](docs/baza-wiedzy.md) | przestrzenie i artykuły, dopasowanie do maszyn, historia wersji, trasa „nazwy → linki” |
 | [`docs/kopie-zapasowe.md`](docs/kopie-zapasowe.md) | co jest stanem instalacji, nocne zadanie, przywracanie z panelu, przenosiny |
-| [`docs/odtworzenie-serwera.md`](docs/odtworzenie-serwera.md) | pełne odtworzenie na czystym serwerze: Docker, wolumeny, PostgreSQL, certyfikaty i kontroly |
+| [`docs/odtworzenie-serwera.md`](docs/odtworzenie-serwera.md) | pełne odtworzenie na czystym serwerze: Docker, wolumeny, PostgreSQL, certyfikaty i kontrole |
 | [`docs/dwie-instancje.md`](docs/dwie-instancje.md) | produkcja i development na jednym serwerze, wspólny nginx, oznaczenie instancji |
 | [`docs/wdrozenie.md`](docs/wdrozenie.md) | docker compose, TLS, kopie zapasowe, utrzymanie |
 
@@ -419,7 +419,7 @@ CMDB_DATABASE_URL=postgresql+psycopg://user:hasło@host/cmdb_test pytest
 ```
 
 Testy kasują schemat przed każdym przypadkiem, więc odmawiają startu na bazie
-bez „test" w nazwie — przypadkowe wskazanie produkcji nic nie zniszczy.
+bez „test” w nazwie — przypadkowe wskazanie produkcji nic nie zniszczy.
 
 ## Struktura repozytorium
 

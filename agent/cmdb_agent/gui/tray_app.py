@@ -104,8 +104,8 @@ class TrayApp:
         if not run_agent_elevated(["run"]):
             messagebox.showwarning(
                 "Synchronizacja",
-                "Nie udalo sie uruchomic synchronizacji.\n\n"
-                "Agent zsynchronizuje sie samoczynnie przy nastepnym przebiegu "
+                "Nie udało się uruchomić synchronizacji.\n\n"
+                "Agent zsynchronizuje się samoczynnie przy następnym przebiegu "
                 "zaplanowanego zadania.",
             )
 
@@ -115,8 +115,8 @@ class TrayApp:
         if not run_agent_elevated(["configure"], gui=True):
             messagebox.showwarning(
                 "Ustawienia",
-                "Zmiana ustawien wymaga uprawnien administratora.\n\n"
-                "Uruchom ponownie i potwierdz monit systemu Windows.",
+                "Zmiana ustawień wymaga uprawnień administratora.\n\n"
+                "Uruchom ponownie i potwierdź monit systemu Windows.",
             )
 
     def run_diagnostics(self) -> None:
@@ -130,9 +130,9 @@ class TrayApp:
 
         report, healthy = render_report(self.config.server_url, self.config.ca_bundle)
         if healthy:
-            messagebox.showinfo("Diagnostyka polaczenia", report)
+            messagebox.showinfo("Diagnostyka połączenia", report)
         else:
-            messagebox.showwarning("Diagnostyka polaczenia", report)
+            messagebox.showwarning("Diagnostyka połączenia", report)
 
     def open_log(self) -> None:
         log_path = self.config.data_dir / "agent.log"
@@ -188,10 +188,10 @@ class TrayApp:
             pystray.MenuItem("Synchronizuj teraz", self._enqueue("sync")),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Ustawienia...", self._enqueue("settings")),
-            pystray.MenuItem("Sprawdz polaczenie", self._enqueue("doctor")),
-            pystray.MenuItem("Pokaz dziennik", self._enqueue("log")),
+            pystray.MenuItem("Sprawdź połączenie", self._enqueue("doctor")),
+            pystray.MenuItem("Pokaż dziennik", self._enqueue("log")),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Zakoncz", self._enqueue("quit")),
+            pystray.MenuItem("Zakończ", self._enqueue("quit")),
         )
         snapshot = status_module.read(self.config)
         self._current_state = snapshot.last_status

@@ -11,8 +11,8 @@
 </div>
 
 <div class="alert alert-warn">
-  <b>Jak to działa:</b> serwer nie łączy się z maszynami. Ustawiasz tu wersje
-  <i>oczekiwana</i>, a agent sprawdza ja sam — przed każda zaplanowana synchronizacja —
+  <b>Jak to działa:</b> serwer nie łączy się z maszynami. Ustawiasz tu wersję
+  <i>oczekiwaną</i>, a agent sprawdza ją sam — przed każdą zaplanowaną synchronizacją —
   i jeśli różni się od jego własnej, pobiera plik po HTTPS. Zmiana nie jest więc
   natychmiastowa: pojawi się na maszynie przy jej najbliższym przebiegu.
   Agent jest osobnym plikiem dla każdego systemu, więc cel ustawia się oddzielnie
@@ -32,7 +32,7 @@
     {% for system in obecne_systemy %}
       {% set dostepne = wydania_wg_systemu.get(system, []) %}
       <form method="post" action="/admin/tenants/{{ firma.id }}/upgrade" class="row-form"
-            data-confirm="Ustawic wersje docelowa dla WSZYSTKICH maszyn {{ system }} w firmie {{ firma.name }}?">
+            data-confirm="Ustawić wersję docelową dla WSZYSTKICH maszyn {{ system }} w firmie {{ firma.name }}?">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="zakres" value="firma">
         <input type="hidden" name="os_family" value="{{ system }}">
@@ -84,7 +84,7 @@
           {% endfor %}
         </select>
         <div class="muted small">
-          Wersja musi pasowac do systemu zaznaczonych maszyn — inaczej zlecenie zostanie odrzucone.
+          Wersja musi pasować do systemu zaznaczonych maszyn — inaczej zlecenie zostanie odrzucone.
         </div>
       </div>
       <div><button type="submit" class="btn btn-primary">Zastosuj dla zaznaczonych</button></div>

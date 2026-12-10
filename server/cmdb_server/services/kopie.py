@@ -120,13 +120,13 @@ def _uruchom(polecenie: list[str], srodowisko: dict[str, str], co: str) -> None:
         # czego brakuje, zamiast zostawiac "No such file or directory".
         raise BladKopii(f"brak programu {polecenie[0]} w obrazie serwera") from blad
     except subprocess.TimeoutExpired as blad:
-        raise BladKopii(f"{co} trwalo dluzej niz {LIMIT_SEKUND} s") from blad
+        raise BladKopii(f"{co} trwało dłużej niż {LIMIT_SEKUND} s") from blad
 
     if wynik.returncode != 0:
         # Ostatnie linie bledu sa najkonkretniejsze; calosc idzie do dziennika.
         log.error("%s nie powiodlo sie: %s", co, wynik.stderr.strip())
         ogon = " | ".join(wynik.stderr.strip().splitlines()[-3:])
-        raise BladKopii(f"{co} nie powiodlo sie: {ogon or 'bez komunikatu'}")
+        raise BladKopii(f"{co} nie powiodło się: {ogon or 'bez komunikatu'}")
 
 
 # --- katalog kopii ----------------------------------------------------------
@@ -273,7 +273,7 @@ def utworz(rodzaj: str = "reczna", autor: str = "system") -> Kopia:
     wolne, ostatnia = miejsce_na_dysku()
     if ostatnia and wolne < 2 * ostatnia:
         raise BladKopii(
-            f"za malo miejsca na dysku: wolne {wolne // 1024 // 1024} MB, "
+            f"za mało miejsca na dysku: wolne {wolne // 1024 // 1024} MB, "
             f"ostatnia kopia {ostatnia // 1024 // 1024} MB"
         )
 
@@ -376,9 +376,9 @@ def sprawdz_archiwum(sciezka: Path) -> dict:
         raise BladKopii("nie ma takiego pliku")
     opis = _opis_archiwum(sciezka)
     if not opis:
-        raise BladKopii("to nie wyglada na kopie CMDB - brak manifestu w archiwum")
+        raise BladKopii("to nie wygląda na kopię CMDB - brak manifestu w archiwum")
     if opis.get("format") != 1:
-        raise BladKopii(f"nieobslugiwany format kopii: {opis.get('format')}")
+        raise BladKopii(f"nieobsługiwany format kopii: {opis.get('format')}")
 
     try:
         with tarfile.open(sciezka, "r:gz") as paczka:

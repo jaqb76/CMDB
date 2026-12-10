@@ -10,10 +10,10 @@
 </div>
 
 <div class="alert alert-warn">
-  Wszystkie polecenia wymagaja <b>tokenu rejestracyjnego</b> tej firmy. Jest jeden
-  na cała organizacje — ten sam wpisuje się na każdej maszynie. Nie możemy go tu
+  Wszystkie polecenia wymagają <b>tokenu rejestracyjnego</b> tej firmy. Jest jeden
+  na całą organizację — ten sam wpisuje się na każdej maszynie. Nie możemy go tu
   wypisać, bo w bazie trzymamy wyłącznie jego skrót; wartość jawna pokazywana
-  jest raz, przy wydaniu. Masz go pod ręka? Wklej zamiast <code>TWOJ_TOKEN</code>.
+  jest raz, przy wydaniu. Masz go pod ręką? Wklej zamiast <code>TWOJ_TOKEN</code>.
   Jeśli nie — <a href="/tokens">wygeneruj nowy</a>.
 </div>
 
@@ -28,9 +28,9 @@
 
   <p class="muted small">
     Skrypt pobiera z tego serwera źródła agenta, sprawdza ich skrót SHA-256,
-    zaklada usługę i timer systemd oraz wysyła pierwszy raport. Agent stoi na
+    zakłada usługę i timer systemd oraz wysyła pierwszy raport. Agent stoi na
     samej bibliotece standardowej Pythona, więc działa na każdej architekturze —
-    takze na ARM, gdzie gotowy plik zbudowany na x86 by się nie uruchomil.
+    także na ARM, gdzie gotowy plik zbudowany na x86 by się nie uruchomił.
   </p>
 
   <table class="table">
@@ -45,11 +45,11 @@
   <h3>Przydatne przełączniki</h3>
   <pre class="code-block">--interval 4                  # co ile godzin raportować (domyślnie 4)
 --ca-bundle /ścieżka/ca.pem   # własne PKI lub certyfikat self-signed
---no-processes                # nie zbieraj listy procesow</pre>
+--no-processes                # nie zbieraj listy procesów</pre>
   {% else %}
   <div class="alert alert-error">
     Na tym serwerze nie przygotowano paczki agenta dla Linuksa, więc instalacja
-    jednym poleceniem zwróci błąd. Buduje się ja poleceniem
+    jednym poleceniem zwróci błąd. Buduje się ją poleceniem
     <code>python -m cmdb_server.pakiet ../agent</code> po stronie serwera.
   </div>
   {% endif %}
@@ -67,19 +67,19 @@
 
   <p class="muted small">
     Skrypt pobiera agenta, sprawdza jego skrót SHA-256, instaluje go w
-    <code>Program Files</code>, zapisuje konfiguracje i zaklada zadanie
+    <code>Program Files</code>, zapisuje konfigurację i zakłada zadanie
     harmonogramu działające jako SYSTEM.
   </p>
   <p class="muted small">
-    Skryptu nie da się podac potokiem do <code>iex</code> — PowerShell nie
-    przyjmuje wtedy parametrow, a token trzeba jakoś przekazać. Stąd zapis
+    Skryptu nie da się podać potokiem do <code>iex</code> — PowerShell nie
+    przyjmuje wtedy parametrów, a token trzeba jakoś przekazać. Stąd zapis
     do pliku.
   </p>
 
   <h3>Przydatne przełączniki</h3>
   <pre class="code-block">-IntervalHours 4        # co ile godzin raportować (domyślnie 4)
 -CaBundle C:\ca.pem     # własne PKI lub certyfikat self-signed
--NoProcessList          # nie zbieraj listy procesow
+-NoProcessList          # nie zbieraj listy procesów
 -NoTray                 # bez ikony w zasobniku
 -Silent                 # bez komunikatów, do GPO/Intune</pre>
 
@@ -183,15 +183,15 @@ curl -fsSL {{ adres_serwera }}/download/uninstall-agent.sh | sudo bash -s -- --w
 <section class="panel">
   <h2>Certyfikat serwera</h2>
   <p class="muted small">
-    Jeśli serwer pracuje na certyfikacie wystawionym przez publiczne urzedy
-    (np. Let's Encrypt), powyższe polecenia zadzialaja bez zmian.
+    Jeśli serwer pracuje na certyfikacie wystawionym przez publiczny urząd
+    certyfikacji (np. Let's Encrypt), powyższe polecenia zadziałają bez zmian.
   </p>
   <p class="muted small">
     Przy certyfikacie <b>self-signed</b> maszyna docelowa nie ma powodu mu ufać
     i pobieranie się nie powiedzie. Certyfikat trzeba wtedy dostarczyć
     <b>poza tym kanałem</b> — pobranie go z tego samego serwera, któremu jeszcze
     nie ufamy, niczego nie dowodzi. Skopiuj plik raz, np. przez <code>scp</code>,
-    i wskaz go przy instalacji:
+    i wskaż go przy instalacji:
   </p>
   <pre class="code-block">curl -fsSL --cacert /ścieżka/ca.pem {{ adres_serwera }}/download/install.sh \
   | sudo bash -s -- --token TWOJ_TOKEN --ca-bundle /ścieżka/ca.pem</pre>

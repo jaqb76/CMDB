@@ -350,7 +350,7 @@
   dodajPole.addEventListener("click", function () {
     if (schemat.pola.length >= (limity.pola || 40)) { return; }
     schemat.pola.push({klucz: "", etykieta: "Nowe pole", typ: "tekst",
-                       opcje: [], wymagane: false, w_etykiecie: false, grupa: "Pozostale"});
+                       opcje: [], wymagane: false, w_etykiecie: false, grupa: "Pozostałe"});
     rysuj();
     lista.lastChild.querySelector("input").focus();
   });

@@ -91,7 +91,7 @@ def test_wykrywa_zmiane_sprzetu():
     nowy["hardware"]["memory"]["total_bytes"] = 34359738368
 
     zmiany = wykryj_zmiany(stary, nowy)
-    pamiec = [z for z in zmiany if "pamiec" in z["label"]]
+    pamiec = [z for z in zmiany if "pamięć" in z["label"]]
     assert pamiec and pamiec[0]["old_value"] == "16 GB" and pamiec[0]["new_value"] == "32 GB"
 
 
@@ -153,7 +153,7 @@ def test_widok_zmian_filtruje_po_rodzaju(client, tenant_a, make_user):
     _login(client, "admin@firma-a.pl", "bardzo-dlugie-haslo")
 
     tylko_sprzet = client.get("/zmiany?kategoria=hardware").text
-    assert "pamiec RAM" in tylko_sprzet
+    assert "pamięć RAM" in tylko_sprzet
     assert "ProgramTestowy" not in tylko_sprzet
 
 

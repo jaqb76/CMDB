@@ -94,19 +94,19 @@ def _bearer(request: Request) -> str:
 def mobile_user(request: Request, db: Session = Depends(get_db)) -> PortalUser:
     data = load_session(_bearer(request))
     if not data or data.get("kind") != "mobile" or not data.get("uid"):
-        raise HTTPException(401, "token aplikacji jest nieprawidlowy lub wygasl")
+        raise HTTPException(401, "token aplikacji jest nieprawidłowy lub wygasł")
     user = db.get(PortalUser, data["uid"])
     if user is None or not user.is_active or data.get("sv") != user.session_version:
-        raise HTTPException(401, "sesja zostala wycofana")
+        raise HTTPException(401, "sesja została wycofana")
     if data.get("dev"):
         # Token po biometrii: krotki i zwiazany z urzadzeniem - odlaczenie
         # urzadzenia w panelu dziala od razu, nie po wygasnieciu tokenu.
         if time.time() - float(data.get("iat", 0)) > biometria.WAZNOSC_TOKENU_BIOMETRII:
-            raise HTTPException(401, "token aplikacji wygasl",
+            raise HTTPException(401, "token aplikacji wygasł",
                                 headers={"X-CMDB-Biometria": "odnow"})
         urzadzenie = db.get(UrzadzenieMobilne, data["dev"])
         if urzadzenie is None or urzadzenie.odlaczono is not None:
-            raise HTTPException(401, "to urzadzenie zostalo odlaczone od konta")
+            raise HTTPException(401, "to urządzenie zostało odłączone od konta")
     request.state.token_mobilny = data
     return user
 
@@ -117,7 +117,7 @@ def wymagaj_potwierdzenia(request: Request) -> None:
     o palec, pobiera nowy token i ponawia zapytanie."""
     data = getattr(request.state, "token_mobilny", None) or {}
     if data.get("dev") and time.time() - float(data.get("iat", 0)) > biometria.SWIEZOSC_POTWIERDZENIA:
-        raise HTTPException(401, "potwierdz operacje biometria",
+        raise HTTPException(401, "potwierdź operację biometrią",
                             headers={"X-CMDB-Potwierdz": "biometria"})
 
 
@@ -162,12 +162,12 @@ def mobile_context(
     db: Session = Depends(get_db),
 ) -> TenantContext:
     if widzi_wszystkie_firmy(user) and not tenant_slug:
-        raise HTTPException(400, "konto globalne musi wskazac naglowek X-CMDB-Tenant")
+        raise HTTPException(400, "konto globalne musi wskazać nagłówek X-CMDB-Tenant")
     ctx = kontekst_firmy(db, user, tenant_slug)
     if ctx is not None:
         return ctx
     if not widzi_wszystkie_firmy(user) and not firmy_konta(db, user):
-        raise HTTPException(403, "konto nie jest przypisane do zadnej firmy")
+        raise HTTPException(403, "konto nie jest przypisane do żadnej firmy")
     raise HTTPException(404, "firma nie istnieje albo jest nieaktywna")
 
 
@@ -233,7 +233,7 @@ def login(body: LoginBody, request: Request, db: Session = Depends(get_db)) -> d
         logowanie.odnotuj_niepowodzenie(
             db, body.email, ip, settings.login_max_failures, settings.login_lockout_hours
         )
-        raise HTTPException(401, "nieprawidlowy e-mail lub haslo")
+        raise HTTPException(401, "nieprawidłowy e-mail lub hasło")
     logowanie.wyczysc(db, body.email, ip)
     if konta_lokalne.potrzebny_drugi_krok(db, user):
         if not user.totp_wlaczone:
@@ -308,7 +308,7 @@ def register_device(body: DeviceBody, request: Request, user: PortalUser = Depen
     """Wlacza biometrie na tym telefonie. Tylko zaraz po pelnym logowaniu."""
     data = request.state.token_mobilny
     if data.get("dev") or time.time() - float(data.get("pl", 0)) > biometria.SWIEZOSC_REJESTRACJI:
-        raise HTTPException(401, "zaloguj sie haslem, zeby wlaczyc biometrie",
+        raise HTTPException(401, "zaloguj się hasłem, żeby włączyć biometrię",
                             headers={"X-CMDB-Biometria": "pelne_logowanie"})
     try:
         urzadzenie = biometria.zarejestruj(db, user, body.name, body.public_key, body.replaces)
@@ -331,7 +331,7 @@ def remove_device(device_id: str, request: Request, user: PortalUser = Depends(m
                   db: Session = Depends(get_db)) -> dict:
     urzadzenie = db.get(UrzadzenieMobilne, device_id)
     if urzadzenie is None or urzadzenie.user_id != user.id:
-        raise HTTPException(404, "nie ma takiego urzadzenia")
+        raise HTTPException(404, "nie ma takiego urządzenia")
     biometria.odlacz(urzadzenie, "wyłączone w aplikacji")
     audit(db, None, action="mobile.urzadzenie_odlaczone", target=user.email,
           detail={"urzadzenie": urzadzenie.nazwa, "przez": "aplikacja"},
@@ -422,12 +422,12 @@ def login_kodem(body: KodBody, request: Request, db: Session = Depends(get_db)) 
     wyzwanie = base64.urlsafe_b64encode(
         hashlib.sha256(body.verifier.encode()).digest()).rstrip(b"=").decode()
     if link is None or not link.wyzwanie or not hmac.compare_digest(link.wyzwanie, wyzwanie):
-        raise HTTPException(401, "kod logowania jest nieprawidlowy albo wygasl")
+        raise HTTPException(401, "kod logowania jest nieprawidłowy albo wygasł")
     link.uzyto = utcnow()
     user = db.get(PortalUser, link.user_id) if link.user_id else None
     if user is None or not user.is_active:
         db.commit()
-        raise HTTPException(401, "konto jest wylaczone")
+        raise HTTPException(401, "konto jest wyłączone")
     return _odpowiedz_logowania(db, user, ip, "mobile.login.ok", link.utworzyl or "zewnetrzne")
 
 
@@ -622,7 +622,7 @@ def update_assignment(body: AssignmentBody, asset_id: str, request: Request,
         value = db.execute(select(WpisSlownika).where(WpisSlownika.id == entry_id,
             WpisSlownika.tenant_id == ctx.tenant_id, WpisSlownika.kategoria == category)).scalar_one_or_none()
         if value is None:
-            raise HTTPException(400, "wpis slownika nie nalezy do tej firmy")
+            raise HTTPException(400, "wpis słownika nie należy do tej firmy")
         return value.id
     row.owner_id = entry(body.owner_id, "osoba")
     row.uzytkownik_id = entry(body.user_id, "osoba")
@@ -637,7 +637,7 @@ def update_assignment(body: AssignmentBody, asset_id: str, request: Request,
 @router.get("/dictionaries/{category}")
 def dictionary(category: str, ctx: TenantContext = Depends(mobile_context), db: Session = Depends(get_db)) -> list[dict]:
     if category not in KATEGORIE_SLOWNIKA:
-        raise HTTPException(404, "nieznana kategoria slownika")
+        raise HTTPException(404, "nieznana kategoria słownika")
     return [dictionary_item(row) for row in slowniki.wpisy(db, ctx, category)]
 
 
@@ -652,7 +652,7 @@ def dictionary_schema(category: str, ctx: TenantContext = Depends(mobile_context
                       db: Session = Depends(get_db)) -> dict:
     """Schemat formularza w stabilnym, mobilnym formacie JSON."""
     if category not in KATEGORIE_SLOWNIKA:
-        raise HTTPException(404, "nieznana kategoria slownika")
+        raise HTTPException(404, "nieznana kategoria słownika")
     description = slowniki.schemat(db, ctx, category)
     return {
         "category": category,
@@ -679,7 +679,7 @@ def dictionary_create(category: str, body: DictionaryBody, request: Request,
                       ctx: TenantContext = Depends(mobile_context), db: Session = Depends(get_db)) -> dict:
     require_write(ctx)
     if category not in KATEGORIE_SLOWNIKA:
-        raise HTTPException(404, "nieznana kategoria slownika")
+        raise HTTPException(404, "nieznana kategoria słownika")
     from ..services import schemat as dictionary_schema
     row = slowniki.nowy_szkic(db, ctx, category)
     try:
@@ -698,7 +698,7 @@ def dictionary_update(category: str, entry_id: str, body: DictionaryBody, reques
     require_write(ctx)
     row = slowniki.wpis(db, ctx, entry_id)
     if row is None or row.kategoria != category:
-        raise HTTPException(404, "nie znaleziono wpisu slownika")
+        raise HTTPException(404, "nie znaleziono wpisu słownika")
     from ..services import schemat as dictionary_schema
     try:
         slowniki.zapisz_wpis(db, ctx, row, body.attributes)
@@ -716,7 +716,7 @@ def dictionary_delete(category: str, entry_id: str, request: Request,
     require_write(ctx)
     row = slowniki.wpis(db, ctx, entry_id)
     if row is None or row.kategoria != category:
-        raise HTTPException(404, "nie znaleziono wpisu slownika")
+        raise HTTPException(404, "nie znaleziono wpisu słownika")
     slowniki.usun(db, ctx, entry_id)
     audit(db, ctx, "slownik.mobile_deleted", f"{category}:{row.wartosc}", ip=client_ip(request))
     db.commit()
@@ -739,7 +739,7 @@ def audit_list(user: PortalUser = Depends(mobile_user), ctx: TenantContext = Dep
                db: Session = Depends(get_db)) -> list[dict]:
     # Te same zasady co w panelu (/audit): dziennik tylko dla administratora glownego.
     if not user.is_superadmin:
-        raise HTTPException(403, "audyt jest dostepny tylko dla administratora glownego")
+        raise HTTPException(403, "audyt jest dostępny tylko dla administratora głównego")
     rows = db.execute(select(AuditLog).where(AuditLog.tenant_id == ctx.tenant_id).order_by(AuditLog.created_at.desc()).limit(200)).scalars().all()
     return [{"id": row.id, "actor": row.actor, "action": row.action, "target": row.target,
              "detail": row.detail, "ip": row.ip, "created_at": _iso(row.created_at)} for row in rows]
@@ -757,7 +757,7 @@ def validate_report_body(body: ReportBody) -> None:
     if not body.name.strip():
         raise HTTPException(400, "podaj nazwę raportu")
     if body.type not in raporty.RODZAJE or body.frequency not in raporty.CZESTOTLIWOSCI:
-        raise HTTPException(400, "nieznany rodzaj lub czestotliwosc raportu")
+        raise HTTPException(400, "nieznany rodzaj lub częstotliwość raportu")
     allowed = {item["klucz"] for item in kolumny.KOLUMNY}
     if any(key not in allowed for key in body.columns):
         raise HTTPException(400, "nieznana kolumna raportu")
@@ -832,8 +832,8 @@ def report_send(report_id: str, request: Request, ctx: TenantContext = Depends(m
     raporty.wyslij_raport(db, row)
     audit(db, ctx, "raport.mobile_sent", row.nazwa, ip=client_ip(request)); db.commit()
     if row.ostatni_status != "ok":
-        raise HTTPException(502, row.ostatni_blad or "wysylka raportu nie powiodla sie")
-    return {"detail": "raport wyslany"}
+        raise HTTPException(502, row.ostatni_blad or "wysyłka raportu nie powiodła się")
+    return {"detail": "raport wysłany"}
 
 
 @router.delete("/reports/{report_id}", status_code=204)

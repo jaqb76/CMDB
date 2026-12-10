@@ -76,7 +76,7 @@ Skrypt:
 5. tworzy zadanie **CMDB Agent** działające jako SYSTEM: przy starcie systemu
    (z 3-minutowym opóźnieniem) i co N godzin, z losowym rozrzutem do 10 minut,
 6. nadaje grupie Użytkownicy prawo *uruchomienia* zadania (nie zmiany), żeby
-   „Synchronizuj teraz" z ikony nie prosiło o hasło administratora,
+   „Synchronizuj teraz” z ikony nie prosiło o hasło administratora,
 7. dodaje ikonę w zasobniku do autostartu i wysyła pierwszy raport.
 
 Parametry dodatkowe:
@@ -114,14 +114,14 @@ w `%ProgramData%\CMDB\monitoring-state.json`. Ręczne uruchomienie:
 
 ### Czy to w ogóle działa
 
-`cmdb-agent status` pokazuje osobną sekcję „monitorowanie uslug": co ta maszyna
+`cmdb-agent status` pokazuje osobną sekcję `monitorowanie uslug`: co ta maszyna
 sprawdza, jak często i z jakim wynikiem ostatniej sondy. Gdy zadanie nie wstało,
 agent mówi to wprost — sam panel tego nie rozróżni, bo cel bez wyników wygląda
 tam tak samo jak cel nikomu nieprzypisany.
 
 Aktualizacja w miejscu podmienia program, ale **nie zakłada zadań
 harmonogramu**. Maszyna z agentem sprzed wydania z monitorowaniem nie dostanie
-zadania „CMDB Agent Monitor" z samej aktualizacji — trzeba uruchomić instalator
+zadania „CMDB Agent Monitor” z samej aktualizacji — trzeba uruchomić instalator
 ponownie.
 
 Opis samego monitorowania i tabela stanów statusu:
@@ -155,7 +155,7 @@ Serwer                             https://cmdb.firma.pl
 
 **Data ostatniej poprawnej synchronizacji jest pokazywana osobno od daty
 ostatniej próby.** Ma to znaczenie praktyczne: agent może próbować co godzinę
-i za każdym razem dostawać odmowę — wtedy „ostatnia próba: przed chwilą"
+i za każdym razem dostawać odmowę — wtedy „ostatnia próba: przed chwilą”
 sugerowałaby, że wszystko działa, podczas gdy dane w CMDB są sprzed tygodnia.
 Data poprawnej synchronizacji przesuwa się **wyłącznie** po potwierdzeniu
 przyjęcia raportu przez serwer.
@@ -185,10 +185,10 @@ Typowe błędy tłumaczone są na komunikaty, z których wynika, co zrobić:
 
 | Sytuacja | Komunikat |
 |---|---|
-| certyfikat wewnętrznego CA | „Nie udało się zweryfikować certyfikatu serwera… wskaż plik CA" |
-| token wycofany lub obcięty | „Serwer odrzucił token. Sprawdź, czy nie został wycofany…" |
-| zapora / zły adres | „Brak łączności z serwerem. Sprawdź adres, połączenie i zaporę" |
-| niezgodny odcisk certyfikatu | „…może to oznaczać podszycie się pod serwer" |
+| certyfikat wewnętrznego CA | „Nie udało się zweryfikować certyfikatu serwera… wskaż plik CA” |
+| token wycofany lub obcięty | „Serwer odrzucił token. Sprawdź, czy nie został wycofany…” |
+| zapora / zły adres | „Brak łączności z serwerem. Sprawdź adres, połączenie i zaporę” |
+| niezgodny odcisk certyfikatu | „…może to oznaczać podszycie się pod serwer” |
 
 ## Wdrożenie masowe
 
@@ -290,11 +290,11 @@ na jeden z kilku adresów nie jest awarią, bo klient przechodzi do następnego.
 
 | Objaw w `doctor` | Poziom | Przyczyna | Co zrobić |
 |---|---|---|---|
-| TCP: „brak odpowiedzi" po pełnym limicie | BŁĄD | zapora odrzuca pakiety po cichu | reguła w Zaporze Windows po stronie serwera |
+| TCP: „brak odpowiedzi” po pełnym limicie | BŁĄD | zapora odrzuca pakiety po cichu | reguła w Zaporze Windows po stronie serwera |
 | TCP na IPv6 nieudane, IPv4 udane | UWAGA | `localhost` rozwiązuje się też na `::1`, serwer słucha tylko IPv4 | wpisz adres IPv4 wprost: `https://127.0.0.1:8443` |
 | TCP: wszystkie adresy odmawiają | BŁĄD | serwer nie działa lub zły port | sprawdź, czy serwer wystartował |
-| TLS: „certyfikat niezaufany" | BŁĄD | certyfikat self-signed | wskaż plik CA (`--ca-bundle` / pole w oknie) |
-| TLS: „nie obejmuje nazwy" | BŁĄD | użyta nazwa nie jest w certyfikacie | użyj nazwy lub adresu z certyfikatu |
+| TLS: „certyfikat niezaufany” | BŁĄD | certyfikat self-signed | wskaż plik CA (`--ca-bundle` / pole w oknie) |
+| TLS: „nie obejmuje nazwy” | BŁĄD | użyta nazwa nie jest w certyfikacie | użyj nazwy lub adresu z certyfikatu |
 
 Przypadek z IPv6 wygląda niegroźnie, ale na Windows odrzucenie połączenia na
 `::1` potrafi kosztować ~2 s — i to przy **każdym** żądaniu, bo agent za każdym

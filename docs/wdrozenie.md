@@ -330,7 +330,7 @@ docker compose exec proxy grep -A2 "location /admin/releases" /etc/nginx/conf.d/
 Pusty wynik oznacza, że na serwerze nie ma jeszcze aktualnego repozytorium —
 wtedy najpierw `git pull`.
 
-### Sieć `cmdb-ingress` nie powstaje: „Pool overlaps"
+### Sieć `cmdb-ingress` nie powstaje: „Pool overlaps”
 
 ```
 failed to create network cmdb-ingress: Error response from daemon:

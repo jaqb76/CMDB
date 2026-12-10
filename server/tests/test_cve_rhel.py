@@ -546,7 +546,7 @@ def test_katalog_cwe_pobierany_raz_na_miesiac(monkeypatch):
     pobrania = []
     monkeypatch.setattr(cve, "_pobierz", lambda adres: pobrania.append(adres) or _katalog_zip())
     with SessionLocal() as db:
-        assert cve.odswiez_cwe(db) == "1 slabosci"
+        assert cve.odswiez_cwe(db) == "1 słabości"
         assert cve.odswiez_cwe(db) is None
     assert pobrania == [cve.ADRES_CWE]
 

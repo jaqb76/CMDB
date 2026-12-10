@@ -182,7 +182,7 @@ def test_test_polaczenia_podaje_wezly(client, tenant_a, make_user):
     assert wyslij(client, enrolled, wynik) == "przyjeto"
     with SessionLocal() as db:
         opis = ustawienia_agenta(db, enrolled["asset_id"], "proxmox").test_opis
-    assert opis == "polaczenie OK · Proxmox VE 8.2.4 · klastry: 0 · hosty: 1 · 40 ms"
+    assert opis == "połączenie OK · Proxmox VE 8.2.4 · klastry: 0 · hosty: 1 · 40 ms"
 
 
 def test_lista_zasobow_pokazuje_stan_i_przydzial_vm(client, tenant_a, make_user):

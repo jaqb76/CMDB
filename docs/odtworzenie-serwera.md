@@ -1,177 +1,196 @@
 # Odtworzenie CMDB na czystym serwerze
 
 Poniższa procedura służy do pełnego odtworzenia produkcyjnej instalacji CMDB na nowym
-serwerze Ubuntu z Linux. Odtwarzane są: źródła aplikacji, konfiguracja, certyfikaty,
-baza PostgreSQL oraz wolumeny z załącznikami i wydaniami agentów.
+serwerze z Ubuntu. Odtwarzane są: kod aplikacji, konfiguracja, certyfikaty, baza
+PostgreSQL oraz wolumeny z załącznikami i wydaniami agentów.
 
-> **Poufne dane.** Archiwum zawiera `.env`, certyfikaty i dane aplikacji.
-> Przechowuj je zaszyfrowane i przenoś przez bezpieczny kanał. Nie dodawaj ich do
-> repozytorium ani nie publikuj ich w logach.
+To droga dla kopii całego serwera (archiwum plików i osobny zrzut bazy). Archiwum
+z wbudowanej kopii zapasowej (`cli kopia` albo panel → **Kopie zapasowe**) odtwarza się
+inaczej — patrz [`kopie-zapasowe.md`](kopie-zapasowe.md#przenosiny-na-inny-serwer).
+
+> **Poufne dane.** Kopia zawiera `.env`, certyfikaty i dane aplikacji. Przechowuj ją
+> zaszyfrowaną i przenoś bezpiecznym kanałem. Nie dodawaj jej do repozytorium i nie
+> wklejaj jej zawartości do logów ani zgłoszeń.
+
+Polecenia wykonuj jako root (`sudo -i`): repozytorium leży w `/root/CMDB`, do którego
+zwykły użytkownik nie ma dostępu.
 
 ## 1. Przygotuj nowy serwer
 
-Zainstaluj Ubuntu i Docker Compose:
+Zainstaluj Dockera z wtyczką Compose i sprawdź, czy działa:
 
 ```bash
-sudo apt-get update
-sudo apt-get install -y docker.io docker-compose-v2 ca-certificates
-sudo systemctl enable --now docker
-sudo usermod -aG docker "$USER"
-```
-
-Po tej komendzie wyloguj się i zaloguj ponownie albo uruchom nową sesję z grupą
-`docker`. Sprawdź środowisko:
-
-```bash
+apt-get update
+apt-get install -y docker.io docker-compose-v2 ca-certificates
+systemctl enable --now docker
 docker version
 docker compose version
 ```
 
-Serwer produkcyjny CMDB używa PostgreSQL 16. Muszą być dostępne porty 80 i 443 oraz
-wychodzące połączenie HTTPS.
+PostgreSQL 16 przychodzi jako obraz kontenera (`postgres:16-alpine`) — nie instaluj go
+na hoście. Serwer musi mieć wolne porty 80 i 443 oraz wychodzący dostęp HTTPS.
 
-## 2. Weryfikuj paczkę kopii
+## 2. Sprawdź kopię
 
-Przygotuj katalog z plikami kopii:
+W katalogu kopii powinny być:
 
-- `cmdb-files.tar` — kod, `.env`, certyfikaty i wolumeny Docker,
-- `cmdb-db.dump` — zrzut PostgreSQL w formacie własnym `pg_dump -Fc`,
+- `cmdb-files.tar` — kod, `.env`, certyfikaty i wolumeny Dockera,
+- `cmdb-db.dump` — zrzut bazy z `pg_dump -Fc` (format custom),
 - `cmdb-db-globals.sql` — role i ustawienia globalne PostgreSQL,
 - `SHA256SUMS.txt` — sumy kontrolne plików kopii.
 
-Uruchom weryfikację:
+Wskaż katalog kopii (zmienna przyda się w kolejnych krokach) i sprawdź sumy:
 
 ```bash
+KOPIA=/root/kopia-cmdb
+cd "$KOPIA"
 sha256sum -c SHA256SUMS.txt
 ```
 
-Nie kontynuuj, gdy suma kontrolna się nie zgadza.
+Jeśli któraś suma się nie zgadza, nie kontynuuj.
 
 ## 3. Rozpakuj kod i wolumeny
 
-Na czystym serwerze rozpakuj zawartość archiwum do `/`:
+Wolumeny trafiają prosto do `/var/lib/docker/volumes`, więc na czas rozpakowywania
+Docker musi być zatrzymany — w kroku 1 został uruchomiony. Rozpakowanie pod działający
+Docker może uszkodzić jego metadane wolumenów.
 
 ```bash
-sudo tar -C / -xf cmdb-files.tar root/CMDB opt/cmdb-agent var/lib/docker/volumes
+systemctl stop docker.socket docker
+tar -C / -xf "$KOPIA/cmdb-files.tar" root/CMDB var/lib/docker/volumes
+systemctl start docker
 ```
 
-Typowa zawartość to:
+Typowa zawartość:
 
 - `/root/CMDB` — repozytorium i konfiguracja produkcyjna,
-- `/root/CMDB/deploy/.env` — sekretne ustawienia środowiska,
+- `/root/CMDB/deploy/.env` — sekrety i ustawienia środowiska,
 - `/root/CMDB/deploy/certs/` — certyfikat i klucz prywatny,
-- wolumeny `deploy_releases`, `deploy_helpdesk`, `deploy_wiedza`, `deploy_kopie`.
+- wolumeny `deploy_releases`, `deploy_helpdesk`, `deploy_wiedza`, `deploy_kopie`
+  (jeśli archiwum zawiera też `deploy_pgdata`, patrz „Baza się nie inicjalizuje”
+  w sekcji 11).
 
-Należy przywrócić archiwum z zatrzymanym Dockerem. Jeśli Docker był już uruchomiony,
-uruchom najpierw czyste wolumeny i skopiuj dane ręcznie zamiast zastępować katalogi
-Bazy danych działającego serwera.
+Agenta CMDB, jeśli działał na starym serwerze, zainstaluj od nowa poleceniem z zakładki
+**Instalacja agenta**. Sam katalog `/opt/cmdb-agent` nie wystarczy: konfiguracja agenta
+leży w `/etc/cmdb-agent`, a jego usługi w systemd.
 
 Sprawdź pliki:
 
 ```bash
-sudo ls -l /root/CMDB/deploy/.env
-sudo ls -l /root/CMDB/deploy/certs/fullchain.pem /root/CMDB/deploy/certs/privkey.pem
-sudo docker volume ls | grep '^deploy_'
+ls -l /root/CMDB/deploy/.env
+ls -l /root/CMDB/deploy/certs/fullchain.pem /root/CMDB/deploy/certs/privkey.pem
+docker volume ls -q | grep '^deploy_'
 ```
 
 ## 4. Ustaw uprawnienia konfiguracji
 
 ```bash
-sudo chmod 600 /root/CMDB/deploy/.env
-sudo chmod 600 /root/CMDB/deploy/certs/privkey.pem
-sudo chmod 755 /root/CMDB
+chmod 600 /root/CMDB/deploy/.env /root/CMDB/deploy/certs/privkey.pem
 ```
 
-Jeśli użytkownik niezależny od `root` ma zarządzać aplikacją, przenieś katalog
-repozytorium z `/root/CMDB` do katalogu jego pracy i dostosuj w Compose ścieżki.
-W niniejszej procedurze Docker Compose jest uruchamiany przez `sudo`.
+Procedura zakłada, że CMDB stoi w `/root/CMDB`, tak jak na starym serwerze. Jeśli
+aplikacją ma zarządzać inny użytkownik niż `root`, przenieś katalog do jego katalogu
+domowego. Ścieżki w `docker-compose.yml` są względne, więc zmienić trzeba tylko
+ścieżki w tej procedurze i we wpisie crona z kopią zapasową.
 
-## 5. Przywróć role i utwórz bazę
+## 5. Uruchom bazę i odtwórz role
 
-Uruchom tylko bazę PostgreSQL:
+Uruchom tylko kontener bazy:
 
 ```bash
-cd /root/CMDB
-sudo docker compose -f deploy/docker-compose.yml up -d db
-sudo docker compose -f deploy/docker-compose.yml ps
+cd /root/CMDB/deploy
+docker compose up -d db
+docker compose ps
 ```
 
-Nadaj nazwę kontenerowi zgodną z Twoją instalacją. Odtwarzając ten backup z codziennego
-stosu nazwa jest zwykle `deploy-db-1`.
+Wszystkie dalsze polecenia `docker compose` wykonuj z katalogu `/root/CMDB/deploy`.
+Compose znajdzie tam `docker-compose.yml` i `.env`, a projekt dostanie nazwę `deploy`,
+tak jak na starym serwerze — stąd nazwy wolumenów `deploy_*`.
 
-Poczekaj na stan `healthy`, potem odtwórz role globalne:
+Poczekaj, aż `db` będzie w stanie `healthy`, potem odtwórz role globalne:
 
 ```bash
-sudo docker exec -i deploy-db-1 psql -U postgres -d postgres \
-  < cmdb-db-globals.sql
+docker compose exec -T db psql -U cmdb -d postgres < "$KOPIA/cmdb-db-globals.sql"
 ```
 
-Plik `cmdb-db-globals.sql` może zawierać role istniejącej bazy. Jeśli przywracasz na
-czystym serwerze i role nie istnieją, polecenie wykonuje zwykle czysty import.
+Superużytkownikiem bazy jest konto z `POSTGRES_USER` (domyślnie `cmdb`), założone przez
+obraz PostgreSQL przy pierwszym starcie. Roli `postgres` w tym kontenerze nie ma, więc
+`psql -U postgres` skończy się błędem `role "postgres" does not exist`. Komunikat
+`role "cmdb" already exists` przy imporcie ról jest spodziewany — można go zignorować.
 
-Utwórz bazę tylko wtedy, gdy nie została utworzona przez Docker Compose:
+Bazy `cmdb` nie trzeba zakładać: obraz tworzy ją przy pierwszym starcie na pustym
+wolumenie (`POSTGRES_DB`). Sprawdź tylko, czy jest:
 
 ```bash
-sudo docker exec deploy-db-1 psql -U postgres -d postgres \
-  -c "CREATE DATABASE cmdb OWNER cmdb;"
+docker compose exec -T db psql -U cmdb -d postgres -c '\l cmdb'
 ```
 
-Ta komenda zwróci błąd, jeśli baza już istnieje — można ją zignorować po sprawdzeniu,
-że baza działa.
+Gdyby jej nie było, utwórz ją:
+
+```bash
+docker compose exec -T db psql -U cmdb -d postgres -c "CREATE DATABASE cmdb OWNER cmdb;"
+```
 
 ## 6. Odtwórz dane PostgreSQL
 
-Z katalogu kopii uruchom:
-
 ```bash
-sudo docker exec -i deploy-db-1 pg_restore \
-  -U cmdb -d cmdb --clean --if-exists \
-  < cmdb-db.dump
+docker compose exec -T db pg_restore -U cmdb -d cmdb --clean --if-exists \
+  < "$KOPIA/cmdb-db.dump"
 ```
 
 Sprawdź liczbę tabel:
 
 ```bash
-sudo docker exec deploy-db-1 psql -U cmdb -d cmdb -v ON_ERROR_STOP=1 \
+docker compose exec -T db psql -U cmdb -d cmdb -v ON_ERROR_STOP=1 \
   -c "SELECT count(*) AS tabel FROM information_schema.tables WHERE table_schema='public';"
 ```
 
-Spodziewana liczba zależy od wersji kopii; przy PostgreSQL 16 i tym backupie była to
-64 tabele.
+Spodziewana liczba zależy od wersji kopii; przy kopii, na której sprawdzano tę
+procedurę (PostgreSQL 16), były to 64 tabele.
 
 ## 7. Uruchom pełny CMDB
 
 ```bash
-cd /root/CMDB
-sudo docker compose -f deploy/docker-compose.yml up -d --build
-sudo docker compose -f deploy/docker-compose.yml ps
+cd /root/CMDB/deploy
+export CMDB_WERSJA="$(git -C /root/CMDB log -1 --format='%h (%cs)')"
+docker compose up -d --build
+docker compose ps
 ```
 
-Sprawdź zdrowie usługi:
+`CMDB_WERSJA` trafia do obrazu i do stopki panelu — tak samo robi `deploy/wdroz.sh`.
+Bez niej serwer poda wersję „nieznana”.
+
+Sprawdź, czy serwer odpowiada:
 
 ```bash
 curl -kfsS https://127.0.0.1/api/v1/health
-sudo docker compose -f deploy/docker-compose.yml logs --tail=100 server
+docker compose logs --tail=100 server
 ```
 
-Oczekiwana odpowiedź zawiera `"status":"ok"`. Kontenery `db`, `server` i `proxy`
-muszą być w stanie `Up` lub `healthy`.
+Oczekiwana odpowiedź zawiera `"status":"ok"` i numer wersji. Kontenery `db`, `server`
+i `proxy` muszą być w stanie `Up`, a `db` i `server` dodatkowo `healthy`.
 
 ## 8. DNS i certyfikat
 
-W nowym środowisku podmień DNS `CMDB_PUBLIC_URL` na adres nowego serwera albo
-zaktualizuj adres w `deploy/.env`. Wymagane wartości to co najmniej:
+`.env` pochodzi z kopii, więc powinien być kompletny. Upewnij się, że są w nim
+co najmniej:
 
-- `POSTGRES_PASSWORD`,
-- `POSTGRES_DB`,
-- `POSTGRES_USER`,
-- `CMDB_SECRET_KEY`,
+- `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_USER`,
+- `CMDB_SECRET_KEY` — **ten sam co na starym serwerze**. Szyfruje zapisane w bazie
+  sekrety (m.in. 2FA, hasła skrzynki helpdesku, LDAP, Nutanix); z innym kluczem baza
+  wstanie bez błędu, ale te funkcje przestaną działać,
 - `CMDB_PUBLIC_URL`,
-- `CMDB_PROXY_SUBNET` i `CMDB_PROXY_IP`, jeśli sieć produkcyjna jest zmieniona.
+- `CMDB_PROXY_SUBNET` i `CMDB_PROXY_IP`, jeśli na nowym serwerze domyślna sieć
+  `172.30.77.0/24` koliduje z inną.
 
-Jeśli certyfikat był wystawiony dla oryginalnej nazwy DNS, nie będzie ważny dla adresu
-IP. Dla testu można użyć `curl -k`, ale na produkcji użyj certyfikatu dla nowej nazwy
-DNS i umieść go jako:
+Jeśli serwer zachowuje nazwę, skieruj jej rekord DNS (adres z `CMDB_PUBLIC_URL`) na nowy
+serwer. Jeśli nazwa ma być inna, zmień `CMDB_PUBLIC_URL` w `deploy/.env` i odtwórz
+kontener poleceniem `docker compose up -d server`. Pamiętaj wtedy, że zainstalowane
+agenty nadal łączą się pod starym adresem, a adres zwrotny logowania kontem Google,
+Microsoft czy GitHub jest zarejestrowany u dostawcy na starą nazwę.
+
+Certyfikat wystawiony dla nazwy DNS nie będzie ważny dla adresu IP. Do testów wystarczy
+`curl -k`, ale na produkcji użyj certyfikatu dla właściwej nazwy i umieść go jako:
 
 - `/root/CMDB/deploy/certs/fullchain.pem`,
 - `/root/CMDB/deploy/certs/privkey.pem`.
@@ -179,106 +198,119 @@ DNS i umieść go jako:
 Po zmianie certyfikatu lub konfiguracji nginx:
 
 ```bash
-sudo docker compose -f /root/CMDB/deploy/docker-compose.yml up -d --force-recreate proxy
+docker compose up -d --force-recreate proxy
 ```
 
-## 9. Zmiana hasła użytkownika po restore
+## 9. Hasła i blokady kont po odtworzeniu
 
-Listę kont sprawdź przez bazę:
+Hasła wracają razem z bazą. Jeśli mimo to trzeba komuś ustawić nowe, listę kont
+odczytasz z bazy:
 
 ```bash
-sudo docker exec deploy-db-1 psql -U cmdb -d cmdb \
-  -c "SELECT id,email,role FROM portal_users ORDER BY email;"
+docker compose exec -T db psql -U cmdb -d cmdb \
+  -c "SELECT id, email, role, is_superadmin FROM portal_users ORDER BY email;"
 ```
 
-Zresetuj hasło interaktywnie:
+Nowe hasło konta lokalnego (polecenie zapyta o nie interaktywnie; `--bez-2fa` zdejmuje
+dodatkowo weryfikację dwuetapową, np. po zgubieniu telefonu):
 
 ```bash
-sudo docker exec -it deploy-server-1 python -m cmdb_server.cli \
+docker compose exec server python -m cmdb_server.cli \
   user-password --email adres@firma.pl
 ```
 
-Jeśli wymagane jest również zdjęcie blokady logowania:
+Zdjęcie blokady logowania — konta albo adresu IP, z którego przychodziły próby:
 
 ```bash
-sudo docker exec deploy-server-1 python -m cmdb_server.cli \
-  odblokuj --email adres@firma.pl
-sudo docker exec deploy-server-1 python -m cmdb_server.cli \
-  odblokuj --ip 203.0.113.10
+docker compose exec server python -m cmdb_server.cli odblokuj --email adres@firma.pl
+docker compose exec server python -m cmdb_server.cli odblokuj --ip 203.0.113.10
 ```
 
-Nazwę kontenera serwera sprawdź poleceniem `docker ps` i zastąp `deploy-server-1`.
-Zastąp adres IP przykładowym rzeczywistym adresem publicznym użytkownika.
+Zamiast przykładowego `203.0.113.10` podaj rzeczywisty adres publiczny, z którego
+logował się użytkownik.
 
 ## 10. Kontrola po odtworzeniu
 
 ```bash
+cd /root/CMDB/deploy
+
 # Kontenery
-sudo docker compose -f /root/CMDB/deploy/docker-compose.yml ps
+docker compose ps
 
 # API
 curl -kfsS https://127.0.0.1/api/v1/health
 
 # Logi
-sudo docker compose -f /root/CMDB/deploy/docker-compose.yml logs --tail=100 server
+docker compose logs --tail=100 server
 
 # Wolumeny
-sudo docker volume ls | grep '^deploy_'
+docker volume ls -q | grep '^deploy_'
 
 # Baza
-sudo docker exec deploy-db-1 psql -U cmdb -d cmdb \
-  -c "SELECT count(*) FROM portal_users;"
+docker compose exec -T db psql -U cmdb -d cmdb -c "SELECT count(*) FROM portal_users;"
 ```
 
-Po pełnym zalogowaniu sprawdź:
+Po zalogowaniu do panelu sprawdź:
 
 - listę maszyn i ostatnie raporty,
-- załączniki helpdesku,
-- artykuły i załączniki wiedzy,
+- załączniki helpdesku i odbieranie poczty ze skrzynki helpdesku,
+- artykuły i załączniki bazy wiedzy,
 - wydania agentów,
-- logowanie użytkowników i reset 2FA,
-- poprawność publicznego adresu w skryptach instalacyjnych agentów.
+- logowanie użytkowników, także z weryfikacją dwuetapową,
+- poprawność publicznego adresu w skryptach instalacyjnych agentów,
+- wpis crona z nocną kopią zapasową — crontab hosta nie jest odtwarzany tą procedurą
+  (patrz [`kopie-zapasowe.md`](kopie-zapasowe.md#codziennie-o-300)).
 
 ## 11. Najczęstsze problemy
 
 ### Brak Docker Compose
 
-Zainstaluj ponownie wtyczkę:
+Gdy `docker compose version` zgłasza nieznane polecenie, doinstaluj wtyczkę:
 
 ```bash
-sudo apt-get install -y docker-compose-v2
+apt-get install -y docker-compose-v2
 ```
 
 ### Brak wolumenu po rozpakowaniu
 
-Sprawdź archiwum i katalog Docker:
+Sprawdź, jakie wolumeny są w archiwum i w katalogu Dockera:
 
 ```bash
-sudo tar -tf cmdb-files.tar | grep 'var/lib/docker/volumes'
-sudo ls -la /var/lib/docker/volumes
+tar -tf "$KOPIA/cmdb-files.tar" | grep '^var/lib/docker/volumes/' | cut -d/ -f1-5 | sort -u
+ls -la /var/lib/docker/volumes
 ```
 
-Nie kopuj wolumenów za pomocą zwykłego `tar` do działającego Docker Engine. Najpierw
-zatrzymaj kontenery i wykonaj kopię na poziomie katalogów wolumenów.
+Nie rozpakowuj wolumenów, gdy Docker działa — zatrzymaj go, rozpakuj archiwum i uruchom
+go ponownie, jak w kroku 3.
 
 ### Baza się nie inicjalizuje
 
-Jeśli wolumen `deploy_pgdata` istnieje i zawiera dane z oryginalnego hosta, Docker nie
-uruchomi ponownie inicjalizacji standardowego obrazu PostgreSQL. Wtedy przywróć dane
-poleceniem `pg_restore` zamiast usuwania wolumenu.
+Jeśli wolumen `deploy_pgdata` przyszedł z archiwum i zawiera dane ze starego serwera,
+obraz PostgreSQL pomija inicjalizację: zmienne `POSTGRES_*` nie mają wtedy wpływu,
+a hasło roli `cmdb` jest takie jak na starym serwerze (musi się zgadzać
+z `POSTGRES_PASSWORD` w `.env`). Nie usuwaj wtedy wolumenu, tylko odtwórz dane
+poleceniem `pg_restore` (krok 6).
+
+Jeśli baza z takim wolumenem w ogóle nie wstaje (pliki skopiowane z działającej bazy
+bywają niespójne), zatrzymaj ją, usuń wolumen poleceniem
+`docker volume rm deploy_pgdata` i zacznij od kroku 5 — `cmdb-db.dump` jest pełną kopią
+danych.
 
 ### Logowanie nadal zwraca 429
 
-Nastąpiła blokada IP. Zdejmij ją poleceniem `odblokuj --ip ADRES_IP` oraz blokadę
-konta poleceniem `odblokuj --email EMAIL`. Przeładowanie strony nie wystarczy, jeśli
-blokada jest nadal wpisana w bazie.
+To blokada po nieudanych próbach logowania. Jest zapisana w bazie, więc nie zdejmie jej
+ani przeładowanie strony, ani restart kontenera. Zdejmij blokadę adresu
+(`odblokuj --ip ADRES_IP`) i konta (`odblokuj --email EMAIL`), jak w sekcji 9.
 
-### Brak endpointu przez IP
+Kod 429 zwraca też nginx po kilku szybkich próbach logowania z rzędu — ta blokada
+mija sama po minucie.
 
-Sprawdź natychmiast endpoint przez localhost i poprawny Host:
+### Serwer nie odpowiada pod swoją nazwą
+
+Sprawdź odpowiedź lokalnie, podając nazwę serwera w nagłówku `Host`:
 
 ```bash
 curl -kfsS -H 'Host: cmdb.newcenter.pl' https://127.0.0.1/api/v1/health
 ```
 
-Następnie sprawdź certyfikat i DNS publiczny.
+Jeśli lokalnie działa, sprawdź publiczny DNS, zaporę (porty 80 i 443) i certyfikat.

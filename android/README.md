@@ -7,37 +7,37 @@ Natywna aplikacja Android dla portalu Nexassert CMDB. Nie osadza portalu w WebVi
 - Android Studio z JDK 17
 - Android SDK 35
 - serwer CMDB z API `/api/v1/mobile`
-- publiczny adres serwera z prawidlowym certyfikatem HTTPS
+- publiczny adres serwera z prawidłowym certyfikatem HTTPS
 
 ## Uruchomienie
 
-1. Otworz katalog `android` w Android Studio.
-2. Poczekaj na synchronizacje Gradle.
-3. Uruchom konfiguracje `app` na emulatorze lub telefonie z Androidem 8+.
-4. Na ekranie logowania wpisz pelny adres portalu, np. `https://cmdb.example.pl`.
+1. Otwórz katalog `android` w Android Studio.
+2. Poczekaj na synchronizację Gradle.
+3. Uruchom konfigurację `app` na emulatorze lub telefonie z Androidem 8+.
+4. Na ekranie logowania wpisz pełny adres portalu, np. `https://cmdb.example.pl`.
 
-Adres HTTP jest celowo odrzucany. Token sesji jest przechowywany przy uzyciu
-Android Keystore, a kopie zapasowe aplikacji sa wylaczone, aby poswiadczenie
-nie trafilo do backupu konta Google.
+Adres HTTP jest celowo odrzucany. Token sesji jest przechowywany przy użyciu
+Android Keystore, a kopie zapasowe aplikacji są wyłączone, aby poświadczenie
+nie trafiło do kopii zapasowej konta Google.
 
 ## Zakres API
 
 - logowanie tym samym kontem co portal,
 - izolacja firm i tryb globalnego audytora/superadmina,
 - pulpit,
-- maszyny i karty urzadzen,
-- osoby, przypisania i slowniki,
+- maszyny i karty urządzeń,
+- osoby, przypisania i słowniki,
 - historia zmian i audyt,
-- definicje raportow oraz wysylka na zadanie.
+- definicje raportów oraz wysyłka na żądanie.
 
-Drugi etap dodaje wyszukiwanie maszyn, edycje przypisan oraz komplet
-slownikow. Formularze osob, dzialow, lokalizacji i dostawcow sa budowane
-dynamicznie ze schematu firmy, wiec zmiana pol w portalu nie wymaga wydania
+Drugi etap dodaje wyszukiwanie maszyn, edycję przypisań oraz komplet
+słowników. Formularze osób, działów, lokalizacji i dostawców są budowane
+dynamicznie ze schematu firmy, więc zmiana pól w portalu nie wymaga wydania
 nowej wersji aplikacji.
 
-Uprawnienia `viewer`, `admin`, `superadmin` i `global_viewer` sa wyliczane po
+Uprawnienia `viewer`, `admin`, `superadmin` i `global_viewer` są wyliczane po
 stronie serwera. Ukrycie przycisku w aplikacji nie jest mechanizmem ochrony;
-kazdy zapis jest ponownie autoryzowany i audytowany przez API.
+każdy zapis jest ponownie autoryzowany i audytowany przez API.
 
 ## Wydanie 0.2.0 — drugi etap
 
@@ -66,6 +66,10 @@ miejsca na koncie — po kilkunastu buildach wysyłka kończyła się błędem
 „Artifact storage quota has been hit”, czyli APK był zbudowany, ale nie było
 jak go pobrać.
 
+Backend musi zawierać drugi etap API — samo zainstalowanie APK nie aktualizuje serwera.
+Po wdrożeniu backendu zaloguj się kontem portalu. Telefon musi mieć dostęp sieciowy
+oraz ufać certyfikatowi HTTPS serwera. To nadal wydanie testowe, nie publikacja w sklepie.
+
 ### Rozdanie aplikacji technikom (kod QR w portalu)
 
 Repozytorium jest prywatne, więc telefon technika nie pobierze APK z wydania
@@ -87,9 +91,6 @@ adres przepisany komuś innemu przestaje działać po pół godzinie.
 APK leży w podkatalogu katalogu wydań agenta (`releases/mobilna`), czyli na
 wolumenie, który już jest w `docker compose` i wchodzi do kopii zapasowej —
 plik przeżywa odtworzenie kontenera.
-Backend musi zawierać drugi etap API — samo zainstalowanie APK nie aktualizuje serwera.
-Po wdrożeniu backendu zaloguj się kontem portalu. Telefon musi mieć dostęp sieciowy
-oraz ufać certyfikatowi HTTPS serwera. To nadal wydanie testowe, nie publikacja w sklepie.
 
 Od wersji 0.5.1 wszystkie wydania są podpisane tym samym kluczem debugowym
 (`android/keystore/cmdb-debug.keystore`), więc instalują się na wierzch
@@ -194,7 +195,7 @@ Aplikacja 0.2.2 pokazuje czas do ponownej próby. Administrator może odblokowa�
 logowanie z katalogu `deploy` poleceniem:
 
 ```bash
-docker compose exec server cmdb-admin odblokuj --wszystko
+docker compose exec server python -m cmdb_server.cli odblokuj --wszystko
 ```
 
 Po odblokowaniu przed kolejną próbą sprawdź hasło przez portal WWW. Sam restart

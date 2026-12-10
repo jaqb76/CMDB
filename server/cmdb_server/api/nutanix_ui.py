@@ -65,7 +65,7 @@ def _wybrane(db: Session, asset: Asset, dostawca: str, polaczenie_id: str):
     if polaczenie_id:
         row = nutanix.polaczenie(db, asset, dostawca, polaczenie_id)
         if row is None:
-            raise HTTPException(404, "nie ma takiego polaczenia")
+            raise HTTPException(404, "nie ma takiego połączenia")
         return row
     lista = nutanix.polaczenia(db, asset, dostawca)
     return lista[0] if len(lista) == 1 else None
@@ -88,9 +88,9 @@ def _zapisz(dostawca: str, asset_id: str, request: Request, polaczenie_id: str, 
         # Formularz bez identyfikatora, ale z rewizja - rewizja wskazuje polaczenie.
         row = next((r for r in nutanix.polaczenia(db, asset, dostawca) if r.revision == revision), None)
     if revision != nutanix.wersja(row):
-        raise HTTPException(409, "konfiguracja zmienila sie w miedzyczasie; odswiez strone")
+        raise HTTPException(409, "konfiguracja zmieniła się w międzyczasie; odśwież stronę")
     if interwal_minut not in nutanix.INTERWALY_MINUT:
-        raise HTTPException(422, "niedozwolony odstep odczytu")
+        raise HTTPException(422, "niedozwolony odstęp odczytu")
     # Zgode na http znaja OpenStack i Ceph; Prism i vCenter dostaja zwykle "zly adres".
     bez_tls = bez_tls and opis["http"]
     if opis["http"] and not bez_tls and any(
@@ -198,7 +198,7 @@ def _usun(dostawca: str, asset_id: str, request: Request, polaczenie_id: str, cs
     _require_write(ctx)
     asset = _maszyna(db, ctx, asset_id)
     if not polaczenie_id:
-        raise HTTPException(422, "wskaz polaczenie")
+        raise HTTPException(422, "wskaż połączenie")
     row = _wybrane(db, asset, dostawca, polaczenie_id)
     # Ta sama blokada co przy przyjmowaniu odczytu - usuniecie nie moze
     # przeplesc sie z synchronizacja tych samych obiektow.
