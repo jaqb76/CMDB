@@ -1,10 +1,10 @@
-"""Kolektor Linux na plytach ARM (Raspberry Pi).
+"""Kolektor Linux na płytach ARM (Raspberry Pi).
 
-DMI (/sys/class/dmi/id) to firmware x86 - na plytach ARM nie istnieje.
-Bez siegania do drzewa urzadzen i /proc/cpuinfo producent, model i numer
-seryjny Raspberry Pi wychodzilyby puste.
+DMI (/sys/class/dmi/id) to firmware x86 - na płytach ARM nie istnieje.
+Bez sięgania do drzewa urządzeń i /proc/cpuinfo producent, model i numer
+seryjny Raspberry Pi wychodziłyby puste.
 
-Testy podstawiaja tresc plikow, wiec dzialaja na kazdym systemie.
+Testy podstawiają treść plików, więc działają na każdym systemie.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import pytest
 from cmdb_agent.collectors import linux as kolektor
 from cmdb_agent.config import AgentConfig
 
-# Prawdziwa tresc z Raspberry Pi 4 z 64-bitowym Ubuntu.
+# Prawdziwa treść z Raspberry Pi 4 z 64-bitowym Ubuntu.
 CPUINFO_PI = """processor\t: 0
 BogoMIPS\t: 108.00
 Features\t: fp asimd evtstrm crc32 cpuid
@@ -32,7 +32,7 @@ Serial\t\t: 100000003d1f9c21
 Model\t\t: Raspberry Pi 4 Model B Rev 1.4
 """
 
-# Pliki drzewa urzadzen koncza sie bajtem zerowym.
+# Pliki drzewa urządzeń kończą się bajtem zerowym.
 DRZEWO_PI = {
     "model": "Raspberry Pi 4 Model B Rev 1.4" + chr(0),
     "serial-number": "100000003d1f9c21" + chr(0),
@@ -42,7 +42,7 @@ DRZEWO_PI = {
 
 @pytest.fixture
 def raspberry(monkeypatch):
-    """Maszyna bez DMI, z drzewem urzadzen - czyli Raspberry Pi."""
+    """Maszyna bez DMI, z drzewem urządzeń - czyli Raspberry Pi."""
     def fake_read_text(sciezka, default=""):
         tekst = str(sciezka).replace("\\", "/")
         if "/sys/class/dmi/" in tekst:
@@ -70,10 +70,10 @@ def test_numer_seryjny_z_drzewa_urzadzen(raspberry):
 
 
 def test_producent_wywiedziony_z_identyfikatora(raspberry):
-    """Plyty ARM nie podaja producenta osobno.
+    """Płyty ARM nie podają producenta osobno.
 
     Bierzemy go z identyfikatora "raspberrypi,4-model-b", a nie z nazwy
-    modelu - z "Raspberry Pi 4 Model B" pierwszy czlon to samo "Raspberry".
+    modelu - z "Raspberry Pi 4 Model B" pierwszy człon to samo "Raspberry".
     """
     assert raspberry.collect_system()["manufacturer"] == "Raspberry Pi"
 
@@ -83,8 +83,8 @@ def test_plyta_rozpoznana(raspberry):
 
 
 def test_architektura_trafia_do_identyfikacji(raspberry):
-    """Serwer musi wiedziec, ktory plik wolno tej maszynie zaproponowac -
-    agent dla x86-64 nie uruchomi sie na ARM."""
+    """Serwer musi wiedzieć, który plik wolno tej maszynie zaproponować -
+    agent dla x86-64 nie uruchomi się na ARM."""
     assert raspberry.identity()["arch"] == "aarch64"
     assert raspberry.identity()["os_family"] == "linux"
 
@@ -98,15 +98,15 @@ def test_procesor_gdy_brak_model_name(raspberry):
 
 
 def test_bajt_zerowy_jest_obcinany(raspberry):
-    """Pliki drzewa urzadzen koncza sie bajtem zerowym - gdyby zostal,
-    trafilby do bazy i do interfejsu."""
+    """Pliki drzewa urządzeń kończą się bajtem zerowym - gdyby został,
+    trafiłby do bazy i do interfejsu."""
     for wartosc in raspberry.collect_system().values():
         if isinstance(wartosc, str):
             assert chr(0) not in wartosc
 
 
 def test_maszyna_x86_nadal_uzywa_dmi(monkeypatch):
-    """Poprawka dla ARM nie moze zepsuc odczytu na zwyklym sprzecie."""
+    """Poprawka dla ARM nie może zepsuć odczytu na zwykłym sprzęcie."""
     def fake_read_text(sciezka, default=""):
         tekst = str(sciezka).replace("\\", "/")
         odpowiedzi = {
@@ -133,12 +133,12 @@ def test_maszyna_x86_nadal_uzywa_dmi(monkeypatch):
     assert system["chassis"] == "Desktop"
 
 
-# --- Raspberry Pi 5: wlasciwosc "compatible" z kilkoma wpisami --------------
+# --- Raspberry Pi 5: właściwość "compatible" z kilkoma wpisami --------------
 #
-# Prawdziwe dane z Pi 5. Wlasciwosc "compatible" zawiera kilka nazw
-# ROZDZIELONYCH bajtem zerowym, od najbardziej szczegolowej do najogolniejszej.
-# Usuwanie tych bajtow zamiast dzielenia po nich sklejalo je w jeden ciag
-# i do bazy trafialo "raspberrypi,5-model-bbrcm,bcm2712".
+# Prawdziwe dane z Pi 5. Właściwość "compatible" zawiera kilka nazw
+# ROZDZIELONYCH bajtem zerowym, od najbardziej szczegółowej do najogólniejszej.
+# Usuwanie tych bajtów zamiast dzielenia po nich sklejało je w jeden ciąg
+# i do bazy trafiało "raspberrypi,5-model-bbrcm,bcm2712".
 
 CPUINFO_PI5 = """processor\t: 0
 BogoMIPS\t: 108.00
@@ -182,7 +182,7 @@ def raspberry5(monkeypatch):
 
 
 def test_lista_compatible_nie_jest_sklejana(raspberry5):
-    """Sedno bledu: wpisy byly laczone w jeden nieczytelny ciag."""
+    """Sedno błędu: wpisy były łączone w jeden nieczytelny ciąg."""
     assert kolektor.czytaj_drzewo_lista("compatible") == [
         "raspberrypi,5-model-b",
         "brcm,bcm2712",
@@ -192,11 +192,11 @@ def test_lista_compatible_nie_jest_sklejana(raspberry5):
 def test_plyta_wymienia_oba_wpisy(raspberry5):
     board = raspberry5.collect_system()["board"]
     assert board == "raspberrypi,5-model-b, brcm,bcm2712"
-    assert "bbrcm" not in board, "wpisy zostaly sklejone"
+    assert "bbrcm" not in board, "wpisy zostały sklejone"
 
 
 def test_procesor_opisany_ukladem_a_nie_plyta(raspberry5):
-    """Ostatni wpis "compatible" opisuje uklad, nie plyte."""
+    """Ostatni wpis "compatible" opisuje układ, nie płytę."""
     assert raspberry5.collect_cpu()["model"] == "Broadcom BCM2712"
 
 
@@ -205,8 +205,8 @@ def test_producent_pi5(raspberry5):
 
 
 def test_rdzenie_fizyczne_nie_sa_puste_na_arm(raspberry5):
-    """Na ARM cpuinfo nie ma "physical id" ani "core id". Te rdzenie istnieja -
-    zwracanie None sugerowaloby maszyne bez procesora."""
+    """Na ARM cpuinfo nie ma "physical id" ani "core id". Te rdzenie istnieją -
+    zwracanie None sugerowałoby maszynę bez procesora."""
     cpu = raspberry5.collect_cpu()
     assert cpu["logical_cores"] == 4
     assert cpu["physical_cores"] == 4
@@ -219,8 +219,8 @@ def test_zaden_bajt_zerowy_nie_przechodzi(raspberry5):
 
 
 def test_rpm_podaje_wersje_z_epoka(monkeypatch):
-    """Red Hat opisuje poprawki wersja z epoka ("1:3.0.7-27.el9"). Bez epoki
-    porownanie z jego danymi bywa bledne, wiec agent podaje ja osobno."""
+    """Red Hat opisuje poprawki wersja z epoką ("1:3.0.7-27.el9"). Bez epoki
+    porównanie z jego danymi bywa błędne, więc agent podaje ją osobno."""
     wyjscie = (
         "openssl-libs\t3.0.7-27.el9\tRed Hat, Inc.\topenssl-3.0.7-27.el9.src.rpm\t1:3.0.7-27.el9\n"
         "bash\t5.1.8-9.el9\tRed Hat, Inc.\tbash-5.1.8-9.el9.src.rpm\t0:5.1.8-9.el9\n"
@@ -236,14 +236,14 @@ def test_rpm_podaje_wersje_z_epoka(monkeypatch):
     assert "%|EPOCH?{%{EPOCH}}:{0}|" in polecenia[0][-1]
     assert pakiety["openssl-libs"]["evr"] == "1:3.0.7-27.el9"
     assert pakiety["openssl-libs"]["source_package"] == "openssl"
-    # Wersja zrodlowa to nadal wersja-wydanie - epoka nie przecieka tam.
+    # Wersja źródłowa to nadal wersja-wydanie - epoka nie przecieka tam.
     assert pakiety["openssl-libs"]["source_version"] == "3.0.7-27.el9"
     assert pakiety["bash"]["evr"] == "0:5.1.8-9.el9"
 
 
 def test_rpm_cve_z_changelogu_zainstalowanej_wersji(monkeypatch):
-    """Changelog jadra 9.7 wymienia luki, ktorych Red Hat nie wpisal do
-    biuletynu 9.7. Kazda zainstalowana wersja osobno, raz na zrodlo."""
+    """Changelog jądra 9.7 wymienia luki, których Red Hat nie wpisał do
+    biuletynu 9.7. Każda zainstalowana wersja osobno, raz na źródło."""
     pakiety_rpm = (
         "kernel-core\t5.14.0-611.55.1.el9_7\tRed Hat, Inc.\tkernel-5.14.0-611.55.1.el9_7.src.rpm\t0:5.14.0-611.55.1.el9_7\n"
         "kernel-modules\t5.14.0-611.55.1.el9_7\tRed Hat, Inc.\tkernel-5.14.0-611.55.1.el9_7.src.rpm\t0:5.14.0-611.55.1.el9_7\n"
@@ -277,8 +277,8 @@ def test_rpm_cve_z_changelogu_zainstalowanej_wersji(monkeypatch):
                                     "CVE-2026-31431", "CVE-2026-31677"]
     assert po_wersji[("kernel-core", "5.14.0-611.30.1.el9_7")]["patched_cves"] == ["CVE-2025-22026"]
     assert "patched_cves" not in po_wersji[("kernel-modules", "5.14.0-611.55.1.el9_7")], \
-        "jeden pakiet na zrodlo i wersje"
-    # Jedno wywolanie rpm na wszystkie changelogi, po konkretnych wersjach.
+        "jeden pakiet na źródło i wersje"
+    # Jedno wywołanie rpm na wszystkie changelogi, po konkretnych wersjach.
     zapytanie = polecenia[1]
     assert zapytanie[:2] == ["rpm", "-q"]
     assert "kernel-core-5.14.0-611.55.1.el9_7" in zapytanie

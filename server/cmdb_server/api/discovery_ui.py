@@ -55,10 +55,10 @@ def discovery_page(request: Request, view: str = Query("pending", pattern="^(pen
 @router.get("/assets/{asset_id}/discovery-policy")
 def policy_page(asset_id: str, user: PortalUser = Depends(require_user),
                 ctx: TenantContext = Depends(resolve_tenant), db: Session = Depends(get_db)):
-    """Dawny adres polityki. Skaner jest teraz podzakladka karty maszyny.
+    """Dawny adres polityki. Skaner jest teraz podzakładka karty maszyny.
 
-    Przekierowanie zamiast 404, bo stary adres siedzi w zakladkach
-    przegladarek i w dokumentacji wewnetrznej klientow.
+    Przekierowanie zamiast 404, bo stary adres siedzi w zakładkach
+    przeglądarek i w dokumentacji wewnętrznej klientów.
     """
     asset = get_asset(db, ctx, asset_id)
     if asset is None:
@@ -111,8 +111,8 @@ def save_policy(asset_id: str, request: Request, enabled: bool = Form(False), au
 def discovery_detail(device_id: str, request: Request, user: PortalUser = Depends(require_user),
                      ctx: TenantContext = Depends(resolve_tenant), db: Session = Depends(get_db)):
     device = _candidate(db, ctx, device_id)
-    # Podpowiedzi z adresow zgloszonych przez same maszyny - maszyna z kilkoma
-    # interfejsami ma kilka adresow, a pole primary_ip zna tylko jeden.
+    # Podpowiedzi z adresów zgłoszonych przez same maszyny - maszyna z kilkoma
+    # interfejsami ma kilka adresów, a pole primary_ip zna tylko jeden.
     katalog = dopasowanie.indeks(db, ctx.tenant_id)
     kandydaci = dopasowanie.podpowiedzi(katalog, device.observation.get("mac", ""), device.ip)
     matches = db.execute(select(Asset).where(Asset.tenant_id == ctx.tenant_id,

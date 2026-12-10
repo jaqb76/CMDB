@@ -1,11 +1,11 @@
 """Czyja jest piłka: kiedy zgłoszenie czeka na naszą odpowiedź.
 
-Regula jest jedna: zgloszenie czeka, dopoki ostatnia wiadomosc w watku
-przyszla od klienta. Kasuje ja WYLACZNIE odpowiedz, ktora do niego poszla -
-nie obejrzenie sprawy, nie zmiana statusu, nie komentarz wewnetrzny.
+Reguła jest jedna: zgłoszenie czeka, dopóki ostatnia wiadomość w wątku
+przyszła od klienta. Kasuje ją WYŁĄCZNIE odpowiedź, która do niego poszła -
+nie obejrzenie sprawy, nie zmiana statusu, nie komentarz wewnętrzny.
 
-Dzieki temu nie trzeba nigdzie trzymac stanu "przeczytane". Cena jest taka,
-ze regula musi byc szczelna w kilku miejscach naraz - i wlasnie o tym sa te
+Dzięki temu nie trzeba nigdzie trzymać stanu "przeczytane". Cena jest taka,
+że reguła musi być szczelna w kilku miejscach naraz - i właśnie o tym są te
 testy.
 """
 from __future__ import annotations
@@ -84,7 +84,7 @@ def _czeka(tenant_id: str) -> set[str]:
         return helpdesk.czekaja_na_odpowiedz(db, [tenant_id])
 
 
-# --- sama regula ------------------------------------------------------------
+# --- sama reguła ------------------------------------------------------------
 
 def test_nowe_zgloszenie_czeka_od_razu(client, tenant_a, smtp):
     _firma(tenant_a["id"])
@@ -110,7 +110,7 @@ def test_odpowiedz_do_klienta_kasuje_licznik(client, tenant_a, smtp):
 
 
 def test_odpowiedz_klienta_wraca_do_czekajacych(client, tenant_a, smtp):
-    """Pilka odbija sie tam i z powrotem, a licznik ma za nia nadazac."""
+    """Piłka odbija się tam i z powrotem, a licznik ma za nią nadążać."""
     _firma(tenant_a["id"])
     _skrzynka()
     zgloszenie_id = _zgloszenie(tenant_a["id"])
@@ -135,7 +135,7 @@ def test_odpowiedz_klienta_wraca_do_czekajacych(client, tenant_a, smtp):
 
 
 def test_komentarz_wewnetrzny_nie_kasuje_licznika(client, tenant_a, smtp):
-    """Notatka dla siebie nie jest odpowiedzia - klient nic nie dostal."""
+    """Notatka dla siebie nie jest odpowiedzią - klient nic nie dostał."""
     _firma(tenant_a["id"])
     zgloszenie_id = _zgloszenie(tenant_a["id"])
     technik_id = _technik("wladek@mojadomena.pl", [tenant_a["id"]])
@@ -151,11 +151,11 @@ def test_komentarz_wewnetrzny_nie_kasuje_licznika(client, tenant_a, smtp):
 
 
 def test_potwierdzenie_automatyczne_nie_kasuje_licznika(client, tenant_a, smtp):
-    """Automat pisze do klienta, ale nikt mu nie odpowiedzial.
+    """Automat pisze do klienta, ale nikt mu nie odpowiedział.
 
-    To jest pulapka tej reguly: potwierdzenie przyjecia idzie do klienta
-    w chwili powstania zgloszenia. Gdyby liczylo sie jak odpowiedz, KAZDE nowe
-    zgloszenie kasowaloby sie samo i licznik nigdy nic by nie pokazal.
+    To jest pułapka tej reguły: potwierdzenie przyjęcia idzie do klienta
+    w chwili powstania zgłoszenia. Gdyby liczyło się jak odpowiedź, KAŻDE nowe
+    zgłoszenie kasowałoby się samo i licznik nigdy nic by nie pokazał.
     """
     _firma(tenant_a["id"])
     _skrzynka()
@@ -164,7 +164,7 @@ def test_potwierdzenie_automatyczne_nie_kasuje_licznika(client, tenant_a, smtp):
     with SessionLocal() as db:
         helpdesk_wysylka.wyslij_potwierdzenie(db, db.get(Zgloszenie, zgloszenie_id))
         db.commit()
-        # Potwierdzenie faktycznie wyszlo - to nie jest test na jego brak.
+        # Potwierdzenie faktycznie wyszło - to nie jest test na jego brak.
         assert db.query(WpisZgloszenia).filter_by(
             zgloszenie_id=zgloszenie_id, rodzaj=WPIS_DO_KLIENTA
         ).count() == 1
@@ -173,7 +173,7 @@ def test_potwierdzenie_automatyczne_nie_kasuje_licznika(client, tenant_a, smtp):
 
 
 def test_niewyslana_odpowiedz_nie_kasuje_licznika(client, tenant_a, monkeypatch):
-    """Klient nic nie dostal, wiec pilka dalej jest po naszej stronie."""
+    """Klient nic nie dostał, więc piłka dalej jest po naszej stronie."""
     import smtplib
 
     monkeypatch.setattr(
@@ -197,10 +197,10 @@ def test_niewyslana_odpowiedz_nie_kasuje_licznika(client, tenant_a, monkeypatch)
 
 
 def test_zamkniete_zgloszenie_nie_czeka(client, tenant_a, smtp):
-    """Zamkniecie jest odpowiedzia samo w sobie.
+    """Zamknięcie jest odpowiedzią samo w sobie.
 
-    Wiadomosc o zakonczeniu bywa wylaczona w ustawieniach skrzynki, wiec bez
-    tego wyjatku zamkniete zgloszenie zostawaloby w liczniku na zawsze.
+    Wiadomość o zakończeniu bywa wyłączona w ustawieniach skrzynki, więc bez
+    tego wyjątku zamknięte zgłoszenie zostawałoby w liczniku na zawsze.
     """
     _firma(tenant_a["id"])
     zgloszenie_id = _zgloszenie(tenant_a["id"])
@@ -214,7 +214,7 @@ def test_zamkniete_zgloszenie_nie_czeka(client, tenant_a, smtp):
 
 
 def test_zmiana_statusu_nie_kasuje_licznika(client, tenant_a, smtp):
-    """Przestawienie na "W trakcie" to nie jest odpowiedz dla klienta."""
+    """Przestawienie na "W trakcie" to nie jest odpowiedź dla klienta."""
     _firma(tenant_a["id"])
     zgloszenie_id = _zgloszenie(tenant_a["id"])
 
@@ -254,9 +254,9 @@ def test_belka_pokazuje_liczbe_i_znika_po_odpowiedzi(client, tenant_a, smtp):
     _login(client, "wladek@mojadomena.pl", HASLO)
 
     strona = client.get("/helpdesk").text
-    assert "czeka-sa" in strona, "belka miala pokazac, ze cos czeka"
+    assert "czeka-sa" in strona, "belka miała pokazać, że coś czeka"
     assert "Czeka na odpowiedź" in strona
-    assert "znacznik-czeka" in strona, "zgloszenie mialo byc wyroznione na tablicy"
+    assert "znacznik-czeka" in strona, "zgłoszenie miało być wyróżnione na tablicy"
 
     sciezka = f"/helpdesk/zgloszenie/{zgloszenie_id}"
     client.post(f"{sciezka}/wiadomosc", data={
@@ -270,7 +270,7 @@ def test_belka_pokazuje_liczbe_i_znika_po_odpowiedzi(client, tenant_a, smtp):
 
 
 def test_licznik_jako_json(client, tenant_a, smtp):
-    """Trasa do odswiezania belki. Niczego nie oznacza jako zalatwione."""
+    """Trasa do odświeżania belki. Niczego nie oznacza jako załatwione."""
     _firma(tenant_a["id"])
     _zgloszenie(tenant_a["id"])
     _zgloszenie(tenant_a["id"], "Druga sprawa")
@@ -281,7 +281,7 @@ def test_licznik_jako_json(client, tenant_a, smtp):
     assert odpowiedz.status_code == 200
     assert odpowiedz.json() == {"czeka": 2}
 
-    # Powtorne zapytanie daje to samo - odpytywanie nie kasuje licznika.
+    # Powtórne zapytanie daje to samo - odpytywanie nie kasuje licznika.
     assert client.get("/helpdesk/licznik").json() == {"czeka": 2}
 
 

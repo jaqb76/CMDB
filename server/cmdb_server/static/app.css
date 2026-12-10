@@ -1,5 +1,5 @@
 /* Nexassert - styl panelu. Barwy marki: granat #142A43, niebieski #167CBA,
-   turkus #23B8B0 (te same w agencie i aplikacji mobilnej). Bez zaleznosci zewnetrznych: CSP dopuszcza tylko 'self'. */
+   turkus #23B8B0 (te same w agencie i aplikacji mobilnej). Bez zależności zewnętrznych: CSP dopuszcza tylko 'self'. */
 :root {
   --bg: #f4f7fa;
   --surface: #ffffff;
@@ -17,14 +17,14 @@
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }
 
-/* Motyw ciemny w dwoch wariantach. Lista barw jest powtorzona, bo CSS nie
-   pozwala polaczyc zapytania medialnego z selektorem atrybutu w jednej regule.
+/* Motyw ciemny w dwóch wariantach. Lista barw jest powtórzona, bo CSS nie
+   pozwala połączyć zapytania medialnego z selektorem atrybutu w jednej regule.
 
-   1. Ustawienie systemu - o ile uzytkownik nie wybral jawnie jasnego.
-   2. Jawny wybor uzytkownika - ma pierwszenstwo przed ustawieniem systemu.
+   1. Ustawienie systemu - o ile użytkownik nie wybrał jawnie jasnego.
+   2. Jawny wybór użytkownika - ma pierwszeństwo przed ustawieniem systemu.
 
-   Atrybut data-theme wstawia SERWER na podstawie ciasteczka. Gdyby robil to
-   dopiero JavaScript, przy kazdym wejsciu mignelaby wersja jasna. */
+   Atrybut data-theme wstawia SERWER na podstawie ciasteczka. Gdyby robił to
+   dopiero JavaScript, przy każdym wejściu mignęłaby wersja jasna. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="jasny"]) {
     --bg: #0c1828; --surface: #132339; --border: #24364f; --text: #e6edf5;
@@ -43,8 +43,8 @@
   --danger-bg: #3a1a1a; --danger-fg: #f08a8a;
 }
 
-/* Formularze i obrazy dziedzicza schemat, wiec pola tekstowe, listy rozwijane
-   i paski przewijania nie zostaja jasne w ciemnym motywie. */
+/* Formularze i obrazy dziedziczą schemat, więc pola tekstowe, listy rozwijane
+   i paski przewijania nie zostają jasne w ciemnym motywie. */
 :root[data-theme="ciemny"] { color-scheme: dark; }
 :root[data-theme="jasny"] { color-scheme: light; }
 
@@ -61,7 +61,7 @@ a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 code { font-family: var(--mono); font-size: 0.9em; }
 
-/* --- naglowek --- */
+/* --- nagłówek --- */
 .topbar {
   display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
   padding: 10px 18px; background: var(--surface); border-bottom: 1px solid var(--border);
@@ -72,25 +72,25 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .mainnav a { color: var(--muted); font-weight: 500; }
 .mainnav a:hover { color: var(--text); text-decoration: none; }
 .mainnav .nav-admin { color: var(--accent); }
-/* Prawa strona paska nie lamie sie nigdy: to jeden zestaw akcji, wiec
-   przeniesienie polowy do drugiej linii wyglada jak usterka. Zamiast zawijac,
-   pozwalamy skrocic adres i zwezic liste firm - a na waskim ekranie adres
-   znika calkiem, bo to samo konto otwiera sie z zakladki Konto. */
+/* Prawa strona paska nie łamie się nigdy: to jeden zestaw akcji, więc
+   przeniesienie połowy do drugiej linii wygląda jak usterka. Zamiast zawijać,
+   pozwalamy skrócić adres i zwęzić listę firm - a na wąskim ekranie adres
+   znika całkiem, bo to samo konto otwiera się z zakładki Konto. */
 .userbox {
   display: flex; align-items: center; gap: 8px; flex: none; flex-wrap: nowrap;
   font-size: 13px; color: var(--muted); min-width: 0;
 }
 .userbox > * { flex: none; }
-/* Formularz przelacznika firmy jest jednym elementem paska, ale w srodku ma
-   liste i przycisk - bez tego lamal sie wewnatrz siebie, niezaleznie od tego,
-   ze sam pasek juz sie nie lamie. */
+/* Formularz przełącznika firmy jest jednym elementem paska, ale w środku ma
+   listę i przycisk - bez tego łamał się wewnątrz siebie, niezależnie od tego,
+   że sam pasek już się nie łamie. */
 .userbox form { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
 .user-email {
   min-width: 0; max-width: 190px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 @media (max-width: 1200px) { .user-email { display: none; } }
-/* Menu konta w gornym pasku: konto, pomoc, uklad, wylogowanie. */
+/* Menu konta w górnym pasku: konto, pomoc, układ, wylogowanie. */
 .konto-menu { position: relative; }
 .konto-przycisk {
   display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 3px 8px 3px 3px;
@@ -146,14 +146,14 @@ h2 { font-size: 15px; margin: 0 0 12px; text-transform: uppercase; letter-spacin
 .panel {
   background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 16px; margin-bottom: 16px;
-  /* Szerokie tabele (oprogramowanie, uslugi) przewijaja sie w obrebie panelu,
-     zamiast rozpychac cala strone w poziomie. */
+  /* Szerokie tabele (oprogramowanie, usługi) przewijają się w obrębie panelu,
+     zamiast rozpychać całą stronę w poziomie. */
   overflow-x: auto;
 }
 .two-col { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-/* Trzy listy jednego wyboru obok siebie - rozciagniete na cala szerokosc
-   zajmowaly trzy ekrany zamiast jednego wiersza. */
+/* Trzy listy jednego wyboru obok siebie - rozciągnięte na całą szerokość
+   zajmowały trzy ekrany zamiast jednego wiersza. */
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 860px) { .grid-3 { grid-template-columns: 1fr; } }
 @media (max-width: 900px) { .two-col, .grid-2 { grid-template-columns: 1fr; } }
@@ -187,8 +187,8 @@ input, select, textarea {
   font: inherit; color: var(--text); background: var(--bg);
   border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; width: 100%;
 }
-/* Pola wyboru nie sa polami tekstowymi: rozciagniete na cala szerokosc
-   odpychaly etykiete na drugi koniec wiersza. */
+/* Pola wyboru nie są polami tekstowymi: rozciągnięte na całą szerokość
+   odpychały etykietę na drugi koniec wiersza. */
 input[type="checkbox"], input[type="radio"] {
   width: auto; padding: 0; margin: 0; flex: none;
 }
@@ -196,21 +196,21 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px; font-weight: 600; }
 .stack label:first-child { margin-top: 0; }
 .inline-form { display: inline; }
-/* Atrybut hidden musi wygrywac z display: z klas przyciskow (.btn) - inaczej
-   schowany przez skrypt przycisk zapasowy zostawal na ekranie. */
+/* Atrybut hidden musi wygrywać z display: z klas przycisków (.btn) - inaczej
+   schowany przez skrypt przycisk zapasowy zostawał na ekranie. */
 [hidden] { display: none !important; }
 .filtr-audytu { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .filtr-audytu select { width: auto; min-width: 200px; max-width: 100%; }
 .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
 .filters input, .filters select { width: auto; min-width: 160px; }
-/* Pasek filtrow z podpisami pol - .filters jest bez podpisow i przy czterech
-   listach nie widac juz, ktora jest ktora. Odstep, bo stoi sam na stronie. */
+/* Pasek filtrów z podpisami pól - .filters jest bez podpisów i przy czterech
+   listach nie widać już, która jest która. Odstęp, bo stoi sam na stronie. */
 .row-form-filtry { margin-bottom: 18px; }
 .row-form { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
 .row-form > div { flex: 1; min-width: 200px; }
-/* Ostatnia kolumna to zwykle przycisk. "flex: 0" dawalo mu bazowa szerokosc
-   zero, wiec dluzsza etykieta ("Przygotuj przywrocenie") lamala sie na dwie
-   linie zamiast rozepchnac kolumne. */
+/* Ostatnia kolumna to zwykle przycisk. "flex: 0" dawało mu bazowa szerokość
+   zero, więc dłuższa etykieta ("Przygotuj przywrócenie") łamała się na dwie
+   linie zamiast rozepchnąć kolumnę. */
 .row-form > div:last-child { flex: 0 0 auto; }
 .table-filter { margin-bottom: 10px; max-width: 320px; }
 /* Kompaktowy formularz wersji docelowej w tabeli firm. */
@@ -230,7 +230,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
 .btn-ghost { background: transparent; }
 .btn-danger { color: var(--danger-fg); border-color: var(--danger-bg); }
 .btn-danger:hover { border-color: var(--danger-fg); }
-/* Akcja w tekscie tabeli - bez ramki przycisku. */
+/* Akcja w tekście tabeli - bez ramki przycisku. */
 .btn-link { background: none; border: none; padding: 0; font: inherit;
   font-size: 12px; color: var(--accent); cursor: pointer; text-decoration: underline; }
 .row-muted td { opacity: 0.55; }
@@ -266,7 +266,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
 .kv dt { color: var(--muted); font-size: 13px; }
 .kv dd { margin: 0; word-break: break-word; }
 
-/* --- zakladki --- */
+/* --- zakładki --- */
 .tab-buttons { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
 .tab-button {
   font: inherit; cursor: pointer; background: none; border: none; color: var(--muted);
@@ -274,12 +274,12 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
 }
 .tab-button:hover { color: var(--text); }
 .tab-button.is-active { color: var(--accent); border-bottom-color: var(--accent); }
-/* Zakladka, ktora wypelnilby dopiero agent - widoczna, ale nieklikalna. */
+/* Zakładka, która wypełniłby dopiero agent - widoczna, ale nieklikalna. */
 .tab-button.is-disabled, .tab-button.is-disabled:hover { color: var(--muted); opacity: .45; cursor: not-allowed; }
 .tab-panel { display: none; }
 .tab-panel.is-active { display: block; }
 
-/* --- pasek zajetosci dysku --- */
+/* --- pasek zajętości dysku --- */
 .usage-cell { display: flex; align-items: center; gap: 8px; min-width: 150px; }
 .meter { flex: 1; height: 7px; background: var(--border); border-radius: 999px; overflow: hidden; min-width: 70px; }
 .meter-fill { display: block; height: 100%; width: 0; background: var(--accent); }
@@ -318,8 +318,8 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
 .login-sposob.ad .login-sposob-znak { background: var(--accent); }
 .login-podpowiedz { margin: -6px 0 12px; }
 
-/* Gotowe do skopiowania polecenia instalacyjne. Zawijamy dlugie linie,
-   zeby polecenie dalo sie przeczytac bez przewijania w bok. */
+/* Gotowe do skopiowania polecenia instalacyjne. Zawijamy długie linie,
+   żeby polecenie dało się przeczytać bez przewijania w bok. */
 .code-block {
   background: var(--surface);
   color: var(--text);
@@ -335,12 +335,12 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
   overflow-x: auto;
 }
 
-/* Braki poprawek bezpieczenstwa to jedyna liczba na karcie maszyny, ktora
-   moze oznaczac realne zagrozenie - odrozniamy ja od zwyklego ostrzezenia. */
+/* Braki poprawek bezpieczeństwa to jedyna liczba na karcie maszyny, która
+   może oznaczać realne zagrożenie - odróżniamy ją od zwykłego ostrzeżenia. */
 .card-danger .card-value { color: var(--danger-fg); }
 
 
-/* --- przelacznik motywu --- */
+/* --- przełącznik motywu --- */
 .motyw {
   background: none;
   border: 1px solid var(--border);
@@ -354,7 +354,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
 }
 .motyw:hover { color: var(--text); border-color: var(--accent); }
 .motyw { min-width: 62px; text-align: center; }
-/* Widoczna jest tylko ikona odpowiadajaca aktualnemu ustawieniu. */
+/* Widoczna jest tylko ikona odpowiadająca aktualnemu ustawieniu. */
 .motyw .motyw-ikona { display: none; }
 :root:not([data-theme]) .motyw .motyw-auto,
 :root[data-theme="jasny"] .motyw .motyw-jasny,
@@ -374,8 +374,8 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
 .wybor-kolumn summary { cursor: pointer; padding: 4px 0; user-select: none; }
 .wybor-kolumn summary::marker { color: var(--muted); }
 
-/* Trzy grupy w rzedzie - przy wiekszej liczbie kolumn pionowa lista
-   ciagnela sie przez kilka ekranow. */
+/* Trzy grupy w rzędzie - przy większej liczbie kolumn pionowa lista
+   ciągnęła się przez kilka ekranów. */
 .kolumny-siatka {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px; margin: 14px 0;
@@ -386,8 +386,8 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
 .kolumny-grupa {
   border: 1px solid var(--border); border-radius: var(--radius);
   padding: 8px 12px 10px; margin: 0;
-  /* Fieldset domyslnie nie zwezy sie ponizej swojej tresci i rozpycha
-     komorke siatki - dluga etykieta psulaby uklad calego rzedu. */
+  /* Fieldset domyślnie nie zwęży się poniżej swojej treści i rozpycha
+     komórkę siatki - długa etykieta psułaby układ całego rzędu. */
   min-width: 0;
 }
 .kolumny-grupa legend {
@@ -395,7 +395,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
   letter-spacing: .04em; padding: 0 4px; font-weight: 600;
 }
 
-/* Etykieta obok pola, nie pod nim - globalna regula ustawia label na blok. */
+/* Etykieta obok pola, nie pod nim - globalna reguła ustawia label na blok. */
 .kolumna-wybor {
   display: flex; align-items: center; gap: 8px;
   padding: 4px 0; font-size: 13px; font-weight: 400;
@@ -405,11 +405,11 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
 .kolumna-wybor:hover { color: var(--accent); }
 .kolumna-wybor .badge { margin-left: auto; font-size: 10px; }
 
-/* Tresc raportu ma wpisane style pod klienty poczty - w panelu wystarczy
-   zapewnic jej przewijanie w poziomie, gdy kolumn jest duzo. */
-/* --- tresc raportu w panelu --- */
-/* Wersja pocztowa ma styl wpisany w atrybuty, bo klienty poczty wycinaja
-   sekcje <style>. Strona renderuje raport wlasnym szablonem, wiec korzysta
+/* Treść raportu ma wpisane style pod klienty poczty - w panelu wystarczy
+   zapewnić jej przewijanie w poziomie, gdy kolumn jest dużo. */
+/* --- treść raportu w panelu --- */
+/* Wersja pocztowa ma styl wpisany w atrybuty, bo klienty poczty wycinają
+   sekcje <style>. Strona renderuje raport własnym szablonem, więc korzysta
    z tych samych zmiennych motywu co reszta panelu. */
 
 .kafelki {
@@ -431,8 +431,8 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
   letter-spacing: .04em; color: var(--muted); font-weight: 600;
 }
 
-/* Wykres i legenda obok siebie; na waskim ekranie legenda schodzi pod rysunek,
-   bo scisnieta do polowy szerokosci lamie kazda dluzsza nazwe systemu. */
+/* Wykres i legenda obok siebie; na wąskim ekranie legenda schodzi pod rysunek,
+   bo ściśnięta do połowy szerokości łamie każdą dłuższą nazwę systemu. */
 .wykres-uklad {
   display: flex; gap: 24px; align-items: center; flex-wrap: wrap;
 }
@@ -451,8 +451,8 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
   vertical-align: middle;
 }
 
-/* Liczby czyta sie porownujac je pionowo, wiec musza byc wyrownane do prawej
-   i pisane cyframi o jednakowej szerokosci. */
+/* Liczby czyta się porównując je pionowo, więc muszą być wyrównane do prawej
+   i pisane cyframi o jednakowej szerokości. */
 .lp { text-align: right; font-variant-numeric: tabular-nums; }
 
 .wartosc-alarm { color: var(--danger-fg); font-weight: 700; }
@@ -460,9 +460,9 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
 .nazwa-maszyny { width: 24%; }
 .wartosc-zestawienia { width: 14%; white-space: nowrap; }
 
-/* Pasek przy wartosciach procentowych. Rysowany wzgledem pelnej skali (100%),
-   a nie wzgledem najwiekszej pozycji: przy zajetosci dysku "polowa paska"
-   ma znaczyc polowe dysku, a nie polowe najgorszego wyniku w zestawieniu. */
+/* Pasek przy wartościach procentowych. Rysowany względem pełnej skali (100%),
+   a nie względem największej pozycji: przy zajętości dysku „połowa paska”
+   ma znaczyć połowę dysku, a nie połowę najgorszego wyniku w zestawieniu. */
 .pasek {
   display: inline-block; width: 140px; height: 8px; border-radius: 4px;
   background: var(--border); margin-right: 10px; vertical-align: middle;
@@ -480,20 +480,20 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
   background: color-mix(in srgb, var(--warn-fg) 8%, transparent);
 }
 
-/* Tabela maszyn bywa szersza niz panel - przewija sie sama, zamiast rozpychac
-   cala strone w poziomie. */
+/* Tabela maszyn bywa szersza niż panel - przewija się sama, zamiast rozpychać
+   całą stronę w poziomie. */
 .tabela-przewijana { overflow-x: auto; }
 
-/* --- pole hasla i okno modalne --------------------------------------------
+/* --- pole hasła i okno modalne --------------------------------------------
 
-   Haslo jest zakryte domyslnie, a przyciski obok pozwalaja je odslonic albo
-   wylosowac. Uklad poziomy, bo pole i jego dwie akcje to jedna calosc. */
+   Hasło jest zakryte domyślnie, a przyciski obok pozwalają je odsłonić albo
+   wylosować. Układ poziomy, bo pole i jego dwie akcje to jedna całość. */
 .pole-hasla { display: flex; gap: 8px; align-items: center; }
 .pole-hasla input { flex: 1; min-width: 0; }
 .pole-hasla .btn { flex: none; white-space: nowrap; }
 
-/* Element <dialog> ma wlasne barwy przegladarki - ustawiamy je jawnie, inaczej
-   w motywie ciemnym okno wychodzi biale. */
+/* Element <dialog> ma własne barwy przeglądarki - ustawiamy je jawnie, inaczej
+   w motywie ciemnym okno wychodzi białe. */
 .okno {
   border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface); color: var(--text);
@@ -506,16 +506,16 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
 .okno-akcje { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
 
 /* Konto panelu w tabeli: opis w jednej linii, akcje pod nim. Trzy przyciski
-   dostawione za adresem rozpychaly kolumne i lamaly sie w przypadkowych
+   dostawione za adresem rozpychały kolumnę i łamały się w przypadkowych
    miejscach. */
 .konto-wpis { margin-bottom: 10px; }
 .konto-wpis:last-child { margin-bottom: 0; }
 .konto-akcje { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
 
-/* --- historia zmian jako lista raportow ----------------------------------
+/* --- historia zmian jako lista raportów ----------------------------------
 
-   Jeden wpis to jeden raport agenta; szczegoly rozwija natywny <details>,
-   wiec dziala bez JavaScriptu. */
+   Jeden wpis to jeden raport agenta; szczegóły rozwija natywny <details>,
+   więc działa bez JavaScriptu. */
 .raporty { list-style: none; margin: 0; padding: 0; }
 .raporty > li { border-bottom: 1px solid var(--border); }
 .raporty > li:last-child { border-bottom: none; }
@@ -524,8 +524,8 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
   padding: 10px 4px; cursor: pointer; list-style: none;
 }
-/* Strzalka rysowana sama: domyslny znacznik wygladem rozni sie miedzy
-   przegladarkami, a w Safari nie da sie go ustawic w jednej linii z trescia. */
+/* Strzałka rysowana sama: domyślny znacznik wyglądem różni się między
+   przeglądarkami, a w Safari nie da się go ustawić w jednej linii z treścią. */
 .raport > summary::-webkit-details-marker { display: none; }
 .raport > summary::before {
   content: "▸"; color: var(--muted); font-size: 12px; width: 12px; flex: none;
@@ -541,9 +541,9 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
 .raport > .table { margin: 0 0 14px 26px; width: calc(100% - 26px); }
 
 
-/* --- formularz budowany ze schematu slownika --- */
-/* Pola ida w dwie kolumny: przy kilkunastu atrybutach jedna kolumna ciagnie
-   sie przez caly ekran, a trzy zwezaja etykiety do nieczytelnosci. */
+/* --- formularz budowany ze schematu słownika --- */
+/* Pola idą w dwie kolumny: przy kilkunastu atrybutach jedna kolumna ciągnie
+   się przez cały ekran, a trzy zwężają etykiety do nieczytelności. */
 .pola-siatka {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 18px; margin: 6px 0 2px;
@@ -553,8 +553,8 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
 .pole label { display: flex; align-items: baseline; gap: 6px; }
 .pole .badge { font-size: 9.5px; }
 
-/* Gwiazdka przy polu wymaganym - kolor niesie znaczenie, wiec nie moze byc
-   jedynym nosnikiem: obok stoi tytul dostepny dla czytnika ekranu. */
+/* Gwiazdka przy polu wymaganym - kolor niesie znaczenie, więc nie może być
+   jedynym nośnikiem: obok stoi tytuł dostępny dla czytnika ekranu. */
 .wymagane { color: var(--danger-fg); font-weight: 700; }
 
 .blad-pola {
@@ -564,7 +564,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] {
   border-color: var(--danger-fg);
 }
 
-/* Edytor definicji - czytany jak kod, wiec czcionka o stalej szerokosci. */
+/* Edytor definicji - czytany jak kod, więc czcionka o stałej szerokości. */
 .kod-edytor {
   font-family: var(--mono); font-size: 13px; line-height: 1.55;
   white-space: pre; overflow-wrap: normal; overflow-x: auto;
@@ -572,8 +572,8 @@ input[aria-invalid="true"], select[aria-invalid="true"] {
 
 
 /* --- wizualny edytor schematu --- */
-/* Karty pol zamiast surowego JSON-a. Numer po lewej niesie informacje:
-   kolejnosc pol to kolejnosc w formularzu, wiec da sie ja przestawiac. */
+/* Karty pól zamiast surowego JSON-a. Numer po lewej niesie informacje:
+   kolejność pól to kolejność w formularzu, więc da się ją przestawiać. */
 .pole-karta { padding: 0; margin-bottom: 14px; }
 .pole-glowa {
   display: flex; align-items: center; gap: 10px;
@@ -608,8 +608,8 @@ input[aria-invalid="true"], select[aria-invalid="true"] {
   .szer-3, .szer-4, .szer-6 { grid-column: span 12; }
 }
 
-/* Sekcja zalezna od typu pola - widac, ze nalezy do pola powyzej, a nie
-   jest kolejnym niezaleznym ustawieniem. */
+/* Sekcja zależna od typu pola - widać, że należy do pola powyżej, a nie
+   jest kolejnym niezależnym ustawieniem. */
 .warunkowe {
   margin-top: 14px; padding: 14px;
   background: var(--bg); border: 1px solid var(--border);
@@ -623,7 +623,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] {
   display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 8px;
 }
 
-/* Przelacznik widoku wyglada jak zakladki, wiec musi tez tak dzialac. */
+/* Przełącznik widoku wygląda jak zakładki, więc musi też tak działać. */
 .podzakladki button {
   background: none; border: 0; border-bottom: 2px solid transparent;
   font: inherit; color: var(--muted); cursor: pointer;
@@ -636,8 +636,8 @@ input[aria-invalid="true"], select[aria-invalid="true"] {
   width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 48px);
   overflow: auto; border: 1px solid var(--border); border-radius: 14px;
   padding: 22px; color: var(--text);
-  /* Zmienna --panel nie istnieje w tym arkuszu; nieistniejaca zmienna daje
-     tlo przezroczyste, wiec przez okno widac bylo strone pod spodem. */
+  /* Zmienna --panel nie istnieje w tym arkuszu; nieistniejąca zmienna daje
+     tło przezroczyste, więc przez okno widać było stronę pod spodem. */
   background: var(--surface);
   box-shadow: 0 24px 70px rgb(0 0 0 / .35);
 }
@@ -650,10 +650,10 @@ input[aria-invalid="true"], select[aria-invalid="true"] {
 @media (max-width: 520px) { .modal-grid { grid-template-columns: 1fr; gap: 2px; } }
 
 
-/* --- podglad wpisu przy polu --- */
-/* Przycisk stoi TUZ PRZY polu, ktorego dotyczy, i pojawia sie dopiero, gdy
-   pole jest wypelnione. Rzad osobnych przyciskow pod formularzem zmuszal do
-   czytania etykiet, zeby skojarzyc je z polem wyzej. */
+/* --- podgląd wpisu przy polu --- */
+/* Przycisk stoi TUZ PRZY polu, którego dotyczy, i pojawia się dopiero, gdy
+   pole jest wypełnione. Rząd osobnych przycisków pod formularzem zmuszał do
+   czytania etykiet, żeby skojarzyć je z polem wyżej. */
 .pole-z-podgladem { display: flex; gap: 6px; align-items: center; }
 .pole-z-podgladem select { flex: 1; min-width: 0; }
 .btn-oko {
@@ -664,8 +664,8 @@ input[aria-invalid="true"], select[aria-invalid="true"] {
 }
 .btn-oko:hover { color: var(--accent); border-color: var(--accent); }
 .btn-oko:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-/* Widok tylko do odczytu sekcji, ktora edytuje sie dopiero po "Edytuj".
-   Wysokosc jak pola formularza, zeby przelaczenie nie skakalo ukladem. */
+/* Widok tylko do odczytu sekcji, która edytuje się dopiero po "Edytuj".
+   Wysokość jak pola formularza, żeby przełączenie nie skakało układem. */
 .pole-etykieta { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px; font-weight: 600; }
 .pole-odczyt { min-height: 34px; display: flex; align-items: center; gap: 6px; }
 .pole-odczyt .pole-wartosc { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -673,22 +673,22 @@ input[aria-invalid="true"], select[aria-invalid="true"] {
 
 
 /* --- pasek akcji pod formularzem --- */
-/* Zapis po lewej, usuwanie dosuniete do prawej krawedzi: dwie akcje o roznych
-   skutkach nie powinny stac obok siebie na wyciagniecie tego samego ruchu.
+/* Zapis po lewej, usuwanie dosunięte do prawej krawędzi: dwie akcje o różnych
+   skutkach nie powinny stać obok siebie na wyciągnięcie tego samego ruchu.
    Przycisk zapisu stoi POZA formularzem i wskazuje go atrybutem "form" -
-   inaczej nie dalby sie postawic obok usuwania, ktore jest osobnym
-   formularzem, a formularzy nie wolno zagniezdzac. */
+   inaczej nie dałby się postawić obok usuwania, które jest osobnym
+   formularzem, a formularzy nie wolno zagnieżdżać. */
 .pasek-akcji {
   display: flex; align-items: center; justify-content: space-between;
   gap: 12px; margin-top: 18px; padding-top: 16px;
   border-top: 1px solid var(--border);
 }
 
-/* Pola wlasciwe dla rodzaju zajmuja wlasny wiersz w calosci - wczesniej stały
-   obok przycisku i zostawialy pol formularza pustego. */
+/* Pola właściwe dla rodzaju zajmują własny wiersz w całości - wcześniej stały
+   obok przycisku i zostawiały pół formularza pustego. */
 .kolumny-grupa { width: 100%; min-width: 0; }
 
-/* Lista wpisow wskazujacych ten rekord - "kto siedzi w tej lokalizacji". */
+/* Lista wpisów wskazujących ten rekord - "kto siedzi w tej lokalizacji". */
 .lista-powiazan { list-style: none; margin: 10px 0 0; padding: 0; }
 .lista-powiazan li {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -701,18 +701,18 @@ input[aria-invalid="true"], select[aria-invalid="true"] {
 .wersja-portalu { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 
-/* --- nowy uklad aplikacji ze zwijanym menu ------------------------------- */
-/* Menu ma 64 px po zwinieciu i 238 px po rozwinieciu. Tresc nie ma juz
-   sztucznego limitu 1400 px - szerokie raporty wykorzystuja cale okno. */
+/* --- nowy układ aplikacji ze zwijanym menu ------------------------------- */
+/* Menu ma 64 px po zwinięciu i 238 px po rozwinięciu. Treść nie ma już
+   sztucznego limitu 1400 px - szerokie raporty wykorzystują całe okno. */
 .app-layout { --sidebar-width: 238px; --sidebar-collapsed-width: 64px; }
 .app-layout .app-shell {
   display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: 100vh;
 }
-/* Animacje wlacza dopiero klikniecie przycisku menu. Przy wczytywaniu strony
-   nie ma czego animowac - szerokosc przychodzi juz z serwera - a bez tego
-   warunku kazda pozniejsza korekta klasy byla widoczna jako zwijanie
-   i rozwijanie menu w trakcie przechodzenia miedzy stronami. */
+/* Animacje włącza dopiero kliknięcie przycisku menu. Przy wczytywaniu strony
+   nie ma czego animować - szerokość przychodzi już z serwera - a bez tego
+   warunku każda późniejsza korekta klasy była widoczna jako zwijanie
+   i rozwijanie menu w trakcie przechodzenia między stronami. */
 .app-layout.menu-animuje .app-shell { transition: grid-template-columns .2s ease; }
 .app-layout.menu-animuje .sidebar-brand-name,
 .app-layout.menu-animuje .nav-label { transition: opacity .12s ease, transform .2s ease; }
@@ -754,11 +754,11 @@ input[aria-invalid="true"], select[aria-invalid="true"] {
   font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap;
 }
 .sidebar-toggle:hover { background: rgb(255 255 255 / .12); }
-/* Pozycji w menu przybywa szybciej niz wysokosci ekranu. Przewija sie wiec
+/* Pozycji w menu przybywa szybciej niż wysokości ekranu. Przewija się więc
    sama lista, a logo, przycisk zwijania i dolny pasek (klasyczny widok,
-   administracja, pomoc) zostaja na miejscu - na niskim ekranie nie znikaja
-   pod krawedzia okna. min-height: 0 jest konieczne, inaczej element flex
-   nie skurczy sie ponizej swojej tresci i nie bedzie czego przewijac. */
+   administracja, pomoc) zostają na miejscu - na niskim ekranie nie znikają
+   pod krawędzią okna. min-height: 0 jest konieczne, inaczej element flex
+   nie skurczy się poniżej swojej treści i nie będzie czego przewijać. */
 .app-nav {
   flex: 1 1 auto; min-height: 0; margin-top: 4px;
   overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
@@ -780,8 +780,8 @@ input[aria-invalid="true"], select[aria-invalid="true"] {
 .app-nav-link:hover { background: rgb(255 255 255 / .07); color: #fff; text-decoration: none; }
 .app-nav-link.is-active { background: var(--accent); color: var(--accent-contrast); }
 .app-nav-link.nav-system { color: #bca9ff; }
-/* Powrot do portalu firmowego: wyrozniony, bo jest jedynym wyjsciem z panelu
-   administratora i musi rzucac sie w oczy tak samo jak przejscie do niego. */
+/* Powrót do portalu firmowego: wyróżniony, bo jest jedynym wyjściem z panelu
+   administratora i musi rzucać się w oczy tak samo jak przejście do niego. */
 .app-nav-link.nav-powrot { color: #9ecbff; font-weight: 600; }
 .btn.nav-powrot { color: var(--accent); border-color: var(--accent); }
 .nav-icon {
@@ -800,9 +800,9 @@ input[aria-invalid="true"], select[aria-invalid="true"] {
   height: 1px; margin: 8px 8px 5px; background: rgb(255 255 255 / .1);
   color: transparent; opacity: 1;
 }
-/* Zwijane grupy. Etykieta grupy jest przyciskiem; strzalka obraca sie przy
-   zwinieciu. W waskim menu (same ikony) grup nie ma czego zwijac - etykieta
-   jest tam kreska, a pozycje zawsze widac, patrz media ponizej. */
+/* Zwijane grupy. Etykieta grupy jest przyciskiem; strzałka obraca się przy
+   zwinięciu. W wąskim menu (same ikony) grup nie ma czego zwijać - etykietą
+   jest tam kreska, a pozycje zawsze widać, patrz media poniżej. */
 button.nav-group-label {
   width: calc(100% - 18px); display: flex; align-items: center; justify-content: space-between;
   gap: 6px; padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer;
@@ -845,7 +845,7 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 .app-layout .content { width: 100%; max-width: none; margin: 0; padding: 22px; flex: 1; }
 .app-layout .footer { width: 100%; max-width: none; margin: 0; padding: 12px 22px 24px; }
 
-/* Startowy pulpit: te same dane, ale hierarchia zgodna z nowym ukladem. */
+/* Startowy pulpit: te same dane, ale hierarchia zgodna z nowym układem. */
 .dashboard-head { margin-bottom: 18px; }
 .dashboard-head h1 { margin-bottom: 3px; }
 .dashboard-head p { margin: 0; }
@@ -895,8 +895,8 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 }
 
 
-/* Bardzo niski ekran (telefon poziomo): na przewijana liste zostaloby kilka
-   pikseli, wiec przewija sie cale menu razem z dolnym paskiem. */
+/* Bardzo niski ekran (telefon poziomo): na przewijaną listę zostałoby kilka
+   pikseli, więc przewija się całe menu razem z dolnym paskiem. */
 @media (max-height: 460px) {
   .app-sidebar { overflow-y: auto; overscroll-behavior: contain; }
   .app-nav { flex: none; overflow: visible; }
@@ -904,13 +904,13 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 }
 
 /* --- kopie zapasowe ------------------------------------------------------ */
-/* Panel, ktory ma sie roznic od reszty: jedna operacja na tym ekranie zastepuje
-   caly stan instalacji, a druga wynosi go poza serwer. */
+/* Panel, który ma się różnic od reszty: jedna operacja na tym ekranie zastępuje
+   cały stan instalacji, a druga wynosi go poza serwer. */
 .panel-uwaga { border-left: 4px solid var(--accent); }
 .panel-ostrzezenie { border-left: 4px solid var(--danger-fg); }
 
-/* Polecenie do przepisania do terminala - do zaznaczenia myszka, wiec bez
-   zawijania i z wlasnym przewijaniem. */
+/* Polecenie do przepisania do terminala - do zaznaczenia myszka, więc bez
+   zawijania i z własnym przewijaniem. */
 .polecenie {
   font-family: var(--mono); font-size: 13px;
   background: var(--bg); color: var(--text);
@@ -921,9 +921,9 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 
 .mono { font-family: var(--mono); }
 
-/* --- helpdesk: drobne elementy wspolne ----------------------------------- */
-/* Numer zgloszenia czyta sie jak identyfikator, nie jak zdanie: czcionka
-   o stalej szerokosci ustawia BON-7 pod BON-12 i widac, ze to ta sama firma. */
+/* --- helpdesk: drobne elementy wspólne ----------------------------------- */
+/* Numer zgłoszenia czyta się jak identyfikator, nie jak zdanie: czcionka
+   o stałej szerokości ustawia BON-7 pod BON-12 i widać, że to ta sama firma. */
 .nr { font-family: var(--mono); font-size: 12.5px; font-weight: 600; }
 
 .wpis-godzina {
@@ -931,7 +931,7 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
   font-variant-numeric: tabular-nums; color: var(--muted);
 }
 
-/* Kilka akcji przy jednym elemencie - zawsze w rzedzie, z odstepem. */
+/* Kilka akcji przy jednym elemencie - zawsze w rzędzie, z odstępem. */
 .rzad-akcji { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 /* Lista dopisanych minut: drugoplanowa wobec sumy, ale czytelna. */
@@ -941,23 +941,23 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
   font-size: 12.5px; color: var(--muted);
 }
 
-/* Oznaczenie w barwie akcentu - dla rzeczy waznych, ale nie alarmujacych
-   (superadmin na liscie kont, status "nowe" na tablicy zgloszen). */
+/* Oznaczenie w barwie akcentu - dla rzeczy ważnych, ale nie alarmujących
+   (superadmin na liście kont, status "nowe" na tablicy zgłoszeń). */
 .badge-akcent {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--accent); border-color: transparent;
 }
 
-/* Zrzut ekranu w watku. Ograniczony, zeby jeden obrazek nie zepchnal reszty
-   rozmowy pod ekran - pelny rozmiar jest pod klknieciem. */
+/* Zrzut ekranu w wątku. Ograniczony, żeby jeden obrazek nie zepchnął reszty
+   rozmowy pod ekran - pełny rozmiar jest pod kliknięciem. */
 .hd-podglad {
   display: block; margin: 8px 0; max-width: 100%; max-height: 320px;
   width: auto; border: 1px solid var(--border); border-radius: 6px;
 }
 
-/* --- helpdesk: tablica zgloszen ------------------------------------------ */
-/* Kolumny statusow czyta sie wzrokiem z gory na dol, wiec karta ma byc niska
-   i miec zawsze te same trzy wiersze: numer, temat, kto i kiedy. */
+/* --- helpdesk: tablica zgłoszeń ------------------------------------------ */
+/* Kolumny statusów czyta się wzrokiem z góry na dol, więc karta ma być niska
+   i mieć zawsze te same trzy wiersze: numer, temat, kto i kiedy. */
 .hd-tablica {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; align-items: start;
 }
@@ -1002,10 +1002,10 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 .badge.hd-status-oczekuje { background: var(--bg); color: var(--muted); }
 .badge.hd-status-zamkniete { background: var(--ok-bg); color: var(--ok-fg); border-color: transparent; }
 
-/* --- helpdesk: watek zgloszenia ------------------------------------------ */
-/* Jedna chronologiczna rozmowa: wiadomosci klienta, odpowiedzi i komentarze
-   wewnetrzne w jednej kolumnie. Komentarz wewnetrzny jest CELOWO brzydszy od
-   reszty - ma rzucac sie w oczy, zeby nikt nie wyslal go klientowi. */
+/* --- helpdesk: wątek zgłoszenia ------------------------------------------ */
+/* Jedna chronologiczna rozmowa: wiadomości klienta, odpowiedzi i komentarze
+   wewnętrzne w jednej kolumnie. Komentarz wewnętrzny jest CELOWO brzydszy od
+   reszty - ma rzucać się w oczy, żeby nikt nie wysłał go klientowi. */
 .hd-watek { display: flex; flex-direction: column; gap: 12px; }
 .hd-wpis { border: 1px solid var(--border); border-radius: 6px; padding: 11px 13px; }
 .hd-wpis-glowa {
@@ -1034,15 +1034,15 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 }
 .btn-wewn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-fg); }
 
-/* --- klasy zastepujace atrybut style ------------------------------------- */
+/* --- klasy zastępujące atrybut style ------------------------------------- */
 /* Content-Security-Policy tej aplikacji ma style-src 'self' - bez
-   'unsafe-inline'. Przegladarka ODRZUCA wtedy atrybut style="" i kilkadziesiat
-   miejsc w szablonach nie robilo nic: duza liczba byla zwyklej wielkosci,
-   pasek dostepnosci stal pusty, a przycisk nie dosuwal sie do prawej.
-   Nizej sa te same wartosci w postaci, ktora polityka przepuszcza.
+   'unsafe-inline'. Przeglądarka ODRZUCA wtedy atrybut style="" i kilkadziesiąt
+   miejsc w szablonach nie robiło nic: duża liczba była zwykłej wielkości,
+   pasek dostępności stal pusty, a przycisk nie dosuwał się do prawej.
+   Niżej są te same wartości w postaci, która polityka przepuszcza.
 
-   Blok stoi na koncu arkusza swiadomie: klasy maja te sama specyficznosc co
-   .page-head czy .kv, wiec o wyniku decyduje kolejnosc. */
+   Blok stoi na końcu arkusza świadomie: klasy mają te sama specyficzność co
+   .page-head czy .kv, więc o wyniku decyduje kolejność. */
 
 .odstep-xs { margin-top: 6px; }
 .odstep-s { margin-top: 10px; }
@@ -1070,10 +1070,10 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 .do-prawej { margin-left: auto; }
 .rzad-luzny { padding: 4px 0; }
 
-/* Wypelnienie paska dostepnosci. Szerokosc jest DANA - zalezy od wyliczonego
-   procentu - wiec jako jedyna nie da sie jej zapisac jedna klasa. Sto jeden
-   klas jest brzydkie, ale dziala pod scisla polityka; alternatywa bylo
-   dopuszczenie stylow inline w calej aplikacji dla jednego paska. */
+/* Wypełnienie paska dostępności. Szerokość jest DANA - zależy od wyliczonego
+   procentu - więc jako jedyna nie da się jej zapisać jedna klasa. Sto jeden
+   klas jest brzydkie, ale działa pod ścisłą polityką; alternatywa było
+   dopuszczenie stylów inline w całej aplikacji dla jednego paska. */
 .meter-p0 { width: 0%; }
 .meter-p1 { width: 1%; }
 .meter-p2 { width: 2%; }
@@ -1177,15 +1177,15 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 .meter-p100 { width: 100%; }
 
 /* --- oznaczenie instancji ------------------------------------------------ */
-/* Pasek na kazdej stronie instalacji, ktora nie jest produkcja. Na produkcji
-   etykieta jest pusta i tego elementu nie ma w ogole - zero kosztu.
+/* Pasek na każdej stronie instalacji, która nie jest produkcja. Na produkcji
+   etykieta jest pusta i tego elementu nie ma w ogóle - zero kosztu.
 
-   Barwa jest klasa z zamknietej listy, a nie wartoscia z konfiguracji wstawiona
+   Barwa jest klasa z zamkniętej listy, a nie wartością z konfiguracji wstawiona
    w styl: style-src 'self' w Content-Security-Policy nie przepuszcza atrybutu
-   style="", wiec wstrzykniety kolor i tak zostalby odrzucony.
+   style="", więc wstrzyknięty kolor i tak zostałby odrzucony.
 
-   Pasek jest przyklejony do gory i ma wlasna warstwe, bo menu boczne panelu
-   tez jest pozycjonowane - bez tego chowalby sie pod nim. */
+   Pasek jest przyklejony do góry i ma własną warstwę, bo menu boczne panelu
+   też jest pozycjonowane - bez tego chowałby się pod nim. */
 .pasek-instancji {
   position: sticky; top: 0; z-index: 60;
   height: var(--pasek-instancji); box-sizing: border-box; line-height: 16px;
@@ -1194,10 +1194,10 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
   letter-spacing: 0.12em; text-transform: uppercase; text-align: center;
   color: #fff;
 }
-/* Pasek stoi przyklejony nad wszystkim, wiec menu i gorny pasek przyklejaja
-   sie tuz pod nim, a menu jest o niego nizsze. Bez tego gorna czesc menu
-   chowala sie pod paskiem, a dolna (pomoc, administracja) za krawedzia
-   ekranu - na niskim oknie nie dalo sie do niej dojsc. */
+/* Pasek stoi przyklejony nad wszystkim, więc menu i górny pasek przyklejają
+   się tuż pod nim, a menu jest o niego niższe. Bez tego górna część menu
+   chowała się pod paskiem, a dolna (pomoc, administracja) za krawędzią
+   ekranu - na niskim oknie nie dało się do niej dojść. */
 :root { --pasek-instancji: 26px; }
 .pasek-instancji ~ .app-shell .app-sidebar {
   top: var(--pasek-instancji);
@@ -1210,10 +1210,10 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 .pasek-fiolet { background: #6d28d9; }
 .pasek-zielony { background: #1c6b34; }
 
-/* --- czeka na nasza odpowiedz -------------------------------------------- */
-/* Znacznik na belce jest widoczny ZAWSZE, takze gdy nie ma na co odpowiadac.
-   Element, ktory znika, nie daje pewnosci - nie wiadomo, czy nic nie czeka,
-   czy cos sie zepsulo. Rozni je barwa i napis, a nie obecnosc. */
+/* --- czeka na nasza odpowiedź -------------------------------------------- */
+/* Znacznik na belce jest widoczny ZAWSZE, także gdy nie ma na co odpowiadać.
+   Element, który znika, nie daje pewności - nie wiadomo, czy nic nie czeka,
+   czy coś się zepsuło. Różni je barwa i napis, a nie obecność. */
 .czeka-znacznik {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 10px; border: 1px solid var(--border); border-radius: var(--radius);
@@ -1234,10 +1234,10 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
   font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums;
 }
 
-/* Na waskim ekranie zostaje sama ikona z liczba - napis zabiralby cala belke. */
+/* Na wąskim ekranie zostaje sama ikona z liczbą - napis zabierałby całą belkę. */
 @media (max-width: 860px) { .czeka-napis { display: none; } }
 
-/* Oznaczenie zgloszenia, w ktorym ostatnie slowo nalezy do klienta. */
+/* Oznaczenie zgłoszenia, w którym ostatnie słowo należy do klienta. */
 .znacznik-czeka {
   display: inline-block; padding: 1px 6px; border-radius: 3px;
   background: var(--accent); color: var(--accent-contrast);
@@ -1247,16 +1247,16 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 .hd-karta-czeka { box-shadow: 0 0 0 2px var(--accent); }
 .wiersz-czeka > td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
 
-/* Kod QR z aplikacja na telefon (strona instalacji). Kod stoi obok opisu na
-   monitorze, a pod nim na waskim ekranie - na telefonie i tak skanuje sie go
-   z drugiego urzadzenia, wiec nie ma sensu scisniecie go w kolumne. */
+/* Kod QR z aplikacją na telefon (strona instalacji). Kod stoi obok opisu na
+   monitorze, a pod nim na wąskim ekranie - na telefonie i tak skanuje się go
+   z drugiego urządzenia, więc nie ma sensu ściśnięcie go w kolumnę. */
 .apk-pobranie { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
 .apk-kod { flex: 0 0 auto; text-align: center; }
-/* Biale tlo takze w ciemnym motywie: czytnik szuka kontrastu miedzy ciemnym
-   a jasnym modulem, a kod na granatowym tle czesc telefonow pomija. */
-/* Rozmiar nadaje CSS - SVG ma sam viewBox i skaluje sie do tej szerokosci.
-   Bez paddingu: bialy margines (4 moduly) jest czescia samego kodu. Padding
-   przy sztywnym rozmiarze SVG ucinal prawy i dolny brzeg kodu. */
+/* Białe tło także w ciemnym motywie: czytnik szuka kontrastu między ciemnym
+   a jasnym modułem, a kod na granatowym tle część telefonów pomija. */
+/* Rozmiar nadaje CSS - SVG ma sam viewBox i skaluje się do tej szerokości.
+   Bez paddingu: biały margines (4 moduły) jest częścią samego kodu. Padding
+   przy sztywnym rozmiarze SVG ucinał prawy i dolny brzeg kodu. */
 .apk-kod svg {
   display: block; width: 300px; max-width: calc(100vw - 64px); height: auto;
   background: #fff; border-radius: 10px;
@@ -1265,9 +1265,9 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 .apk-opis { flex: 1; min-width: 280px; }
 @media (max-width: 720px) { .apk-pobranie { gap: 16px; } }
 
-/* Zakladka "Agent" na karcie maszyny. Dodatkowe funkcjonalnosci maja
-   pionowa liste podzakladek: funkcji bedzie przybywac, a pozioma lista
-   zaczelaby sie lamac szybciej niz rzad zakladek karty. */
+/* Zakładka "Agent" na karcie maszyny. Dodatkowe funkcjonalności mają
+   pionową listę podzakładek: funkcji będzie przybywać, a pozioma lista
+   zaczęłaby się łamać szybciej niż rząd zakładek karty. */
 .agent-stan { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .agent-stan-el {
   display: flex; flex-direction: column; gap: 2px; padding: 10px 12px;
@@ -1310,8 +1310,8 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 }
 
 /* Widok Wirtualizacja: klaster -> hosty -> VM na natywnych <details>,
-   domyslnie zwiniete; dziala bez JavaScriptu. Strzalka rysowana sama jak
-   w historii zmian (.raport), bo domyslny znacznik rozni sie w przegladarkach. */
+   domyślnie zwinięte; działa bez JavaScriptu. Strzałka rysowana sama jak
+   w historii zmian (.raport), bo domyślny znacznik różni się w przeglądarkach. */
 .wirt-klaster { padding: 0; }
 .wirt-klaster > summary, .wirt-host > summary {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
@@ -1333,8 +1333,8 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 .wirt-drzewo { table-layout: fixed; width: 100%; }
 .wirt-drzewo .wirt-vm td:first-child { padding-left: 12px; overflow-wrap: anywhere; }
 .wirt-drzewo td.num, .wirt-drzewo th.num { text-align: right; font-variant-numeric: tabular-nums; }
-/* Te same szerokosci kolumn w kazdej tabeli hosta - kolumny ukladaja sie
-   w jedna siatke, choc kazdy host ma osobna tabele. */
+/* Te same szerokości kolumn w każdej tabeli hosta - kolumny układają się
+   w jedną siatkę, choć każdy host ma osobną tabelę. */
 .wirt-k-nazwa { width: 28%; } .wirt-k-stan { width: 10%; } .wirt-k-system { width: 26%; }
 .wirt-k-num { width: 6%; } .wirt-k-ram { width: 9%; } .wirt-k-agent { width: 9%; } .wirt-k-opiekun { width: 12%; }
 .wirt-szukaj { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
@@ -1351,8 +1351,8 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-/* Mapa relacji. Barwy rodzajow zasobow w obu motywach - te same, co na
-   legendzie, bo legenda uzywa tych samych klas. */
+/* Mapa relacji. Barwy rodzajów zasobów w obu motywach - te same, co na
+   legendzie, bo legenda używa tych samych klas. */
 :root {
   --mapa-klaster: #6d4fc2; --mapa-host: #2f6fd0; --mapa-vm: #1c7c6b; --mapa-app: #b4531f;
   --mapa-krawedz: #b8bec8;
@@ -1411,7 +1411,7 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 .mapa-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .mapa-pasek select { width: auto; min-width: 240px; max-width: 100%; }
 
-/* Mapa relacji - przelacznik widokow i widok "grupy". */
+/* Mapa relacji - przełącznik widoków i widok "grupy". */
 .mapa-widoki { display: flex; gap: 4px; margin: -4px 0 12px; border-bottom: 1px solid var(--border); }
 .mapa-widoki a { padding: 7px 12px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .mapa-widoki a:hover { color: var(--text); text-decoration: none; }
@@ -1479,7 +1479,7 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 .mg-w.mg-zaznaczony .mg-ramka { stroke: var(--accent); stroke-width: 3; }
 .mg-zwiniety .mg-ramka { stroke-dasharray: 4 3; }
 .mg-w:focus-visible .mg-ramka { stroke: var(--accent); stroke-width: 3; }
-/* Z daleka maszyny bez napisow - sam kolor stanu. */
+/* Z daleka maszyny bez napisów - sam kolor stanu. */
 svg[data-lod="daleko"] .mg-vm text { display: none; }
 svg[data-lod="daleko"] .mg-ok .mg-ramka { fill: var(--mg-ok); stroke: none; }
 svg[data-lod="daleko"] .mg-bez .mg-ramka { fill: var(--mg-bez); stroke: none; }
@@ -1491,9 +1491,9 @@ svg[data-lod="daleko"] .mg-bad .mg-ramka { fill: var(--mg-bad); stroke: none; }
 .mapa-legenda i.mg-l-app { background: var(--mapa-app); }
 
 /* --- baza wiedzy ------------------------------------------------------------
-   Uklad strony artykulu jak w Confluence: drzewo stron | tresc | panel boczny.
-   Kolory wylacznie z tokenow motywu, wiec oba motywy dzialaja bez osobnych
-   regul. */
+   Układ strony artykułu jak w Confluence: drzewo stron | treść | panel boczny.
+   Kolory wyłącznie z tokenów motywu, więc oba motywy działają bez osobnych
+   reguł. */
 .nowrap { white-space: nowrap; }
 .okruszki { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
 .okruszki a { color: var(--muted); }
@@ -1586,7 +1586,7 @@ a.kb-licznik:hover { text-decoration: none; background: var(--accent); color: va
 .kb-tresc table { border-collapse: collapse; margin: 0 0 14px; display: block; overflow-x: auto; max-width: 100%; }
 .kb-tresc th, .kb-tresc td { border: 1px solid var(--border); padding: 5px 9px; text-align: left; vertical-align: top; }
 .kb-tresc th { background: var(--bg); }
-/* Tabele wklejane z Excela: adres czy nazwa hosta nie lamie sie w polowie - tabela przewija sie w poziomie. */
+/* Tabele wklejane z Excela: adres czy nazwa hosta nie łamie się w połowie - tabela przewija się w poziomie. */
 .kb-tresc th, .kb-tresc td { overflow-wrap: normal; }
 .kb-tresc blockquote { margin: 0 0 12px; padding: 2px 14px; border-left: 3px solid var(--border); color: var(--muted); }
 .kb-tresc img { max-width: 100%; }
@@ -1621,7 +1621,7 @@ a.kb-licznik:hover { text-decoration: none; background: var(--accent); color: va
 .kb-narzedzia select { width: auto; font-size: 13px; padding: 3px 6px; }
 .kb-narzedzia + .kb-pole-tresci { border-top-left-radius: 0; border-top-right-radius: 0; }
 .kb-podglad { border: 1px dashed var(--border); border-radius: var(--radius); padding: 14px 16px; min-height: 380px; max-width: none; }
-/* edytor wizualny - tresc wyglada jak na stronie artykulu */
+/* edytor wizualny - treść wygląda jak na stronie artykułu */
 .kb-narzedzia { position: sticky; top: 0; z-index: 3; }
 .kb-narzedzia-odstep { width: 1px; align-self: stretch; margin: 2px 3px; background: var(--border); }
 .kb-tryb { display: inline-flex; gap: 4px; align-items: center; }
@@ -1670,7 +1670,7 @@ a.kb-licznik:hover { text-decoration: none; background: var(--accent); color: va
   .kb-uklad > .kb-drzewo { position: static; max-height: none; }
 }
 
-/* Pasek postepu pobierania danych o podatnosciach. */
+/* Pasek postępu pobierania danych o podatnościach. */
 progress {
   width: 100%;
   max-width: 480px;
@@ -1678,7 +1678,7 @@ progress {
   accent-color: var(--accent);
 }
 
-/* --- okno szczegolow CVE -------------------------------------------------- */
+/* --- okno szczegółów CVE -------------------------------------------------- */
 .modal-szeroki { width: min(860px, calc(100vw - 32px)); }
 .cve-oceny { display: flex; flex-wrap: wrap; gap: 24px; margin: 12px 0 4px; }
 .cve-ocena { font-size: 1rem; padding: 4px 10px; }
@@ -1689,7 +1689,7 @@ progress {
 .cve-strona .modal-head [data-dialog-close] { display: none; }
 .btn-cve { font-family: var(--font-mono, ui-monospace, monospace); white-space: nowrap; }
 
-/* Pole wyboru z opisem w jednej linii (formularze katalogow AD). */
+/* Pole wyboru z opisem w jednej linii (formularze katalogów AD). */
 label.check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; color: var(--text); }
 label.check input { width: auto; margin-top: 3px; }
 
@@ -1698,7 +1698,7 @@ label.check input { width: auto; margin-top: 3px; }
 .kod-qr svg { width: 180px; height: 180px; background: #fff; padding: 8px; border-radius: 6px; }
 .login-linki { margin: 12px 0 0; text-align: center; }
 
-/* Logowanie kontem zewnetrznym (tylko dla osob z zaproszeniem). */
+/* Logowanie kontem zewnętrznym (tylko dla osób z zaproszeniem). */
 .login-zewn { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .login-zewn .btn { justify-content: center; gap: 8px; }
 .login-zewn .muted { margin: 2px 0 0; text-align: center; }
@@ -1707,9 +1707,9 @@ label.check input { width: auto; margin-top: 3px; }
 .login-zewn-znak { width: 18px; text-align: center; font-weight: 800; }
 .lista-prosta { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 
-/* --- pulpit: podsumowanie zasobow ---------------------------------------- */
-/* Wykresy rysuje serwer jako SVG; barwy segmentow ida w atrybutach, tu sa
-   tylko obramowania, tla i typografia. */
+/* --- pulpit: podsumowanie zasobów ---------------------------------------- */
+/* Wykresy rysuje serwer jako SVG; barwy segmentów idą w atrybutach, tu są
+   tylko obramowania, tła i typografia. */
 .ikona { width: 1em; height: 1em; flex: none; vertical-align: -0.15em; }
 .pulpit-naglowek { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .pulpit-tytul { display: flex; align-items: center; gap: 14px; }
@@ -1847,7 +1847,7 @@ label.check input { width: auto; margin-top: 3px; }
 .cvss-sredni { color: var(--warn-fg); font-weight: 600; }
 .pulpit-tabela td:first-child { white-space: nowrap; }
 
-/* --- przeglad administratora ---------------------------------------------- */
+/* --- przegląd administratora ---------------------------------------------- */
 .firma-agenci { min-width: 110px; }
 .firma-pasek { display: block; width: 100%; height: 8px; margin-bottom: 5px; }
 .pasek-aktywni { fill: var(--ok-fg); }
@@ -1889,7 +1889,7 @@ label.check input { width: auto; margin-top: 3px; }
 .tabele-bazy li { grid-template-columns: 130px minmax(0, 1fr) 64px; }
 .tabele-bazy .wersja-etykieta { text-align: left; }
 
-/* Przeniesienie zgloszenia: te same pola i podsumowanie na telefonie i desktopie. */
+/* Przeniesienie zgłoszenia: te same pola i podsumowanie na telefonie i desktopie. */
 .hd-transfer { max-width: 760px; margin: 0 auto; }
 .hd-transfer h1 { font-size: 1.5rem; }
 .hd-transfer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -1902,8 +1902,8 @@ label.check input { width: auto; margin-top: 3px; }
 @media (max-width: 600px) { .hd-transfer-grid { grid-template-columns: 1fr; } .hd-transfer-review { grid-template-columns: 1fr; } }
 .hd-cytat { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow: auto; margin: 0; padding: .5rem .75rem; border-left: 3px solid var(--border, #ccc); }
 
-/* Globalna wyszukiwarka w gornym pasku: pole rosnie miedzy nazwa firmy
-   a akcjami konta, podpowiedzi rozwijaja sie pod nim. */
+/* Globalna wyszukiwarka w górnym pasku: pole rośnie między nazwą firmy
+   a akcjami konta, podpowiedzi rozwijają się pod nim. */
 .szukaj-globalne { position: relative; flex: 1 1 auto; max-width: 620px; min-width: 0; margin: 0 auto; }
 .szukaj-globalne .szukaj-ikona {
   position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
@@ -1941,12 +1941,12 @@ label.check input { width: auto; margin-top: 3px; }
 .wirt-ceph-tresc { padding: 0 16px 12px 34px; }
 .wirt-sekcja { margin: 22px 0 10px; font-size: 18px; }
 
-/* Tabele sortowalne: naglowek klikalny, strzalka przy aktywnej kolumnie. */
+/* Tabele sortowalne: nagłówek klikalny, strzałka przy aktywnej kolumnie. */
 table.sortowalna th.sortuj { cursor: pointer; user-select: none; white-space: nowrap; }
 table.sortowalna th.sortuj:hover { color: var(--text); }
 table.sortowalna th.sort-rosnaco::after { content: " ▲"; font-size: 9px; }
 table.sortowalna th.sort-malejaco::after { content: " ▼"; font-size: 9px; }
-/* Sekcje zakladek Ceph / Sprzet (OME): zwiniete panele jedna pod druga. */
+/* Sekcje zakładek Ceph / Sprzęt (OME): zwinięte panele jedna pod drugą. */
 .sekcja-karty { margin-bottom: 10px; }
 .sekcja-karty .wirt-ceph-tresc { padding: 4px 16px 14px; }
 .sekcja-karty .table-filter { margin: 6px 0 8px; }

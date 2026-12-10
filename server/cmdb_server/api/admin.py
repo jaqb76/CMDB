@@ -1,12 +1,12 @@
-"""Panel glownego administratora: firmy, konta, tokeny i wersje agenta.
+"""Panel głównego administratora: firmy, konta, tokeny i wersje agenta.
 
-Odrebny router z jedna zaleznoscia wejsciowa (require_superadmin), zamiast
-sprawdzania roli w kazdym widoku - zapomniana kontrola w jednym miejscu
-otwieralaby caly panel globalny.
+Odrębny router z jedną zależnością wejściowa (require_superadmin), zamiast
+sprawdzania roli w każdym widoku - zapomniana kontrola w jednym miejscu
+otwierałaby cały panel globalny.
 
-Widoki firmowe (api/ui.py) pokazuja zawsze jedna firme i przechodza przez
-services/scoping. Tutaj patrzymy na wszystkie naraz, wiec zapytania swiadomie
-tego filtra nie maja - kazde takie miejsce jest w tym pliku i tylko tutaj.
+Widoki firmowe (api/ui.py) pokazują zawsze jedną firmę i przechodzą przez
+services/scoping. Tutaj patrzymy na wszystkie naraz, więc zapytania świadomie
+tego filtra nie mają - każde takie miejsce jest w tym pliku i tylko tutaj.
 """
 from __future__ import annotations
 
@@ -76,18 +76,18 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}$")
 WERSJA_RE = re.compile(r"[0-9][0-9a-zA-Z._+-]{0,31}")
 
-# Agent budowany jest osobno dla kazdego systemu. Sygnatura pliku pozwala
-# odrzucic pomylke juz przy wgrywaniu, a nie dopiero na maszynie klienta.
-# Bajt 0x7F zapisujemy przez fromhex, bo doslownie w zrodle jest niewidoczny.
+# Agent budowany jest osobno dla każdego systemu. Sygnatura pliku pozwala
+# odrzucić pomyłkę już przy wgrywaniu, a nie dopiero na maszynie klienta.
+# Bajt 0x7F zapisujemy przez fromhex, bo dosłownie w źródle jest niewidoczny.
 SYSTEMY = {
     "windows": {"etykieta": "Windows", "sygnatura": b"MZ", "opis": "program Windows (.exe)"},
     "linux": {"etykieta": "Linux", "sygnatura": bytes.fromhex("7f") + b"ELF", "opis": "program ELF"},
 }
 
-# Skrypt budujacy dopisuje metadane na koncu pliku agenta. PyInstaller pakuje
-# kod w skompresowane archiwum, wiec numeru wersji nie da sie odczytac
-# z gotowego pliku, a uruchomienie go na serwerze byloby wykonywaniem obcego
-# kodu. Stopka rozwiazuje to bez jednego i bez drugiego.
+# Skrypt budujący dopisuje metadane na końcu pliku agenta. PyInstaller pakuje
+# kod w skompresowane archiwum, więc numeru wersji nie da się odczytać
+# z gotowego pliku, a uruchomienie go na serwerze byłoby wykonywaniem obcego
+# kodu. Stopka rozwiązuje to bez jednego i bez drugiego.
 ZNACZNIK_POCZATEK = b"<<<CMDB-AGENT-META>>>"
 ZNACZNIK_KONIEC = b"<<<KONIEC>>>"
 # Zostaw miejsce na doklejony certyfikat Authenticode za stopka buildu.
@@ -95,12 +95,12 @@ OGON_METADANYCH = 65536
 
 
 def odczytaj_metadane(sciezka: Path) -> dict | None:
-    """Wyciaga metadane dopisane na koncu pliku agenta.
+    """Wyciąga metadane dopisane na końcu pliku agenta.
 
-    To wygoda, a nie zabezpieczenie: plik sam o sobie mowi, jaka ma wersje.
-    Sygnatura formatu i skrot SHA-256 sprawdzane sa niezaleznie, a gdyby ktos
-    podal zly numer, serwer w kolko proponowalby te sama aktualizacje - agent
-    zglaszalby przeciez inna wersje niz oczekiwana.
+    To wygoda, a nie zabezpieczenie: plik sam o sobie mówi, jaka ma wersje.
+    Sygnatura formatu i skrót SHA-256 sprawdzane są niezależnie, a gdyby ktoś
+    podał zły numer, serwer w kółko proponowałby tę samą aktualizację - agent
+    zgłaszałby przecież inną wersję niż oczekiwana.
     """
     try:
         rozmiar = sciezka.stat().st_size
@@ -145,14 +145,14 @@ def sprawdz_csrf(user: PortalUser, token: str | None) -> None:
 
 
 def _konto_do_zmiany(db: Session, user: PortalUser, user_id: str) -> PortalUser:
-    """Konto, na ktorym wolno wykonac operacje - albo wyjatek.
+    """Konto, na którym wolno wykonać operacje - albo wyjątek.
 
-    Jedyna regula brzmi: nie na sobie. Wystarcza ona takze za ochrone przed
-    zamknieciem sobie drogi do panelu - skoro operacje wykonuje superadmin,
-    a wlasnego konta ruszyc nie moze, to zawsze zostaje przynajmniej jeden
-    czynny superadmin. Wczesniej regula brzmiala "superadmina nie ruszamy",
-    ale wtedy pomylkowo zalozonego superadmina nie dalo sie ani wylaczyc,
-    ani usunac - z panelu nie dalo sie zrobic nic poza zmiana jego hasla.
+    Jedyna reguła brzmi: nie na sobie. Wystarcza ona także za ochronę przed
+    zamknięciem sobie drogi do panelu - skoro operacje wykonuje superadmin,
+    a własnego konta ruszyć nie może, to zawsze zostaje przynajmniej jeden
+    czynny superadmin. Wcześniej reguła brzmiała "superadmina nie ruszamy",
+    ale wtedy pomyłkowo założonego superadmina nie dało się ani wyłączyć,
+    ani usunąć - z panelu nie dało się zrobić nic poza zmianą jego hasła.
     """
     konto = db.get(PortalUser, user_id)
     if konto is None:
@@ -181,8 +181,8 @@ def katalog_wersji() -> Path:
 def _klucz_wersji(wersja: str | None) -> tuple:
     """Klucz sortowania wersji liczbowo: "0.6.131+1" po "0.6.77+1".
 
-    Sortowanie tekstowe stawialo 0.6.77 nad 0.6.131 ("7" > "1"), przez co
-    nowe wydania ladowaly na samym dole listy i wygladaly na nieistniejace.
+    Sortowanie tekstowe stawiało 0.6.77 nad 0.6.131 ("7" > "1"), przez co
+    nowe wydania lądowały na samym dole listy i wyglądały na nieistniejące.
     """
     import re
 
@@ -190,8 +190,8 @@ def _klucz_wersji(wersja: str | None) -> tuple:
 
 
 def _wydania(db: Session):
-    """Wszystkie wydania, mapa po identyfikatorze i podzial na systemy."""
-    # System rosnaco, w obrebie systemu najnowsze wersje na gorze.
+    """Wszystkie wydania, mapa po identyfikatorze i podział na systemy."""
+    # System rosnąco, w obrębie systemu najnowsze wersje na górze.
     wszystkie = sorted(
         db.execute(select(AgentRelease)).scalars().all(),
         key=lambda w: (w.os_family or "", tuple(-n for n in _klucz_wersji(w.version))),
@@ -203,17 +203,17 @@ def _wydania(db: Session):
 
 
 def _statystyki_agentow(db: Session):
-    """Per firma: rozklad wersji, liczba aktywnych i nieaktywnych agentow.
+    """Per firma: rozkład wersji, liczba aktywnych i nieaktywnych agentów.
 
-    Prog braku kontaktu moze byc ustawiony osobno dla kazdej firmy, wiec
-    zliczamy po stronie Pythona zamiast jednym zapytaniem agregujacym -
-    zapytanie musialoby uwzglednic inny prog dla kazdej firmy naraz, a przy
-    kilkunastu firmach i setkach maszyn roznica w czasie wykonania jest
+    Próg braku kontaktu może być ustawiony osobno dla każdej firmy, więc
+    zliczamy po stronie Pythona zamiast jednym zapytaniem agregującym -
+    zapytanie musiałoby uwzględnić inny próg dla każdej firmy naraz, a przy
+    kilkunastu firmach i setkach maszyn różnica w czasie wykonania jest
     niemierzalna.
     """
-    # Tylko maszyny z agentem. Sprzet wpisany recznie nie ma agenta, nigdy sie
+    # Tylko maszyny z agentem. Sprzęt wpisany ręcznie nie ma agenta, nigdy się
     # nie odezwie i nie ma wersji - liczenie go jako "nieaktywny agent w wersji
-    # nieznanej" zamienialo przeglad w stala falszywa alarmowke.
+    # nieznanej" zamieniało przegląd w stałą fałszywą alarmówkę.
     wiersze = db.execute(
         select(Asset.tenant_id, Asset.os_family, Asset.agent_version, Asset.last_seen)
         .where(Asset.lifecycle == LIFECYCLE_AKTYWNY, Asset.zrodlo == ZRODLO_AGENT)
@@ -259,7 +259,7 @@ def _oficjalne(db: Session, wersje: dict) -> dict:
     }
 
 
-# --- przeglad ---------------------------------------------------------------
+# --- przegląd ---------------------------------------------------------------
 
 @router.get("", response_class=HTMLResponse)
 @router.get("/", response_class=HTMLResponse)
@@ -269,9 +269,9 @@ def przeglad(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Przeglad calej instalacji - to, czego nie widac z pulpitu jednej firmy:
-    porownanie firm, agenty do aktualizacji, podatnosci we wszystkich firmach
-    i stan samego systemu (dane o podatnosciach, kopie zapasowe)."""
+    """Przegląd całej instalacji - to, czego nie widać z pulpitu jednej firmy:
+    porównanie firm, agenty do aktualizacji, podatności we wszystkich firmach
+    i stan samego systemu (dane o podatnościach, kopie zapasowe)."""
     from ..services import pulpit
 
     rozklad, aktywne, nieaktywne = _statystyki_agentow(db)
@@ -290,8 +290,8 @@ def przeglad(
         .where(Asset.lifecycle == LIFECYCLE_AKTYWNY).group_by(Asset.tenant_id)).all())
     podatne = pulpit.najbardziej_podatne(db, None, odswiez=odswiez)
 
-    # Agent do aktualizacji: jego wersja rozni sie od docelowej firmy
-    # (wlasnej albo oficjalnej). Bez ustawionego celu nie ma z czym porownac.
+    # Agent do aktualizacji: jego wersja różni się od docelowej firmy
+    # (własnej albo oficjalnej). Bez ustawionego celu nie ma z czym porównać.
     do_aktualizacji: dict[str, int] = {}
     for firma in firmy:
         for agent in rozklad.get(firma.id, []):
@@ -307,7 +307,7 @@ def przeglad(
             "zasoby": zasoby.get(firma.id, 0),
             "aktywne": aktywne.get(firma.id, 0),
             "nieaktywne": nieaktywne.get(firma.id, 0),
-            # Pasek: czesc aktywna w jednostkach viewBox 0..100.
+            # Pasek: część aktywna w jednostkach viewBox 0..100.
             "pasek": round(aktywne.get(firma.id, 0) * 100 / agenci, 1) if agenci else 0,
             "do_aktualizacji": do_aktualizacji.get(firma.id, 0),
             "podatne": podatne["wedlug_firmy"].get(firma.id, {"maszyn": 0, "powazne": 0}),
@@ -339,10 +339,10 @@ def przeglad(
 
 
 def _stan_systemu(db: Session) -> list[dict]:
-    """Rzeczy, ktore psuja sie po cichu: dane o podatnosciach i kopie.
+    """Rzeczy, które psuja się po cichu: dane o podatnościach i kopie.
 
-    Kazda pozycja ma stan "ok", "uwaga" albo "blad" - ten sam, ktory
-    administrator nadalby jej po wejsciu na odpowiednia strone.
+    Każda pozycja ma stan "ok", "uwaga" albo "blad" - ten sam, który
+    administrator nadałby jej po wejściu na odpowiednią stronę.
     """
     from ..services import kopie
 
@@ -416,7 +416,7 @@ def _stan_systemu(db: Session) -> list[dict]:
     else:
         ostatnia = lista[0]
         godzin = round((teraz - ostatnia.utworzono).total_seconds() / 3600)
-        # Kopia nocna powstaje co dobe - dwie doby bez nowej to juz awaria.
+        # Kopia nocna powstaje co dobę - dwie doby bez nowej to już awaria.
         stan = "ok" if godzin <= 26 else ("uwaga" if godzin <= 48 else "blad")
         pozycje.append({"nazwa": "Kopie zapasowe", "stan": stan,
                         "opis": f"ostatnia {godzin} h temu, {len(lista)} na dysku",
@@ -437,7 +437,7 @@ def stan_portalu_widok(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Portal o sobie: ruch, wydajnosc, zasoby serwera, baza i bezpieczenstwo."""
+    """Portal o sobie: ruch, wydajność, zasoby serwera, baza i bezpieczeństwo."""
     from ..services import stan_portalu
 
     return render_admin(
@@ -460,10 +460,10 @@ def odblokuj_logowanie(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Zdejmuje blokade konta albo adresu przed czasem.
+    """Zdejmuje blokadę konta albo adresu przed czasem.
 
-    Kto zna adres e-mail administratora, moze go zablokowac kilkoma blednymi
-    haslami - do tej pory wyjsciem byl wylacznie wiersz polecen na serwerze.
+    Kto zna adres e-mail administratora, może go zablokować kilkoma błędnymi
+    hasłami - do tej pory wyjściem był wyłącznie wiersz poleceń na serwerze.
     """
     sprawdz_csrf(user, csrf_token)
     wpis = db.get(BlokadaLogowania, klucz)
@@ -509,8 +509,8 @@ def widok_firm(
     ).scalars():
         konta_firm.setdefault(konto.tenant_id, []).append(konto)
 
-    # Konta bez firmy: superadmini i audytorzy globalni. Widac je w jednym
-    # miejscu, bo to jedyne konta, ktore siegaja poza granice jednej firmy.
+    # Konta bez firmy: superadmini i audytorzy globalni. Widać je w jednym
+    # miejscu, bo to jedyne konta, które sięgają poza granice jednej firmy.
     konta_globalne = db.execute(
         select(PortalUser).where(PortalUser.tenant_id.is_(None)).order_by(PortalUser.email)
     ).scalars().all()
@@ -554,7 +554,7 @@ def utworz_firme(
     audit(db, None, action="tenant.created", target=identyfikator,
           ip=client_ip(request), actor=user.email)
     db.commit()
-    log.info("superadmin %s utworzyl firme %s", user.email, identyfikator)
+    log.info("superadmin %s utworzył firmę %s", user.email, identyfikator)
     return RedirectResponse("/admin/firmy", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -614,7 +614,7 @@ def utworz_konto(
     audit(db, None, action="user.created", target=adres,
           detail={"tenant": firma.slug, "role": role}, ip=client_ip(request), actor=user.email)
     db.commit()
-    log.info("superadmin %s utworzyl konto %s w firmie %s", user.email, adres, firma.slug)
+    log.info("superadmin %s utworzył konto %s w firmie %s", user.email, adres, firma.slug)
     return RedirectResponse("/admin/firmy", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -628,11 +628,11 @@ def _sprawdz_adres_lokalny(db: Session, adres: str) -> None:
 
 
 def _powrot(wskazany: str) -> str:
-    """Dokad wracamy po akcji na koncie.
+    """Dokąd wracamy po akcji na koncie.
 
-    Te same przyciski stoja na dwoch ekranach - przy firmie i na liscie kont -
-    i maja wracac tam, skad je klikniejeto. Lista dozwolonych adresow jest
-    krotka i zamknieta, bo pole formularza nie moze przekierowywac gdziekolwiek.
+    Te same przyciski stoją na dwóch ekranach - przy firmie i na liście kont -
+    i mają wracać tam, skąd je kliknięto. Lista dozwolonych adresów jest
+    krótka i zamknięta, bo pole formularza nie może przekierowywać gdziekolwiek.
     """
     return wskazany if wskazany in ("/admin/konta", "/admin/firmy") else "/admin/firmy"
 
@@ -650,8 +650,8 @@ def przelacz_konto(
     konto = _konto_do_zmiany(db, user, user_id)
     konto.is_active = not konto.is_active
     konto.wylaczone_recznie = not konto.is_active
-    # Wylaczone konto ma stracic dostep natychmiast, a nie z wygasnieciem
-    # ciasteczka: sesja sprawdza wersje przy kazdym zapytaniu.
+    # Wyłączone konto ma stracić dostęp natychmiast, a nie z wygaśnięciem
+    # ciasteczka: sesja sprawdza wersje przy każdym zapytaniu.
     konto.session_version = PortalUser.session_version + 1
     audit(db, None, action="user.active_changed", target=konto.email,
           detail={"is_active": konto.is_active}, ip=client_ip(request), actor=user.email)
@@ -668,23 +668,23 @@ def usun_konto(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Kasuje konto panelu. Dane firmy zostaja - konto to tylko dostep do nich.
+    """Kasuje konto panelu. Dane firmy zostają - konto to tylko dostęp do nich.
 
-    Wylaczenie konta zostawia je w bazie i da sie cofnac; usuniecie jest dla
-    kont, ktore nie powinny istniec (pomylka przy zakladaniu, osoba, ktora
-    odeszla). Wpisy w dzienniku audytu zostaja - zapisany jest w nich adres,
-    a nie odwolanie do konta, wiec historia nie znika razem z nim.
+    Wyłączenie konta zostawia je w bazie i da się cofnąć; usunięcie jest dla
+    kont, które nie powinny istnieć (pomyłka przy zakładaniu, osoba, która
+    odeszła). Wpisy w dzienniku audytu zostają - zapisany jest w nich adres,
+    a nie odwołanie do konta, więc historia nie znika razem z nim.
     """
     sprawdz_csrf(user, csrf_token)
     konto = _konto_do_zmiany(db, user, user_id)
-    # Adres i firme odczytujemy PRZED skasowaniem - po nim obiekt jest juz
-    # tylko wpisem do usuniecia i siegniecie po powiazana firme moze sie nie udac.
+    # Adres i firmę odczytujemy PRZED skasowaniem - po nim obiekt jest już
+    # tylko wpisem do usunięcia i sięgnięcie po powiązaną firmę może się nie udać.
     adres = konto.email
     firma = konto.tenant.slug if konto.tenant else None
 
-    # Czas pracy technika jest podstawa faktury i nie wolno mu zniknac razem
-    # z kontem - baza tego pilnuje, a my zamieniamy jej blad na zdanie, ktore
-    # mowi, co zrobic zamiast usuwania.
+    # Czas pracy technika jest podstawa faktury i nie wolno mu zniknąć razem
+    # z kontem - baza tego pilnuje, a my zamieniamy jej błąd na zdanie, które
+    # mówi, co zrobić zamiast usuwania.
     from ..models import CzasPracy
 
     minuty = db.execute(
@@ -704,7 +704,7 @@ def usun_konto(
     audit(db, None, action="user.deleted", target=adres,
           detail={"tenant": firma}, ip=client_ip(request), actor=user.email)
     db.commit()
-    log.info("superadmin %s usunal konto %s", user.email, adres)
+    log.info("superadmin %s usunął konto %s", user.email, adres)
     return RedirectResponse(_powrot(powrot), status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -720,12 +720,12 @@ def utworz_konto_globalne(
 ) -> Response:
     """Audytor globalny: widzi wszystkie firmy, nie zmienia w nich niczego.
 
-    Powstaje osobno, a nie jako konto firmowe z rola "viewer", bo to inne
+    Powstaje osobno, a nie jako konto firmowe z rolą "viewer", bo to inne
     uprawnienie: rola opisuje, co wolno w JEDNEJ firmie, a to jest zgoda na
-    ogladanie wszystkich. Prawo zapisu odbiera services/auth.tenant_context_for
-    - jedyne miejsce, w ktorym prawo zapisu w ogole powstaje.
+    oglądanie wszystkich. Prawo zapisu odbiera services/auth.tenant_context_for
+    - jedyne miejsce, w którym prawo zapisu w ogóle powstaje.
 
-    Do panelu administracyjnego taki audytor nie wchodzi: zarzadzanie firmami,
+    Do panelu administracyjnego taki audytor nie wchodzi: zarządzanie firmami,
     kontami i wersjami agenta wymaga require_superadmin.
     """
     sprawdz_csrf(user, csrf_token)
@@ -755,7 +755,7 @@ def utworz_konto_globalne(
           detail={"zakres": "wszystkie firmy", "tryb": "tylko odczyt"},
           ip=client_ip(request), actor=user.email)
     db.commit()
-    log.info("superadmin %s utworzyl audytora globalnego %s", user.email, adres)
+    log.info("superadmin %s utworzył audytora globalnego %s", user.email, adres)
     return RedirectResponse("/admin/firmy", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -768,15 +768,15 @@ def ustaw_haslo_konta(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Ustawia haslo dowolnemu kontu panelu - takze administratorowi firmy.
+    """Ustawia hasło dowolnemu kontu panelu - także administratorowi firmy.
 
-    Bez tego jedyna reakcja na zapomniane haslo administratora firmy bylo
-    zalozenie mu drugiego konta, a stare zostawalo aktywne. Nowego hasla nie
-    wyswietlamy ani nie zapisujemy - wpisuje je administrator i przekazuje
-    wlascicielowi konta osobno; w bazie zostaje wylacznie skrot Argon2id.
+    Bez tego jedyna reakcja na zapomniane hasło administratora firmy było
+    założenie mu drugiego konta, a stare zostawało aktywne. Nowego hasła nie
+    wyświetlamy ani nie zapisujemy - wpisuje je administrator i przekazuje
+    właścicielowi konta osobno; w bazie zostaje wyłącznie skrót Argon2id.
 
-    W dzienniku audytu zostaje sam fakt zmiany. Kto zmienil komu haslo, jest
-    informacja, ktora musi byc widoczna - sama zmiana nie.
+    W dzienniku audytu zostaje sam fakt zmiany. Kto zmienił komu hasło, jest
+    informacja, która musi być widoczna - sama zmiana nie.
     """
     sprawdz_csrf(user, csrf_token)
     konto = db.get(PortalUser, user_id)
@@ -800,7 +800,7 @@ def ustaw_haslo_konta(
           detail={"tenant": konto.tenant.slug if konto.tenant else None},
           ip=client_ip(request), actor=user.email)
     db.commit()
-    log.info("superadmin %s ustawil nowe haslo konta %s", user.email, konto.email)
+    log.info("superadmin %s ustawił nowe hasło konta %s", user.email, konto.email)
     return RedirectResponse("/admin/firmy", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -831,7 +831,7 @@ def wydaj_token(
     audit(db, None, action="token.created", target=firma.slug,
           detail={"prefix": token.prefix}, ip=client_ip(request), actor=user.email)
     db.commit()
-    # Wartosc jawna pokazujemy raz - w bazie zostaje wylacznie skrot.
+    # Wartość jawna pokazujemy raz - w bazie zostaje wyłącznie skrót.
     return RedirectResponse(
         f"/admin/firmy?wydany_token={token.plaintext}", status_code=status.HTTP_303_SEE_OTHER
     )
@@ -881,11 +881,11 @@ def zapisz_ustawienia(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Zmiana danych i ustawien firmy.
+    """Zmiana danych i ustawień firmy.
 
     Puste pole liczbowe znaczy "jak w konfiguracji serwera" - nie zapisujemy
-    wtedy wartosci domyslnej, bo zmiana globalna przestalaby dzialac dla firm,
-    ktore nigdy swiadomie niczego nie ustawily.
+    wtedy wartości domyślnej, bo zmiana globalna przestałaby działać dla firm,
+    które nigdy świadomie niczego nie ustawiły.
     """
     sprawdz_csrf(user, csrf_token)
     firma = znajdz_firme(db, tenant_id)
@@ -929,8 +929,8 @@ def zapisz_ustawienia(
     firma.stale_after_hours = prog
     firma.snapshot_retention = retencja
     firma.notes = notes.strip() or None
-    # Pola logowania zmieniamy tylko z formularza, ktory je pokazuje - zapis
-    # ze starszego formularza nie moze po cichu wylaczyc kont lokalnych.
+    # Pola logowania zmieniamy tylko z formularza, który je pokazuje - zapis
+    # ze starszego formularza nie może po cichu wyłączyć kont lokalnych.
     if pola_logowania:
         if biometria not in ("dozwolona", "wymagana", "wylaczona"):
             raise HTTPException(status_code=400, detail="nieznane ustawienie biometrii")
@@ -947,7 +947,7 @@ def zapisz_ustawienia(
                   "logowanie_lokalne": firma.logowanie_lokalne, "wymagaj_mfa": firma.wymagaj_mfa},
           ip=client_ip(request), actor=user.email)
     db.commit()
-    log.info("superadmin %s zmienil ustawienia firmy %s", user.email, firma.slug)
+    log.info("superadmin %s zmienił ustawienia firmy %s", user.email, firma.slug)
     return RedirectResponse(
         f"/admin/tenants/{firma.id}/ustawienia", status_code=status.HTTP_303_SEE_OTHER
     )
@@ -976,8 +976,8 @@ def widok_wersji(
     rozklad, _, _ = _statystyki_agentow(db)
     firmy = db.execute(select(Tenant).order_by(Tenant.name)).scalars().all()
 
-    # Systemy faktycznie obecne u kazdej firmy - nie ma sensu proponowac celu
-    # dla Linuksa firmie, ktora ma same maszyny z Windows.
+    # Systemy faktycznie obecne u każdej firmy - nie ma sensu proponować celu
+    # dla Linuksa firmie, która ma same maszyny z Windows.
     systemy_firmy = {
         firma.id: sorted({p["os_family"] for p in rozklad.get(firma.id, [])})
         for firma in firmy
@@ -997,9 +997,9 @@ def widok_wersji(
         firmy=firmy,
         systemy_firmy=systemy_firmy,
         systemy=SYSTEMY,
-        # Agent dla Linuksa jest wydawany jako zrodla, a nie plik
-        # wykonywalny, wiec nie ma go w magazynie wydan. Bez pokazania go
-        # tutaj strona sugerowalaby, ze zadnego agenta dla Linuksa nie ma.
+        # Agent dla Linuksa jest wydawany jako źródła, a nie plik
+        # wykonywalny, więc nie ma go w magazynie wydań. Bez pokazania go
+        # tutaj strona sugerowałaby, że żadnego agenta dla Linuksa nie ma.
         paczka_zrodel=pakiet.opis(pakiet.katalog_paczki()),
         aplikacja=mobilna.opis(),
     )
@@ -1011,16 +1011,16 @@ def strona_podatnosci(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Stan kanalow danych o podatnosciach i wydania w uzyciu we flocie."""
+    """Stan kanałów danych o podatnościach i wydania w użyciu we flocie."""
     wydania = cve.wydania_we_flocie(db)
-    # Biuletyny MSRC opisuja wszystkie kompilacje Windows naraz - pokazujemy
-    # tylko te, ktore sa we flocie, a znaczniki przetworzonych biuletynow
-    # sa wewnetrzne.
+    # Biuletyny MSRC opisują wszystkie kompilacje Windows naraz - pokazujemy
+    # tylko te, które są we flocie, a znaczniki przetworzonych biuletynów
+    # są wewnętrzne.
     kanaly = [
         k for k in db.execute(select(CveFeed).order_by(CveFeed.source, CveFeed.release)).scalars()
         if k.source != "msrc-biuletyn"
         and (k.source != "msrc" or k.release in wydania.get("msrc", set()))
-        # Pliki roczne NVD sa wewnetrzne; widac tylko plik biezacych zmian.
+        # Pliki roczne NVD są wewnętrzne; widać tylko plik bieżących zmian.
         and (k.source != "nvd" or k.release == "modified")
     ]
     return render_admin(
@@ -1041,10 +1041,10 @@ def odswiez_podatnosci(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Pobiera kanaly dla wydan faktycznie uzywanych we flocie.
+    """Pobiera kanały dla wydań faktycznie używanych we flocie.
 
-    Pobieramy tylko to, co jest w uzyciu - kanal Debiana ma 86 MB, a dane dla
-    wydania, ktorego nikt nie uzywa, sa czystym obciazeniem.
+    Pobieramy tylko to, co jest w użyciu - kanał Debiana ma 86 MB, a dane dla
+    wydania, którego nikt nie używa, są czystym obciążeniem.
     """
     sprawdz_csrf(user, csrf_token)
     from ..services import harmonogram
@@ -1053,7 +1053,7 @@ def odswiez_podatnosci(
     audit(db, None, action="cve.refreshed", target="w tle", ip=client_ip(request),
           actor=user.email)
     db.commit()
-    log.info("superadmin %s uruchomil odswiezanie kanalow podatnosci", user.email)
+    log.info("superadmin %s uruchomił odświeżanie kanałów podatności", user.email)
     return RedirectResponse("/admin/podatnosci", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -1064,24 +1064,24 @@ def pobierz_oceny_cvss(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Uzupelnia oceny CVSS dla podatnosci znalezionych na maszynach.
+    """Uzupełnia oceny CVSS dla podatności znalezionych na maszynach.
 
-    Pobieramy je z NVD, bo dane dystrybucji ich nie zawieraja - Debian ma
-    wlasna skale, Ubuntu nie podaje zadnej. Tylko dla podatnosci faktycznie
-    dopasowanych: sciaganie ocen dla calego kanalu to dziesiatki tysiecy
-    zapytan po to, by opisac luki, ktorych u nikogo nie ma.
+    Pobieramy je z NVD, bo dane dystrybucji ich nie zawierają - Debian ma
+    własną skalę, Ubuntu nie podaje żadnej. Tylko dla podatności faktycznie
+    dopasowanych: ściąganie ocen dla całego kanału to dziesiątki tysięcy
+    zapytań po to, by opisać luki, których u nikogo nie ma.
     """
     sprawdz_csrf(user, csrf_token)
     from ..services import harmonogram
 
-    # Bez klucza NVD to do 200 zapytan po 6,5 s - kilkadziesiat minut. Zadanie
-    # HTTP konczylo sie 504 z nginx, a praca przepadala; teraz idzie w tle,
-    # a strona pokazuje postep.
+    # Bez klucza NVD to do 200 zapytań po 6,5 s - kilkadziesiąt minut. Zadanie
+    # HTTP kończyło się 504 z nginx, a praca przepadała; teraz idzie w tle,
+    # a strona pokazuje postęp.
     harmonogram.uruchom_w_tle(get_settings().nvd_api_key, kanaly=False, oceny=True)
     audit(db, None, action="cve.scores", target="w tle", ip=client_ip(request),
           actor=user.email)
     db.commit()
-    log.info("superadmin %s uruchomil pobieranie ocen CVSS", user.email)
+    log.info("superadmin %s uruchomił pobieranie ocen CVSS", user.email)
     return RedirectResponse("/admin/podatnosci", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -1096,11 +1096,11 @@ async def wgraj_wersje(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Wgrywa plik agenta dla wskazanego systemu i liczy jego skrot.
+    """Wgrywa plik agenta dla wskazanego systemu i liczy jego skrót.
 
-    Skrot jest sercem calego mechanizmu: agent porownuje go po pobraniu
-    i odmawia podmiany, gdy sie nie zgadza. Liczymy go strumieniowo, zeby
-    trzydziestomegabajtowy plik nie ladowal w calosci do pamieci.
+    Skrót jest sercem całego mechanizmu: agent porównuje go po pobraniu
+    i odmawia podmiany, gdy się nie zgadza. Liczymy go strumieniowo, żeby
+    trzydziestomegabajtowy plik nie lądował w całości do pamięci.
     """
     sprawdz_csrf(user, csrf_token)
     settings = get_settings()
@@ -1129,9 +1129,9 @@ async def wgraj_wersje(
         if rozmiar == 0:
             raise HTTPException(status_code=400, detail="pusty plik")
 
-        # Agent dla Linuksa moze byc paczka zrodel zamiast pliku wykonywalnego.
-        # Jedna taka paczka obsluguje kazda architekture, bo agent stoi na samej
-        # bibliotece standardowej - stad osobna "architektura" o nazwie zrodla.
+        # Agent dla Linuksa może być paczką źródeł zamiast pliku wykonywalnego.
+        # Jedna taka paczka obsługuje każdą architekturę, bo agent stoi na samej
+        # bibliotece standardowej - stąd osobna "architektura" o nazwie źródła.
         if system == "linux" and pakiet.czy_paczka_zrodel(tymczasowy):
             try:
                 wykryta = pakiet.sprawdz_paczke(tymczasowy)
@@ -1141,8 +1141,8 @@ async def wgraj_wersje(
             numer = wykryta or podany
             wykryty_system = "linux"
         else:
-            # Sygnatura odrzuca pomylke juz tutaj, a nie dopiero na maszynie
-            # klienta, gdzie plik po prostu nie chcialby sie uruchomic.
+            # Sygnatura odrzuca pomyłkę już tutaj, a nie dopiero na maszynie
+            # klienta, gdzie plik po prostu nie chciałby się uruchomić.
             oczekiwana = SYSTEMY[system]["sygnatura"]
             with tymczasowy.open("rb") as sprawdzany:
                 if sprawdzany.read(len(oczekiwana)) != oczekiwana:
@@ -1157,8 +1157,8 @@ async def wgraj_wersje(
             numer = wykryta or podany
             wykryty_system = str(metadane.get("os_family") or "").strip().lower()
 
-            # Architekture czytamy z naglowka pliku - to fakt, a nie deklaracja.
-            # Bez tego wersja zbudowana na serwerze x86 trafialaby na kazde
+            # Architekturę czytamy z nagłówka pliku - to fakt, a nie deklaracja.
+            # Bez tego wersja zbudowana na serwerze x86 trafiałaby na każde
             # Raspberry Pi jako plik nie do uruchomienia.
             arch = architektura.wykryj_z_pliku(tymczasowy)
             if arch is None:
@@ -1185,8 +1185,8 @@ async def wgraj_wersje(
             )
         if not WERSJA_RE.fullmatch(numer):
             raise HTTPException(status_code=400, detail="niepoprawny numer wersji")
-        # Numer podany recznie nie moze byc sprzeczny z tym z pliku - taka
-        # rozbieznosc konczylaby sie aktualizacja proponowana bez konca.
+        # Numer podany ręcznie nie może być sprzeczny z tym z pliku - taka
+        # rozbieżność kończyłaby się aktualizacja proponowana bez końca.
         if wykryta and podany and wykryta != podany:
             raise HTTPException(
                 status_code=400,
@@ -1236,9 +1236,9 @@ async def wgraj_wersje(
           detail={"sha256": odcisk, "size": rozmiar, "os_family": system, "arch": arch},
           ip=client_ip(request), actor=user.email)
     db.commit()
-    log.info("superadmin %s wgral agenta %s dla %s/%s (%s, wersja %s)",
+    log.info("superadmin %s wgrał agenta %s dla %s/%s (%s, wersja %s)",
              user.email, numer, system, arch, odcisk[:16],
-             "odczytana z pliku" if wykryta else "podana recznie")
+             "odczytana z pliku" if wykryta else "podana ręcznie")
     return RedirectResponse("/admin/wersje", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -1252,9 +1252,9 @@ def ustaw_oficjalna(
 ) -> Response:
     """Oznacza wersje jako aktywna dla jej systemu.
 
-    Firmy bez wlasnego ustawienia korzystaja wlasnie z niej. Tabela ma
-    UNIQUE(os_family), wiec dwie wersje tego samego systemu nie moga byc
-    oficjalne naraz - podmieniamy wskazanie, zamiast dokladac drugie.
+    Firmy bez własnego ustawienia korzystają właśnie z niej. Tabela ma
+    UNIQUE(os_family), więc dwie wersje tego samego systemu nie mogą być
+    oficjalne naraz - podmieniamy wskazanie, zamiast dokładać drugie.
     """
     sprawdz_csrf(user, csrf_token)
     wydanie = db.get(AgentRelease, release_id)
@@ -1283,7 +1283,7 @@ def ustaw_oficjalna(
     audit(db, None, action="release.official", target=f"{wydanie.version} ({wydanie.os_family})",
           ip=client_ip(request), actor=user.email)
     db.commit()
-    log.info("superadmin %s uczynil %s oficjalna dla %s",
+    log.info("superadmin %s uczynił %s oficjalna dla %s",
              user.email, wydanie.version, wydanie.os_family)
     return RedirectResponse("/admin/wersje", status_code=status.HTTP_303_SEE_OTHER)
 
@@ -1299,13 +1299,13 @@ async def wgraj_aplikacje(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Wgrywa APK, ktore portal wydaje technikom kodem QR.
+    """Wgrywa APK, które portal wydaje technikom kodem QR.
 
-    Czytamy strumieniowo i liczymy skrot po drodze - dwudziestomegabajtowy plik
-    nie ma powodu ladowac w calosci do pamieci. Numer wersji bierzemy z pola
+    Czytamy strumieniowo i liczymy skrót po drodze - dwudziestomegabajtowy plik
+    nie ma powodu lądować w całości do pamięci. Numer wersji bierzemy z pola
     formularza, a gdy jest puste, z nazwy pliku ("CMDB-Mobile-0.5.0-debug.apk"):
-    w samym APK numer siedzi w skompilowanym manifescie i jego rozbieranie
-    byloby osobna biblioteka.
+    w samym APK numer siedzi w skompilowanym manifeście i jego rozbieranie
+    byłoby osobna biblioteka.
     """
     sprawdz_csrf(user, csrf_token)
     settings = get_settings()
@@ -1344,7 +1344,7 @@ async def wgraj_aplikacje(
           detail={"sha256": aplikacja.sha256, "rozmiar": aplikacja.rozmiar},
           ip=client_ip(request), actor=user.email)
     db.commit()
-    log.info("superadmin %s wgral aplikacje Android %s (%d B)",
+    log.info("superadmin %s wgrał aplikacje Android %s (%d B)",
              user.email, aplikacja.wersja, aplikacja.rozmiar)
     return RedirectResponse("/admin/wersje", status_code=status.HTTP_303_SEE_OTHER)
 
@@ -1444,9 +1444,9 @@ def widok_aktualizacji(
     db: Session = Depends(get_db),
 ) -> Response:
     firma = znajdz_firme(db, tenant_id)
-    # Wpisow recznych tu nie ma: nie da sie zlecic aktualizacji agenta
-    # maszynie, na ktorej agenta nie ma. Na liscie wygladalyby jak sprzet
-    # zalegajacy z aktualizacja.
+    # Wpisów ręcznych tu nie ma: nie da się zlecić aktualizacji agenta
+    # maszynie, na której agenta nie ma. Na liście wyglądałyby jak sprzęt
+    # zalegający z aktualizacją.
     maszyny = db.execute(
         select(Asset)
         .where(Asset.tenant_id == firma.id, Asset.lifecycle == LIFECYCLE_AKTYWNY,
@@ -1489,11 +1489,11 @@ async def zlec_aktualizacje(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Ustawia wersje docelowa dla systemu w calej firmie albo dla wybranych maszyn.
+    """Ustawia wersje docelowa dla systemu w całej firmie albo dla wybranych maszyn.
 
-    Nie wysylamy niczego na maszyny - to agent przy swoim cyklicznym przebiegu
-    dowiaduje sie, ze oczekiwana jest inna wersja, i sam ja pobiera. Serwer
-    nigdy nie inicjuje polaczenia do agenta.
+    Nie wysyłamy niczego na maszyny - to agent przy swoim cyklicznym przebiegu
+    dowiaduje się, że oczekiwana jest inna wersja, i sam ją pobiera. Serwer
+    nigdy nie inicjuje połączenia do agenta.
     """
     formularz = await request.form()
     sprawdz_csrf(user, formularz.get("csrf_token"))
@@ -1521,7 +1521,7 @@ async def zlec_aktualizacje(
           ip=client_ip(request), actor=user.email)
     db.commit()
     log.info(
-        "superadmin %s zlecil wersje %s dla %s w firmie %s",
+        "superadmin %s zlecił wersje %s dla %s w firmie %s",
         user.email, wydanie.version if wydanie else "(brak)", objete, firma.slug,
     )
     return RedirectResponse(powrot, status_code=status.HTTP_303_SEE_OTHER)
@@ -1529,10 +1529,10 @@ async def zlec_aktualizacje(
 
 # --- konta w jednym miejscu -------------------------------------------------
 
-# Rodzaje kont opisane tak, jak wyglada ich uprawnienie, a nie jak sa zapisane
-# w kolumnach. Konto "technik" to konto bez wlasnej firmy z wpisami w
-# helpdesk_dostepy - i dopoki nie widac tego w jednym miejscu, takie konto po
-# nadaniu mu firm znikalo z listy kont firmowych i nie dalo sie go usunac.
+# Rodzaje kont opisane tak, jak wygląda ich uprawnienie, a nie jak są zapisane
+# w kolumnach. Konto "technik" to konto bez własnej firmy z wpisami w
+# helpdesk_dostepy - i dopóki nie widać tego w jednym miejscu, takie konto po
+# nadaniu mu firm znikało z listy kont firmowych i nie dało się go usunąć.
 ZAKRES_FIRMA = "firma"
 ZAKRES_TECHNIK = "technik"
 ZAKRES_AUDYTOR = "audytor"
@@ -1544,9 +1544,9 @@ ZAKRESY = {
     ZAKRES_SUPERADMIN: "superadmin",
 }
 
-# Ktore pola formularza w ogole dotycza danego rodzaju konta. Superadmin nie ma
+# Które pola formularza w ogóle dotyczą danego rodzaju konta. Superadmin nie ma
 # firmy, audytor nie ma roli (nigdzie nie zapisuje), technik dostaje firmy
-# w osobnej kolumnie - pokazywanie tych pol zawsze sugerowalo, ze cos znacza.
+# w osobnej kolumnie - pokazywanie tych pól zawsze sugerowało, że coś znaczą.
 POLA_ZAKRESU = {
     ZAKRES_FIRMA: "firma rola",
     ZAKRES_TECHNIK: "",
@@ -1592,12 +1592,12 @@ def widok_kont(
 
 def _strona_kont(request: Request, user: PortalUser, db: Session, komunikat: str = "",
                  jednorazowy: dict | None = None) -> Response:
-    """Wszystkie konta panelu na jednej liscie.
+    """Wszystkie konta panelu na jednej liście.
 
-    Konta byly dotad pokazywane pod firmami, a technik helpdesku do zadnej
-    firmy nie nalezy - po nadaniu mu firm znikal z widoku i nie dalo sie go
-    ani wylaczyc, ani usunac. Ta lista pokazuje kazde konto niezaleznie od
-    tego, skad bierze sie jego uprawnienie.
+    Konta były dotąd pokazywane pod firmami, a technik helpdesku do żadnej
+    firmy nie należy - po nadaniu mu firm znikał z widoku i nie dało się go
+    ani wyłączyć, ani usunąć. Ta lista pokazuje każde konto niezależnie od
+    tego, skąd bierze się jego uprawnienie.
     """
     from ..models import CzasPracy, HelpdeskDostep
 
@@ -1639,12 +1639,12 @@ def _strona_kont(request: Request, user: PortalUser, db: Session, komunikat: str
             "firmy_helpdesku": sorted(
                 (nazwy_firm.get(t, t), t) for t in firmy_konta
             ),
-            # Konto z zapisanym czasem pracy da sie wylaczyc, ale nie usunac -
-            # pokazujemy to od razu, zeby nie proponowac czegos, co odmowi.
+            # Konto z zapisanym czasem pracy da się wyłączyć, ale nie usunąć -
+            # pokazujemy to od razu, żeby nie proponować czegoś, co odmówi.
             "wpisow_czasu": czasy.get(konto.id, 0),
-            # Audytor globalny nigdzie nie zapisuje, wiec firmy helpdesku nic mu
-            # nie daja. Taki stan da sie odziedziczyc po starszych danych i lepiej
-            # go nazwac, niz pozwolic komus liczyc, ze technik dziala.
+            # Audytor globalny nigdzie nie zapisuje, więc firmy helpdesku nic mu
+            # nie dają. Taki stan da się odziedziczyć po starszych danych i lepiej
+            # go nazwać, niż pozwolić komuś liczyć, że technik działa.
             "niespojne": bool(firmy_konta) and konto.is_global_viewer,
             "zewnetrzne": sorted(zewnetrzne.get(konto.id, [])),
             "telefony": telefony.get(konto.id, 0),
@@ -1687,10 +1687,10 @@ def zapros(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Zaproszenie do konta lokalnego: osoba sama ustawia haslo z linku.
+    """Zaproszenie do konta lokalnego: osoba sama ustawia hasło z linku.
 
-    Administrator nie wymysla ani nie zna cudzego hasla. Link pokazujemy raz
-    i - jesli firma ma poczte - wysylamy go od razu.
+    Administrator nie wymyśla ani nie zna cudzego hasła. Link pokazujemy raz
+    i - jeśli firma ma pocztę - wysyłamy go od razu.
     """
     from ..models import LINK_ZAPROSZENIE
     from ..services import konta_lokalne
@@ -1749,7 +1749,7 @@ def odwolaj_zaproszenie(link_id: str, request: Request, csrf_token: str = Form("
 def link_hasla(user_id: str, request: Request, csrf_token: str = Form(""),
                user: PortalUser = Depends(require_superadmin),
                db: Session = Depends(get_db)) -> Response:
-    """Link do ustawienia nowego hasla - zamiast wymyslania hasla za kogos."""
+    """Link do ustawienia nowego hasła - zamiast wymyślania hasła za kogoś."""
     from ..models import LINK_RESET
     from ..services import konta_lokalne
     from .download import adres_publiczny
@@ -1776,7 +1776,7 @@ def link_hasla(user_id: str, request: Request, csrf_token: str = Form(""),
 def odlacz_urzadzenia_konta(user_id: str, request: Request, csrf_token: str = Form(""),
                             user: PortalUser = Depends(require_superadmin),
                             db: Session = Depends(get_db)) -> Response:
-    """Zgubiony albo skradziony telefon: biometria na nim przestaje dzialac od razu."""
+    """Zgubiony albo skradziony telefon: biometria na nim przestaje działać od razu."""
     from ..services import biometria
 
     sprawdz_csrf(user, csrf_token)
@@ -1824,10 +1824,10 @@ def utworz_konto_dowolne(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Zaklada konto dowolnego rodzaju - takze technika helpdesku od razu z firmami.
+    """Zakłada konto dowolnego rodzaju - także technika helpdesku od razu z firmami.
 
-    Technika nie dalo sie dotad zalozyc wcale: panel umial tworzyc konto firmy
-    albo audytora globalnego, a technik jest kontem bez firmy, ktore dostaje
+    Technika nie dało się dotąd założyć wcale: panel umiał tworzyć konto firmy
+    albo audytora globalnego, a technik jest kontem bez firmy, które dostaje
     ich kilka.
     """
     sprawdz_csrf(user, csrf_token)
@@ -1857,8 +1857,8 @@ def utworz_konto_dowolne(
     if zakres == ZAKRES_FIRMA:
         konto.tenant_id = znajdz_firme(db, tenant_id).id
     if zakres == ZAKRES_AUDYTOR:
-        # Audytor niczego nie zmienia w zadnej firmie - rola opisuje, co wolno
-        # W firmie, a to jest zgoda na ogladanie wszystkich.
+        # Audytor niczego nie zmienia w żadnej firmie - rola opisuje, co wolno
+        # W firmie, a to jest zgoda na oglądanie wszystkich.
         konto.role = "viewer"
 
     db.add(konto)
@@ -1866,7 +1866,7 @@ def utworz_konto_dowolne(
     audit(db, None, action="user.created", target=adres,
           detail={"zakres": zakres, "role": konto.role}, ip=client_ip(request), actor=user.email)
     db.commit()
-    log.info("superadmin %s zalozyl konto %s (%s)", user.email, adres, zakres)
+    log.info("superadmin %s założył konto %s (%s)", user.email, adres, zakres)
     komunikat = f"Konto {adres} założone jako {ZAKRESY[zakres]}."
     if zakres == ZAKRES_TECHNIK:
         komunikat += " Przydziel mu firmy — bez nich nie widzi żadnych zgłoszeń."
@@ -1888,8 +1888,8 @@ def zmien_zakres_konta(
 ) -> Response:
     """Zmienia rodzaj konta i jego role.
 
-    Zmiana uprawnien uniewaznia zalogowane sesje tego konta: inaczej odebrane
-    prawo dzialaloby az do wygasniecia ciasteczka, a nadane - dopiero po
+    Zmiana uprawnień unieważnia zalogowane sesje tego konta: inaczej odebrane
+    prawo działałoby aż do wygaśnięcia ciasteczka, a nadane - dopiero po
     ponownym zalogowaniu.
     """
     sprawdz_csrf(user, csrf_token)
@@ -1930,11 +1930,11 @@ def zmien_firmy_technika(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Nadaje albo odbiera kontu firme helpdesku - z listy kont.
+    """Nadaje albo odbiera kontu firmę helpdesku - z listy kont.
 
-    To samo, co robi ekran helpdesku, ale tutaj obok reszty uprawnien konta:
-    firmy technika sa jego uprawnieniem, wiec maja stac tam, gdzie sie je
-    oglada i odbiera.
+    To samo, co robi ekran helpdesku, ale tutaj obok reszty uprawnień konta:
+    firmy technika są jego uprawnieniem, więc mają stać tam, gdzie się je
+    ogląda i odbiera.
     """
     from ..services import helpdesk
 
@@ -1964,16 +1964,16 @@ def zmien_firmy_technika(
 
 # --- audyt globalny ---------------------------------------------------------
 
-# Podkreslnik nie moze zaczynac sluga firmy (SLUG_RE), wiec wartosc nie koliduje.
+# Podkreślnik nie może zaczynać sluga firmy (SLUG_RE), więc wartość nie koliduje.
 AUDYT_SYSTEMOWE = "_systemowe"
 
 
 @router.get("/audyt", response_class=HTMLResponse)
 def widok_audytu(
     request: Request,
-    # Pusta wartosc - wszystkie firmy, SYSTEMOWE - zdarzenia bez firmy
+    # Pusta wartość - wszystkie firmy, SYSTEMOWE - zdarzenia bez firmy
     # (logowania superadmina, operacje globalne), inaczej slug firmy.
-    # Portal firmowy kieruje tu z filtrem ustawionym na biezaca firme.
+    # Portal firmowy kieruje tu z filtrem ustawionym na bieżącą firmę.
     firma: str = Query("", max_length=100),
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
@@ -1986,8 +1986,8 @@ def widok_audytu(
     elif firma:
         wybrana = next((f for f in firmy if f.slug == firma), None)
         if wybrana is None:
-            # Nieznana firma to pusty wynik, nie "wszystkie" - inaczej literowka
-            # w adresie po cichu pokazalaby zdarzenia wszystkich firm.
+            # Nieznana firma to pusty wynik, nie "wszystkie" - inaczej literówka
+            # w adresie po cichu pokazałaby zdarzenia wszystkich firm.
             zapytanie = zapytanie.where(false())
         else:
             zapytanie = zapytanie.where(AuditLog.tenant_id == wybrana.id)
@@ -2003,14 +2003,14 @@ def widok_audytu(
 
 # --- kopie zapasowe ---------------------------------------------------------
 #
-# Caly ten rozdzial nalezy do superadmina i tylko do niego: archiwum zawiera
-# dane WSZYSTKICH firm naraz, a przywracanie zastepuje baze.
+# Cały ten rozdział należy do superadmina i tylko do niego: archiwum zawiera
+# dane WSZYSTKICH firm naraz, a przywracanie zastępuje bazę.
 #
-# Panel nie odtwarza bazy sam. Uvicorn chodzi w kilku workerach, kazdy trzyma
-# polaczenia, a w tle kreca sie petla IMAP, harmonogram i import wydan -
-# pg_restore --clean musialby usunac tabele, ktore te sesje trzymaja otwarte.
-# Dlatego panel UZBRAJA przywrocenie, a wykonuje je wejscie kontenera przy
-# najblizszym starcie, zanim wstanie uvicorn.
+# Panel nie odtwarza bazy sam. Uvicorn chodzi w kilku workerach, każdy trzyma
+# połączenia, a w tle kręcą się pętla IMAP, harmonogram i import wydań -
+# pg_restore --clean musiałby usunąć tabele, które te sesje trzymają otwarte.
+# Dlatego panel UZBRAJA przywrócenie, a wykonuje je wejście kontenera przy
+# najbliższym starcie, zanim wstanie uvicorn.
 
 @router.get("/kopie", response_class=HTMLResponse)
 def widok_kopii(
@@ -2049,7 +2049,7 @@ def zrob_kopie(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Kopia na zadanie - ta sama funkcja, ktora wola nocne zadanie."""
+    """Kopia na żądanie - ta sama funkcja, która wola nocne zadanie."""
     from ..services import kopie
 
     sprawdz_csrf(user, csrf_token)
@@ -2073,15 +2073,15 @@ def pobierz_kopie(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Archiwum do przegladarki. Strumieniem - plik bywa wiekszy od pamieci."""
+    """Archiwum do przeglądarki. Strumieniem - plik bywa większy od pamięci."""
     from ..services import kopie
 
     kopia = kopie.znajdz(nazwa)
     if kopia is None:
         raise HTTPException(status_code=404, detail="nie ma takiej kopii")
 
-    # Pobranie kopii to wyniesienie calej bazy poza serwer - to sie audytuje
-    # tak samo jak jej przywrocenie.
+    # Pobranie kopii to wyniesienie całej bazy poza serwer - to się audytuje
+    # tak samo jak jej przywrócenie.
     audit(db, None, action="kopia.pobrana", target=kopia.nazwa,
           ip=client_ip(request), actor=user.email)
     db.commit()
@@ -2099,10 +2099,10 @@ def sprawdz_kopie(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Odtworzenie do bazy pomocniczej. Dzialajacej instalacji nie rusza.
+    """Odtworzenie do bazy pomocniczej. Działającej instalacji nie rusza.
 
-    Kopia, ktorej nikt nigdy nie odtworzyl, to nie kopia, tylko plik. Tu
-    sprawdzamy to bez ryzyka: pg_restore idzie do osobnej bazy, ktora zaraz
+    Kopia, której nikt nigdy nie odtworzył, to nie kopia, tylko plik. Tu
+    sprawdzamy to bez ryzyka: pg_restore idzie do osobnej bazy, która zaraz
     potem znika.
     """
     from sqlalchemy import text
@@ -2116,8 +2116,8 @@ def sprawdz_kopie(
         raise HTTPException(status_code=404, detail="nie ma takiej kopii")
 
     baza = f"cmdb_sprawdzenie_{secrets.token_hex(4)}"
-    # CREATE DATABASE nie dziala w transakcji, stad polaczenie w trybie
-    # autocommit. Nazwa bazy pochodzi z secrets, wiec nie ma tu cudzego tekstu.
+    # CREATE DATABASE nie działa w transakcji, stąd połączenie w trybie
+    # autocommit. Nazwa bazy pochodzi z secrets, więc nie ma tu cudzego tekstu.
     polaczenie = engine.connect().execution_options(isolation_level="AUTOCOMMIT")
     try:
         polaczenie.execute(text(f'CREATE DATABASE "{baza}"'))
@@ -2140,7 +2140,7 @@ def sprawdz_kopie(
         try:
             polaczenie.execute(text(f'DROP DATABASE IF EXISTS "{baza}" WITH (FORCE)'))
         except Exception as bledne:  # noqa: BLE001
-            log.warning("nie usunalem bazy pomocniczej %s: %s", baza, bledne)
+            log.warning("nie usunąłem bazy pomocniczej %s: %s", baza, bledne)
         polaczenie.close()
 
     audit(db, None, action="kopia.sprawdzona", target=kopia.nazwa,
@@ -2157,8 +2157,8 @@ def usun_kopie(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Kasuje archiwum z dysku. Reczne kopie nie rotuja sie same - bez tego
-    jedynym sposobem na zwolnienie miejsca byl wiersz polecen na serwerze."""
+    """Kasuje archiwum z dysku. Ręczne kopie nie rotują się same - bez tego
+    jedynym sposobem na zwolnienie miejsca był wiersz poleceń na serwerze."""
     from ..services import kopie
 
     sprawdz_csrf(user, csrf_token)
@@ -2177,7 +2177,7 @@ def usun_kopie(
 
 
 def _policz_w_bazie(nazwa_bazy: str) -> dict[str, int]:
-    """Kilka liczb z odtworzonej bazy - dowod, ze w srodku sa dane."""
+    """Kilka liczb z odtworzonej bazy - dowód, że w środku są dane."""
     from sqlalchemy import create_engine, text
 
     adres = get_settings().database_url.rsplit("/", 1)[0] + "/" + nazwa_bazy
@@ -2204,11 +2204,11 @@ async def przywroc_kopie(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Uzbraja przywrocenie z listy albo z wgranego pliku.
+    """Uzbraja przywrócenie z listy albo z wgranego pliku.
 
-    Haslo pytamy ponownie, mimo ze konto jest juz zalogowane. Zrzut Postgresa
-    nie jest biernym plikiem z danymi, tylko skryptem wykonujacym SQL jako
-    wlasciciel bazy - przejeta sesja superadmina nie moze wystarczyc.
+    Hasło pytamy ponownie, mimo że konto jest już zalogowane. Zrzut Postgresa
+    nie jest biernym plikiem z danymi, tylko skryptem wykonującym SQL jako
+    właściciel bazy - przejęta sesja superadmina nie może wystarczyć.
     """
     from ..services import kopie
 

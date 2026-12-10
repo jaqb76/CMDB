@@ -12,7 +12,7 @@ import pl.hubzso.cmdb.ui.CmdbViewModel
 
 /**
  * FragmentActivity, a nie ComponentActivity: systemowe okno biometrii
- * (androidx.biometric) dziala na fragmentach.
+ * (androidx.biometric) działa na fragmentach.
  */
 class MainActivity : FragmentActivity() {
     private val vm: CmdbViewModel by viewModels()
@@ -36,14 +36,14 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
-        // Zmiana konfiguracji (obrot ekranu) to nie wyjscie z aplikacji.
+        // Zmiana konfiguracji (obrót ekranu) to nie wyjście z aplikacji.
         if (!isChangingConfigurations) vm.wentBackground()
     }
 
-    /** Powrot z przegladarki po logowaniu kontem zewnetrznym albo stukniecie w powiadomienie. */
+    /** Powrót z przeglądarki po logowaniu kontem zewnętrznym albo stukniecie w powiadomienie. */
     private fun obsluzPowrot(intent: Intent?) {
         intent?.getStringExtra(PowiadomieniaHelpdesku.EXTRA_ZGLOSZENIE)?.let {
-            // Usuwamy, zeby obrot ekranu nie otwieral zgloszenia drugi raz.
+            // Usuwamy, żeby obrót ekranu nie otwierał zgłoszenia drugi raz.
             intent?.removeExtra(PowiadomieniaHelpdesku.EXTRA_ZGLOSZENIE)
             vm.openFromNotification(it)
         }

@@ -1,19 +1,19 @@
 """Logowanie biometria w aplikacji Android.
 
-Biometria niczego nie przyznaje - potwierdza, ze telefon, ktory juz raz
-przeszedl pelne logowanie (haslo, AD, konto zewnetrzne), nadal jest w rekach
-wlasciciela. Przebieg:
+Biometria niczego nie przyznaje - potwierdza, że telefon, który już raz
+przeszedł pełne logowanie (hasło, AD, konto zewnętrzne), nadal jest w rękach
+właściciela. Przebieg:
 
-  1. po pelnym logowaniu aplikacja tworzy w Android Keystore pare kluczy EC
-     P-256 wymagajaca silnej biometrii przy kazdym uzyciu i rejestruje klucz
+  1. po pełnym logowaniu aplikacja tworzy w Android Keystore parę kluczy EC
+     P-256 wymagająca silnej biometrii przy każdym użyciu i rejestruje klucz
      publiczny (``zarejestruj``),
   2. przy kolejnym uruchomieniu prosi o wyzwanie (``wyzwanie``), telefon
-     podpisuje je po przylozeniu palca, a serwer sprawdza podpis
+     podpisuje je po przyłożeniu palca, a serwer sprawdza podpis
      (``zaloguj``) i stan konta - dopiero wtedy wydaje KROTKI token.
 
-Wyzwanie jest bezstanowe: podpisane przez serwer, wazne minute, z czasem
-wystawienia w ms. Urzadzenie pamieta czas ostatnio przyjetego wyzwania, wiec
-kazde przejdzie raz, a starsze od juz uzytego wcale.
+Wyzwanie jest bezstanowe: podpisane przez serwer, ważne minutę, z czasem
+wystawienia w ms. Urządzenie pamięta czas ostatnio przyjętego wyzwania, więc
+każde przejdzie raz, a starsze od już użytego wcale.
 """
 from __future__ import annotations
 
@@ -36,11 +36,11 @@ from ..config import get_settings
 from ..models import PortalUser, Tenant, UrzadzenieMobilne, as_utc, utcnow
 
 WAZNOSC_WYZWANIA = 60
-# Token po biometrii zyje godzine; potem kolejne przylozenie palca.
+# Token po biometrii żyje godzinę; potem kolejne przyłożenie palca.
 WAZNOSC_TOKENU_BIOMETRII = 3600
-# Ile czasu po pelnym logowaniu wolno zarejestrowac urzadzenie.
+# Ile czasu po pełnym logowaniu wolno zarejestrować urządzenie.
 SWIEZOSC_REJESTRACJI = 10 * 60
-# Po ilu sekundach od biometrii operacje zapisu wymagaja jej ponownie.
+# Po ilu sekundach od biometrii operacje zapisu wymagają jej ponownie.
 SWIEZOSC_POTWIERDZENIA = 5 * 60
 MAKS_URZADZEN = 10
 
@@ -174,9 +174,9 @@ def urzadzenia_konta(db: Session, user_id: str, z_odlaczonymi: bool = False) -> 
 
 
 def odlacz_wszystkie(db: Session, user_id: str, powod: str) -> int:
-    """Wylogowanie wszedzie i zmiana hasla odlaczaja tez biometrie -
-    inaczej telefon logowalby sie dalej palcem na konto, ktorego wlasciciel
-    wlasnie chcial wszystkich wyrzucic."""
+    """Wylogowanie wszędzie i zmiana hasła odłączają też biometrie -
+    inaczej telefon logowałby się dalej palcem na konto, którego właściciel
+    właśnie chciał wszystkich wyrzucić."""
     ile = 0
     for urzadzenie in urzadzenia_konta(db, user_id):
         odlacz(urzadzenie, powod)

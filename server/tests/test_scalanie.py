@@ -1,7 +1,7 @@
-"""Laczenie wpisu recznego z maszyna, ktora zglosila sie agentem.
+"""Łączenie wpisu ręcznego z maszyną, która zgłosiła się agentem.
 
-Sprawdzamy przede wszystkim to, czego automat ma NIE zrobic: zle scalenie jest
-nieodwracalne i nie zglasza sie samo.
+Sprawdzamy przede wszystkim to, czego automat ma NIE zrobić: źle scalenie jest
+nieodwracalne i nie zgłasza się samo.
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def _admin(client, tenant, make_user, email="admin@firma-a.pl"):
 
 
 def _wpis_reczny(tenant_id, serial=SERIAL, typ="komputer", **dodatkowe):
-    """Sprzet wpisany zanim trafil do sieci: znamy zakup, nie znamy systemu."""
+    """Sprzęt wpisany zanim trafił do sieci: znamy zakup, nie znamy systemu."""
     with SessionLocal() as db:
         dostawca = WpisSlownika(tenant_id=tenant_id, kategoria="dostawca",
                                 wartosc="Komputronik", klucz="komputronik", atrybuty={})
@@ -60,14 +60,14 @@ def _zglasza_sie_agent(client, tenant, serial=SERIAL, machine_id="maszyna-scal-0
 # --- scalanie automatyczne --------------------------------------------------
 
 def test_agent_przejmuje_dane_wpisu_recznego(client, tenant_a):
-    """Typowa droga: sprzet wpisany przed dostawa, potem staje na nim agent."""
+    """Typowa droga: sprzęt wpisany przed dostawą, potem staje na nim agent."""
     reczny_id = _wpis_reczny(tenant_a["id"])
     maszyna_id = _zglasza_sie_agent(client, tenant_a)
 
     with SessionLocal() as db:
         maszyna = db.get(Asset, maszyna_id)
         reczny = db.get(Asset, reczny_id)
-        assert maszyna.invoice_number == "FV/2026/114", "faktura przeszla"
+        assert maszyna.invoice_number == "FV/2026/114", "faktura przeszła"
         assert maszyna.support_contract == "NBD 36m"
         assert maszyna.dostawca_id == reczny.dostawca_id
         assert maszyna.role_label == "laptop ksiegowosci"
@@ -77,20 +77,20 @@ def test_agent_przejmuje_dane_wpisu_recznego(client, tenant_a):
 
 
 def test_dane_od_agenta_nie_sa_nadpisywane(client, tenant_a):
-    """Raport i wpis reczny opisuja rozlaczne rzeczy - scalenie ma dolozyc,
-    a nie zastapic."""
+    """Raport i wpis ręczny opisują rozłączne rzeczy - scalenie ma dołożyć,
+    a nie zastąpić."""
     _wpis_reczny(tenant_a["id"])
     maszyna_id = _zglasza_sie_agent(client, tenant_a)
 
     with SessionLocal() as db:
         maszyna = db.get(Asset, maszyna_id)
         assert maszyna.hostname == "LAP-KSIEG-01", "nazwa pochodzi z raportu"
-        assert maszyna.os_family, "system z raportu zostal"
+        assert maszyna.os_family, "system z raportu został"
 
 
 def test_smieciowy_numer_seryjny_nie_wiaze(client, tenant_a):
-    """Producenci zostawiaja wypelniacze. Wiazanie po nich scalilo by ze soba
-    maszyny nie majace ze soba nic wspolnego - i nikt by tego nie zauwazyl."""
+    """Producenci zostawiają wypełniacze. Wiązanie po nich scaliłoby ze sobą
+    maszyny nie mające ze sobą nic wspólnego - i nikt by tego nie zauważył."""
     for wypelniacz in ("To Be Filled By O.E.M.", "Default string", "0000000000"):
         assert not scalanie.sensowny_serial(wypelniacz), wypelniacz
     assert scalanie.sensowny_serial(SERIAL)
@@ -105,7 +105,7 @@ def test_smieciowy_numer_seryjny_nie_wiaze(client, tenant_a):
 
 def test_inny_rodzaj_sprzetu_nie_jest_kandydatem(client, tenant_a):
     """Agent stoi na komputerze, nie na monitorze - ten sam numer seryjny przy
-    monitorze jest zbiegiem okolicznosci, a nie ta sama rzecza."""
+    monitorze jest zbiegiem okoliczności, a nie tą samą rzeczą."""
     reczny_id = _wpis_reczny(tenant_a["id"], typ="monitor")
     maszyna_id = _zglasza_sie_agent(client, tenant_a)
 
@@ -115,7 +115,7 @@ def test_inny_rodzaj_sprzetu_nie_jest_kandydatem(client, tenant_a):
 
 
 def test_dwa_pasujace_wpisy_czekaja_na_czlowieka(client, tenant_a):
-    """Przy dwoch kandydatach automat nie ma z czego wybrac."""
+    """Przy dwóch kandydatach automat nie ma z czego wybrać."""
     with SessionLocal() as db:
         for numer in ("a", "b"):
             db.add(Asset(tenant_id=tenant_a["id"], machine_id=f"reczne:{numer}",
@@ -128,7 +128,7 @@ def test_dwa_pasujace_wpisy_czekaja_na_czlowieka(client, tenant_a):
         assert db.get(Asset, maszyna_id).invoice_number is None
         wycofane = db.execute(select(Asset).where(
             Asset.lifecycle == LIFECYCLE_WYCOFANY)).scalars().all()
-        assert not wycofane, "zaden wpis nie zostal wycofany na chybil trafil"
+        assert not wycofane, "żaden wpis nie został wycofany na chybił trafił"
 
 
 def test_scalanie_nie_wychodzi_poza_firme(client, tenant_a, tenant_b):
@@ -140,10 +140,10 @@ def test_scalanie_nie_wychodzi_poza_firme(client, tenant_a, tenant_b):
         assert db.get(Asset, maszyna_id).invoice_number is None
 
 
-# --- scalanie reczne --------------------------------------------------------
+# --- scalanie ręczne --------------------------------------------------------
 
 def test_reczne_polaczenie_ze_strony_duplikatow(client, tenant_a, make_user):
-    """Automat sie wstrzymal, bo numer byl wypelniaczem - czlowiek decyduje."""
+    """Automat się wstrzymał, bo numer był wypełniaczem - człowiek decyduje."""
     reczny_id = _wpis_reczny(tenant_a["id"], serial="Default string")
     maszyna_id = _zglasza_sie_agent(client, tenant_a, serial="Default string")
     _admin(client, tenant_a, make_user)
@@ -164,7 +164,7 @@ def test_reczne_polaczenie_ze_strony_duplikatow(client, tenant_a, make_user):
 
 
 def test_relacje_wpisu_recznego_przechodza_na_maszyne(client, tenant_a, make_user):
-    """Relacja wskazujaca wycofany wpis wskazywalaby zasob, ktorego juz nie ma
+    """Relacja wskazująca wycofany wpis wskazywałaby zasób, którego już nie ma
     w ewidencji."""
     reczny_id = _wpis_reczny(tenant_a["id"])
     with SessionLocal() as db:
@@ -179,16 +179,16 @@ def test_relacje_wpisu_recznego_przechodza_na_maszyne(client, tenant_a, make_use
     maszyna_id = _zglasza_sie_agent(client, tenant_a)
     with SessionLocal() as db:
         relacja = db.execute(select(AssetRelation)).scalar_one()
-        assert relacja.source_id == maszyna_id, "relacja wskazuje juz maszyne"
+        assert relacja.source_id == maszyna_id, "relacja wskazuje już maszynę"
 
 
 def test_wypelnione_pole_nie_jest_zastepowane(client, tenant_a, make_user):
-    """Wartosc wpisana przy maszynie z agentem jest nowsza i swiadoma."""
+    """Wartość wpisana przy maszynie z agentem jest nowsza i świadoma."""
     _wpis_reczny(tenant_a["id"])
     maszyna_id = _zglasza_sie_agent(client, tenant_a)
 
-    # Drugi wpis reczny z inna faktura, scalany recznie po tym, jak pierwszy
-    # juz swoja przekazal.
+    # Drugi wpis ręczny z inną fakturą, scalany ręcznie po tym, jak pierwszy
+    # już swoja przekazał.
     with SessionLocal() as db:
         drugi = Asset(tenant_id=tenant_a["id"], machine_id="reczne:drugi",
                       hostname="Inny wpis", typ="komputer", zrodlo="reczne",

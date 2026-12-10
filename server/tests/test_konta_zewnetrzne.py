@@ -1,7 +1,7 @@
-"""Logowanie kontem Google/Microsoft/GitHub - wylacznie z zaproszenia.
+"""Logowanie kontem Google/Microsoft/GitHub - wyłącznie z zaproszenia.
 
-Dostawcow zastepuje atrapa ``zapytanie_http``: zwraca tokeny i dane osoby,
-tak jak zrobilby to prawdziwy endpoint.
+Dostawców zastępuje atrapa ``zapytanie_http``: zwraca tokeny i dane osoby,
+tak jak zrobiłby to prawdziwy endpoint.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def _jwt(dane: dict) -> str:
 
 
 class Dostawca:
-    """Atrapa: pamieta, kim ma byc osoba przy nastepnym logowaniu."""
+    """Atrapa: pamięta, kim ma być osoba przy następnym logowaniu."""
 
     osoba = {"sub": "g-1", "email": "jan@gmail.com"}
     nonce = None
@@ -66,7 +66,7 @@ def dostawcy(monkeypatch):
 
 
 def _przejdz(client, adres_startu, podmien_state=None):
-    """Symuluje przegladarke: start -> dostawca -> powrot z kodem."""
+    """Symuluje przeglądarkę: start -> dostawca -> powrót z kodem."""
     odp = client.get(adres_startu, follow_redirects=False)
     assert odp.status_code == 303, odp.text
     parametry = parse_qs(urlsplit(odp.headers["location"]).query)
@@ -206,13 +206,13 @@ def test_aplikacja_mobilna_loguje_kontem_zewnetrznym_z_pkce(client, tenant_a, ma
     adres = odp.headers["location"]
     assert adres.startswith("pl.hubzso.cmdb:/logowanie?kod=")
     kod = adres.split("kod=")[1]
-    # Bez wlasciwego weryfikatora kod nic nie daje.
+    # Bez właściwego weryfikatora kod nic nie daje.
     assert client.post("/api/v1/mobile/auth/kod",
                        json={"code": kod, "verifier": "x" * 43}).status_code == 401
     odp = client.post("/api/v1/mobile/auth/kod", json={"code": kod, "verifier": weryfikator})
     assert odp.status_code == 200, odp.text
     assert odp.json()["user"]["email"] == "jan@firma-a.pl"
-    # Kod dziala raz.
+    # Kod działa raz.
     assert client.post("/api/v1/mobile/auth/kod",
                        json={"code": kod, "verifier": weryfikator}).status_code == 401
 

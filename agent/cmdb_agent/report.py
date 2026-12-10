@@ -1,4 +1,4 @@
-"""Skladanie raportu inwentaryzacyjnego w formacie oczekiwanym przez serwer."""
+"""Składanie raportu inwentaryzacyjnego w formacie oczekiwanym przez serwer."""
 from __future__ import annotations
 
 import hashlib
@@ -41,7 +41,7 @@ def build_report(collector: BaseCollector) -> dict:
     }
 
     log.info(
-        "raport zebrany w %d ms: %d pakietow, %d uslug, %d kont, %d bledow",
+        "raport zebrany w %d ms: %d pakietów, %d usług, %d kont, %d błędów",
         duration_ms,
         len(report["software"].get("packages") or []),
         len(report["software"].get("services") or []),
@@ -56,7 +56,7 @@ def report_size(report: dict) -> int:
 
 
 def report_hash(report: dict) -> str:
-    """Skrot uzywany lokalnie do logowania, czy cokolwiek sie zmienilo."""
+    """Skrót używany lokalnie do logowania, czy cokolwiek się zmieniło."""
     stripped = {k: v for k, v in report.items() if k not in {"agent", "report_id", "network_discovery"}}
     canonical = json.dumps(stripped, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()

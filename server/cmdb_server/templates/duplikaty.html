@@ -20,9 +20,9 @@
 
 {% for g in grupy %}
 {#
-  Para "wpis reczny + maszyna z agentem" to inna sytuacja niz sklonowana
+  Para "wpis ręczny + maszyna z agentem" to inna sytuacja niż sklonowana
   maszyna wirtualna: nie ma tu nic do wycofania, tylko dwa opisy tego samego
-  sprzetu do zlozenia w jeden. Dlatego dostaje wlasna akcje.
+  sprzętu do złożenia w jeden. Dlatego dostaje własną akcję.
 #}
 {% set reczne = g.maszyny | selectattr('zrodlo', 'equalto', zrodlo_reczne) | list %}
 {% set z_agentem = g.maszyny | selectattr('zrodlo', 'equalto', zrodlo_agent) | list %}

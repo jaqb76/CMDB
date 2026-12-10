@@ -27,7 +27,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 
 def get_db() -> Iterator[Session]:
-    """Zaleznosc FastAPI: sesja per request."""
+    """Zależność FastAPI: sesja per request."""
     db = SessionLocal()
     try:
         yield db
@@ -37,7 +37,7 @@ def get_db() -> Iterator[Session]:
 
 @contextmanager
 def session_scope() -> Iterator[Session]:
-    """Sesja dla skryptow CLI - commit/rollback automatycznie."""
+    """Sesja dla skryptów CLI - commit/rollback automatycznie."""
     db = SessionLocal()
     try:
         yield db
@@ -49,23 +49,23 @@ def session_scope() -> Iterator[Session]:
         db.close()
 
 
-# Dowolna stala - liczy sie tylko to, ze wszystkie procesy uzywaja tej samej.
+# Dowolna stała - liczy się tylko to, że wszystkie procesy używają tej samej.
 KLUCZ_BLOKADY_SCHEMATU = 0x434D4442  # "CMDB"
 
 
 def init_db() -> None:
-    """Tworzy schemat. Docelowo zastapione migracjami Alembic.
+    """Tworzy schemat. Docelowo zastąpione migracjami Alembic.
 
-    Serwer produkcyjny dziala w kilku procesach roboczych i KAZDY z nich
-    wykonuje te funkcje przy starcie. Bez blokady wszystkie sprawdzaja naraz,
-    ze tabel nie ma, i wszystkie probuja je utworzyc - jeden proces wygrywa,
+    Serwer produkcyjny działa w kilku procesach roboczych i KAŻDY z nich
+    wykonuje te funkcje przy starcie. Bez blokady wszystkie sprawdzają naraz,
+    że tabel nie ma, i wszystkie próbują je utworzyć - jeden proces wygrywa,
     reszta dostaje "duplicate key value violates unique constraint
-    pg_type_typname_nsp_index" i nie wstaje. Kontener wowczas pada i wstaje
-    ponownie, a przy drugim starcie tabele juz sa, wiec awaria wyglada na
-    jednorazowa - mimo ze wroci przy kazdej zmianie schematu.
+    pg_type_typname_nsp_index" i nie wstaje. Kontener wówczas pada i wstaje
+    ponownie, a przy drugim starcie tabele już są, więc awaria wygląda na
+    jednorazowa - mimo że wróci przy każdej zmianie schematu.
 
-    Blokada doradcza Postgresa jest trzymana na poziomie polaczenia, wiec
-    obejmuje caly przebieg tworzenia schematu, a nie pojedyncza transakcje.
+    Blokada doradcza Postgresa jest trzymana na poziomie połączenia, więc
+    obejmuje cały przebieg tworzenia schematu, a nie pojedynczą transakcję.
     """
     from sqlalchemy import text
 
@@ -92,16 +92,16 @@ def _utworz_schemat() -> None:
 
 
 def _dodaj_brakujace_kolumny() -> None:
-    """Doklada kolumny, ktorych nie ma w istniejacych tabelach.
+    """Dokłada kolumny, których nie ma w istniejących tabelach.
 
-    create_all tworzy brakujace TABELE, ale nie rusza tabel juz istniejacych -
-    po dolozeniu pola do modelu baza z danymi zostawala ze starym ukladem
-    i zapytania konczyly sie bledem o nieznana kolumne.
+    create_all tworzy brakujące TABELE, ale nie rusza tabel już istniejących -
+    po dołożeniu pola do modelu baza z danymi zostawała ze starym układem
+    i zapytania kończyły się błędem o nieznaną kolumnę.
 
-    Swiadomie obslugujemy tylko dokladanie kolumn dopuszczajacych NULL,
-    czyli przypadek bezpieczny i odwracalny. Zmiany typow, usuwanie kolumn
-    i przenoszenie danych wymagaja Alembica - to rozwiazanie pomostowe,
-    ktore ma pozwolic zaktualizowac dzialajaca instalacje bez utraty danych.
+    Świadomie obsługujemy tylko dokładanie kolumn dopuszczających NULL,
+    czyli przypadek bezpieczny i odwracalny. Zmiany typów, usuwanie kolumn
+    i przenoszenie danych wymagają Alembica - to rozwiązanie pomostowe,
+    które ma pozwolić zaktualizować działającą instalację bez utraty danych.
     """
     from sqlalchemy import inspect, text
 
@@ -122,13 +122,13 @@ def _dodaj_brakujace_kolumny() -> None:
             definicja = f"{kolumna.name} {typ}"
 
             if not kolumna.nullable:
-                # Kolumna wymagana da sie dolozyc do tabeli z danymi tylko
-                # wtedy, gdy znamy wartosc dla juz istniejacych wierszy.
+                # Kolumna wymagana da się dołożyć do tabeli z danymi tylko
+                # wtedy, gdy znamy wartość dla już istniejących wierszy.
                 wartosc = _domyslna_wartosc(kolumna)
                 if wartosc is None:
                     log.warning(
-                        "kolumna %s.%s jest wymagana i nie ma wartosci domyslnej - "
-                        "dodaj ja migracja recznie",
+                        "kolumna %s.%s jest wymagana i nie ma wartości domyślnej - "
+                        "dodaj ją migracja ręcznie",
                         tabela.name,
                         kolumna.name,
                     )
@@ -137,7 +137,7 @@ def _dodaj_brakujace_kolumny() -> None:
 
             with engine.begin() as conn:
                 conn.execute(text(f"ALTER TABLE {tabela.name} ADD COLUMN {definicja}"))
-            log.info("dodano brakujaca kolumne %s.%s", tabela.name, kolumna.name)
+            log.info("dodano brakującą kolumnę %s.%s", tabela.name, kolumna.name)
             dodane.add((tabela.name, kolumna.name))
 
     if ("agent_releases", "arch") in dodane:
@@ -157,10 +157,10 @@ def _dodaj_brakujace_kolumny() -> None:
 def _popraw_ograniczenie_czasu() -> None:
     """Wymienia warunek czasu pracy: z "dodatni" na "niezerowy".
 
-    Pierwotnie czas pracy mogl byc tylko dodatni. Skoro jednak wpisu nie da sie
-    poprawic ani skasowac, jedyna droga do naprawienia pomylki jest wpis ujemny
-    ("-15") - i baza musi go przepuscic. Zera nadal nie wpuszczamy: wpis o zerze
-    minut niczego nie mowi.
+    Pierwotnie czas pracy mógł być tylko dodatni. Skoro jednak wpisu nie da się
+    poprawić ani skasować, jedyna droga do naprawienia pomyłki jest wpis ujemny
+    ("-15") - i baza musi go przepuścić. Zera nadal nie wpuszczamy: wpis o zerze
+    minut niczego nie mówi.
     """
     from sqlalchemy import inspect, text
 
@@ -182,16 +182,16 @@ def _popraw_ograniczenie_czasu() -> None:
 
 
 def _popraw_unikalnosc_wydan() -> None:
-    """Wymienia stare ograniczenie unikalnosci wersji agenta.
+    """Wymienia stare ograniczenie unikalności wersji agenta.
 
-    Pierwotnie wydanie bylo identyfikowane samym numerem wersji, bo agent byl
-    tylko dla Windows. Dzis wydanie to numer PLUS system PLUS architektura -
-    ta sama wersja 0.5.2 istnieje jako plik dla Windows i jako paczka zrodel
-    dla Linuksa, a wydania dla ARM i x86 to dwa rozne pliki.
+    Pierwotnie wydanie było identyfikowane samym numerem wersji, bo agent był
+    tylko dla Windows. Dziś wydanie to numer PLUS system PLUS architektura -
+    ta sama wersja 0.5.2 istnieje jako plik dla Windows i jako paczka źródeł
+    dla Linuksa, a wydania dla ARM i x86 to dwa różne pliki.
 
-    Migracja pomostowa doklada kolumny, ale nie rusza ograniczen, wiec bazy
-    zalozone wczesniej nadal odrzucaly druga wersje o tym samym numerze -
-    i to bledem o naruszeniu unikalnosci, ktory wygladal jak awaria serwera.
+    Migracja pomostowa dokłada kolumny, ale nie rusza ograniczeń, więc bazy
+    założone wcześniej nadal odrzucały drugą wersję o tym samym numerze -
+    i to błędem o naruszeniu unikalności, który wyglądał jak awaria serwera.
     """
     from sqlalchemy import inspect, text
 
@@ -207,7 +207,7 @@ def _popraw_unikalnosc_wydan() -> None:
         with engine.begin() as conn:
             conn.execute(text("DROP INDEX ix_agent_releases_version"))
             conn.execute(text("CREATE INDEX ix_agent_releases_version ON agent_releases (version)"))
-        log.info("wymieniono ograniczenie unikalnosci wersji agenta na wersje+system+architekture")
+        log.info("wymieniono ograniczenie unikalności wersji agenta na wersje+system+architekturę")
         indeksy.pop("ix_agent_releases_version", None)
 
     if nowy not in indeksy:
@@ -221,14 +221,14 @@ def _popraw_unikalnosc_wydan() -> None:
 
 
 def _uzupelnij_architekture_wydan() -> None:
-    """Ustawia architekture wgranym wczesniej wydaniom, czytajac ich pliki.
+    """Ustawia architekturę wgranym wcześniej wydaniom, czytając ich pliki.
 
-    Kolumna dokladana jest z wartoscia domyslna, bo inaczej nie da sie jej
-    dodac do tabeli z danymi. Domyslna wartosc jest jednak tylko zgadywaniem:
-    wydanie dla ARM zostaloby oznaczone jako x86_64 i serwer zaproponowalby
-    je Raspberry Pi jako plik nie do uruchomienia - czyli dokladnie ta awaria,
-    ktorej rozroznianie architektur ma zapobiegac. Naglowek pliku jest faktem,
-    wiec odczytujemy go i poprawiamy zapis.
+    Kolumna dokładana jest z wartością domyślna, bo inaczej nie da się jej
+    dodać do tabeli z danymi. Domyślna wartość jest jednak tylko zgadywaniem:
+    wydanie dla ARM zostałoby oznaczone jako x86_64 i serwer zaproponowałby
+    je Raspberry Pi jako plik nie do uruchomienia - czyli dokładnie ta awaria,
+    której rozróżnianie architektur ma zapobiegać. Nagłówek pliku jest faktem,
+    więc odczytujemy go i poprawiamy zapis.
     """
     from sqlalchemy import select, update
 
@@ -247,8 +247,8 @@ def _uzupelnij_architekture_wydan() -> None:
             wykryta = architektura.wykryj_z_pliku(katalog / nazwa_pliku)
             if wykryta is None:
                 log.warning(
-                    "nie moge odczytac architektury wydania %s - zostaje %s, "
-                    "wgraj plik ponownie jesli to wydanie dla innej architektury",
+                    "nie mogę odczytać architektury wydania %s - zostaje %s, "
+                    "wgraj plik ponownie jeśli to wydanie dla innej architektury",
                     wersja, zapisana,
                 )
                 continue
@@ -262,15 +262,15 @@ def _uzupelnij_architekture_wydan() -> None:
                 poprawione += 1
         db.commit()
     if poprawione:
-        log.info("poprawiono architekture %d wydan", poprawione)
+        log.info("poprawiono architekturę %d wydań", poprawione)
 
 
 def _domyslna_wartosc(kolumna) -> str | None:
-    """Wartosc domyslna kolumny w postaci gotowej do wstawienia w SQL.
+    """Wartość domyślna kolumny w postaci gotowej do wstawienia w SQL.
 
-    Obslugujemy wylacznie proste wartosci stale. Domyslne wyliczane funkcja
-    (np. znacznik czasu) nie daja jednej wartosci dla istniejacych wierszy,
-    wiec takie przypadki zostawiamy do recznej migracji.
+    Obsługujemy wyłącznie proste wartości stale. Domyślne wyliczane funkcja
+    (np. znacznik czasu) nie dają jednej wartości dla istniejących wierszy,
+    więc takie przypadki zostawiamy do ręcznej migracji.
     """
     zrodlo = kolumna.default or kolumna.server_default
     if zrodlo is None:
@@ -280,7 +280,7 @@ def _domyslna_wartosc(kolumna) -> str | None:
         return None
     if isinstance(wartosc, bool):
         # PostgreSQL ma osobny typ boolean i nie przyjmie tu liczby - ALTER
-        # TABLE z DEFAULT 0 konczy sie bledem "column is of type boolean but
+        # TABLE z DEFAULT 0 kończy się błędem "column is of type boolean but
         # default expression is of type integer", czyli serwer nie wstaje po
         # aktualizacji.
         return "TRUE" if wartosc else "FALSE"
@@ -292,7 +292,7 @@ def _domyslna_wartosc(kolumna) -> str | None:
 
 
 def _utworz_indeksy_gin() -> None:
-    """Indeksy GIN na kolumnach JSONB - po nich szukamy wewnatrz raportow."""
+    """Indeksy GIN na kolumnach JSONB - po nich szukamy wewnątrz raportów."""
     from sqlalchemy import text
 
     statements = [
@@ -306,12 +306,12 @@ def _utworz_indeksy_gin() -> None:
             conn.execute(text(stmt))
 
 
-# Kolumny tekstowe zastapione odwolaniem do wpisu slownika. Wartosci nie sa
-# przenoszone swiadomie: to byly luzne napisy bez struktury, a przypisania
-# powstaja od nowa jako relacje. Migracja pomostowa umie tylko DOKLADAC
-# kolumny, wiec usuniecie musi byc wypisane wprost.
+# Kolumny tekstowe zastąpione odwołaniem do wpisu słownika. Wartości nie są
+# przenoszone świadomie: to były luźne napisy bez struktury, a przypisania
+# powstają od nowa jako relacje. Migracja pomostowa umie tylko DOKŁADAĆ
+# kolumny, więc usunięcie musi być wypisane wprost.
 STARE_POLA_SLOWNIKOW = (
-    ("owners", "department"),      # dzial nalezy do osoby, nie do maszyny
+    ("owners", "department"),      # dział należy do osoby, nie do maszyny
     ("assets", "lokalizacja"),
     ("assets", "vendor"),
 )
@@ -330,22 +330,22 @@ def _usun_stare_pola_slownikow() -> None:
         with engine.begin() as conn:
             conn.execute(text(f"ALTER TABLE {tabela} DROP COLUMN {kolumna}"))
         log.warning(
-            "usunieto kolumne %s.%s wraz z zawartoscia - przypisania slownikowe "
-            "wpisuje sie od nowa jako relacje", tabela, kolumna,
+            "usunięto kolumnę %s.%s wraz z zawartością - przypisania słownikowe "
+            "wpisuje się od nowa jako relacje", tabela, kolumna,
         )
 
 
 def _przenies_osoby_do_slownika() -> None:
-    """Przenosi tabele owners do slownika jako kategorie "osoba".
+    """Przenosi tabele owners do słownika jako kategorie "osoba".
 
-    Danych NIE tracimy: kazda osoba staje sie wpisem slownika, a wpis dostaje
-    TEN SAM identyfikator co poprzednio. Dzieki temu assets.owner_id
-    i assets.uzytkownik_id nadal wskazuja wlasciwa osobe i nie trzeba ich
-    przepisywac - zmienia sie wylacznie tabela, do ktorej prowadza.
+    Danych NIE tracimy: każda osoba staje się wpisem słownika, a wpis dostaje
+    TEN SAM identyfikator co poprzednio. Dzięki temu assets.owner_id
+    i assets.uzytkownik_id nadal wskazują właściwą osobę i nie trzeba ich
+    przepisywać - zmienia się wyłącznie tabela, do której prowadza.
 
-    Kolejnosc ma znaczenie: najpierw wpisy, potem przepiecie kluczy obcych,
-    na koncu usuniecie tabeli. Odwrotna zostawilaby maszyny ze wskazaniem
-    na nieistniejacy wiersz.
+    Kolejność ma znaczenie: najpierw wpisy, potem przepięcie kluczy obcych,
+    na końcu usunięcie tabeli. Odwrotna zostawiłaby maszyny ze wskazaniem
+    na nieistniejący wiersz.
     """
     from sqlalchemy import inspect, text
 
@@ -362,9 +362,9 @@ def _przenies_osoby_do_slownika() -> None:
         for osoba in osoby:
             nazwa = " ".join((osoba["full_name"] or "").split()) or osoba["email"]
             klucz = nazwa.lower()
-            # Slownik ma unikalny klucz w obrebie firmy, a dwie osoby moga sie
-            # nazywac tak samo. Rozroznia je wtedy adres - jedyne, co na pewno
-            # bylo unikalne w starej tabeli.
+            # Słownik ma unikalny klucz w obrębie firmy, a dwie osoby mogą się
+            # nazywać tak samo. Rozróżnia je wtedy adres - jedyne, co na pewno
+            # było unikalne w starej tabeli.
             if (osoba["tenant_id"], klucz) in uzyte:
                 nazwa = f"{nazwa} ({osoba['email']})"
                 klucz = nazwa.lower()
@@ -390,8 +390,8 @@ def _przenies_osoby_do_slownika() -> None:
                  "klucz": klucz, "atrybuty": json.dumps(atrybuty, ensure_ascii=False)},
             )
 
-        # Klucze obce trzeba przepiac jawnie: create_all ich nie rusza, a bez
-        # tego usuniecie tabeli owners by sie nie powiodlo.
+        # Klucze obce trzeba przepiąć jawnie: create_all ich nie rusza, a bez
+        # tego usunięcie tabeli owners by się nie powiodło.
         for kolumna in ("owner_id", "uzytkownik_id"):
             nazwy = conn.execute(text(
                 "SELECT tc.constraint_name FROM information_schema.table_constraints tc"
@@ -409,15 +409,15 @@ def _przenies_osoby_do_slownika() -> None:
 
         conn.execute(text("DROP TABLE owners CASCADE"))
 
-    log.warning("przeniesiono %d osob do slownika i usunieto tabele owners", len(osoby))
+    log.warning("przeniesiono %d osób do słownika i usunięto tabele owners", len(osoby))
 
 
 def _popraw_unikalnosc_schematow() -> None:
-    """Schemat rozroznia sie teraz takze rodzajem sprzetu.
+    """Schemat rozróżnia się teraz także rodzajem sprzętu.
 
-    Wczesniej para (firma, kategoria) byla unikalna, bo schemat opisywal tylko
-    slownik. Odkad kazdy rodzaj sprzetu ma wlasny zestaw pol, ta sama firma ma
-    kilka schematow kategorii "sprzet" - po jednym na rodzaj.
+    Wcześniej para (firma, kategoria) była unikalna, bo schemat opisywał tylko
+    słownik. Odkąd każdy rodzaj sprzętu ma własny zestaw pól, ta sama firma ma
+    kilka schematów kategorii "sprzet" - po jednym na rodzaj.
     """
     from sqlalchemy import inspect, text
 
@@ -433,21 +433,21 @@ def _popraw_unikalnosc_schematow() -> None:
         conn.execute(text("ALTER TABLE schematy_slownikow "
                           "ADD CONSTRAINT uq_schemat_kategoria_rodzaj "
                           "UNIQUE (tenant_id, kategoria, rodzaj)"))
-    log.info("schematy rozrozniane takze rodzajem sprzetu")
+    log.info("schematy rozróżniane także rodzajem sprzętu")
 
 
 def _usun_pomiary_monitorow() -> None:
-    """Kasuje tabele pojedynczych pomiarow monitorowania.
+    """Kasuje tabele pojedynczych pomiarów monitorowania.
 
-    Pierwsza wersja monitorowania sondowala z serwera i zapisywala kazda
-    sonde osobnym wierszem. Sonduje teraz agent i przysyla podsumowania
-    okien wraz z samymi przerwami, wiec wiersz na sonde nie ma juz kogo
-    opisywac - a przy sondowaniu co minute rosl o 1440 wierszy dziennie
-    na kazdy cel.
+    Pierwsza wersja monitorowania sondowała z serwera i zapisywała każda
+    sondę osobnym wierszem. Sonduje teraz agent i przysyła podsumowania
+    okien wraz z samymi przerwami, więc wiersz na sondę nie ma już kogo
+    opisywać - a przy sondowaniu co minutę rósł o 1440 wierszy dziennie
+    na każdy cel.
 
-    Danych nie przenosimy: pochodzily z sondowania, ktorego juz nie ma,
-    i opisywaly widok z serwera, a nie z sieci uslugi. Zachowanie ich
-    zawyzaloby albo zanizalo dostepnosc liczona teraz z okien agenta.
+    Danych nie przenosimy: pochodziły z sondowania, którego już nie ma,
+    i opisywały widok z serwera, a nie z sieci usługi. Zachowanie ich
+    zawyżałoby albo zaniżało dostępność liczona teraz z okien agenta.
     """
     from sqlalchemy import inspect, text
 
@@ -457,20 +457,20 @@ def _usun_pomiary_monitorow() -> None:
     with engine.begin() as conn:
         conn.execute(text("DROP TABLE pomiary_monitorow CASCADE"))
     log.warning(
-        "usunieto tabele pomiary_monitorow - dostepnosc liczy sie teraz "
+        "usunięto tabele pomiary_monitorow - dostępność liczy się teraz "
         "z okien raportowanych przez agenta"
     )
 
 
 def _przenies_polaczenia_wirtualizacji() -> None:
-    """Jedno polaczenie na agenta -> dowolnie wiele (wirtualizacja_polaczenia).
+    """Jedno połączenie na agenta -> dowolnie wiele (wirtualizacja_polaczenia).
 
-    Wiersz dawnej tabeli staje sie polaczeniem z tym samym identyfikatorem
+    Wiersz dawnej tabeli staje się połączeniem z tym samym identyfikatorem
     rewizji - agent nie widzi zmiany konfiguracji, a jego wynik w locie
-    nadal zostanie przyjety. Obiekty widziane przez tego agenta dostaja
-    wskazanie na polaczenie, zeby znikniecie oceniane bylo jak dotad.
-    Przeniesiony wiersz jest kasowany w tej samej transakcji, wiec usuniete
-    pozniej polaczenie nie wraca przy kolejnym starcie.
+    nadal zostanie przyjęty. Obiekty widziane przez tego agenta dostają
+    wskazanie na połączenie, żeby zniknięcie oceniane było jak dotąd.
+    Przeniesiony wiersz jest kasowany w tej samej transakcji, więc usunięte
+    później połączenie nie wraca przy kolejnym starcie.
     """
     from sqlalchemy import select, update
 
@@ -501,10 +501,10 @@ def _przenies_polaczenia_wirtualizacji() -> None:
 def _popraw_rodzaje_relacji() -> None:
     """Warunek na rodzaj relacji zgodny z models.RELATION_KINDS.
 
-    create_all nie zmienia ograniczen istniejacej tabeli, wiec baza sprzed
+    create_all nie zmienia ograniczeń istniejącej tabeli, więc baza sprzed
     nowego rodzaju (np. cluster_storage: region OpenStacka -> klaster Ceph)
-    odrzucalaby go bledem naruszenia warunku. Wymieniamy warunek, gdy nie
-    obejmuje ktoregos rodzaju.
+    odrzucałaby go błędem naruszenia warunku. Wymieniamy warunek, gdy nie
+    obejmuje któregoś rodzaju.
     """
     from sqlalchemy import inspect, text
 
@@ -525,10 +525,10 @@ def _popraw_rodzaje_relacji() -> None:
 
 
 def _poszerz_wektory_cvss() -> None:
-    """Wektory CVSS 4.0 bywaja dluzsze niz 128 znakow.
+    """Wektory CVSS 4.0 bywają dłuższe niż 128 znaków.
 
-    Kolumny mialy 128 znakow, co wystarczalo na CVSS 3.1, ale ocena w wersji
-    4.0 z NVD przerywala zapis calego przebiegu ("value too long"). Poszerzenie
+    Kolumny miały 128 znaków, co wystarczało na CVSS 3.1, ale ocena w wersji
+    4.0 z NVD przerywała zapis całego przebiegu ("value too long"). Poszerzenie
     varchar w Postgresie nie przepisuje danych.
     """
     from sqlalchemy import inspect, text
@@ -544,4 +544,4 @@ def _poszerz_wektory_cvss() -> None:
                 with engine.begin() as conn:
                     conn.execute(text(
                         f"ALTER TABLE {tabela} ALTER COLUMN {kolumna} TYPE VARCHAR(512)"))
-                log.info("poszerzono kolumne %s.%s do 512 znakow", tabela, kolumna)
+                log.info("poszerzono kolumnę %s.%s do 512 znaków", tabela, kolumna)

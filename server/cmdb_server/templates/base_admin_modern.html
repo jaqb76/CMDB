@@ -1,6 +1,6 @@
-{# Szerokosc menu pamieta ciasteczko, wiec serwer od razu wysyla strone w tym
-   samym stanie co poprzednia - menu nie zwija sie i nie rozwija przy kazdym
-   przejsciu. #}
+{# Szerokość menu pamięta ciasteczko, więc serwer od razu wysyła stronę w tym
+   samym stanie co poprzednia - menu nie zwija się i nie rozwija przy każdym
+   przejściu. #}
 {% set menu_rozwiniete = request.cookies.get('cmdb_sidebar') == 'rozwiniete' %}
 {% from "_menu.html" import grupa, konto_menu with context %}
 {# Osobny układ administratora głównego: funkcje systemowe nie mieszają się
@@ -21,7 +21,7 @@
 {#
   Oznaczenie instancji. Pusta etykieta znaczy produkcje i wtedy nie ma tu nic.
   Barwa jest KLASA, nie stylem: Content-Security-Policy ma style-src 'self',
-  wiec atrybut style="" przegladarka odrzuca.
+  więc atrybut style="" przeglądarka odrzuca.
 #}
 <div class="pasek-instancji pasek-{{ instancja_barwa }}">{{ instancja }}</div>
 {% endif %}
@@ -58,10 +58,10 @@
     </nav>
 
     <nav class="sidebar-bottom" aria-label="Nawigacja dodatkowa">
-      {# Droga powrotna w to samo miejsce, w ktorym portal firmowy trzyma
-         przejscie do administracji - inaczej jedynym wyjsciem stad byl adres
-         wpisany z reki albo klikniecie we wlasny e-mail. Klasyczny widok
-         i pomoc sa w menu konta w gornym pasku. #}
+      {# Droga powrotna w to samo miejsce, w którym portal firmowy trzyma
+         przejście do administracji - inaczej jedynym wyjściem stąd był adres
+         wpisany z reki albo kliknięcie we własny e-mail. Klasyczny widok
+         i pomoc są w menu konta w górnym pasku. #}
       <a class="app-nav-link nav-powrot" href="/" title="Wróć do portalu firmowego"><span class="nav-icon" aria-hidden="true">←</span><span class="nav-label">Portal firmowy</span></a>
     </nav>
   </aside>
@@ -74,8 +74,8 @@
         <div><span class="topbar-scope">Nexassert</span><strong>Administrator główny</strong></div>
       </div>
       <div class="userbox">
-        {# Przy zwinietym menu w panelu bocznym widac tylko strzalke, wiec
-           podpisany powrot zostaje takze w pasku gornym. #}
+        {# Przy zwiniętym menu w panelu bocznym widać tylko strzałkę, więc
+           podpisany powrót zostaje także w pasku górnym. #}
         <a href="/" class="btn btn-small nav-powrot" title="Wróć do portalu firmowego">&larr; Portal firmowy</a>
         <button type="button" class="motyw" data-motyw title="Motyw: automatyczny / jasny / ciemny">
           <span class="motyw-ikona motyw-auto">auto</span><span class="motyw-ikona motyw-jasny">jasny</span><span class="motyw-ikona motyw-ciemny">ciemny</span>

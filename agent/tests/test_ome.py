@@ -50,7 +50,7 @@ INWENTARZ = {"value": [
         {"SlotNumber": "Video.Embedded.1-1", "Manufacturer": "Matrox", "Description": "Integrated Matrox G200eW3"}]},
     {"InventoryType": "deviceLicense", "InventoryInfo": [
         {"LicenseDescription": "iDRAC9 Enterprise License", "LicenseStatus": 1000, "LicenseType": {"Name": "Perpetual"}}]},
-    # Ksztalt jak w OME 4.x: rozmiar bez jednostki (GB), BusType, pelna nazwa nosnika.
+    # Kształt jak w OME 4.x: rozmiar bez jednostki (GB), BusType, pełna nazwa nośnika.
     {"InventoryType": "serverArrayDisks", "InventoryInfo": [
         {"Size": "698.64", "MediaType": "Solid State Drive", "BusType": "PCIe", "Status": 1000, "StatusString": "OK",
          "ModelNumber": "Dell Express Flash NVMe P4800X 750GB SF", "SerialNumber": "PHKE1126018D750BGN",
@@ -182,7 +182,7 @@ def test_pelny_odczyt_serwerow(tmp_path):
         "licencje": [{"opis": "iDRAC9 Enterprise License", "typ": "Perpetual", "stan": None}]}
     assert wynik["urzadzenia"][1]["zdrowie"] == "CRITICAL" and wynik["urzadzenia"][1]["zasilanie"] == "OFF"
     assert sum(1 for m, s in zapytania if s == "/api/DeviceService/Devices") == 3  # stronicowanie
-    # Tylko odczyt: jedyne zapisy to zalozenie i zamkniecie sesji.
+    # Tylko odczyt: jedyne zapisy to założenie i zamknięcie sesji.
     assert [(m, s) for m, s in zapytania if m != "GET"] == [
         ("POST", "/api/SessionService/Sessions"), ("DELETE", "/api/SessionService/Sessions('sesja-1')")]
     assert not sesje
@@ -201,7 +201,7 @@ def test_bledy(tmp_path):
             ome.wykonaj(ome.Ome(adres, "cmdb-ro", "zle", pem), "test")
         with pytest.raises(ome.BladOme, match="nie jest zaufany"):
             ome.wykonaj(ome.Ome(adres, "cmdb-ro", "tajne"), "test")
-        # Certyfikat appliance bez zgodnej nazwy - przypiety przechodzi.
+        # Certyfikat appliance bez zgodnej nazwy - przypięty przechodzi.
         assert ome.wykonaj(ome.Ome(adres.replace("localhost", "127.0.0.1"), "cmdb-ro", "tajne", pem), "test")["ok"]
 
 

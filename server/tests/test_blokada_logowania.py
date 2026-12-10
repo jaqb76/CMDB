@@ -1,12 +1,12 @@
-"""Blokada logowania do panelu po nieudanych probach.
+"""Blokada logowania do panelu po nieudanych próbach.
 
-Tokeny agentow mialy limit od poczatku, panel nie mial zadnego - a to on jest
-jedynym miejscem, gdzie zgadywanie hasla ma sens. Serwer wystawiony do
-internetu dostaje staly ruch skanerow.
+Tokeny agentów miały limit od początku, panel nie miał żadnego - a to on jest
+jedynym miejscem, gdzie zgadywanie hasła ma sens. Serwer wystawiony do
+internetu dostaje stały ruch skanerów.
 
-Stan trzyma baza, nie pamiec procesu: serwer produkcyjny dziala w kilku
-procesach roboczych, wiec licznik w pamieci dawalby tylokrotnie wiecej prob,
-ile jest procesow, a restart zerowalby go doszczetnie.
+Stan trzyma baza, nie pamięć procesu: serwer produkcyjny działa w kilku
+procesach roboczych, więc licznik w pamięci dawałby tylokrotnie więcej prób,
+ile jest procesów, a restart zerowałby go doszczętnie.
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def test_trzecia_pomylka_zaklada_blokade(client, konto):
 
 
 def test_po_blokadzie_poprawne_haslo_tez_nie_wpuszcza(client, konto):
-    """Inaczej blokada byla by tylko utrudnieniem, a nie zabezpieczeniem."""
+    """Inaczej blokada byłaby tylko utrudnieniem, a nie zabezpieczeniem."""
     for _ in range(3):
         _zaloguj(client, konto, "zle")
 
@@ -55,43 +55,43 @@ def test_po_blokadzie_poprawne_haslo_tez_nie_wpuszcza(client, konto):
 
 
 def test_udane_logowanie_kasuje_licznik(client, konto):
-    """Dwie pomylki i poprawne haslo nie moga zblizac do blokady."""
+    """Dwie pomyłki i poprawne hasło nie mogą zbliżać do blokady."""
     _zaloguj(client, konto, "zle")
     _zaloguj(client, konto, "zle")
     assert _zaloguj(client, konto, HASLO).status_code == 303
 
-    # Licznik od zera: kolejne dwie pomylki nadal nie blokuja.
+    # Licznik od zera: kolejne dwie pomyłki nadal nie blokują.
     assert _zaloguj(client, konto, "zle").status_code == 401
     assert _zaloguj(client, konto, "zle").status_code == 401
 
 
 def test_blokada_przezywa_restart(client, konto):
-    """Licznik w pamieci procesu zerowalby sie przy kazdym wdrozeniu,
-    a atakujacy nie musi czekac na restart - wystarczy, ze go doczeka."""
+    """Licznik w pamięci procesu zerowałby się przy każdym wdrożeniu,
+    a atakujący nie musi czekać na restart - wystarczy, że go doczeka."""
     for _ in range(3):
         _zaloguj(client, konto, "zle")
 
     with SessionLocal() as db:
         wpisy = db.query(BlokadaLogowania).all()
-    assert wpisy, "blokada musi byc zapisana w bazie, nie w pamieci"
+    assert wpisy, "blokada musi być zapisana w bazie, nie w pamięci"
     assert any(w.blokada_do is not None for w in wpisy)
 
 
 def test_blokowany_jest_takze_adres(client, tenant_a, make_user):
-    """Proba rozproszona po wielu kontach z jednego adresu tez ma byc odciete."""
+    """Próba rozproszona po wielu kontach z jednego adresu też ma być odcięte."""
     for numer in range(3):
         make_user(tenant_a["id"], f"konto{numer}@blokada.pl", HASLO)
 
     for numer in range(3):
         _zaloguj(client, f"konto{numer}@blokada.pl", "zle")
 
-    # Czwarte konto, nietkniete - blokuje adres, nie konto.
+    # Czwarte konto, nietknięte - blokuje adres, nie konto.
     make_user(tenant_a["id"], "czwarte@blokada.pl", HASLO)
     assert _zaloguj(client, "czwarte@blokada.pl", HASLO).status_code == 429
 
 
 def test_komunikat_nie_zdradza_czy_konto_istnieje(client, konto):
-    """Inaczej formularz dalby sie uzyc do sprawdzania, ktore konta istnieja."""
+    """Inaczej formularz dałby się użyć do sprawdzania, które konta istnieją."""
     istniejace = _zaloguj(client, konto, "zle")
     nieistniejace = _zaloguj(client, "nie-ma-takiego@blokada.pl", "zle")
 
@@ -103,14 +103,14 @@ def test_komunikat_nie_zdradza_czy_konto_istnieje(client, konto):
 # --- zdejmowanie blokady ----------------------------------------------------
 
 def test_administrator_moze_zdjac_blokade(client, konto):
-    """Kto zna adres administratora, moze go zablokowac trzema bledami -
-    musi wiec istniec droga wyjscia, ktora nie wymaga czekania."""
+    """Kto zna adres administratora, może go zablokować trzema błędami -
+    musi więc istnieć droga wyjścia, która nie wymaga czekania."""
     for _ in range(3):
         _zaloguj(client, konto, "zle")
     assert _zaloguj(client, konto, HASLO).status_code == 429
 
-    # Blokada obejmuje konto ORAZ adres, wiec zdjecie samego konta nie
-    # wystarczy, gdy administrator pomylil haslo u siebie.
+    # Blokada obejmuje konto ORAZ adres, więc zdjęcie samego konta nie
+    # wystarczy, gdy administrator pomylił hasło u siebie.
     with SessionLocal() as db:
         logowanie.odblokuj(db, email=konto)
     assert _zaloguj(client, konto, HASLO).status_code == 429, "adres nadal zablokowany"
@@ -129,7 +129,7 @@ def test_zdjecie_blokady_nieistniejacej_nie_jest_bledem(client):
 # --- okno czasowe -----------------------------------------------------------
 
 def test_dawne_pomylki_nie_sumuja_sie_z_nowymi(client, konto, monkeypatch):
-    """Trzy pomylki rozlozone na pol roku to nie jest atak."""
+    """Trzy pomyłki rozłożone na pół roku to nie jest atak."""
     from datetime import timedelta
 
     from cmdb_server.models import utcnow
@@ -143,7 +143,7 @@ def test_dawne_pomylki_nie_sumuja_sie_z_nowymi(client, konto, monkeypatch):
             wpis.ostatnia_proba = utcnow() - timedelta(hours=logowanie.OKNO_GODZIN + 1)
         db.commit()
 
-    assert _zaloguj(client, konto, "zle").status_code == 401, "licznik mial ruszyc od nowa"
+    assert _zaloguj(client, konto, "zle").status_code == 401, "licznik miał ruszyć od nowa"
 
 
 def test_prog_i_czas_sa_konfigurowalne(client, konto, monkeypatch):

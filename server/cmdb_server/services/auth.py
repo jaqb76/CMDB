@@ -1,4 +1,4 @@
-"""Uwierzytelnianie agentow i uzytkownikow panelu."""
+"""Uwierzytelnianie agentów i użytkowników panelu."""
 from __future__ import annotations
 
 import time
@@ -22,8 +22,8 @@ from ..security import (
 )
 from .scoping import TenantContext
 
-# --- prosty throttle nieudanych prob (per IP) -------------------------------
-# Do jednej instancji wystarcza; przy wielu replikach przenies do Redis.
+# --- prosty throttle nieudanych prób (per IP) -------------------------------
+# Do jednej instancji wystarcza; przy wielu replikach przenieś do Redis.
 _FAIL_WINDOW = 300.0
 _FAIL_LIMIT = 20
 _failures: dict[str, deque[float]] = defaultdict(deque)
@@ -31,7 +31,7 @@ _failures: dict[str, deque[float]] = defaultdict(deque)
 
 def client_ip(request: Request) -> str:
     # Uvicorn interpretuje proxy headers tylko od zaufanych proxy.
-    # Nigdy nie czytamy naglowka dostarczonego bezposrednio przez klienta.
+    # Nigdy nie czytamy nagłówka dostarczonego bezpośrednio przez klienta.
     return request.client.host if request.client else "unknown"
 
 
@@ -83,7 +83,7 @@ def _guard_throttle(ip: str) -> None:
 def _sprawdz_token_firmowy(
     request: Request, db: Session
 ) -> tuple[EnrollmentToken, Tenant]:
-    """Sam kontrola tokenu firmowego, bez odnotowywania uzycia."""
+    """Sam kontrola tokenu firmowego, bez odnotowywania użycia."""
     ip = client_ip(request)
     _guard_throttle(ip)
     token = _bearer(request)
@@ -111,7 +111,7 @@ def _sprawdz_token_firmowy(
 def require_enrollment_token(
     request: Request, db: Session = Depends(get_db)
 ) -> tuple[EnrollmentToken, Tenant]:
-    """Token firmowy - akceptowany wylacznie na endpoincie enrollmentu."""
+    """Token firmowy - akceptowany wyłącznie na endpoincie enrollmentu."""
     row, tenant = _sprawdz_token_firmowy(request, db)
     row.last_used_at = utcnow()
     row.use_count += 1
@@ -123,9 +123,9 @@ def require_enrollment_token_do_pobrania(
 ) -> tuple[EnrollmentToken, Tenant]:
     """Token firmowy przy pobieraniu instalatora.
 
-    Ten sam token, ale licznika uzyc nie ruszamy: liczy on zarejestrowane
-    maszyny, a pobranie pliku maszyna moze powtorzyc kilka razy, zanim
-    instalacja sie powiedzie. Wliczanie tego zafalszowaloby obraz floty.
+    Ten sam token, ale licznika użyć nie ruszamy: liczy on zarejestrowane
+    maszyny, a pobranie pliku maszyna może powtórzyć kilka razy, zanim
+    instalacja się powiedzie. Wliczanie tego zafałszowałoby obraz floty.
     """
     return _sprawdz_token_firmowy(request, db)
 
@@ -133,7 +133,7 @@ def require_enrollment_token_do_pobrania(
 def require_agent(
     request: Request, db: Session = Depends(get_db)
 ) -> tuple[AgentCredential, TenantContext]:
-    """Indywidualne poswiadczenie agenta - uzywane przy kazdym raporcie."""
+    """Indywidualne poświadczenie agenta - używane przy każdym raporcie."""
     ip = client_ip(request)
     _guard_throttle(ip)
     token = _bearer(request)
@@ -173,7 +173,7 @@ def require_agent(
 
 @lru_cache(maxsize=1)
 def _dummy_hash() -> str:
-    """Hash-atrapa do wyrownania czasu logowania dla nieistniejacych kont."""
+    """Hash-atrapa do wyrównania czasu logowania dla nieistniejących kont."""
     return hash_password("nieistniejace-konto")
 
 
@@ -182,7 +182,7 @@ def authenticate_user(db: Session, email: str, password: str) -> PortalUser | No
         select(PortalUser).where(PortalUser.email == email.strip().lower())
     ).scalar_one_or_none()
     if user is None or not user.is_active:
-        # Liczymy hash mimo braku uzytkownika, zeby czas odpowiedzi nie zdradzal,
+        # Liczymy hash mimo braku użytkownika, żeby czas odpowiedzi nie zdradzał,
         # czy konto istnieje.
         verify_password(password, _dummy_hash())
         return None
@@ -213,7 +213,7 @@ def _cookie_name() -> str:
 
 
 class LoginRequired(Exception):
-    """Przechwytywane przez handler, ktory przekierowuje na /login."""
+    """Przechwytywane przez handler, który przekierowuje na /login."""
 
 
 def require_user(user: PortalUser | None = Depends(current_user)) -> PortalUser:
@@ -223,14 +223,14 @@ def require_user(user: PortalUser | None = Depends(current_user)) -> PortalUser:
 
 
 class SuperadminRequired(Exception):
-    """Przechwytywane przez handler, ktory zwraca 403."""
+    """Przechwytywane przez handler, który zwraca 403."""
 
 
 def require_superadmin(user: PortalUser = Depends(require_user)) -> PortalUser:
-    """Dostep do zarzadzania firmami, kontami i wersjami agenta.
+    """Dostęp do zarządzania firmami, kontami i wersjami agenta.
 
-    Celowo osobna zaleznosc, a nie sprawdzenie roli w kazdym widoku:
-    zapomniana kontrola w jednym miejscu otwieralaby caly panel globalny.
+    Celowo osobna zależność, a nie sprawdzenie roli w każdym widoku:
+    zapomniana kontrola w jednym miejscu otwierałaby cały panel globalny.
     """
     if not user.is_superadmin:
         raise SuperadminRequired()
@@ -238,26 +238,26 @@ def require_superadmin(user: PortalUser = Depends(require_user)) -> PortalUser:
 
 
 def widzi_wszystkie_firmy(user: PortalUser) -> bool:
-    """Czy konto moze ogladac dane dowolnej firmy, nie tylko wlasnej.
+    """Czy konto może oglądać dane dowolnej firmy, nie tylko własnej.
 
-    Superadmin zarzadza calym systemem; audytor globalny ma te sama szerokosc
-    widoku, ale wylacznie do odczytu (patrz tenant_context_for).
+    Superadmin zarządza całym systemem; audytor globalny ma te sama szerokość
+    widoku, ale wyłącznie do odczytu (patrz tenant_context_for).
     """
     return bool(user.is_superadmin or user.is_global_viewer)
 
 
 def firmy_konta(db: Session, user: PortalUser) -> list[Tenant]:
-    """Firmy, ktore konto moze ogladac - w kolejnosci alfabetycznej.
+    """Firmy, które konto może oglądać - w kolejności alfabetycznej.
 
-    Do niedawna odpowiedz byla jednoznaczna: albo konto widzi wszystkie firmy,
-    albo dokladnie te jedna, do ktorej nalezy. Helpdesk dolozyl trzeci
-    przypadek - technika, ktory nie nalezy do zadnej firmy, a obsluguje
-    kilka. Jego uprawnienie to lista wpisow w helpdesk_dostepy i nadaje ja
-    wylacznie superadmin.
+    Do niedawna odpowiedź była jednoznaczna: albo konto widzi wszystkie firmy,
+    albo dokładnie te jedna, do której należy. Helpdesk dołożył trzeci
+    przypadek - technika, który nie należy do żadnej firmy, a obsługuje
+    kilka. Jego uprawnienie to lista wpisów w helpdesk_dostepy i nadaje ją
+    wyłącznie superadmin.
 
-    Lista powstaje w jednym miejscu, bo sluzy do dwoch rzeczy naraz: wyboru
-    firmy w pasku i kontroli, czy wolno ja wybrac. Dwie osobne odpowiedzi na
-    to samo pytanie predzej czy pozniej rozjechalyby sie o jedna firme.
+    Lista powstaje w jednym miejscu, bo służy do dwóch rzeczy naraz: wyboru
+    firmy w pasku i kontroli, czy wolno ją wybrać. Dwie osobne odpowiedzi na
+    to samo pytanie prędzej czy później rozjechałyby się o jedną firmę.
     """
     if widzi_wszystkie_firmy(user):
         return list(db.execute(select(Tenant).order_by(Tenant.name)).scalars())
@@ -283,11 +283,11 @@ def tenant_context_for(
 ) -> TenantContext:
     """Kontekst pracy konta w jednej firmie.
 
-    ``helpdesk`` znaczy, ze konto obsluguje te firme jako technik helpdesku.
-    Taki technik pracuje w niej z prawami administratora firmy - i tak ma byc:
-    zgloszenie "agent nie wysyla danych" konczy sie wdrozeniem innej wersji
-    agenta, a technik, ktory moze tylko patrzec, musialby prosic o to kogos
-    innego przy kazdej takiej sprawie. Rol nie mnozymy: technik w swojej
+    ``helpdesk`` znaczy, że konto obsługuje te firmę jako technik helpdesku.
+    Taki technik pracuje w niej z prawami administratora firmy - i tak ma być:
+    zgłoszenie "agent nie wysyła danych" kończy się wdrożeniem innej wersji
+    agenta, a technik, który może tylko patrzeć, musiałby prosić o to kogoś
+    innego przy każdej takiej sprawie. Rol nie mnożymy: technik w swojej
     firmie to ten sam poziom co jej administrator.
     """
     return TenantContext(
@@ -295,8 +295,8 @@ def tenant_context_for(
         tenant_slug=tenant.slug,
         actor=user.email,
         is_superadmin=user.is_superadmin,
-        # Audytor globalny nie zapisuje niczego w zadnej firmie - warunek jest
-        # tutaj, bo to jedyne miejsce, w ktorym powstaje prawo do zapisu.
+        # Audytor globalny nie zapisuje niczego w żadnej firmie - warunek jest
+        # tutaj, bo to jedyne miejsce, w którym powstaje prawo do zapisu.
         can_write=(
             (user.is_superadmin or user.role == "admin" or helpdesk)
             and not user.is_global_viewer
@@ -305,7 +305,7 @@ def tenant_context_for(
 
 
 def firmy_helpdesku(db: Session, user: PortalUser) -> set[str]:
-    """Firmy, ktore konto obsluguje jako technik helpdesku."""
+    """Firmy, które konto obsługuje jako technik helpdesku."""
     if user.is_superadmin:
         return set()
     return set(db.execute(
@@ -319,5 +319,5 @@ def verify_csrf(request: Request, user: PortalUser, form_token: str | None) -> N
 
 
 def naive_utc(value):
-    """Alias na models.as_utc - uzywany przez filtry szablonow."""
+    """Alias na models.as_utc - używany przez filtry szablonów."""
     return as_utc(value)

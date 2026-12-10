@@ -1,8 +1,8 @@
-"""Kopie zapasowe: tworzenie, rotacja, sprawdzanie i uzbrajanie przywrocenia.
+"""Kopie zapasowe: tworzenie, rotacja, sprawdzanie i uzbrajanie przywrócenia.
 
-Testy chodza na PRAWDZIWYM pg_dump i pg_restore, bo cala wartosc tego modulu
-polega na tym, ze rozmawia z Postgresem. Atrapa potwierdzalaby wylacznie, ze
-skladamy poprawna liste argumentow - a to nie jest rzecz, ktora sie psuje.
+Testy chodzą na PRAWDZIWYM pg_dump i pg_restore, bo cała wartość tego modułu
+polega na tym, że rozmawia z Postgresem. Atrapa potwierdzałaby wyłącznie, że
+składamy poprawną listę argumentów - a to nie jest rzecz, która się psuje.
 """
 from __future__ import annotations
 
@@ -26,13 +26,13 @@ HASLO = "haslo-kopii-2026"
 
 pytestmark = pytest.mark.skipif(
     shutil.which("pg_dump") is None or shutil.which("pg_restore") is None,
-    reason="brak klienta PostgreSQL - kopie sa nierozdzielne od pg_dump",
+    reason="brak klienta PostgreSQL - kopie są nierozdzielne od pg_dump",
 )
 
 
 @pytest.fixture
 def kopie(tmp_path, monkeypatch):
-    """Katalog kopii i zalacznikow w tmp - zeby test nie ruszal dysku serwera."""
+    """Katalog kopii i załączników w tmp - żeby test nie ruszał dysku serwera."""
     from cmdb_server.services import kopie as modul
 
     ustawienia = get_settings()
@@ -66,7 +66,7 @@ def _skasuj_baze(nazwa: str) -> None:
 # --- tworzenie --------------------------------------------------------------
 
 def test_archiwum_zawiera_baze_pliki_i_manifest(client, tenant_a, kopie):
-    """Kopia to nie sam zrzut bazy - zalaczniki i wydania tez sa stanem."""
+    """Kopia to nie sam zrzut bazy - załączniki i wydania też są stanem."""
     Path(get_settings().helpdesk_dir, "zrzut.png").write_bytes(b"udawany-png")
     Path(get_settings().release_dir, "agent.exe").write_bytes(b"udawany-exe")
     Path(get_settings().wiedza_dir, "schemat.pdf").write_bytes(b"udawany-pdf")
@@ -94,8 +94,8 @@ def test_manifest_jest_na_poczatku_archiwum(client, tenant_a, kopie):
 
 
 def test_lista_nie_rozpakowuje_archiwum_drugi_raz(client, tenant_a, kopie, monkeypatch):
-    """Przeglad administratora pyta o kopie przy kazdym wejsciu - stare
-    archiwa maja manifest za zrzutem bazy i czytanie go to pelne rozpakowanie."""
+    """Przegląd administratora pyta o kopie przy każdym wejściu - stare
+    archiwa mają manifest za zrzutem bazy i czytanie go to pełne rozpakowanie."""
     kopia = kopie.utworz("reczna", autor="test@mojadomena.pl")
     kopie.lista()
     czytaj = kopie._czytaj_manifest
@@ -106,7 +106,7 @@ def test_lista_nie_rozpakowuje_archiwum_drugi_raz(client, tenant_a, kopie, monke
     monkeypatch.setattr(kopie, "_czytaj_manifest", wybuchnij)
     assert kopie.lista()[0].opis["autor"] == "test@mojadomena.pl"
 
-    # Podmieniony plik (inny rozmiar) nie moze dostac starego opisu.
+    # Podmieniony plik (inny rozmiar) nie może dostać starego opisu.
     monkeypatch.setattr(kopie, "_czytaj_manifest", czytaj)
     with tarfile.open(kopia.sciezka, "w:gz"):
         pass
@@ -114,7 +114,7 @@ def test_lista_nie_rozpakowuje_archiwum_drugi_raz(client, tenant_a, kopie, monke
 
 
 def test_przerwana_kopia_nie_zostaje_na_liscie(client, tenant_a, kopie, monkeypatch):
-    """Niekompletny plik na liscie wygladalby jak kopia, ktorej nie ma."""
+    """Niekompletny plik na liście wyglądałby jak kopia, której nie ma."""
     def wybuchnij(*_args, **_kwargs):
         raise kopie.BladKopii("pg_dump nie powiodlo sie: test")
 
@@ -126,12 +126,12 @@ def test_przerwana_kopia_nie_zostaje_na_liscie(client, tenant_a, kopie, monkeypa
 
 
 def test_rotacja_zostawia_limit_i_nie_rusza_recznych(client, tenant_a, kopie, monkeypatch):
-    """Kopia zrobiona swiadomie przed ryzykowna zmiana ma przetrwac noc."""
+    """Kopia zrobiona świadomie przed ryzykowną zmianą ma przetrwać noc."""
     ustawienia = get_settings()
     monkeypatch.setattr(ustawienia, "kopie_dziennych", 2)
 
-    # Kolejnosc ma znaczenie dla rotacji, a rozdzielczosc nazwy to minuty -
-    # dlatego rozsuwamy czasy modyfikacji recznie.
+    # Kolejność ma znaczenie dla rotacji, a rozdzielczość nazwy to minuty -
+    # dlatego rozsuwamy czasy modyfikacji ręcznie.
     for numer in range(4):
         kopia = kopie.utworz("dzienna")
         os.utime(kopia.sciezka, (time.time() - (10 - numer) * 60,) * 2)
@@ -141,12 +141,12 @@ def test_rotacja_zostawia_limit_i_nie_rusza_recznych(client, tenant_a, kopie, mo
 
     zostale = {k.nazwa for k in kopie.lista()}
     assert len(usuniete) == 2
-    assert reczna.nazwa in zostale, "reczna kopia nie moze zniknac w rotacji"
+    assert reczna.nazwa in zostale, "ręczna kopia nie może zniknąć w rotacji"
     assert len([k for k in kopie.lista() if k.rodzaj == "dzienna"]) == 2
 
 
 def test_brak_miejsca_zatrzymuje_kopie(client, tenant_a, kopie, monkeypatch):
-    """Lepiej nie zaczac, niz zapchac dysk pod dzialajaca baza."""
+    """Lepiej nie zacząć, niż zapchać dysk pod działającą bazą."""
     kopie.utworz("dzienna")
     Uzycie = namedtuple("Uzycie", "total used free")
     monkeypatch.setattr(kopie.shutil, "disk_usage", lambda _sciezka: Uzycie(100, 99, 1))
@@ -158,7 +158,7 @@ def test_brak_miejsca_zatrzymuje_kopie(client, tenant_a, kopie, monkeypatch):
 # --- odtwarzanie ------------------------------------------------------------
 
 def test_kopia_odtwarza_sie_do_bazy_pomocniczej(client, tenant_a, kopie):
-    """Kopia, ktorej nikt nie odtworzyl, to plik. Tu sprawdzamy, ze to kopia."""
+    """Kopia, której nikt nie odtworzył, to plik. Tu sprawdzamy, że to kopia."""
     kopia = kopie.utworz("reczna")
     _baza_pomocnicza("cmdb_test_sprawdzenie")
     try:
@@ -176,7 +176,7 @@ def test_kopia_odtwarza_sie_do_bazy_pomocniczej(client, tenant_a, kopie):
 
 
 def test_sprawdzenie_kopii_nie_rusza_zalacznikow(client, tenant_a, kopie):
-    """Odtworzenie do bazy pomocniczej dotyczy bazy - nie plikow na dysku."""
+    """Odtworzenie do bazy pomocniczej dotyczy bazy - nie plików na dysku."""
     kopia = kopie.utworz("reczna")
     zalacznik = Path(get_settings().helpdesk_dir, "po-kopii.txt")
     zalacznik.write_text("plik dodany po zrobieniu kopii", encoding="utf-8")
@@ -187,11 +187,11 @@ def test_sprawdzenie_kopii_nie_rusza_zalacznikow(client, tenant_a, kopie):
     finally:
         _skasuj_baze("cmdb_test_sprawdzenie2")
 
-    assert zalacznik.exists(), "sprawdzenie kopii skasowalo plik z dysku"
+    assert zalacznik.exists(), "sprawdzenie kopii skasowało plik z dysku"
 
 
 def test_obce_archiwum_jest_odrzucane(client, tenant_a, kopie, tmp_path):
-    """Manifest nie chroni przed zlym zamiarem - chroni przed pomylka."""
+    """Manifest nie chroni przed złym zamiarem - chroni przed pomyłką."""
     obce = tmp_path / "cos-innego.tar.gz"
     with tarfile.open(obce, "w:gz") as paczka:
         plik = tmp_path / "readme.txt"
@@ -205,7 +205,7 @@ def test_obce_archiwum_jest_odrzucane(client, tenant_a, kopie, tmp_path):
 # --- uzbrajanie -------------------------------------------------------------
 
 def test_uzbrojenie_nie_rusza_bazy(client, tenant_a, kopie):
-    """Panel tylko odklada archiwum. Baza zmienia sie dopiero przy starcie."""
+    """Panel tylko odkłada archiwum. Baza zmienia się dopiero przy starcie."""
     kopia = kopie.utworz("reczna")
     with SessionLocal() as db:
         przed = db.execute(text("SELECT count(*) FROM tenants")).scalar_one()
@@ -222,7 +222,7 @@ def test_uzbrojenie_nie_rusza_bazy(client, tenant_a, kopie):
 
 
 def test_wejscie_odtwarza_uzbrojona_kopie(client, tenant_a, kopie, make_user):
-    """Znacznik + start kontenera = odtworzona baza. To jest cala droga."""
+    """Znacznik + start kontenera = odtworzona baza. To jest cała droga."""
     from cmdb_server import wejscie
 
     kopia = kopie.utworz("reczna")
@@ -237,15 +237,15 @@ def test_wejscie_odtwarza_uzbrojona_kopie(client, tenant_a, kopie, make_user):
     wejscie.odtworz_jesli_uzbrojone()
 
     with SessionLocal() as db:
-        # Firma dodana PO kopii znika - baza wrocila do stanu z archiwum.
+        # Firma dodana PO kopii znika - baza wróciła do stanu z archiwum.
         assert db.execute(
             text("SELECT count(*) FROM tenants WHERE slug = 'po-kopii'")
         ).scalar_one() == 0
-    assert kopie.uzbrojone() is None, "znacznik mial zniknac po udanym odtworzeniu"
+    assert kopie.uzbrojone() is None, "znacznik miał zniknąć po udanym odtworzeniu"
 
 
 def test_nieudane_odtworzenie_zostawia_znacznik(client, tenant_a, kopie, monkeypatch):
-    """Ciche skasowanie znacznika wygladaloby jak sukces."""
+    """Ciche skasowanie znacznika wyglądałoby jak sukces."""
     from cmdb_server import wejscie
 
     kopia = kopie.utworz("reczna")
@@ -282,7 +282,7 @@ def test_panel_robi_kopie_i_pokazuje_ja_na_liscie(client, tenant_a, kopie, make_
 
 
 def test_panel_usuwa_kopie_i_zapisuje_to_w_audycie(client, tenant_a, kopie, make_user):
-    """Reczne kopie nie rotuja sie same - panel musi umiec je skasowac."""
+    """Ręczne kopie nie rotują się same - panel musi umieć je skasować."""
     from cmdb_server.models import AuditLog
 
     make_user(None, "szef@mojadomena.pl", HASLO)
@@ -316,7 +316,7 @@ def test_usuniecie_zrodla_nie_psuje_uzbrojonego_przywrocenia(client, tenant_a, k
 
 
 def test_przywracanie_wymaga_poprawnego_hasla(client, tenant_a, kopie, make_user):
-    """Przejeta sesja superadmina nie moze wystarczyc do zastapienia bazy."""
+    """Przejęta sesja superadmina nie może wystarczyć do zastąpienia bazy."""
     make_user(None, "szef@mojadomena.pl", HASLO)
     _login(client, "szef@mojadomena.pl", HASLO)
     kopia = kopie.utworz("reczna")
@@ -327,7 +327,7 @@ def test_przywracanie_wymaga_poprawnego_hasla(client, tenant_a, kopie, make_user
     }, follow_redirects=False)
 
     assert "blad=" in odpowiedz.headers["location"]
-    assert kopie.uzbrojone() is None, "zle haslo nie moze niczego uzbroic"
+    assert kopie.uzbrojone() is None, "złe hasło nie może niczego uzbroić"
 
 
 def test_przywracanie_uzbraja_i_mowi_o_restarcie(client, tenant_a, kopie, make_user):

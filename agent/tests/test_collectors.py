@@ -1,7 +1,7 @@
 """Szkielet kolektora i logika parsowania danych z Windows.
 
-Funkcje parsujace testujemy na kazdej platformie - nie wymagaja Windows,
-bo dostaja gotowa strukture, taka jaka zwraca ConvertTo-Json.
+Funkcje parsujące testujemy na każdej platformie - nie wymagają Windows,
+bo dostają gotową strukturę, taka jaka zwraca ConvertTo-Json.
 """
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def test_set_path_creates_nested_structure():
 
 
 def test_failing_step_does_not_break_report():
-    """Jeden kolektor bez uprawnien nie moze pozbawic nas calego raportu."""
+    """Jeden kolektor bez uprawnień nie może pozbawić nas całego raportu."""
     collector = _Collector(AgentConfig())
     sections, errors = collector.collect()
 
@@ -63,7 +63,7 @@ def test_long_lists_are_capped():
 
 
 def test_items_of_normalizes_powershell_output():
-    """ConvertTo-Json w PS 5.1 zamienia jednoelementowa tablice w obiekt."""
+    """ConvertTo-Json w PS 5.1 zamienia jednoelementową tablicę w obiekt."""
     assert items_of({"items": [{"a": 1}, {"a": 2}]}) == [{"a": 1}, {"a": 2}]
     assert items_of({"items": {"a": 1}}) == [{"a": 1}]      # pojedynczy element
     assert items_of({"items": None}) == []                   # pusta lista
@@ -91,7 +91,7 @@ def test_edition_from_caption():
 
 
 def test_clean_removes_wmi_placeholders():
-    """Producenci wpisuja w SMBIOS teksty zastepcze - nie moga trafiac do bazy."""
+    """Producenci wpisują w SMBIOS teksty zastępcze - nie mogą trafiać do bazy."""
     assert clean("  Dell Inc.  ") == "Dell Inc."
     assert clean("To Be Filled By O.E.M.") is None
     assert clean("Default string") is None
@@ -110,18 +110,18 @@ def test_value_conversions():
     assert percent(1, 0) is None
 
 
-# --- tablica montowan a piaskownica systemd ---------------------------------
+# --- tablica montowań a piaskownica systemd ---------------------------------
 
 class _Statvfs:
-    """Minimalny wynik os.statvfs - tylko pola uzywane przez kolektor."""
+    """Minimalny wynik os.statvfs - tylko pola używane przez kolektor."""
 
     f_blocks = 1000
     f_frsize = 4096
     f_bavail = 500
 
 def test_wolumeny_czytane_z_tablicy_systemu(monkeypatch, tmp_path):
-    """Usluga agenta dziala z PrivateTmp i ReadWritePaths, wiec we wlasnej
-    przestrzeni nazw widzi montowania, ktorych na maszynie nie ma. Trafialy
+    """Usługa agenta działa z PrivateTmp i ReadWritePaths, więc we własnej
+    przestrzeni nazw widzi montowania, których na maszynie nie ma. Trafiały
     do inwentarza jako osobne wolumeny na tym samym dysku."""
     from cmdb_agent.collectors import linux as kolektor
     from cmdb_agent.config import AgentConfig
@@ -143,42 +143,42 @@ def test_wolumeny_czytane_z_tablicy_systemu(monkeypatch, tmp_path):
 
     monkeypatch.setattr(kolektor, "read_text", fake_read_text)
     monkeypatch.setattr(kolektor.glob, "glob", lambda _: [])
-    # os.statvfs nie istnieje na Windows, wiec podstawiamy wlasna atrape.
+    # os.statvfs nie istnieje na Windows, więc podstawiamy własną atrapę.
     monkeypatch.setattr(kolektor.os, "statvfs", lambda _: _Statvfs(), raising=False)
 
     wolumeny = kolektor.LinuxCollector(AgentConfig()).collect_storage()["logical_disks"]
     punkty = [w["mount"] for w in wolumeny]
-    assert punkty == ["/"], f"montowania z piaskownicy trafily do inwentarza: {punkty}"
+    assert punkty == ["/"], f"montowania z piaskownicy trafiły do inwentarza: {punkty}"
 
 
 def test_bez_dostepu_do_tablicy_systemu_zostaje_widok_wlasny(monkeypatch):
-    """Agent bez roota nie odczyta /proc/1/mounts. Lepiej pokazac widok
-    wlasny niz nie pokazac nic."""
+    """Agent bez roota nie odczyta /proc/1/mounts. Lepiej pokazać widok
+    własny niż nie pokazać nic."""
     from cmdb_agent.collectors import linux as kolektor
     from cmdb_agent.config import AgentConfig
 
     def fake_read_text(sciezka, default=""):
         tekst = str(sciezka).replace("\\", "/")
         if tekst.endswith("/proc/1/mounts"):
-            return ""                      # brak uprawnien
+            return ""                      # brak uprawnień
         if tekst.endswith("/proc/mounts"):
             return "/dev/sda1 / ext4 rw 0 0\n"
         return default
 
     monkeypatch.setattr(kolektor, "read_text", fake_read_text)
     monkeypatch.setattr(kolektor.glob, "glob", lambda _: [])
-    # os.statvfs nie istnieje na Windows, wiec podstawiamy wlasna atrape.
+    # os.statvfs nie istnieje na Windows, więc podstawiamy własną atrapę.
     monkeypatch.setattr(kolektor.os, "statvfs", lambda _: _Statvfs(), raising=False)
 
     wolumeny = kolektor.LinuxCollector(AgentConfig()).collect_storage()["logical_disks"]
     assert [w["mount"] for w in wolumeny] == ["/"]
 
 
-# --- grupy wbudowane, ktorych nie ma w kazdej edycji Windows -----------------
+# --- grupy wbudowane, których nie ma w każdej edycji Windows -----------------
 #
-# "Uzytkownicy pulpitu zdalnego" i "Operatorzy kopii zapasowych" nie istnieja
-# w wydaniu Home. Tlumaczenie ich SID-u konczy sie tam wyjatkiem, ktory trafial
-# do raportu jako blad kolektora - choc opisuje wylacznie to, czego na tej
+# "Użytkownicy pulpitu zdalnego" i "Operatorzy kopii zapasowych" nie istnieją
+# w wydaniu Home. Tłumaczenie ich SID-u kończy się tam wyjątkiem, który trafiał
+# do raportu jako błąd kolektora - choć opisuje wyłącznie to, czego na tej
 # maszynie nie ma.
 
 def _kolektor_windows(monkeypatch, odpowiedz):
@@ -194,11 +194,11 @@ def test_brak_grupy_nie_jest_bledem(monkeypatch):
 
     assert k._group_members("S-1-5-32-555") is None
     assert k.collect_groups() == []
-    assert k.errors == [], f"brak grupy nie moze trafiac do bledow: {k.errors}"
+    assert k.errors == [], f"brak grupy nie może trafiać do błędów: {k.errors}"
 
 
 def test_pusta_grupa_tez_nie_jest_bledem(monkeypatch):
-    """Grupa istnieje, ale nikt do niej nie nalezy - nie ma czego pokazywac."""
+    """Grupa istnieje, ale nikt do niej nie należy - nie ma czego pokazywać."""
     k = _kolektor_windows(monkeypatch, {"istnieje": True, "group": "Goscie", "items": []})
 
     assert k._group_members("S-1-5-32-546") == []
@@ -224,18 +224,18 @@ def test_czlonkowie_grupy_sa_odczytywani(monkeypatch):
 
 
 def test_administratorzy_bez_grupy_daja_pusta_liste(monkeypatch):
-    """Sekcja administratorow ma zwracac liste, a nie None - inaczej raport
-    niosly by wartosc, ktorej serwer sie nie spodziewa."""
+    """Sekcja administratorów ma zwracać listę, a nie None - inaczej raport
+    niosłyby wartość, której serwer się nie spodziewa."""
     k = _kolektor_windows(monkeypatch, {"istnieje": False, "group": None, "items": []})
     assert k.collect_administrators() == []
 
 
-# --- jedna brakujaca aktualizacja --------------------------------------------
+# --- jedna brakująca aktualizacja --------------------------------------------
 #
-# Ta sama pulapka co w wykrywaniu sieci: `@(...)` przy jednym elemencie wraca
-# z ConvertTo-Json jako obiekt. Petla po slowniku chodzi po kluczach, czyli po
-# napisach, i `.get()` konczy sie bledem "'str' object has no attribute 'get'".
-# Maszyna z DOKLADNIE jedna brakujaca poprawka gubila przez to caly krok.
+# Ta sama pułapka co w wykrywaniu sieci: `@(...)` przy jednym elemencie wraca
+# z ConvertTo-Json jako obiekt. Pętla po słowniku chodzi po kluczach, czyli po
+# napisach, i `.get()` kończy się błędem "'str' object has no attribute 'get'".
+# Maszyna z DOKŁADNIE jedna brakująca poprawka gubiła przez to cały krok.
 
 
 def _windows_collector(monkeypatch, odpowiedz):
@@ -271,9 +271,9 @@ def test_brak_brakujacych_aktualizacji_to_pusta_lista(monkeypatch):
 
 # --- numer poprawki kompilacji Windows ---------------------------------------
 #
-# Serwer porownuje maszyne z kompilacjami, w ktorych Microsoft naprawil
-# podatnosci ("10.0.20348.2700"). Sam BuildNumber (20348) nie zmienia sie od
-# instalacji wydania - bez UBR kazda maszyna wygladalaby na nieaktualizowana.
+# Serwer porównuje maszynę z kompilacjami, w których Microsoft naprawił
+# podatności ("10.0.20348.2700"). Sam BuildNumber (20348) nie zmienia się od
+# instalacji wydania - bez UBR każda maszyna wyglądałaby na nieaktualizowana.
 
 def test_system_windows_podaje_numer_poprawki(monkeypatch):
     kolektor = _windows_collector(monkeypatch, {

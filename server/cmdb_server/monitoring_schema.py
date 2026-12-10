@@ -1,17 +1,17 @@
-"""Kontrakt raportu dostepnosci: agent -> serwer.
+"""Kontrakt raportu dostępności: agent -> serwer.
 
-Sedno tego kontraktu jest w tym, czego w nim NIE MA. Agent sonduje co minute,
-ale nie przysyla sondy - przysyla podsumowanie okresu ("od 12:30 do 12:45,
-15 sond, 9 udanych") i to, czego brakowalo ("12:34:34 - 12:40:22, connection
-refused"). Doba monitorowania co minute to 96 wierszy zamiast 1440, a procent
-dostepnosci wychodzi z nich dokladnie ten sam.
+Sedno tego kontraktu jest w tym, czego w nim NIE MA. Agent sonduje co minutę,
+ale nie przysyła sondy - przysyła podsumowanie okresu ("od 12:30 do 12:45,
+15 sond, 9 udanych") i to, czego brakowało ("12:34:34 - 12:40:22, connection
+refused"). Doba monitorowania co minutę to 96 wierszy zamiast 1440, a procent
+dostępności wychodzi z nich dokładnie ten sam.
 
-Certyfikat jedzie caly wylacznie przy zmianie odcisku. Odcisk liczy agent
+Certyfikat jedzie cały wyłącznie przy zmianie odcisku. Odcisk liczy agent
 (hashlib wystarczy), a rozbiera go serwer, bo agent chodzi na samej
-bibliotece standardowej, w ktorej nie ma parsera X.509.
+bibliotece standardowej, w której nie ma parsera X.509.
 
-Kazde pole jest ograniczone co do dlugosci i zakresu: raport przychodzi
-z maszyny w sieci klienta i jest danymi, a nie prawda o swiecie.
+Każde pole jest ograniczone co do długości i zakresu: raport przychodzi
+z maszyny w sieci klienta i jest danymi, a nie prawda o świecie.
 """
 from __future__ import annotations
 
@@ -19,18 +19,18 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-# Wersja kontraktu. Starszy agent i nowszy serwer musza sie rozpoznac.
+# Wersja kontraktu. Starszy agent i nowszy serwer muszą się rozpoznać.
 MONITORING_PROTOCOL = 1
 
-# Ile celow zmiesci sie w jednym raporcie. Ograniczenie nie jest teoretyczne:
-# raport przychodzi z zewnatrz i musi miec skonczony rozmiar, zanim zaczniemy
-# go rozbierac.
+# Ile celów zmieści się w jednym raporcie. Ograniczenie nie jest teoretyczne:
+# raport przychodzi z zewnątrz i musi mieć skończony rozmiar, zanim zaczniemy
+# go rozbierać.
 MAKS_CELOW = 500
 MAKS_PRZERW = 200
 
 
 class Przerwa(BaseModel):
-    """Jedna przerwa w dzialaniu. Pusty ``do`` znaczy "trwa nadal"."""
+    """Jedna przerwa w działaniu. Pusty ``do`` znaczy "trwa nadal"."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -66,15 +66,15 @@ class Okno(BaseModel):
 
 
 class OstatniaSonda(BaseModel):
-    """Wynik ostatniej sondy - to on trafia na karte celu w panelu."""
+    """Wynik ostatniej sondy - to on trafia na kartę celu w panelu."""
 
     model_config = ConfigDict(extra="forbid")
 
     kiedy: datetime
     dostepna: bool
-    # Czy agent uznal awarie za potwierdzona (tyle nieudanych prob z rzedu,
-    # ile ustawiono). Liczy to agent, bo to on zna kolejne proby - serwer
-    # widzi wylacznie podsumowania.
+    # Czy agent uznał awarie za potwierdzona (tyle nieudanych prób z rzędu,
+    # ile ustawiono). Liczy to agent, bo to on zna kolejne próby - serwer
+    # widzi wyłącznie podsumowania.
     potwierdzona_awaria: bool = False
     czas_ms: int | None = Field(default=None, ge=0, le=3_600_000)
     kod: int | None = Field(default=None, ge=100, le=599)
@@ -83,23 +83,23 @@ class OstatniaSonda(BaseModel):
 
 
 class StanTls(BaseModel):
-    """Co agent zobaczyl przy uscisku dloni TLS.
+    """Co agent zobaczył przy uścisku dłoni TLS.
 
-    Obecnosc tego pola znaczy "TLS doszlo do skutku". Jego brak znaczy, ze
-    do TLS w ogole nie doszlo - i wtedy serwer zostawia poprzednia ocene
-    lancucha, zamiast oglaszac, ze certyfikat naprawil sie sam.
+    Obecność tego pola znaczy "TLS doszło do skutku". Jego brak znaczy, że
+    do TLS w ogóle nie doszło - i wtedy serwer zostawia poprzednią ocenę
+    łańcucha, zamiast ogłaszać, że certyfikat naprawił się sam.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     odcisk: str = Field(max_length=95)
-    # None znaczy "nie sprawdzano" (cel ma wylaczona weryfikacje lancucha),
+    # None znaczy "nie sprawdzano" (cel ma wyłączoną weryfikację łańcucha),
     # a nie "nie wiadomo".
     zaufany: bool | None = None
     blad: str | None = Field(default=None, max_length=500)
-    # Caly certyfikat, wylacznie gdy odcisk rozni sie od znanego serwerowi.
-    # 32 kB starcza na certyfikat z lancuchem posrednim; wiecej znaczy, ze
-    # ktos probuje przeslac cos innego niz certyfikat.
+    # Cały certyfikat, wyłącznie gdy odcisk różni się od znanego serwerowi.
+    # 32 kB starcza na certyfikat z łańcuchem pośrednim; więcej znaczy, że
+    # ktoś próbuje przesłać coś innego niż certyfikat.
     pem: str | None = Field(default=None, max_length=32768)
 
 
@@ -116,14 +116,14 @@ class WpisCelu(BaseModel):
 
 
 class RaportDostepnosci(BaseModel):
-    """Cala przesylka agenta."""
+    """Cała przesyłka agenta."""
 
     model_config = ConfigDict(extra="forbid")
 
     protocol: int = MONITORING_PROTOCOL
     wyslano: datetime
-    # Po co ten raport przyszedl. "okresowy" to podsumowanie kwadransa,
-    # "zdarzenie" to awaria albo powrot zglaszany natychmiast - i tylko
+    # Po co ten raport przyszedł. "okresowy" to podsumowanie kwadransa,
+    # "zdarzenie" to awaria albo powrót zgłaszany natychmiast - i tylko
     # dlatego alarm nie czeka na koniec okresu.
     powod: str = Field(default="okresowy", max_length=16)
     cele: list[WpisCelu] = Field(default_factory=list, max_length=MAKS_CELOW)

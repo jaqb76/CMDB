@@ -1,4 +1,4 @@
-"""Formularz, podglad i potwierdzenie przeniesienia zgloszenia."""
+"""Formularz, podgląd i potwierdzenie przeniesienia zgłoszenia."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request

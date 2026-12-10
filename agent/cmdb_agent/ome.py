@@ -1,18 +1,18 @@
 """Odczyt Dell OpenManage Enterprise (OME) - strona agenta.
 
-Te same zasady co przy Prism Central (patrz nutanix.py): laczy sie agent,
-nie serwer; konto w OME wystarczy z rola VIEWER; haslo tylko w pamieci;
+Te same zasady co przy Prism Central (patrz nutanix.py): łączy się agent,
+nie serwer; konto w OME wystarczy z rolą VIEWER; hasło tylko w pamięci;
 certyfikat weryfikowany zawsze (appliance OME ma zwykle certyfikat
-self-signed - wklejony w konfiguracji zostaje przypiety, patrz
+self-signed - wklejony w konfiguracji zostaje przypięty, patrz
 nutanix.kontekst_tls).
 
 Jedyny zapis po stronie OME to sesja: POST /api/SessionService/Sessions
-zaklada ja, na koncu DELETE ja zamyka. Wszystko pozostale to GET.
+zakłada ją, na końcu DELETE ją zamyka. Wszystko pozostałe to GET.
 
-Czytamy wylacznie serwery (Type 1000): Service Tag, model, stan zdrowia
+Czytamy wyłącznie serwery (Type 1000): Service Tag, model, stan zdrowia
 i zasilania, adres iDRAC, wersje iDRAC/BIOS, CPU, RAM, dyski, adresy MAC
 i system wg OME. Po Service Tagu (numer seryjny) serwer CMDB dopisuje te
-dane do karty, ktora juz jest w ewidencji (agent, host z vCenter...).
+dane do karty, która już jest w ewidencji (agent, host z vCenter...).
 """
 from __future__ import annotations
 
@@ -35,13 +35,13 @@ STRONA = 100
 MAKS_URZADZEN = 5000
 TYP_SERWERA = 1000
 
-# Kody OME: zdrowie i zasilanie urzadzenia.
+# Kody OME: zdrowie i zasilanie urządzenia.
 ZDROWIE = {1000: "OK", 2000: "UNKNOWN", 3000: "WARNING", 4000: "CRITICAL", 5000: "NO_STATUS"}
 ZASILANIE = {17: "ON", 18: "OFF", 20: "POWERING_ON", 21: "POWERING_OFF"}
 
 
 class BladOme(BladPrism):
-    """Odczyt sie nie udal - komunikat trafia do panelu, wiec bez hasel."""
+    """Odczyt się nie udał - komunikat trafia do panelu, więc bez haseł."""
 
 
 class _BezPrzekierowan(urllib.request.HTTPRedirectHandler):
@@ -50,7 +50,7 @@ class _BezPrzekierowan(urllib.request.HTTPRedirectHandler):
 
 
 def _opis_bledu(exc: urllib.error.HTTPError) -> str:
-    """OME zglasza blad jako {"error": {"@Message.ExtendedInfo": [{"Message": ...}]}}."""
+    """OME zgłasza błąd jako {"error": {"@Message.ExtendedInfo": [{"Message": ...}]}}."""
     try:
         dane = json.loads(exc.read(4096).decode("utf-8", "replace") or "{}")
     except Exception:
@@ -58,7 +58,7 @@ def _opis_bledu(exc: urllib.error.HTTPError) -> str:
     blad = dane.get("error") if isinstance(dane, dict) else None
     if not isinstance(blad, dict):
         return ""
-    # Klucz z kropka w nazwie - _z rozdzielilby go na dwie czesci.
+    # Klucz z kropką w nazwie - _z rozdzieliłby go na dwie części.
     komunikat, info = blad.get("message"), blad.get("@Message.ExtendedInfo")
     if isinstance(info, list) and info and isinstance(info[0], dict):
         komunikat = info[0].get("Message") or komunikat
@@ -73,7 +73,7 @@ class Ome:
         self.adres = adres.rstrip("/")
         self.uzytkownik = uzytkownik
         self._haslo = haslo
-        # Bez przekierowan: przekierowanie mogloby zaniesc token na inny host.
+        # Bez przekierowań: przekierowanie mogłoby zanieść token na inny host.
         self._opener = urllib.request.build_opener(
             urllib.request.HTTPSHandler(context=kontekst_tls(self.adres, ca_pem)), _BezPrzekierowan())
         self.limit_czasu = limit_czasu
@@ -102,8 +102,8 @@ class Ome:
         try:
             if self.sesja:
                 self._zadanie(f"/api/SessionService/Sessions('{urllib.parse.quote(self.sesja)}')", "DELETE")
-        except Exception as exc:  # sesja i tak wygasnie sama
-            log.debug("zamkniecie sesji OME: %s", exc)
+        except Exception as exc:  # sesja i tak wygaśnie sama
+            log.debug("zamknięcie sesji OME: %s", exc)
         self.token = None
 
     def _zadanie(self, sciezka: str, metoda: str = "GET", tresc: bytes | None = None,
@@ -169,7 +169,7 @@ class Ome:
                 return wynik
 
 
-# --- splaszczenie ------------------------------------------------------------
+# --- spłaszczenie ------------------------------------------------------------
 
 _JEDNOSTKI = {"": 2**30, "B": 1, "BYTES": 1, "KB": 2**10, "MB": 2**20, "GB": 2**30, "TB": 2**40, "PB": 2**50,
               "KIB": 2**10, "MIB": 2**20, "GIB": 2**30, "TIB": 2**40}
@@ -180,8 +180,8 @@ def _rozmiar_bajty(tekst) -> int | None:
     """Rozmiar dysku z OME -> bajty.
 
     OME podaje go napisem, zwykle bez jednostki ("698.64" = GB, dysk 750 GB),
-    w starszych wersjach z jednostka ("558.38 GB", "1.75 TB"). Separatory
-    tysiecy ("1,788.50") i przecinek dziesietny ("1,75") tez sie zdarzaja.
+    w starszych wersjach z jednostką ("558.38 GB", "1.75 TB"). Separatory
+    tysięcy ("1,788.50") i przecinek dziesiętny ("1,75") też się zdarzają.
     """
     m = re.match(r"^\s*([\d][\d\s.,]*?)\s*([KMGTP]?I?B|BYTES)?\s*$", str(tekst or ""), re.I)
     if not m:
@@ -200,7 +200,7 @@ def _rozmiar_bajty(tekst) -> int | None:
 
 
 def _inwentarz(szczegoly) -> dict[str, list[dict]]:
-    """InventoryDetails: lista {InventoryType, InventoryInfo[]} -> slownik typ -> wpisy."""
+    """InventoryDetails: lista {InventoryType, InventoryInfo[]} -> słownik typ -> wpisy."""
     wynik: dict[str, list[dict]] = {}
     for blok in (szczegoly or {}).get("value") or []:
         if isinstance(blok, dict) and blok.get("InventoryType"):
@@ -209,7 +209,7 @@ def _inwentarz(szczegoly) -> dict[str, list[dict]]:
 
 
 def _stan(wpis: dict, *pola: str) -> str | None:
-    """Stan komponentu, gdy inny niz OK (kod OME 1000 = OK) - pusty przy sprawnym."""
+    """Stan komponentu, gdy inny niż OK (kod OME 1000 = OK) - pusty przy sprawnym."""
     kod = _liczba(wpis.get("Status"))
     if kod in (1000, None):
         return None
@@ -352,7 +352,7 @@ def serwer(d: dict, szczegoly: dict | None = None) -> dict:
         "hostname_os": _tekst(system.get("Hostname")),
         "obudowa": _tekst(d.get("ChassisServiceTag"), 64),
         "inwentaryzacja_o": _tekst(d.get("LastInventoryTime"), 64),
-        # Szczegoly do zakladki "Sprzet (OME)" na karcie.
+        # Szczegóły do zakładki "Sprzęt (OME)" na karcie.
         "pamiec": pamiec(inw),
         "porty": porty_sieciowe(inw),
         "kontrolery": kontrolery(inw),
@@ -363,7 +363,7 @@ def serwer(d: dict, szczegoly: dict | None = None) -> dict:
 
 
 def wykonaj(ome: Ome, rodzaj: str) -> dict:
-    """Test (sesja + pierwszy serwer) albo pelny odczyt. Zwraca tresc wyniku."""
+    """Test (sesja + pierwszy serwer) albo pełny odczyt. Zwraca treść wyniku."""
     start = time.monotonic()
     with ome:
         info = ome.get("/api/ApplicationService/Info", opcjonalne=True) or {}
@@ -385,7 +385,7 @@ def wykonaj(ome: Ome, rodzaj: str) -> dict:
     return wynik
 
 
-# --- praca w petli monitora -------------------------------------------------
+# --- praca w pętli monitora -------------------------------------------------
 
 class CzytnikOme(CzytnikNutanix):
     nazwa = "OME"

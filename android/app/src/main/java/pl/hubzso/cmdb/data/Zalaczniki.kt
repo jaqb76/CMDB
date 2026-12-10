@@ -20,11 +20,11 @@ data class WybranyPlik(
 )
 
 /**
- * Nazwa, ktora wolno zapisac na dysku telefonu.
+ * Nazwa, która wolno zapisać na dysku telefonu.
  *
- * Nazwa zalacznika pochodzi od klienta - przyszla mailem i serwer oddaje ja
- * bez zmian, bo jest opisem, a nie sciezka. Zanim trafi do katalogu podreczego
- * aplikacji, zostawiamy z niej tylko znaki, ktore nie moga wyprowadzic zapisu
+ * Nazwa załącznika pochodzi od klienta - przyszła mailem i serwer oddaje ją
+ * bez zmian, bo jest opisem, a nie ścieżka. Zanim trafi do katalogu podręcznego
+ * aplikacji, zostawiamy z niej tylko znaki, które nie mogą wyprowadzić zapisu
  * poza ten katalog.
  */
 internal fun bezpiecznaNazwa(nazwa: String): String {
@@ -34,7 +34,7 @@ internal fun bezpiecznaNazwa(nazwa: String): String {
     return oczyszczona.ifBlank { "zalacznik" }.take(120)
 }
 
-/** "245 KB" - rozmiar pliku w postaci, ktora cos znaczy dla czlowieka. */
+/** "245 KB" - rozmiar pliku w postaci, która coś znaczy dla człowieka. */
 fun opisRozmiaru(bajty: Long): String = when {
     bajty <= 0 -> ""
     bajty < 1024 -> "$bajty B"
@@ -42,7 +42,7 @@ fun opisRozmiaru(bajty: Long): String = when {
     else -> String.format("%.1f MB", bajty / (1024.0 * 1024.0))
 }
 
-/** Nazwa i rozmiar pliku spod adresu content:// - do pokazania przed wysylka. */
+/** Nazwa i rozmiar pliku spod adresu content:// - do pokazania przed wysyłką. */
 fun Context.opisPliku(uri: Uri): WybranyPlik {
     var nazwa = uri.lastPathSegment.orEmpty().substringAfterLast('/')
     var rozmiar = 0L
@@ -60,11 +60,11 @@ fun Context.opisPliku(uri: Uri): WybranyPlik {
 }
 
 /**
- * Tresc pliku jako kawalek multipartu.
+ * Treść pliku jako kawałek multipartu.
  *
- * Czytamy plik w calosci do pamieci, bo zalaczniki helpdesku maja gorna
- * granice po stronie serwera (kilkanascie megabajtow) i strumieniowanie
- * kosztowaloby wiecej kodu, niz jest warte.
+ * Czytamy plik w całości do pamięci, bo załączniki helpdesku mają górna
+ * granice po stronie serwera (kilkanaście megabajtów) i strumieniowanie
+ * kosztowałoby więcej kodu, niż jest warte.
  */
 fun Context.czescPliku(plik: WybranyPlik): MultipartBody.Part? {
     val dane = runCatching {
@@ -74,18 +74,18 @@ fun Context.czescPliku(plik: WybranyPlik): MultipartBody.Part? {
     return MultipartBody.Part.createFormData("pliki", plik.nazwa, dane.toRequestBody(typ))
 }
 
-/** Katalog na zdjecia z aparatu i pobrane zalaczniki - czyszczony przez system. */
+/** Katalog na zdjęcia z aparatu i pobrane załączniki - czyszczony przez system. */
 private fun Context.katalog(nazwa: String): File =
     File(cacheDir, nazwa).apply { mkdirs() }
 
-/** Adres pliku, ktory aparat ma zapisac. Pusty plik powstaje od razu. */
+/** Adres pliku, który aparat ma zapisać. Pusty plik powstaje od razu. */
 fun Context.adresNaZdjecie(): Pair<Uri, File> {
     val plik = File(katalog("zdjecia"), "zdjecie-${System.currentTimeMillis()}.jpg")
     plik.createNewFile()
     return FileProvider.getUriForFile(this, "$packageName.pliki", plik) to plik
 }
 
-/** Zapisuje pobrany zalacznik w katalogu podrecznym i oddaje jego adres. */
+/** Zapisuje pobrany załącznik w katalogu podręcznym i oddaje jego adres. */
 fun Context.zapiszZalacznik(identyfikator: String, nazwa: String, dane: ByteArray): Uri {
     val plik = File(katalog("zalaczniki"), "$identyfikator-${bezpiecznaNazwa(nazwa)}")
     plik.writeBytes(dane)
@@ -93,10 +93,10 @@ fun Context.zapiszZalacznik(identyfikator: String, nazwa: String, dane: ByteArra
 }
 
 /**
- * Otwiera plik w aplikacji, ktora go obsluguje.
+ * Otwiera plik w aplikacji, która go obsługuje.
  *
- * Zwraca false, gdy telefon nie ma czym otworzyc tego typu - wtedy ekran
- * mowi o tym wprost, zamiast wygladac na zepsuty.
+ * Zwraca false, gdy telefon nie ma czym otworzyć tego typu - wtedy ekran
+ * mówi o tym wprost, zamiast wyglądać na zepsuty.
  */
 fun Context.otworzPlik(uri: Uri, typ: String?): Boolean {
     val zamiar = Intent(Intent.ACTION_VIEW)

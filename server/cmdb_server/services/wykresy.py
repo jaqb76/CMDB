@@ -1,25 +1,25 @@
-"""Wykresy kolowe (pierscienie) dla widoku raportu w panelu.
+"""Wykresy kołowe (pierścienie) dla widoku raportu w panelu.
 
-Dlaczego osobno od wersji pocztowej: wiadomosc i strona maja rozne
-ograniczenia. Klient poczty wycina sekcje <style> i nie renderuje SVG, wiec
-w mailu zostaja tabele z tlem komorki. Przegladarka nie ma zadnego z tych
-ograniczen - upieranie sie przy wspolnym rysunku obniza jakosc obu.
+Dlaczego osobno od wersji pocztowej: wiadomość i strona mają różne
+ograniczenia. Klient poczty wycina sekcje <style> i nie renderuje SVG, więc
+w mailu zostają tabele z tłem komórki. Przeglądarka nie ma żadnego z tych
+ograniczeń - upieranie się przy wspólnym rysunku obniża jakość obu.
 
-Pierscien rysujemy jednym okregiem na segment, sterujac stroke-dasharray:
-widoczny jest wylacznie kawalek o dlugosci udzialu, reszta obwodu zostaje
-pusta. Nie wymaga to liczenia luku ani atrybutu "d", wiec nie ma tu miejsca
-na blad zaokraglenia, ktory rozjezdza rysunek.
+Pierścień rysujemy jednym okręgiem na segment, sterując stroke-dasharray:
+widoczny jest wyłącznie kawałek o długości udziału, reszta obwodu zostaje
+pusta. Nie wymaga to liczenia luku ani atrybutu "d", więc nie ma tu miejsca
+na błąd zaokrąglenia, który rozjeżdża rysunek.
 
-Wszystko powstaje po stronie serwera, bo polityka bezpieczenstwa nie
-dopuszcza skryptow spoza serwisu ani skryptow wpisanych w strone.
+Wszystko powstaje po stronie serwera, bo polityka bezpieczeństwa nie
+dopuszcza skryptów spoza serwisu ani skryptów wpisanych w stronę.
 """
 from __future__ import annotations
 
 from math import pi
 
-# Barwy odrozniaja od siebie sasiednie segmenty, a nie niosa znaczenia.
-# Dobrane tak, zeby zachowac czytelnosc na jasnym i na ciemnym tle - stad
-# srednie nasycenie zamiast pasteli, ktore na ciemnym tle sie zlewaja.
+# Barwy odróżniają od siebie sąsiednie segmenty, a nie niosą znaczenia.
+# Dobrane tak, żeby zachować czytelność na jasnym i na ciemnym tle - stąd
+# średnie nasycenie zamiast pasteli, które na ciemnym tle się zlewają.
 PALETA = [
     "#3b82f6", "#22c55e", "#f59e0b", "#ef4444", "#a855f7",
     "#06b6d4", "#ec4899", "#84cc16", "#6366f1", "#f97316",
@@ -29,8 +29,8 @@ PROMIEN = 60.0
 GRUBOSC = 26.0
 BOK = 160.0
 
-# Wiecej segmentow niz barw w palecie oznacza powtorki, a wykres kolowy
-# z kilkunastoma kawalkami i tak przestaje byc czytelny. Nadmiar laczymy.
+# Więcej segmentów niż barw w palecie oznacza powtórki, a wykres kołowy
+# z kilkunastoma kawałkami i tak przestaje być czytelny. Nadmiar łączymy.
 MAKS_SEGMENTOW = len(PALETA) - 1
 POZOSTALE = "pozostałe"
 
@@ -45,10 +45,10 @@ def _skrot(pozycje: list[tuple[str, int]]) -> list[tuple[str, int]]:
 
 
 def pierscien(pozycje: list[tuple[str, int]]) -> dict:
-    """Dane gotowe do wstawienia w SVG i w legende.
+    """Dane gotowe do wstawienia w SVG i w legendę.
 
-    Zwraca None-podobny pusty wynik, gdy nie ma czego rysowac - pusty
-    pierscien wprowadzalby w blad, sugerujac, ze wszystkie wartosci sa zerowe.
+    Zwraca None-podobny pusty wynik, gdy nie ma czego rysować - pusty
+    pierścień wprowadzałby w błąd, sugerując, że wszystkie wartości są zerowe.
     """
     pozycje = [(etykieta, wartosc) for etykieta, wartosc in pozycje if wartosc]
     suma = sum(wartosc for _, wartosc in pozycje)
@@ -70,10 +70,10 @@ def pierscien(pozycje: list[tuple[str, int]]) -> dict:
                 "wartosc": wartosc,
                 "udzial": round(udzial, 1),
                 "barwa": PALETA[numer % len(PALETA)],
-                # Widoczny kawalek, potem przerwa do konca obwodu.
+                # Widoczny kawałek, potem przerwa do końca obwodu.
                 "dasharray": f"{dlugosc:.3f} {obwod - dlugosc:.3f}",
-                # Ujemne przesuniecie odsuwa segment od poczatku okregu;
-                # obrot calej grupy o -90 stopni zaczyna wykres u gory.
+                # Ujemne przesuniecie odsuwa segment od początku okręgu;
+                # obrót całej grupy o -90 stopni zaczyna wykres u góry.
                 "dashoffset": f"{-narastajaco:.3f}",
             }
         )
@@ -90,9 +90,9 @@ def pierscien(pozycje: list[tuple[str, int]]) -> dict:
     }
 
 
-# Przy podziale wedlug wagi barwa niesie znaczenie, wiec nie moze byc brana
-# z ogolnej palety. W wersji pocztowej krytyczne i wysokie maja ten sam
-# czerwony - na pierscieniu byly by nieodroznialne, wiec rozdzielamy odcienie.
+# Przy podziale według wagi barwa niesie znaczenie, więc nie może być brana
+# z ogólnej palety. W wersji pocztowej krytyczne i wysokie mają ten sam
+# czerwony - na pierścieniu byłyby nieodróżnialne, więc rozdzielamy odcienie.
 PALETA_WAGI = {
     "krytyczne (9+)": "#b91c1c",
     "wysokie (7-9)": "#ef4444",
@@ -103,10 +103,10 @@ PALETA_WAGI = {
 
 
 def z_paskow(paski: list[dict], barwy: dict[str, str] | None = None) -> dict:
-    """Pierscien z danych przygotowanych dla wersji pocztowej.
+    """Pierścień z danych przygotowanych dla wersji pocztowej.
 
-    Zrodlo liczb pozostaje jedno - strona i wiadomosc pokazuja te same
-    wartosci, roznia sie wylacznie sposobem narysowania.
+    Źródło liczb pozostaje jedno - strona i wiadomość pokazują te same
+    wartości, różnią się wyłącznie sposobem narysowania.
     """
     wynik = pierscien([(p["etykieta"], p["wartosc"]) for p in paski])
     if barwy:

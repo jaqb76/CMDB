@@ -1,7 +1,7 @@
-"""Wspolne fixtury testow.
+"""Wspólne fixtury testów.
 
-Zmienne srodowiskowe ustawiamy PRZED importem aplikacji - config i engine
-tworza sie na poziomie modulu.
+Zmienne środowiskowe ustawiamy PRZED importem aplikacji - config i engine
+tworzą się na poziomie modułu.
 """
 from __future__ import annotations
 
@@ -16,16 +16,16 @@ _TMPDIR = tempfile.mkdtemp(prefix="cmdb-tests-")
 os.environ["CMDB_ENV"] = "dev"
 os.environ["CMDB_SECRET_KEY"] = "test-secret-key-that-is-long-enough-123456"
 os.environ["CMDB_REQUIRE_HTTPS"] = "false"
-# Wgrywane wersje agenta laduja w katalogu tymczasowym testu, a nie
+# Wgrywane wersje agenta lądują w katalogu tymczasowym testu, a nie
 # w katalogu roboczym repozytorium.
 os.environ["CMDB_RELEASE_DIR"] = str(Path(_TMPDIR) / "releases")
-# Testy chodza na tym samym silniku co produkcja. Wczesniej domyslnym byl
-# SQLite - szybki i bez zaleznosci, ale rozniacy sie od Postgresa dokladnie
-# w tych miejscach, w ktorych roznica boli: typ boolean, JSONB, arytmetyka
-# dat, blokady doradcze. Blad tego rodzaju przechodzil przez caly zestaw
-# testow i wychodzil dopiero przy starcie serwera klienta.
+# Testy chodzą na tym samym silniku co produkcja. Wcześniej domyślnym był
+# SQLite - szybki i bez zależności, ale różniący się od Postgresa dokładnie
+# w tych miejscach, w których różnica boli: typ boolean, JSONB, arytmetyka
+# dat, blokady doradcze. Błąd tego rodzaju przechodził przez cały zestaw
+# testów i wychodził dopiero przy starcie serwera klienta.
 #
-# Wskaz wlasna baze, jesli Twoja instalacja ma inne dane dostepowe:
+# Wskaz własną bazę, jeśli Twoja instalacja ma inne dane dostępowe:
 #   CMDB_DATABASE_URL=postgresql+psycopg://uzytkownik:haslo@localhost:5432/cmdb_test
 os.environ.setdefault(
     "CMDB_DATABASE_URL", "postgresql+psycopg://cmdb:cmdb@localhost:5432/cmdb_test"
@@ -40,11 +40,11 @@ from cmdb_server.security import generate_token, hash_password  # noqa: E402
 
 
 def _guard_destructive_database() -> None:
-    """Testy kasuja caly schemat przed kazdym przypadkiem.
+    """Testy kasują cały schemat przed każdym przypadkiem.
 
-    Wskazanie CMDB_DATABASE_URL na baze z danymi skasowaloby ja bez
-    ostrzezenia. Dopuszczamy wiec tylko baze, ktorej nazwa zawiera "test",
-    chyba ze ktos swiadomie ustawi CMDB_TEST_ALLOW_DESTRUCTIVE=1.
+    Wskazanie CMDB_DATABASE_URL na bazę z danymi skasowałoby ją bez
+    ostrzeżenia. Dopuszczamy więc tylko bazę, której nazwa zawiera "test",
+    chyba że ktoś świadomie ustawi CMDB_TEST_ALLOW_DESTRUCTIVE=1.
     """
     url = os.environ["CMDB_DATABASE_URL"]
     if os.environ.get("CMDB_TEST_ALLOW_DESTRUCTIVE") == "1":
@@ -61,11 +61,11 @@ def _guard_destructive_database() -> None:
 
 
 def _guard_polaczenie() -> None:
-    """Sprawdza polaczenie ZANIM ruszy pierwszy test.
+    """Sprawdza połączenie ZANIM ruszy pierwszy test.
 
-    Bez tego brak bazy objawia sie sciana bledow polaczenia przy kazdym
-    z kilkuset przypadkow i trzeba ja przewinac, zeby zobaczyc jedna
-    informacje: nie ma z czym sie polaczyc.
+    Bez tego brak bazy objawia się ściana błędów połączenia przy każdym
+    z kilkuset przypadków i trzeba ją przewinąć, żeby zobaczyć jedna
+    informacje: nie ma z czym się połączyć.
     """
     from sqlalchemy.exc import SQLAlchemyError
 

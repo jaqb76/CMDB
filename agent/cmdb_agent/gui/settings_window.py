@@ -1,11 +1,11 @@
 """Okno konfiguracji agenta: adres serwera i token rejestracyjny.
 
-Uruchamiane na wyrazne zadanie uzytkownika z menu
-ikony w zasobniku. Zapisuje konfiguracje i od razu rejestruje maszyne,
-zeby uzytkownik od razu wiedzial, czy dane sa poprawne - zamiast czekac
+Uruchamiane na wyraźne żądanie użytkownika z menu
+ikony w zasobniku. Zapisuje konfiguracje i od razu rejestruje maszynę,
+żeby użytkownik od razu wiedział, czy dane są poprawne - zamiast czekać
 do pierwszego przebiegu zadania.
 
-Wymaga uprawnien administratora (zapis do katalogu programu), dlatego
+Wymaga uprawnień administratora (zapis do katalogu programu), dlatego
 uruchamiane jest w osobnym, podniesionym procesie.
 """
 from __future__ import annotations
@@ -38,7 +38,7 @@ log = logging.getLogger(__name__)
 
 PADDING = {"padx": 12, "pady": 6}
 
-# Budzet rejestracji z okna - stale w config.py, zeby dalo sie je sprawdzic
+# Budżet rejestracji z okna - stale w config.py, żeby dało się je sprawdzić
 # testem bez uruchamiania interfejsu graficznego.
 INTERACTIVE_ENV = {
     "CMDB_AGENT_TIMEOUT": str(INTERACTIVE_TIMEOUT_SECONDS),
@@ -66,7 +66,7 @@ class SettingsWindow:
         self.server_var = tk.StringVar(value=config.server_url)
         self.token_var = tk.StringVar(value=config.enrollment_token)
         self.ca_var = tk.StringVar(value=config.ca_bundle or "")
-        # Przy swiezej konfiguracji proponujemy 4 h - tyle samo, co domyslnie w instalatorze.
+        # Przy świeżej konfiguracji proponujemy 4 h - tyle samo, co domyślnie w instalatorze.
         default_hours = max(1, config.report_interval_seconds // 3600) if config.server_url else 4
         self.interval_var = tk.StringVar(value=str(default_hours))
         self.processes_var = tk.BooleanVar(value=config.collect_processes)
@@ -141,8 +141,8 @@ class SettingsWindow:
 
         buttons = ttk.Frame(frame)
         buttons.grid(row=13, column=0, columnspan=3, sticky="we", pady=(12, 0))
-        # Sprawdzenie polaczenia nie zapisuje niczego - mozna go uzyc, zanim
-        # zdecydujemy sie na rejestracje.
+        # Sprawdzenie połączenia nie zapisuje niczego - można go użyć, zanim
+        # zdecydujemy się na rejestracje.
         self.check_button = ttk.Button(
             buttons, text="Sprawdź połączenie", command=self._on_check
         )
@@ -229,8 +229,8 @@ class SettingsWindow:
             self._set_message("Odstęp między raportami musi być liczbą godzin.", "#a52222")
             return None
 
-        # Starsze instalacje zachowaly zuzyty bootstrap w agent.conf. Samo
-        # zapisanie ustawien nie jest zadaniem ponownej rejestracji tym tokenem.
+        # Starsze instalacje zachowały zużyty bootstrap w agent.conf. Samo
+        # zapisanie ustawień nie jest żądaniem ponownej rejestracji tym tokenem.
         if enrolled and token == self.config.enrollment_token:
             token = ""
 
@@ -256,7 +256,7 @@ class SettingsWindow:
     def _write_config(self, candidate: AgentConfig) -> bool:
         tmp = self.config_path.with_name(f".{self.config_path.name}.{uuid4().hex}.tmp")
         try:
-            # Zachowaj takze ustawienia nieznane starszemu oknu konfiguracji.
+            # Zachowaj także ustawienia nieznane starszemu oknu konfiguracji.
             try:
                 payload = json.loads(self.config_path.read_text(encoding="utf-8-sig"))
             except FileNotFoundError:
@@ -284,7 +284,7 @@ class SettingsWindow:
                 pass
 
     def _on_check(self) -> None:
-        """Diagnostyka polaczenia - bez zapisywania konfiguracji."""
+        """Diagnostyka połączenia - bez zapisywania konfiguracji."""
         server = self.server_var.get().strip().rstrip("/")
         if not server.startswith("https://"):
             self._set_message("Podaj adres serwera zaczynający się od https://", "#a52222")
@@ -352,17 +352,17 @@ class SettingsWindow:
         self.progress.start(12)
         self._set_message("Rejestruję maszynę na serwerze...", "#333")
 
-        # Rejestracja idzie przez siec - w osobnym watku, zeby okno nie zamarlo.
+        # Rejestracja idzie przez sieć - w osobnym wątku, żeby okno nie zamarło.
         threading.Thread(target=self._enroll_worker, daemon=True).start()
         self._poll_enroll_result()
 
     def _enroll_worker(self) -> None:
-        """Watek roboczy NIE dotyka widgetow - wynik wraca kolejka.
+        """Wątek roboczy NIE dotyka widgetów - wynik wraca kolejka.
 
-        Tkinter nie jest wielowatkowy: wolanie root.after() spoza watku
-        z petla glowna potrafi rzucic "main thread is not in main loop"
-        albo po cichu uszkodzic interfejs. Kolejka odpytywana z watku
-        glownego to jedyny bezpieczny most.
+        Tkinter nie jest wielowątkowy: wolanie root.after() spoza wątku
+        z pętlą główną potrafi rzucić "main thread is not in main loop"
+        albo po cichu uszkodzić interfejs. Kolejka odpytywana z wątku
+        głównego to jedyny bezpieczny most.
         """
         try:
             result = run_agent(
@@ -375,7 +375,7 @@ class SettingsWindow:
             self.results.put((result.returncode, output))
         except subprocess.TimeoutExpired:
             self.results.put((TIMEOUT_RETURNCODE, ""))
-        except Exception as exc:  # okno nie moze zniknac bez komunikatu
+        except Exception as exc:  # okno nie może zniknąć bez komunikatu
             self.results.put((1, str(exc)))
 
     def _poll_enroll_result(self) -> None:
@@ -413,7 +413,7 @@ class SettingsWindow:
 
 
 def _explain_failure(returncode: int, output: str) -> str:
-    """Zamienia kod wyjscia i log na komunikat zrozumialy dla uzytkownika."""
+    """Zamienia kod wyjścia i log na komunikat zrozumiały dla użytkownika."""
     if returncode == TIMEOUT_RETURNCODE:
         return (
             "Rejestracja nie odpowiedziała w wyznaczonym czasie.\n\n"

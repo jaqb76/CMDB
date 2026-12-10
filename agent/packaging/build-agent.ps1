@@ -1,16 +1,16 @@
-<#
+﻿<#
 .SYNOPSIS
     Buduje agenta CMDB do pojedynczego pliku cmdb-agent.exe.
 
 .DESCRIPTION
-    Powstaje jeden cmdb-agent.exe: bez argumentow dziala w tray,
-    z argumentami (run, enroll, status, configure) wykonuje wybrana operacje.
+    Powstaje jeden cmdb-agent.exe: bez argumentów działa w tray,
+    z argumentami (run, enroll, status, configure) wykonuje wybraną operację.
 
-    Sam agent nie ma zaleznosci zewnetrznych; ikona uzywa pystray i Pillow,
-    ktore PyInstaller wpakuje do pliku - na stacjach koncowych nadal nie
-    trzeba niczego instalowac.
+    Sam agent nie ma zależności zewnętrznych; ikona używa pystray i Pillow,
+    które PyInstaller wpakuje do pliku - na stacjach końcowych nadal nie
+    trzeba niczego instalować.
 
-    Zgodnosc buildu sprawdz na najstarszej wspieranej wersji Windows.
+    Zgodność buildu sprawdź na najstarszej wspieranej wersji Windows.
 
 .EXAMPLE
     .\build-agent.ps1
@@ -20,23 +20,23 @@
 [CmdletBinding()]
 param(
     [string] $OutputDir,
-    # Podpisanie pliku jest mocno zalecane: bez niego SmartScreen i czesc
-    # systemow EDR beda blokowac uruchomienie agenta.
+    # Podpisanie pliku jest mocno zalecane: bez niego SmartScreen i część
+    # systemów EDR będą blokować uruchomienie agenta.
     [string] $SignCertThumbprint,
     [string] $TimestampUrl = "http://timestamp.digicert.com",
-    # Zgodnosc ze starymi skryptami; GUI jest teraz czescia jednego EXE.
+    # Zgodność ze starymi skryptami; GUI jest teraz częścią jednego EXE.
     [switch] $NoTray,
-    # Opcjonalna kopia historyczna; domyslnie tylko jeden plik programu.
+    # Opcjonalna kopia historyczna; domyślnie tylko jeden plik programu.
     [switch] $Archive,
-    # Buduje takze CMDB-Agent-Setup.exe - wymaga zainstalowanego Inno Setup 6.
+    # Buduje także CMDB-Agent-Setup.exe - wymaga zainstalowanego Inno Setup 6.
     [switch] $Installer
 )
 
 $ErrorActionPreference = "Stop"
 
 # $PSScriptRoot bywa pusty w bloku param(), a wtedy "$PSScriptRoot\..\dist"
-# rozwija sie do "\..\dist" i pliki laduja w katalogu glownym dysku.
-# Sciezki liczymy dopiero tutaj, gdzie zmienna jest juz ustawiona.
+# rozwija się do "\..\dist" i pliki lądują w katalogu głównym dysku.
+# Ścieżki liczymy dopiero tutaj, gdzie zmienna jest już ustawiona.
 $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
 $agentRoot = (Resolve-Path (Join-Path $scriptDir "..")).Path
 if (-not $OutputDir) { $OutputDir = Join-Path $agentRoot "dist" }
@@ -49,11 +49,11 @@ python -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)"
 if ($LASTEXITCODE -ne 0) { throw "Wymagany Python 3.9 lub nowszy" }
 
 python -m pip install --quiet --upgrade pyinstaller
-if ($LASTEXITCODE -ne 0) { throw "Nie udalo sie zainstalowac PyInstallera" }
+if ($LASTEXITCODE -ne 0) { throw "Nie udało się zainstalować PyInstallera" }
 
-if ($NoTray) { Write-Warning "-NoTray nie rozdziela juz buildu. Aby wylaczyc autostart ikony, uzyj -NoTray przy instalacji." }
+if ($NoTray) { Write-Warning "-NoTray nie rozdziela już buildu. Aby wyłączyć autostart ikony, użyj -NoTray przy instalacji." }
 python -m pip install --quiet -r (Join-Path $agentRoot "requirements-gui.txt")
-if ($LASTEXITCODE -ne 0) { throw "Nie udalo sie zainstalowac zaleznosci interfejsu" }
+if ($LASTEXITCODE -ne 0) { throw "Nie udało się zainstalować zależności interfejsu" }
 
 Push-Location $agentRoot
 try {
@@ -62,7 +62,7 @@ try {
     New-Item -ItemType Directory -Force -Path $brandDir | Out-Null
     $brandIcon = Join-Path $brandDir "cmdb-agent.ico"
     python -c "import sys; from cmdb_agent.gui.appearance import icon_image; icon_image(size=256).save(sys.argv[1], sizes=[(16,16),(32,32),(48,48),(64,64),(256,256)])" $brandIcon
-    if ($LASTEXITCODE -ne 0) { throw "Nie udalo sie utworzyc ikony C" }
+    if ($LASTEXITCODE -ne 0) { throw "Nie udało się utworzyć ikony C" }
     # Jedyny build: subsystem WINDOWS nie tworzy okna konsoli nawet na moment.
     python -m PyInstaller `
         --onefile `
@@ -76,7 +76,7 @@ try {
         --paths . `
         --hidden-import pystray._win32 `
         packaging\agent_entry.py
-    if ($LASTEXITCODE -ne 0) { throw "PyInstaller zakonczyl sie bledem (cmdb-agent)" }
+    if ($LASTEXITCODE -ne 0) { throw "PyInstaller zakończył się błędem (cmdb-agent)" }
 
 }
 finally {
@@ -84,20 +84,20 @@ finally {
 }
 
 $exe = Join-Path $OutputDir "cmdb-agent.exe"
-if (-not (Test-Path $exe)) { throw "Nie powstal plik $exe" }
+if (-not (Test-Path $exe)) { throw "Nie powstał plik $exe" }
 
 # --- metadane w pliku -------------------------------------------------------
-# PyInstaller pakuje kod w skompresowane archiwum, wiec numeru wersji nie da
-# sie z gotowego pliku odczytac. Serwer musialby go uruchomic, a uruchamianie
+# PyInstaller pakuje kod w skompresowane archiwum, więc numeru wersji nie da
+# się z gotowego pliku odczytać. Serwer musiałby go uruchomić, a uruchamianie
 # wgranego pliku na serwerze to po prostu wykonywanie obcego kodu. Dopisujemy
-# wiec metadane na koncu pliku: PE i ELF ignoruja dane za wlasciwa zawartoscia,
-# wiec program dziala tak samo, a serwer odczytuje wersje bez uruchamiania.
+# więc metadane na końcu pliku: PE i ELF ignorują dane za właściwą zawartością,
+# więc program działa tak samo, a serwer odczytuje wersję bez uruchamiania.
 #
-# Kolejnosc jest istotna: podpis Authenticode obejmuje caly plik, wiec metadane
-# musza byc dopisane PRZED podpisaniem.
+# Kolejność jest istotna: podpis Authenticode obejmuje cały plik, więc metadane
+# muszą być dopisane PRZED podpisaniem.
 $wersjaZrodel = (Select-String -Path (Join-Path $agentRoot "cmdb_agent\__init__.py") `
                                -Pattern '__version__\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
-Write-Host "Wersja ze zrodel: $wersjaZrodel" -ForegroundColor Cyan
+Write-Host "Wersja ze źródeł: $wersjaZrodel" -ForegroundColor Cyan
 
 function Add-Metadane($sciezka, $system) {
     $meta = [ordered]@{
@@ -113,7 +113,7 @@ function Add-Metadane($sciezka, $system) {
 }
 
 Add-Metadane $exe "windows"
-Write-Host "  dopisano metadane wersji do plikow" -ForegroundColor Cyan
+Write-Host "  dopisano metadane wersji do plików" -ForegroundColor Cyan
 
 $artifacts = @($exe)
 
@@ -127,14 +127,14 @@ function Invoke-Sign($path) {
 }
 
 if ($SignCertThumbprint) {
-    Write-Host "Podpisuje pliki certyfikatem $SignCertThumbprint" -ForegroundColor Cyan
+    Write-Host "Podpisuję pliki certyfikatem $SignCertThumbprint" -ForegroundColor Cyan
     $artifacts | ForEach-Object { Invoke-Sign $_ }
 }
 else {
-    Write-Warning "Pliki nie zostaly podpisane."
-    Write-Host "  SmartScreen ostrzeze przy pierwszym uruchomieniu, a czesc systemow EDR moze plik zablokowac." -ForegroundColor DarkYellow
+    Write-Warning "Pliki nie zostały podpisane."
+    Write-Host "  SmartScreen ostrzeże przy pierwszym uruchomieniu, a część systemów EDR może plik zablokować." -ForegroundColor DarkYellow
     Write-Host "  Podpisywanie: .\build-agent.ps1 -SignCertThumbprint <odcisk>" -ForegroundColor DarkYellow
-    Write-Host "  Skad wziac certyfikat: docs/agent-windows.md, sekcja Podpisywanie" -ForegroundColor DarkYellow
+    Write-Host "  Skąd wziąć certyfikat: docs/agent-windows.md, sekcja Podpisywanie" -ForegroundColor DarkYellow
 }
 
 # --- instalator graficzny ---------------------------------------------------
@@ -149,10 +149,10 @@ if ($Installer) {
         Write-Warning "Pobierz z https://jrsoftware.org/isdl.php albo zainstaluj: winget install JRSoftware.InnoSetup"
     }
     else {
-        Write-Host "Buduje instalator..." -ForegroundColor Cyan
+        Write-Host "Buduję instalator..." -ForegroundColor Cyan
         $numericVersion = $wersjaZrodel.Replace('+', '.')
         & $iscc "/DAppVersion=$wersjaZrodel" "/DNumericVersion=$numericVersion" "/DBuildDir=$OutputDir" (Join-Path $scriptDir "cmdb-agent.iss")
-        if ($LASTEXITCODE -ne 0) { throw "Inno Setup zakonczyl sie bledem" }
+        if ($LASTEXITCODE -ne 0) { throw "Inno Setup zakończył się błędem" }
         $setup = Get-ChildItem (Join-Path $OutputDir "CMDB-Agent-Setup-*.exe") |
                  Sort-Object LastWriteTime -Descending | Select-Object -First 1
         if ($setup) {

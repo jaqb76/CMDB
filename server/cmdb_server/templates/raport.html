@@ -1,9 +1,9 @@
 {#
-  Tresc raportu - ta sama w wiadomosci i w podgladzie w panelu.
+  Treść raportu - ta sama w wiadomości i w podglądzie w panelu.
 
-  Styl jest wpisany w atrybuty, a nie w arkusz: klienty poczty w wiekszosci
-  wycinaja sekcje <style>, a Gmail robi to zawsze. Tabele zamiast siatki
-  z tego samego powodu - flexbox i grid nie dzialaja w Outlooku.
+  Styl jest wpisany w atrybuty, a nie w arkusz: klienty poczty w większości
+  wycinają sekcje <style>, a Gmail robi to zawsze. Tabele zamiast siatki
+  z tego samego powodu - flexbox i grid nie działają w Outlooku.
 #}
 <div style="font-family: Segoe UI, Arial, sans-serif; color:#1c2024; max-width:760px">
   <h1 style="font-size:20px; margin:0 0 4px">{{ raport.tytul }}</h1>
@@ -50,7 +50,7 @@
 
   {% set d = raport.dane %}
 
-  {# --- podatnosci --- #}
+  {# --- podatności --- #}
   {% if raport.rodzaj == 'podatnosci' %}
     <table cellpadding="0" cellspacing="8" border="0" width="100%"
            style="border-collapse:separate; margin:0 0 18px">
@@ -96,7 +96,7 @@
     </p>
     {% endif %}
 
-  {# --- sprzet --- #}
+  {# --- sprzęt --- #}
   {% elif raport.rodzaj == 'sprzet' %}
     <table cellpadding="0" cellspacing="8" border="0" width="100%"
            style="border-collapse:separate; margin:0 0 18px">
@@ -176,7 +176,7 @@
     </p>
     {% endif %}
 
-  {# --- dostepnosc uslug i certyfikaty --- #}
+  {# --- dostępność usług i certyfikaty --- #}
   {% elif raport.rodzaj == 'uslugi' %}
     <table cellpadding="0" cellspacing="8" border="0" width="100%"
            style="border-collapse:separate; margin:0 0 18px">
@@ -325,7 +325,7 @@
     {% endif %}
   {% endif %}
 
-  {# --- wykorzystanie zasobow --- #}
+  {# --- wykorzystanie zasobów --- #}
   {% if raport.rodzaj == 'wykorzystanie' %}
     {% macro dziesiatka(pozycje, tytul, podpis) %}
       {% if pozycje %}

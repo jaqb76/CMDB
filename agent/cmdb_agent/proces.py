@@ -1,17 +1,17 @@
-"""Uruchamianie procesow potomnych z poziomu spakowanego agenta.
+"""Uruchamianie procesów potomnych z poziomu spakowanego agenta.
 
 Program spakowany PyInstallerem w trybie onefile ustawia sobie zmienne
-srodowiskowe _PYI_*, ktore opisuja jego wlasne archiwum i katalog rozpakowania.
-Proces potomny dziedziczy je automatycznie - i jesli tez jest programem
-spakowanym onefile, jego bootloader wykrywa niezgodnosc i odmawia startu:
+środowiskowe _PYI_*, które opisują jego własne archiwum i katalog rozpakowania.
+Proces potomny dziedziczy je automatycznie - i jeśli też jest programem
+spakowanym onefile, jego bootloader wykrywa niezgodność i odmawia startu:
 
     [PYI-xxxxx:ERROR] Security validation failure:
     parent process has different executable!
 
-Dotyczy to kazdego miejsca, w ktorym jeden nasz plik .exe uruchamia drugi:
+Dotyczy to każdego miejsca, w którym jeden nasz plik .exe uruchamia drugi:
 sprawdzenia nowej wersji przy aktualizacji, wymuszenia synchronizacji z ikony
-w zasobniku i otwierania okna ustawien. Dlatego srodowisko czyscimy w jednym
-miejscu, a nie w kazdym z osobna.
+w zasobniku i otwierania okna ustawień. Dlatego środowisko czyścimy w jednym
+miejscu, a nie w każdym z osobną.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ DODATKOWE_ZMIENNE = ("_MEIPASS2",)  # starsze wydania PyInstallera
 
 
 def srodowisko_dla_potomka(dodatkowe: dict[str, str] | None = None) -> dict[str, str]:
-    """Kopia srodowiska bez zmiennych PyInstallera."""
+    """Kopia środowiska bez zmiennych PyInstallera."""
     srodowisko = {
         klucz: wartosc
         for klucz, wartosc in os.environ.items()
@@ -36,7 +36,7 @@ def srodowisko_dla_potomka(dodatkowe: dict[str, str] | None = None) -> dict[str,
 
 
 def flagi_bez_okna() -> int:
-    """Bez migajacego okna konsoli, gdy agent chodzi w tle."""
+    """Bez migającego okna konsoli, gdy agent chodzi w tle."""
     return getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 

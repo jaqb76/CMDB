@@ -1,4 +1,4 @@
-"""Kolektory danych dla poszczegolnych systemow operacyjnych."""
+"""Kolektory danych dla poszczególnych systemów operacyjnych."""
 from __future__ import annotations
 
 import sys
@@ -7,7 +7,7 @@ from .base import BaseCollector
 
 
 def get_collector(config) -> BaseCollector:
-    """Wybiera kolektor pasujacy do biezacego systemu."""
+    """Wybiera kolektor pasujący do bieżącego systemu."""
     if sys.platform == "win32":
         from .windows import WindowsCollector
 

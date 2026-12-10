@@ -1,31 +1,31 @@
-"""Wykrywanie brakujacych aktualizacji na Linuksie.
+"""Wykrywanie brakujących aktualizacji na Linuksie.
 
-Zainstalowane poprawki to tylko polowa obrazu. Do oceny bezpieczenstwa
-potrzebne jest to, czego BRAKUJE - i to z rozroznieniem, ktore z brakow
-sa poprawkami bezpieczenstwa.
+Zainstalowane poprawki to tylko połowa obrazu. Do oceny bezpieczeństwa
+potrzebne jest to, czego BRAKUJE - i to z rozróżnieniem, które z braków
+są poprawkami bezpieczeństwa.
 
-Dwie zasady, ktore ksztaltuja caly ten modul:
+Dwie zasady, które kształtują cały ten moduł:
 
-1. Nigdy nie ruszamy SYSTEMOWEGO indeksu pakietow. "apt update" w zwyklej
-   postaci bierze blokade, podmienia /var/lib/apt/lists i uruchamia skrypty
-   po aktualizacji - agent ma maszyne inwentaryzowac, a nie modyfikowac.
+1. Nigdy nie ruszamy SYSTEMOWEGO indeksu pakietów. "apt update" w zwykłej
+   postaci bierze blokadę, podmienia /var/lib/apt/lists i uruchamia skrypty
+   po aktualizacji - agent ma maszynę inwentaryzować, a nie modyfikować.
 
-   Ale na maszynach, na ktorych nikt nie robi "apt update", systemowy indeks
-   ma miesiace i wynik niczego nie mowi. Dlatego agent pobiera
-   indeks do WLASNEGO katalogu danych: apt dostaje osobny Dir::State::Lists,
-   dnf i yum osobny cachedir. Zrodla repozytoriow, klucze i dane
-   uwierzytelniajace sa systemowe, wiec wynik jest taki, jaki dalby
-   "apt update", tyle ze stan systemu zostaje nietkniety. Nieudane
-   odswiezenie konczy sie powrotem do indeksu systemowego - z adnotacja.
+   Ale na maszynach, na których nikt nie robi "apt update", systemowy indeks
+   ma miesiące i wynik niczego nie mówi. Dlatego agent pobiera
+   indeks do WŁASNEGO katalogu danych: apt dostaje osobny Dir::State::Lists,
+   dnf i yum osobny cachedir. Źródła repozytoriów, klucze i dane
+   uwierzytelniające są systemowe, więc wynik jest taki, jaki dałby
+   "apt update", tyle że stan systemu zostaje nietknięty. Nieudane
+   odświeżenie kończy się powrotem do indeksu systemowego - z adnotacją.
 
-2. Wiek indeksu jest czescia wyniku. "Brak brakujacych aktualizacji" przy
-   indeksie sprzed trzech miesiecy nie znaczy "maszyna aktualna" - znaczy
-   "nie wiemy". Bez tej informacji raport uspokajalby zamiast ostrzegac.
+2. Wiek indeksu jest częścią wyniku. "Brak brakujących aktualizacji" przy
+   indeksie sprzed trzech miesięcy nie znaczy "maszyna aktualna" - znaczy
+   "nie wiemy". Bez tej informacji raport uspokajałby zamiast ostrzegać.
 
-Stad rozroznienie miedzy pusta lista brakow a stanem "nieznany": pierwsze
-znaczy, ze sprawdzilismy i nic nie brakuje, drugie - ze sprawdzic sie nie
-udalo. Zlanie tych dwoch przypadkow w jeden jest w narzedziu do oceny
-bezpieczenstwa blednem, ktory kosztuje najwiecej.
+Stąd rozróżnienie między pustą listą braków a stanem "nieznany": pierwsze
+znaczy, że sprawdziliśmy i nic nie brakuje, drugie - że sprawdzić się nie
+udało. Zlanie tych dwóch przypadków w jeden jest w narzędziu do oceny
+bezpieczeństwa błędem, który kosztuje najwięcej.
 """
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ from .common import CommandError, run_command_with_code as _uruchom
 STATUS_OK = "ok"
 STATUS_NIEZNANY = "nieznany"
 
-# Katalogi, po ktorych poznajemy wiek indeksu pakietow.
+# Katalogi, po których poznajemy wiek indeksu pakietów.
 ZNACZNIKI_APT = (
     "/var/lib/apt/periodic/update-success-stamp",
     "/var/cache/apt/pkgcache.bin",
@@ -74,7 +74,7 @@ def wynik(
     index_age_hours: float | None = None,
     index_refresh: dict | None = None,
 ) -> dict:
-    """Jednolita postac wyniku, niezalezna od menedzera pakietow."""
+    """Jednolita postać wyniku, niezależna od menedżera pakietów."""
     pozycje = entries or []
     return {
         "status": status,
@@ -82,8 +82,8 @@ def wynik(
         "source": source,
         "checked_at": _teraz(),
         "index_age_hours": index_age_hours,
-        # Wynik odswiezania wlasnego indeksu agenta: {"status", "detail"}.
-        # None znaczy, ze agent indeksu nie odswieza (wylaczone).
+        # Wynik odświeżania własnego indeksu agenta: {"status", "detail"}.
+        # None znaczy, że agent indeksu nie odświeża (wyłączone).
         "index_refresh": index_refresh,
         "count": len(pozycje) if status == STATUS_OK else None,
         "security_count": (
@@ -94,7 +94,7 @@ def wynik(
 
 
 def wiek_indeksu(sciezki: tuple[str, ...]) -> float | None:
-    """Ile godzin temu ostatnio odswiezono indeks pakietow."""
+    """Ile godzin temu ostatnio odświeżono indeks pakietów."""
     najnowszy = None
     for sciezka in sciezki:
         plik = Path(sciezka)
@@ -120,8 +120,8 @@ def wiek_indeksu(sciezki: tuple[str, ...]) -> float | None:
 def parsuj_apt(wyjscie: str) -> list[dict]:
     """Braki z symulacji "apt-get dist-upgrade".
 
-    Poprawki bezpieczenstwa poznajemy po zrodle: Debian i Ubuntu wydaja je
-    z osobnej kieszeni, ktorej nazwa konczy sie na "-security".
+    Poprawki bezpieczeństwa poznajemy po źródle: Debian i Ubuntu wydaja je
+    z osobnej kieszeni, której nazwa kończy się na "-security".
     """
     braki = []
     for linia in wyjscie.splitlines():
@@ -129,7 +129,7 @@ def parsuj_apt(wyjscie: str) -> list[dict]:
         if dopasowanie is None:
             continue
         zrodlo = dopasowanie.group("zrodlo")
-        # Ostatni czlon to architektura w nawiasach kwadratowych - odcinamy.
+        # Ostatni człon to architektura w nawiasach kwadratowych - odcinamy.
         zrodlo = re.sub(r"\s*\[[^\]]*\]\s*$", "", zrodlo).strip()
         braki.append(
             {
@@ -149,7 +149,7 @@ def parsuj_dnf(wyjscie: str, bezpieczenstwa: set[str] | None = None) -> list[dic
     """Braki z "dnf check-update".
 
     Format to trzy kolumny: nazwa.architektura, wersja, repozytorium.
-    Naglowki i puste linie pomijamy, tak samo sekcje "Obsoleting Packages".
+    Nagłówki i puste linie pomijamy, tak samo sekcje "Obsoleting Packages".
     """
     braki = []
     bezpieczenstwa = bezpieczenstwa or set()
@@ -181,10 +181,10 @@ def parsuj_dnf(wyjscie: str, bezpieczenstwa: set[str] | None = None) -> list[dic
 
 
 
-# --- wlasny indeks agenta ----------------------------------------------------
+# --- własny indeks agenta ----------------------------------------------------
 
-# Po nieudanym odswiezeniu nie probujemy przy kazdym raporcie: niedostepne
-# lustro to zwykle kilkadziesiat sekund czekania na limit czasu, co godzine.
+# Po nieudanym odświeżeniu nie próbujemy przy każdym raporcie: niedostępne
+# lustro to zwykle kilkadziesiąt sekund czekania na limit czasu, co godzinę.
 PONOW_PO_BLEDZIE_GODZIN = 6
 
 
@@ -214,18 +214,18 @@ def _pora_odswiezyc(stan: dict, co_ile_godzin: float) -> bool:
 
 
 def _ogon(tekst: str, dlugosc: int = 300) -> str:
-    """Ostatnie linie wyjscia - tam narzedzia pisza, co poszlo nie tak."""
+    """Ostatnie linie wyjścia - tam narzędzia piszą, co poszło nie tak."""
     linie = [l.strip() for l in (tekst or "").splitlines() if l.strip()]
     return " | ".join(linie[-3:])[-dlugosc:]
 
 
 def _konfiguracja_apt(katalog: Path) -> Path:
-    """Plik konfiguracji apt kierujacy indeks do katalogu agenta.
+    """Plik konfiguracji apt kierujący indeks do katalogu agenta.
 
-    "#clear" wylacza skrypty uruchamiane po "apt update" (command-not-found,
-    update-notifier i podobne) - pisza one do systemu, a to wlasnie jest
-    tym, czego nie chcemy. pkgcache puste: apt buduje bufor w pamieci
-    zamiast nadpisywac /var/cache/apt.
+    "#clear" wyłącza skrypty uruchamiane po "apt update" (command-not-found,
+    update-notifier i podobne) - piszą one do systemu, a to właśnie jest
+    tym, czego nie chcemy. pkgcache puste: apt buduje bufor w pamięci
+    zamiast nadpisywać /var/cache/apt.
     """
     listy = katalog / "lists"
     (listy / "partial").mkdir(parents=True, exist_ok=True)
@@ -243,9 +243,9 @@ def _konfiguracja_apt(katalog: Path) -> Path:
 
 
 def odswiez_indeks_apt(katalog: Path, co_ile_godzin: float, timeout: int = 300) -> tuple[Path | None, dict]:
-    """Pobiera indeks apt do katalogu agenta, gdy jest starszy niz podany wiek.
+    """Pobiera indeks apt do katalogu agenta, gdy jest starszy niż podany wiek.
 
-    Zwraca (plik konfiguracji albo None, gdy wlasnego indeksu nie ma; stan).
+    Zwraca (plik konfiguracji albo None, gdy własnego indeksu nie ma; stan).
     """
     katalog.mkdir(parents=True, exist_ok=True)
     konfiguracja = _konfiguracja_apt(katalog)
@@ -284,9 +284,9 @@ def _opis_odswiezenia(stan: dict) -> dict:
 
 def braki_apt(timeout: int = 120, katalog: Path | None = None,
               co_ile_godzin: float = 24) -> dict:
-    """Brakujace aktualizacje w Debianie i Ubuntu.
+    """Brakujące aktualizacje w Debianie i Ubuntu.
 
-    Z katalogiem - najpierw odswieza wlasny indeks agenta i z niego czyta.
+    Z katalogiem - najpierw odświeża własny indeks agenta i z niego czyta.
     Bez katalogu - czyta indeks systemowy taki, jaki jest.
     """
     if not shutil.which("apt-get"):
@@ -306,8 +306,8 @@ def braki_apt(timeout: int = 120, katalog: Path | None = None,
     if konfiguracja is None:
         wiek = wiek_indeksu(ZNACZNIKI_APT)
 
-    # -s symuluje, NoLocking pozwala dzialac bez blokady - nie wchodzimy
-    # w droge aktualizacjom uruchomionym przez administratora.
+    # -s symuluje, NoLocking pozwala działać bez blokady - nie wchodzimy
+    # w drogę aktualizacjom uruchomionym przez administratora.
     polecenie = ["apt-get", "-s", "-q"]
     if konfiguracja is not None:
         polecenie += ["-c", str(konfiguracja)]
@@ -331,10 +331,10 @@ def braki_apt(timeout: int = 120, katalog: Path | None = None,
 
 
 def _opcje_dnf(narzedzie: str, katalog: Path, co_ile_godzin: float) -> list[str]:
-    """Opcje kierujace metadane dnf/yum do katalogu agenta.
+    """Opcje kierujące metadane dnf/yum do katalogu agenta.
 
-    metadata_expire oddaje decyzje o odswiezeniu samemu dnf: metadane
-    mlodsze niz podany wiek sa brane z bufora, starsze - pobierane.
+    metadata_expire oddaje decyzje o odświeżeniu samemu dnf: metadane
+    młodsze niż podany wiek są brane z bufora, starsze - pobierane.
     """
     bufor = katalog / "cache"
     logi = katalog / "log"
@@ -364,19 +364,19 @@ def _sprawdz_dnf(narzedzie: str, opcje: list[str], timeout: int) -> tuple[str, i
             if kod_sec in (0, 100):
                 bezpieczenstwa = {p["id"] for p in parsuj_dnf(wyjscie_sec)}
         except (CommandError, OSError):
-            # Lista ogolna zostaje - brak podzialu na bezpieczenstwo nie jest
-            # powodem, zeby wyrzucic caly wynik.
+            # Lista ogólna zostaje - brak podziału na bezpieczeństwo nie jest
+            # powodem, żeby wyrzucić cały wynik.
             pass
     return wyjscie, kod, bezpieczenstwa
 
 
 def braki_dnf(timeout: int = 180, katalog: Path | None = None,
               co_ile_godzin: float = 24) -> dict:
-    """Brakujace aktualizacje w RHEL, Fedorze i pochodnych.
+    """Brakujące aktualizacje w RHEL, Fedorze i pochodnych.
 
-    Z katalogiem - metadane repozytoriow ida do katalogu agenta i odswiezaja
-    sie, gdy sa starsze niz podany wiek. Bez katalogu (albo gdy to sie nie
-    uda) - "-C", czyli wylacznie bufor systemowy, bez ruchu sieciowego.
+    Z katalogiem - metadane repozytoriów idą do katalogu agenta i odświeżają
+    się, gdy są starsze niż podany wiek. Bez katalogu (albo gdy to się nie
+    uda) - "-C", czyli wyłącznie bufor systemowy, bez ruchu sieciowego.
     """
     narzedzie = "dnf" if shutil.which("dnf") else ("yum" if shutil.which("yum") else None)
     if narzedzie is None:
@@ -403,13 +403,13 @@ def braki_dnf(timeout: int = 180, katalog: Path | None = None,
 
     wiek = wiek_indeksu(ZNACZNIKI_DNF)
     try:
-        # -C uzywa wylacznie danych z cache - bez ruchu sieciowego.
+        # -C używa wyłącznie danych z cache - bez ruchu sieciowego.
         wyjscie, kod, bezpieczenstwa = _sprawdz_dnf(narzedzie, ["-C"], timeout)
     except (CommandError, OSError) as exc:
         return wynik(narzedzie, STATUS_NIEZNANY, f"{narzedzie} nie odpowiedział: {exc}",
                      index_age_hours=wiek, index_refresh=odswiezenie)
 
-    # 0 = nic do aktualizacji, 100 = sa aktualizacje. Reszta to blad.
+    # 0 = nic do aktualizacji, 100 = są aktualizacje. Reszta to błąd.
     if kod not in (0, 100):
         return wynik(narzedzie, STATUS_NIEZNANY, f"{narzedzie} zakończył się kodem {kod}",
                      index_age_hours=wiek, index_refresh=odswiezenie)
@@ -423,10 +423,10 @@ def braki_dnf(timeout: int = 180, katalog: Path | None = None,
 
 def braki_linux(timeout: int = 180, katalog: Path | None = None,
                 co_ile_godzin: float = 24) -> dict:
-    """Brakujace aktualizacje - dobiera narzedzie do dystrybucji.
+    """Brakujące aktualizacje - dobiera narzędzie do dystrybucji.
 
-    katalog - gdzie agent trzyma wlasny indeks pakietow; None wylacza
-    odswiezanie i zostaje odczyt indeksu systemowego.
+    katalog - gdzie agent trzyma własny indeks pakietów; None wyłącza
+    odświeżanie i zostaje odczyt indeksu systemowego.
     """
     if shutil.which("apt-get"):
         return braki_apt(timeout=timeout, katalog=katalog and katalog / "apt",

@@ -1,4 +1,4 @@
-"""Dell OpenManage Enterprise: serwery dopisane do istniejacych kart po Service Tagu."""
+"""Dell OpenManage Enterprise: serwery dopisane do istniejących kart po Service Tagu."""
 from sqlalchemy import select
 
 from cmdb_server.db import SessionLocal
@@ -82,7 +82,7 @@ def test_konfiguracja_ome(client, tenant_a, make_user):
 
 
 def test_serwer_z_ome_dopisuje_sie_do_hosta_esxi(client, tenant_a, make_user):
-    """Host ESXi z vCenter ma numer seryjny ABC1234 - OME dopisuje sie do jego karty."""
+    """Host ESXi z vCenter ma numer seryjny ABC1234 - OME dopisuje się do jego karty."""
     enrolled, csrf, rev = _wlaczony(client, tenant_a, make_user)
     wlacz_vmware(client, csrf, enrolled["asset_id"])
     assert wyslij_vmware(client, enrolled, odczyt_vmware(polityka_vmware(client, enrolled)["revision"])) == "przyjeto"
@@ -99,14 +99,14 @@ def test_serwer_z_ome_dopisuje_sie_do_hosta_esxi(client, tenant_a, make_user):
             "serwery": 2, "dopasowane": 1, "nowe": 1, "wycofane": 0}
 
     karta = client.get(f"/assets/{esx.id}").text
-    # Obie perspektywy na jednej karcie: wirtualizacja (vCenter) i sprzet (OME).
+    # Obie perspektywy na jednej karcie: wirtualizacja (vCenter) i sprzęt (OME).
     assert "Identyfikator w vCenter" in karta and "Dell OME" in karta and "7.10.30.00" in karta
     assert "połączono z tą kartą po Service Tagu" in karta and "https://10.70.0.11" in karta
     # Dyski zgrupowane, a uszkodzony osobno z miejscem i numerem seryjnym.
     assert "3 × 2.0 TB" in karta and "1 × 750.0 GB" in karta
-    assert "razem 4 dyski, 6.7 TB" in karta  # liczba z odmiana i laczna pojemnosc
+    assert "razem 4 dyski, 6.7 TB" in karta  # liczba z odmianą i łączna pojemność
     assert "<b>Critical</b>: Disk 3 in Backplane 1" in karta and "s/n D3" in karta
-    # Zakladka "Sprzet (OME)" z pelnym inwentarzem i znacznikiem problemu.
+    # Zakładka "Sprzęt (OME)" z pełnym inwentarzem i znacznikiem problemu.
     assert 'data-tab="ome">Sprzęt (OME) <span class="badge badge-warn"' in karta
     zakladka = karta.split('data-panel="ome"', 1)[1].split("</section>", 1)[0]
     assert zakladka.count('<details class="panel wirt-klaster sekcja-karty">') == 7 and "<details open" not in zakladka
@@ -117,13 +117,13 @@ def test_serwer_z_ome_dopisuje_sie_do_hosta_esxi(client, tenant_a, make_user):
                   "Disk 3 in Backplane 1"):
         assert tekst in karta, tekst
     assert [w["nazwa"] for w in client.get("/szukaj.json", params={"q": "10.70.0.99"}).json()["wyniki"]] == ["srv-backup"]
-    assert "OME DC1" not in client.get("/wirtualizacja").text  # OME to sprzet, nie zrodlo wirtualizacji
+    assert "OME DC1" not in client.get("/wirtualizacja").text  # OME to sprzęt, nie źródło wirtualizacji
 
 
 def test_instalacja_agenta_przepina_dane_ome(client, tenant_a, make_user):
     enrolled, _, rev = _wlaczony(client, tenant_a, make_user)
     wyslij(client, enrolled, odczyt(rev, [serwer("SRV0002")]))
-    # Na serwerze pojawia sie agent CMDB z tym samym numerem seryjnym.
+    # Na serwerze pojawia się agent CMDB z tym samym numerem seryjnym.
     nowy_agent, raport = enroll(client, tenant_a, machine="serwer-z-ome-01")
     raport["identity"]["hostname"] = "SRV-APP02"
     raport["hardware"]["system"]["serial_number"] = "srv0002"

@@ -4,17 +4,17 @@ from __future__ import annotations
 import sys
 from tkinter import ttk
 
-# Windows grupuje okna na pasku zadan po identyfikatorze aplikacji i stamtad
-# bierze ikone przycisku. Proces, ktory go nie deklaruje, dostaje identyfikator
-# wyliczony przez powloke - i przycisk na pasku pokazuje ikone domyslna zamiast
+# Windows grupuje okna na pasku zadań po identyfikatorze aplikacji i stamtąd
+# bierze ikonę przycisku. Proces, który go nie deklaruje, dostaje identyfikator
+# wyliczony przez powłokę - i przycisk na pasku pokazuje ikonę domyślna zamiast
 # naszej, mimo poprawnie ustawionego iconphoto i ikony wkompilowanej w EXE.
-# Ten sam ciag musi byc w skrocie instalatora, inaczej przypiety skrot i
-# dzialajace okno beda dwoma osobnymi przyciskami.
+# Ten sam ciąg musi być w skrócie instalatora, inaczej przypięty skrót i
+# działające okno będą dwoma osobnymi przyciskami.
 APP_ID = "CMDB.Agent.Tray"
 
 
 def use_app_identity() -> None:
-    """Deklaruje identyfikator aplikacji. Musi poprzedzic pierwsze okno."""
+    """Deklaruje identyfikator aplikacji. Musi poprzedzić pierwsze okno."""
     if sys.platform != "win32":
         return
     try:
@@ -22,23 +22,23 @@ def use_app_identity() -> None:
 
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
     except (AttributeError, OSError):
-        # Starsza powloka albo brak shell32 - ikona bedzie domyslna,
-        # ale to nie powod, zeby agent sie nie uruchomil.
+        # Starsza powłoka albo brak shell32 - ikona będzie domyślna,
+        # ale to nie powód, żeby agent się nie uruchomił.
         pass
 
 BG = "#f3f6fa"
 INK = "#142a43"
 MUTED = "#5b6d7c"
 
-# Barwy marki Nexassert. Te same wartosci sa w app.css portalu i w
-# ModernUi.kt aplikacji - zmiana tylko w jednym miejscu rozjedzie wyglad.
+# Barwy marki Nexassert. Te same wartości są w app.css portalu i w
+# ModernUi.kt aplikacji - zmiana tylko w jednym miejscu rozjedzie wygląd.
 NAVY = "#142a43"
 BLUE = "#167cba"
 TEAL = "#23b8b0"
 BLUE_ACTIVE = "#106297"
 
-# Znak "NA" w siatce 64x64: cztery wstegi (N i A dziela jedno ramie)
-# i poprzeczka litery A. Te same wspolrzedne maja logo.svg portalu
+# Znak "NA" w siatce 64x64: cztery wstęgi (N i A dzielą jedno ramie)
+# i poprzeczka litery A. Te same współrzędne mają logo.svg portalu
 # i ic_launcher_foreground.xml aplikacji.
 MARK_RIBBONS = (
     ((4, 50), (13, 50), (18, 14), (9, 14)),
@@ -47,7 +47,7 @@ MARK_RIBBONS = (
     ((37, 14), (46, 14), (60, 50), (51, 50)),
     ((36, 35), (49, 35), (51, 40), (34, 40)),
 )
-# Wstegi biegnace w dol leza "pod spodem" - przyciemnienie daje efekt zalamania.
+# Wstęgi biegnące w dol leżą "pod spodem" - przyciemnienie daje efekt załamania.
 MARK_SHADED = (1, 3)
 
 
@@ -57,15 +57,15 @@ def _hex(color: str) -> tuple[int, int, int]:
 
 
 def mark_image(size=64, tile=True):
-    """Znak marki; tile=True kladzie go na granatowym kafelku jak ikone aplikacji."""
+    """Znak marki; tile=True kladzie go na granatowym kafelku jak ikonę aplikacji."""
     from PIL import Image, ImageDraw
 
-    scale = 8                                   # rysujemy wiekszy i zmniejszamy - gladkie krawedzie
+    scale = 8                                   # rysujemy większy i zmniejszamy - gładkie krawędzie
     big = 64 * scale
     image = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     if tile:
         ImageDraw.Draw(image).rounded_rectangle((0, 0, big - 1, big - 1), radius=14 * scale, fill=_hex(NAVY))
-        inset, k = 7 * scale, 50 / 64           # znak mniejszy, zeby nie dotykal krawedzi kafelka
+        inset, k = 7 * scale, 50 / 64           # znak mniejszy, żeby nie dotykał krawędzi kafelka
     else:
         inset, k = 0, 1.0
 

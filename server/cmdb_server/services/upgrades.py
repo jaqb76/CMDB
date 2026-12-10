@@ -1,9 +1,9 @@
 """Ustalanie wersji agenta oczekiwanej na danej maszynie.
 
-Zasada dzialania calego mechanizmu: komunikacja jest jednostronna. Serwer
-nigdy nie laczy sie z agentem ani niczego mu nie wysyla. Agent przy swoim
+Zasada działania całego mechanizmu: komunikacja jest jednostronna. Serwer
+nigdy nie łączy się z agentem ani niczego mu nie wysyła. Agent przy swoim
 cyklicznym przebiegu sam pyta, jaka wersja jest oczekiwana, i sam pobiera
-plik po HTTPS - tym samym polaczeniem, ktorym raportuje.
+plik po HTTPS - tym samym połączeniem, którym raportuje.
 """
 from __future__ import annotations
 
@@ -30,29 +30,29 @@ log = logging.getLogger(__name__)
 def wersja_docelowa(db: Session, asset: Asset) -> AgentRelease | None:
     """Wersja oczekiwana na tej maszynie, albo None.
 
-    Kolejnosc od najwezszego do najszerszego:
-        1. ustawienie na tej maszynie      - wyjatek, np. jedna maszyna probna
-        2. ustawienie dla firmy            - np. wersja probna w jednej firmie
-        3. wersja oficjalna dla systemu    - wszystkie pozostale firmy
+    Kolejność od najwęższego do najszerszego:
+        1. ustawienie na tej maszynie      - wyjątek, np. jedna maszyna próbna
+        2. ustawienie dla firmy            - np. wersja próbna w jednej firmie
+        3. wersja oficjalna dla systemu    - wszystkie pozostałe firmy
 
-    Dzieki temu da sie trzymac wersje probna w jednej organizacji, podczas
+    Dzięki temu da się trzymać wersje próbna w jednej organizacji, podczas
     gdy reszta pracuje na wersji uznanej za oficjalna.
 
-    Niezaleznie od zrodla wydanie MUSI byc zbudowane dla systemu tej maszyny.
-    Agent jest osobnym plikiem dla Windows i dla Linuksa - wyslanie nie tego
-    co trzeba konczyloby sie plikiem, ktorego maszyna nie ma jak uruchomic.
+    Niezależnie od źródła wydanie MUSI być zbudowane dla systemu tej maszyny.
+    Agent jest osobnym plikiem dla Windows i dla Linuksa - wysłanie nie tego
+    co trzeba kończyłoby się plikiem, którego maszyna nie ma jak uruchomić.
     """
     system = (asset.os_family or "").lower()
 
     if asset.target_release_id:
         wydanie = db.get(AgentRelease, asset.target_release_id)
         if wydanie is None:
-            log.warning("maszyna %s wskazuje nieistniejaca wersje agenta", asset.hostname)
+            log.warning("maszyna %s wskazuje nieistniejącą wersję agenta", asset.hostname)
         elif _pasuje(wydanie, asset):
             return wydanie
         else:
             log.warning(
-                "maszyna %s (%s/%s) ma ustawiona wersje dla %s/%s - pomijam",
+                "maszyna %s (%s/%s) ma ustawioną wersję dla %s/%s - pomijam",
                 asset.hostname, system or "?", asset.arch or "?",
                 wydanie.os_family, wydanie.arch,
             )
@@ -68,9 +68,9 @@ def wersja_docelowa(db: Session, asset: Asset) -> AgentRelease | None:
         if wydanie is not None and _pasuje(wydanie, asset):
             return wydanie
 
-    # Firma bez wlasnego ustawienia korzysta z wersji uznanej za oficjalna.
-    # To ten poziom sprawia, ze mozna trzymac wersje probna w jednej firmie,
-    # nie ruszajac pozostalych.
+    # Firma bez własnego ustawienia korzysta z wersji uznanej za oficjalna.
+    # To ten poziom sprawia, że można trzymać wersje próbna w jednej firmie,
+    # nie ruszając pozostałych.
     return wersja_oficjalna(db, asset)
 
 
@@ -91,10 +91,10 @@ def wersja_oficjalna(db: Session, asset: Asset) -> AgentRelease | None:
 def wersja_dla_firmy(
     db: Session, tenant_id: str, os_family: str, arch: str = "x86_64"
 ) -> AgentRelease | None:
-    """Wersja obowiazujaca w firmie dla danego systemu - bez konkretnej maszyny.
+    """Wersja obowiązująca w firmie dla danego systemu - bez konkretnej maszyny.
 
-    Uzywane przy pobieraniu instalatora: maszyny jeszcze nie ma w bazie, wiec
-    nie da sie odpytac o wersje docelowa dla niej. Zostaja dwa szersze poziomy:
+    Używane przy pobieraniu instalatora: maszyny jeszcze nie ma w bazie, więc
+    nie da się odpytać o wersje docelowa dla niej. Zostają dwa szersze poziomy:
     ustawienie firmy, a w razie jego braku wersja oficjalna.
     """
     system = (os_family or "").lower()
@@ -129,16 +129,16 @@ def _zgodne(wydanie: AgentRelease, os_family: str, arch: str | None) -> bool:
     if (system == "windows" or getattr(wydanie, "provenance", None) is not None) and not release_trust.distributable(wydanie):
         return False
 
-    # Paczka zrodel nie jest zbudowana pod zadna architekture - agent stoi na
-    # samej bibliotece standardowej, wiec ta sama paczka dziala na Raspberry Pi
-    # i na serwerze x86. Wymaganie zgodnosci architektury odcinaloby ja od
+    # Paczka źródeł nie jest zbudowana pod żadną architekturę - agent stoi na
+    # samej bibliotece standardowej, więc ta sama paczka działa na Raspberry Pi
+    # i na serwerze x86. Wymaganie zgodności architektury odcinałoby ją od
     # wszystkich maszyn.
     if (wydanie.arch or "") == pakiet.ARCH_ZRODLA:
         return True
 
-    # Wariant z ikona w zasobniku nie jest architektura procesora, wiec nie
-    # przechodzi przez normalizacje. Pasuje wylacznie wtedy, gdy pytamy o niego
-    # wprost - maszyna zglasza sie jako x86_64 i nigdy go nie dostanie jako
+    # Wariant z ikoną w zasobniku nie jest architektura procesora, więc nie
+    # przechodzi przez normalizacje. Pasuje wyłącznie wtedy, gdy pytamy o niego
+    # wprost - maszyna zgłasza się jako x86_64 i nigdy go nie dostanie jako
     # aktualizacji agenta.
     if (wydanie.arch or "") == architektura.ARCH_TRAY:
         return arch == architektura.ARCH_TRAY
@@ -150,60 +150,60 @@ def _zgodne(wydanie: AgentRelease, os_family: str, arch: str | None) -> bool:
 
 
 def czy_zrodla(wydanie: AgentRelease | None) -> bool:
-    """Czy wydanie jest paczka zrodel, a nie plikiem wykonywalnym.
+    """Czy wydanie jest paczka źródeł, a nie plikiem wykonywalnym.
 
-    Agent musi to wiedziec, zanim cokolwiek pobierze: instalacja ze zrodel
+    Agent musi to wiedzieć, zanim cokolwiek pobierze: instalacja ze źródeł
     to podmiana katalogu, a instalacja pliku - podmiana jednego pliku.
-    Pomylenie tych dwoch rzeczy konczy sie maszyna z agentem nie do
+    Pomylenie tych dwóch rzeczy kończy się maszyna z agentem nie do
     uruchomienia.
     """
     return wydanie is not None and (wydanie.arch or "") == pakiet.ARCH_ZRODLA
 
 
 def _pasuje(wydanie: AgentRelease, asset: Asset) -> bool:
-    """Ostatnia bariera przed wyslaniem pliku, ktorego maszyna nie uruchomi.
+    """Ostatnia bariera przed wysłaniem pliku, którego maszyna nie uruchomi.
 
-    Sprawdzamy system ORAZ architekture. Sama rodzina systemu nie wystarcza:
+    Sprawdzamy system ORAZ architekturę. Sama rodzina systemu nie wystarcza:
     ELF dla x86-64 i dla ARM64 to oba "linux", a Raspberry Pi nie uruchomi
     pliku zbudowanego na serwerze x86.
 
-    Maszyna, ktora nie zglosila systemu albo architektury, nie dostaje nic -
-    starszy agent lepiej niech zostanie na swojej wersji, niz ma pobrac plik,
-    ktorego nie da sie wykonac.
+    Maszyna, która nie zgłosiła systemu albo architektury, nie dostaje nic -
+    starszy agent lepiej niech zostanie na swojej wersji, niż ma pobrać plik,
+    którego nie da się wykonać.
     """
     return _zgodne(wydanie, asset.os_family or "", asset.arch)
 
 
 def czy_wymaga_aktualizacji(asset: Asset, wydanie: AgentRelease | None) -> bool:
-    """Porownujemy dokladna wersje, a nie kolejnosc.
+    """Porównujemy dokładną wersję, a nie kolejność.
 
-    Celowo: pozwala to takze cofnac flote do wersji wczesniejszej, gdy nowa
-    okaze sie wadliwa. Numer wersji agenta nie jest tu porownywany
-    semantycznie, bo wystarczy odpowiedz na pytanie "czy to ta, ktora ma byc".
+    Celowo: pozwala to także cofnąć flotę do wersji wcześniejszej, gdy nowa
+    okaże się wadliwa. Numer wersji agenta nie jest tu porównywany
+    semantycznie, bo wystarczy odpowiedź na pytanie "czy to ta, która ma być".
     """
     if wydanie is None:
         return False
     return (asset.agent_version or "") != wydanie.version
 
 
-# Stany opisujace nieudana probe. "zlecona" i "pobrana" opisuja przebieg
-# w toku, wiec ich nie ruszamy.
+# Stany opisujące nieudana probe. "zlecona" i "pobrana" opisują przebieg
+# w toku, więc ich nie ruszamy.
 NIEPOWODZENIA = {"odrzucona", "blad"}
 
 
 def wyczysc_nieaktualne_niepowodzenie(asset: Asset, wydanie: AgentRelease | None) -> bool:
-    """Kasuje slad po probie, ktora dotyczyla innej wersji niz obecna.
+    """Kasuje ślad po próbie, która dotyczyła innej wersji niż obecna.
 
-    Znacznik przy maszynie ma odpowiadac na pytanie "czy z ta maszyna jest
-    teraz cos nie tak". Gdy agent doszedl do wersji docelowej, odpowiedz brzmi
-    "nie" - niezaleznie od tego, ile prob sie wczesniej nie udalo. Historia
+    Znacznik przy maszynie ma odpowiadać na pytanie "czy z tą maszyną jest
+    teraz coś nie tak". Gdy agent doszedł do wersji docelowej, odpowiedź brzmi
+    "nie" - niezależnie od tego, ile prób się wcześniej nie udało. Historia
     zostaje w AgentUpgradeLog, bo tam opisuje zdarzenia, a nie stan.
     """
     if asset.upgrade_status not in NIEPOWODZENIA:
         return False
     if wydanie is not None and (asset.agent_version or "") != wydanie.version:
-        # Nie ma czego proponowac z innego powodu niz zgodnosc wersji
-        # (np. wydanie wycofane) - niepowodzenie nadal moze byc aktualne.
+        # Nie ma czego proponować z innego powodu niż zgodność wersji
+        # (np. wydanie wycofane) - niepowodzenie nadal może być aktualne.
         return False
     asset.upgrade_status = None
     asset.upgrade_detail = None
@@ -241,18 +241,18 @@ def zapisz_wynik(
 
 
 def wersja_ikony(db: Session, tenant_id: str) -> AgentRelease | None:
-    """Wariant z ikona w zasobniku dla tej firmy.
+    """Wariant z ikoną w zasobniku dla tej firmy.
 
-    Ikona NIE podlega polityce wersji i nie da sie jej wskazac jako aktywnej:
-    tabela wersji oficjalnych ma UNIQUE(os_family), a to miejsce nalezy do
-    agenta - on jest rozsylany samoaktualizacja, ikona nie. Proba szukania
-    ikony przez ten sam mechanizm konczyla sie trafieniem na wpis wskazujacy
-    agenta i odmowa, bo architektura sie nie zgadzala.
+    Ikona NIE podlega polityce wersji i nie da się jej wskazać jako aktywnej:
+    tabela wersji oficjalnych ma UNIQUE(os_family), a to miejsce należy do
+    agenta - on jest rozsyłany samoaktualizacja, ikona nie. Próba szukania
+    ikony przez ten sam mechanizm kończyła się trafieniem na wpis wskazujący
+    agenta i odmowa, bo architektura się nie zgadzała.
 
-    Bierzemy wiec ikone w TEJ SAMEJ wersji co agent obowiazujacy firme, zeby
-    obie czesci pochodzily z jednego budowania. Gdy takiej nie ma - najnowsza
-    dostepna, bo stara ikona jest uzyteczniejsza niz zadna: czyta plik statusu,
-    ktorego format jest stabilny.
+    Bierzemy więc ikonę w TEJ SAMEJ wersji co agent obowiązujący firmę, żeby
+    obie części pochodziły z jednego budowania. Gdy takiej nie ma - najnowsza
+    dostępna, bo stara ikona jest użyteczniejsza niż żadna: czyta plik statusu,
+    którego format jest stabilny.
     """
     zapytanie = select(AgentRelease).where(
         AgentRelease.os_family == "windows",
@@ -267,7 +267,7 @@ def wersja_ikony(db: Session, tenant_id: str) -> AgentRelease | None:
         if zgodna is not None:
             return zgodna
         log.info(
-            "brak ikony w wersji %s - wydaje najnowsza dostepna", agent.version
+            "brak ikony w wersji %s - wydaje najnowsza dostępna", agent.version
         )
 
     return db.execute(
@@ -277,24 +277,24 @@ def wersja_ikony(db: Session, tenant_id: str) -> AgentRelease | None:
 
 # --- zlecanie wersji docelowej ----------------------------------------------
 #
-# Te dwie funkcje uzywa i panel administracyjny, i panel firmy. Nie chodzi
-# o oszczednosc linijek: regula "ustawienie firmowe kasuje ustawienia
-# poszczegolnych maszyn" jest nieoczywista i w dwoch kopiach rozjechalaby sie
-# przy pierwszej poprawce - a rozjazd znaczy maszyny, ktore zostaja na wersji,
-# ktorej nikt juz nie chce.
+# Te dwie funkcje używa i panel administracyjny, i panel firmy. Nie chodzi
+# o oszczędność linijek: reguła "ustawienie firmowe kasuje ustawienia
+# poszczególnych maszyn" jest nieoczywista i w dwóch kopiach rozjechałaby się
+# przy pierwszej poprawce - a rozjazd znaczy maszyny, które zostają na wersji,
+# której nikt już nie chce.
 
 SYSTEMY_AGENTA = ("windows", "linux")
 
 
 class BladCelu(ValueError):
-    """Zlecenie, ktorego nie da sie wykonac. Tresc idzie do uzytkownika."""
+    """Zlecenie, którego nie da się wykonać. Treść idzie do użytkownika."""
 
 
 def wydanie_do_rozeslania(db: Session, release_id: str) -> AgentRelease | None:
-    """Wydanie wskazane w formularzu, po sprawdzeniu, czy wolno je rozsylac.
+    """Wydanie wskazane w formularzu, po sprawdzeniu, czy wolno je rozsyłać.
 
-    Pusty identyfikator znaczy "bez wlasnego ustawienia" i jest poprawna
-    odpowiedzia - tak sie zdejmuje przypiecie do wersji.
+    Pusty identyfikator znaczy "bez własnego ustawienia" i jest poprawna
+    odpowiedzią - tak się zdejmuje przypięcie do wersji.
     """
     if not (release_id or "").strip():
         return None
@@ -310,7 +310,7 @@ def wydanie_do_rozeslania(db: Session, release_id: str) -> AgentRelease | None:
 def ustaw_cel_firmy(
     db: Session, tenant_id: str, system: str, wydanie: AgentRelease | None, kto: str
 ) -> str:
-    """Cel dla wszystkich maszyn firmy dzialajacych na wskazanym systemie."""
+    """Cel dla wszystkich maszyn firmy działających na wskazanym systemie."""
     system = (system or "").strip().lower()
     if system not in SYSTEMY_AGENTA:
         raise BladCelu("nieznany system operacyjny")
@@ -327,7 +327,7 @@ def ustaw_cel_firmy(
     ).scalar_one_or_none()
 
     if wydanie is None:
-        # Brak wlasnego ustawienia znaczy "korzystaj z wersji oficjalnej".
+        # Brak własnego ustawienia znaczy "korzystaj z wersji oficjalnej".
         if cel is not None:
             db.delete(cel)
     elif cel is None:
@@ -339,8 +339,8 @@ def ustaw_cel_firmy(
         cel.updated_at = utcnow()
         cel.updated_by = kto
 
-    # Ustawienia poszczegolnych maszyn tego systemu kasujemy, zeby nie
-    # przeslanialy decyzji podjetej dla calej firmy.
+    # Ustawienia poszczególnych maszyn tego systemu kasujemy, żeby nie
+    # przesłaniały decyzji podjętej dla całej firmy.
     maszyny = db.execute(
         select(Asset).where(Asset.tenant_id == tenant_id, Asset.os_family == system)
     ).scalars().all()
@@ -365,8 +365,8 @@ def ustaw_cel_maszyn(
     maszyny = db.execute(
         select(Asset).where(Asset.tenant_id == tenant_id, Asset.id.in_(wybrane))
     ).scalars().all()
-    # Maszyna spoza firmy nie jest tu bledem walidacji, tylko probe siegniecia
-    # po cudzy sprzet - i tak ma zostac nazwana.
+    # Maszyna spoza firmy nie jest tu błędem walidacji, tylko probe sięgnięcia
+    # po cudzy sprzęt - i tak ma zostać nazwana.
     if len(maszyny) != len(set(wybrane)):
         raise BladCelu("maszyna spoza tej firmy")
 

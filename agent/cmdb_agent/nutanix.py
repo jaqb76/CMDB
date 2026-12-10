@@ -1,26 +1,26 @@
 """Odczyt Nutanix Prism Central (API v4) - strona agenta.
 
-**Laczy sie agent, nie serwer.** Prism stoi w sieci firmy, ktorej serwer CMDB
-nie musi widziec; agent juz tam jest. Serwer wydaje mu konfiguracje (adres,
-konto, haslo), agent czyta klastry, hosty i maszyny wirtualne i odsyla je
-w splaszczonej postaci. Kierunek polaczen sie nie zmienia: agent pyta serwer,
+**Łączy się agent, nie serwer.** Prism stoi w sieci firmy, której serwer CMDB
+nie musi widzieć; agent już tam jest. Serwer wydaje mu konfiguracje (adres,
+konto, hasło), agent czyta klastry, hosty i maszyny wirtualne i odsyła je
+w spłaszczonej postaci. Kierunek połączeń się nie zmienia: agent pyta serwer,
 serwer nigdy nie wola agenta.
 
 Zasady:
 
-* **tylko odczyt** - wylacznie zapytania GET; konto w Prism wystarczy z rola
-  Viewer, wiec nawet blad w tym kodzie nie moze niczego zmienic w klastrze,
-* **haslo tylko w pamieci** - przychodzi w swiezej konfiguracji (60 s) przy
-  kazdym przebiegu, nie trafia na dysk ani do dziennika,
-* **weryfikacja certyfikatu zawsze** - zaufane urzedy systemu albo wskazany
-  certyfikat CA; wylaczenia nie ma,
-* **ksztalt API zostaje tutaj** - serwer dostaje proste pola, wiec zmiana
+* **tylko odczyt** - wyłącznie zapytania GET; konto w Prism wystarczy z rolą
+  Viewer, więc nawet błąd w tym kodzie nie może niczego zmienić w klastrze,
+* **hasło tylko w pamięci** - przychodzi w świeżej konfiguracji (60 s) przy
+  każdym przebiegu, nie trafia na dysk ani do dziennika,
+* **weryfikacja certyfikatu zawsze** - zaufane urzędy systemu albo wskazany
+  certyfikat CA; wyłączenia nie ma,
+* **kształt API zostaje tutaj** - serwer dostaje proste pola, więc zmiana
   po stronie Nutanixa to poprawka tego pliku, a nie migracja serwera.
 
-Chodzi w petli uslugi monitorowania (patrz monitoring.Monitor.krok): ta zyje
-caly czas i sprawdza konfiguracje co kilka minut, wiec zlecony z panelu test
-polaczenia wraca szybko, a nie po godzinie przy nastepnej inwentaryzacji.
-Sam odczyt idzie w osobnym watku, zeby duzy klaster nie wstrzymywal sond.
+Chodzi w pętli usługi monitorowania (patrz monitoring.Monitor.krok): ta żyje
+cały czas i sprawdza konfiguracje co kilka minut, więc zlecony z panelu test
+połączenia wraca szybko, a nie po godzinie przy następnej inwentaryzacji.
+Sam odczyt idzie w osobnym wątku, żeby duży klaster nie wstrzymywał sond.
 """
 from __future__ import annotations
 
@@ -40,11 +40,11 @@ from . import __version__
 
 log = logging.getLogger(__name__)
 
-# Co ile agent pyta o konfiguracje. Tyle trwa najdluzej, zanim zadziala
+# Co ile agent pyta o konfiguracje. Tyle trwa najdłużej, zanim zadziała
 # zmiana w panelu albo zlecony test.
 ODSTEP_POLITYKI = 300
-# Ponowienie po nieudanym odczycie - krotsze niz zwykly odstep, ale nie
-# szybsze niz co kwadrans, zeby blednym haslem nie zablokowac konta w Prism.
+# Ponowienie po nieudanym odczycie - krótsze niż zwykły odstęp, ale nie
+# szybsze niż co kwadrans, żeby błędnym hasłem nie zablokować konta w Prism.
 PONOWIENIE_PO_BLEDZIE = 900
 
 STRONA = 100          # maksimum $limit w API v4
@@ -57,7 +57,7 @@ SCIEZKA_VM = "/api/vmm/v4.0/ahv/config/vms"
 
 
 class BladPrism(RuntimeError):
-    """Odczyt sie nie udal - komunikat trafia do panelu, wiec bez hasel."""
+    """Odczyt się nie udał - komunikat trafia do panelu, więc bez haseł."""
 
 
 def _teraz() -> datetime:
@@ -68,9 +68,9 @@ def _teraz() -> datetime:
 
 def pobierz_polityke(client, state, sciezka: str = "/api/v1/agent/nutanix-policy",
                      nazwa: str = "Nutanix") -> dict:
-    """Swieza, zwiazana z jednorazowa wartoscia konfiguracja odczytu.
+    """Świeża, związana z jednorazową wartością konfiguracja odczytu.
 
-    Wspolna dla Prism Central i vCenter - rozni je tylko adres konfiguracji.
+    Wspólna dla Prism Central i vCenter - różni je tylko adres konfiguracji.
     """
     if client is None or not state.is_enrolled:
         raise ValueError("brak uwierzytelnionego połączenia z CMDB")
@@ -83,7 +83,7 @@ def pobierz_polityke(client, state, sciezka: str = "/api/v1/agent/nutanix-policy
     wygasa = datetime.fromisoformat(str(payload["expires_at"]).replace("Z", "+00:00"))
     if wygasa.tzinfo is None or not 0 < (wygasa - _teraz()).total_seconds() <= 65:
         raise ValueError(f"wygasła lub niepoprawna ważność konfiguracji {nazwa}")
-    # Serwer z wieloma polaczeniami wysyla liste; starszy - jedno "policy".
+    # Serwer z wieloma połączeniami wysyła listę; starszy - jedno "policy".
     surowe = payload.get("polaczenia")
     if surowe is None:
         polityka = payload.get("policy")
@@ -113,7 +113,7 @@ def _polaczenie(polityka: dict, nazwa: str) -> dict:
             haslo=str(polityka.get("haslo") or ""),
             ca_pem=str(polityka.get("ca_pem") or ""),
             interwal_sekund=max(900, min(86400, int(polityka.get("interwal_sekund") or 3600))),
-            # Tylko OpenStack (logowanie haslem): domena i projekt konta.
+            # Tylko OpenStack (logowanie hasłem): domena i projekt konta.
             domena=str(polityka.get("domena") or ""),
             projekt=str(polityka.get("projekt") or ""),
             bez_tls=bez_tls,
@@ -125,7 +125,7 @@ def _polaczenie(polityka: dict, nazwa: str) -> dict:
     return wynik
 
 
-# --- TLS: certyfikat przypiety ---------------------------------------------
+# --- TLS: certyfikat przypięty ---------------------------------------------
 
 def _certyfikaty_der(pem: str) -> list[bytes]:
     wynik = []
@@ -139,7 +139,7 @@ def _certyfikaty_der(pem: str) -> list[bytes]:
 
 
 def certyfikat_serwera(adres: str, limit_czasu: int = 10) -> bytes | None:
-    """Certyfikat, ktory serwer pokazuje (DER) - bez weryfikacji, tylko do porownania."""
+    """Certyfikat, który serwer pokazuje (DER) - bez weryfikacji, tylko do porównania."""
     import socket
     czesci = urllib.parse.urlsplit(adres)
     if czesci.scheme != "https" or not czesci.hostname:
@@ -156,12 +156,12 @@ def certyfikat_serwera(adres: str, limit_czasu: int = 10) -> bytes | None:
 
 
 def kontekst_tls(adres: str, ca_pem: str = "") -> ssl.SSLContext:
-    """Kontekst TLS: zaufane urzedy systemu albo wklejone CA, zawsze z weryfikacja.
+    """Kontekst TLS: zaufane urzędy systemu albo wklejone CA, zawsze z weryfikacją.
 
-    Certyfikat przypiety: gdy wsrod wklejonych certyfikatow jest DOKLADNIE ten,
-    ktory serwer pokazuje (np. domyslny self-signed Ceph Dashboard "ceph-dashboard"
-    bez nazw alternatywnych), nazwy hosta sie nie sprawdza - lancuch dalej
-    weryfikujemy wzgledem tego certyfikatu, wiec przejdzie tylko serwer z tym
+    Certyfikat przypięty: gdy wśród wklejonych certyfikatów jest DOKŁADNIE ten,
+    który serwer pokazuje (np. domyślny self-signed Ceph Dashboard "ceph-dashboard"
+    bez nazw alternatywnych), nazwy hosta się nie sprawdza - łańcuch dalej
+    weryfikujemy względem tego certyfikatu, więc przejdzie tylko serwer z tym
     certyfikatem i jego kluczem. Wklejone zwykle CA wymaga zgodnej nazwy hosta.
     """
     kontekst = ssl.create_default_context(cadata=ca_pem or None)
@@ -189,7 +189,7 @@ class PrismCentral:
         kontekst.minimum_version = ssl.TLSVersion.TLSv1_2
         kontekst.check_hostname = True
         kontekst.verify_mode = ssl.CERT_REQUIRED
-        # Bez przekierowan: przekierowanie mogloby zaniesc naglowek z haslem
+        # Bez przekierowań: przekierowanie mogłoby zanieść nagłówek z hasłem
         # na inny host.
         self._opener = urllib.request.build_opener(
             urllib.request.HTTPSHandler(context=kontekst), _BezPrzekierowan())
@@ -249,14 +249,14 @@ class _BezPrzekierowan(urllib.request.HTTPRedirectHandler):
         raise BladPrism(f"Prism przekierowuje na {newurl} - podaj docelowy adres w konfiguracji")
 
 
-# --- splaszczenie odpowiedzi API v4 ------------------------------------------
+# --- spłaszczenie odpowiedzi API v4 ------------------------------------------
 
 def _z(dane, *sciezki, domyslnie=None):
-    """Pierwsza istniejaca wartosc z kilku sciezek "a.b.c".
+    """Pierwsza istniejąca wartość z kilku ścieżek "a.b.c".
 
-    Kilka sciezek, bo nazwy pol roznia sie miedzy wersjami API v4
-    (np. cluster.uuid i cluster.extId) - lepiej przyjac oba warianty niz
-    zgubic dane po aktualizacji Prism.
+    Kilka ścieżek, bo nazwy pól różnią się między wersjami API v4
+    (np. cluster.uuid i cluster.extId) - lepiej przyjąć oba warianty niż
+    zgubić dane po aktualizacji Prism.
     """
     for sciezka in sciezki:
         wartosc = dane
@@ -288,7 +288,7 @@ def _liczba(wartosc):
 
 
 def jest_prism_central(klaster: dict) -> bool:
-    """Prism Central wystepuje na liscie klastrow jako "klaster" samego siebie."""
+    """Prism Central występuje na liście klastrów jako "klaster" samego siebie."""
     funkcje = _z(klaster, "config.clusterFunction") or []
     return "PRISM_CENTRAL" in [str(f).upper() for f in funkcje]
 
@@ -372,7 +372,7 @@ def _bez_pustych(lista: list[dict]) -> list[dict]:
 
 
 def wykonaj(prism: PrismCentral, rodzaj: str) -> dict:
-    """Test (jedna strona klastrow) albo pelny odczyt. Zwraca tresc wyniku."""
+    """Test (jedna strona klastrów) albo pełny odczyt. Zwraca treść wyniku."""
     start = time.monotonic()
     surowe = prism.lista(SCIEZKA_KLASTROW, maks_stron=1 if rodzaj == "test" else None)
     wersja_pc = next((_tekst(_z(k, "config.buildInfo.version"), 128)
@@ -386,7 +386,7 @@ def wykonaj(prism: PrismCentral, rodzaj: str) -> dict:
     return wynik
 
 
-# --- praca w petli monitora -------------------------------------------------
+# --- praca w pętli monitora -------------------------------------------------
 
 class _StanPolaczenia:
     def __init__(self):
@@ -400,11 +400,11 @@ class _StanPolaczenia:
 
 
 class CzytnikNutanix:
-    """Pilnuje konfiguracji i uruchamia odczyty. Wolany z petli monitora.
+    """Pilnuje konfiguracji i uruchamia odczyty. Wolany z pętli monitora.
 
-    Agent moze czytac kilka instalacji naraz - kazde polaczenie ma wlasny
-    odstep, wlasne zlecenia z panelu i wlasny watek; wolny odczyt jednego
-    nie wstrzymuje drugiego. Ten sam czytnik obsluguje vCenter
+    Agent może czytać kilka instalacji naraz - każde połączenie ma własny
+    odstęp, własne zlecenia z panelu i własny wątek; wolny odczyt jednego
+    nie wstrzymuje drugiego. Ten sam czytnik obsługuje vCenter
     (vmware.CzytnikVmware), OpenStack (openstack.CzytnikOpenstack) i Proxmox VE
     (proxmox.CzytnikProxmox) - dostawca
     wnosi tylko adresy w CMDB, klienta platformy i funkcje odczytu.
@@ -420,7 +420,7 @@ class CzytnikNutanix:
         self.fabryka = fabryka or PrismCentral
         self.nastepna_polityka = 0.0
         self.stany: dict[str, _StanPolaczenia] = {}
-        # Ostatnio uruchomiony watek - dla testow i diagnostyki.
+        # Ostatnio uruchomiony wątek - dla testów i diagnostyki.
         self.watek: threading.Thread | None = None
 
     def watki(self) -> list[threading.Thread]:
@@ -434,7 +434,7 @@ class CzytnikNutanix:
         try:
             lista = pobierz_polityke(self.client, self.state, self.sciezka_polityki, self.nazwa)
         except Exception as exc:
-            log.warning("konfiguracja %s niedostepna: %s", self.nazwa, exc)
+            log.warning("konfiguracja %s niedostępna: %s", self.nazwa, exc)
             return
         obecne = set()
         for polityka in lista:
@@ -445,7 +445,7 @@ class CzytnikNutanix:
                 continue
             if polityka["revision"] != st.revision:
                 # Nowa konfiguracja (np. inny adres) - czytamy od razu, a nie
-                # po odstepie liczonym od odczytu starej.
+                # po odstępie liczonym od odczytu starej.
                 st.revision = polityka["revision"]
                 st.nastepny_odczyt = 0.0
             st.wlaczony = polityka["enabled"]
@@ -454,8 +454,8 @@ class CzytnikNutanix:
             elif polityka["enabled"] and (polityka["odczyt_teraz"] or teraz >= st.nastepny_odczyt):
                 st.nastepny_odczyt = teraz + polityka["interwal_sekund"]
                 self._uruchom(st, polityka, "odczyt")
-        # Usuniete w panelu polaczenia znikaja tez ze stanu (watek, jesli
-        # jeszcze trwa, dokonczy - serwer odrzuci jego wynik).
+        # Usunięte w panelu połączenia znikają też ze stanu (wątek, jeśli
+        # jeszcze trwa, dokończy - serwer odrzuci jego wynik).
         for klucz in list(self.stany):
             if klucz not in obecne:
                 del self.stany[klucz]
@@ -475,7 +475,7 @@ class CzytnikNutanix:
             klient = self.klient(polityka)
             tresc.update(self.wykonaj(klient, rodzaj))
             st.ostatni_blad = ""
-            log.info("%s %s: klastry %d, hosty %d, VM %d, urzadzenia %d w %d ms", etykieta, rodzaj,
+            log.info("%s %s: klastry %d, hosty %d, VM %d, urządzenia %d w %d ms", etykieta, rodzaj,
                      len(tresc.get("klastry", [])), len(tresc.get("hosty", [])), len(tresc.get("vm", [])),
                      len(tresc.get("urzadzenia", [])), tresc.get("czas_ms", 0))
         except BladPrism as exc:
@@ -484,10 +484,10 @@ class CzytnikNutanix:
             log.warning("%s %s nieudany: %s", etykieta, rodzaj, exc)
             if rodzaj == "odczyt":
                 st.nastepny_odczyt = min(st.nastepny_odczyt, time.monotonic() + PONOWIENIE_PO_BLEDZIE)
-        except Exception as exc:  # nieznany ksztalt odpowiedzi nie moze zabic monitora
+        except Exception as exc:  # nieznany kształt odpowiedzi nie może zabić monitora
             tresc.update(rodzaj=rodzaj, ok=False, blad=f"błąd agenta: {type(exc).__name__}: {exc}"[:2000])
             st.ostatni_blad = tresc["blad"]
-            log.exception("%s %s: blad agenta", etykieta, rodzaj)
+            log.exception("%s %s: błąd agenta", etykieta, rodzaj)
         finally:
             polityka.pop("haslo", None)
         try:
@@ -495,7 +495,7 @@ class CzytnikNutanix:
             if rodzaj == "odczyt" and tresc.get("ok"):
                 st.ostatni_odczyt_o = _teraz().isoformat(timespec="seconds")
         except Exception as exc:
-            log.warning("nie udalo sie wyslac wyniku %s: %s", etykieta, exc)
+            log.warning("nie udało się wysłać wyniku %s: %s", etykieta, exc)
 
     def klient(self, polityka: dict):
         return self.fabryka(polityka["adres"], polityka["uzytkownik"], polityka["haslo"],

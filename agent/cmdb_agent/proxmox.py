@@ -1,29 +1,29 @@
 """Odczyt Proxmox VE (API /api2/json, PVE 7 i nowsze) - strona agenta.
 
-Te same zasady co przy Prism Central (patrz nutanix.py): laczy sie agent,
-nie serwer; konto wystarczy z rola PVEAuditor; haslo albo sekret tokenu tylko
-w pamieci; certyfikat weryfikowany zawsze; ksztalt API zostaje w tym pliku,
-a serwer dostaje te same plaskie pola co z Nutanixa.
+Te same zasady co przy Prism Central (patrz nutanix.py): łączy się agent,
+nie serwer; konto wystarczy z rolą PVEAuditor; hasło albo sekret tokenu tylko
+w pamięci; certyfikat weryfikowany zawsze; kształt API zostaje w tym pliku,
+a serwer dostaje te same płaskie pola co z Nutanixa.
 
-Logowanie na dwa sposoby, rozpoznawane po uzytkowniku:
+Logowanie na dwa sposoby, rozpoznawane po użytkowniku:
 
-* **token API** (zalecany) - uzytkownik w postaci "cmdb@pve!cmdb", haslo to
-  sekret tokenu; same GET-y z naglowkiem PVEAPIToken, bez zadnego zapisu,
-* **haslo** - uzytkownik z realmem ("cmdb@pve"); POST /access/ticket wydaje
+* **token API** (zalecany) - użytkownik w postaci "cmdb@pve!cmdb", hasło to
+  sekret tokenu; same GET-y z nagłówkiem PVEAPIToken, bez żadnego zapisu,
+* **hasło** - użytkownik z realmem ("cmdb@pve"); POST /access/ticket wydaje
   bilet (to jedyny POST i nic w klastrze nie zmienia), potem GET z ciasteczkiem.
-  Bilet wygasa sam po dwoch godzinach - API nie ma wylogowania.
+  Bilet wygasa sam po dwóch godzinach - API nie ma wylogowania.
 
-Wszystko pozostale to GET.
+Wszystko pozostałe to GET.
 
-Klastrem jest klaster Proxmoxa (nazwa z /cluster/status), hostem - wezel.
-Wezel bez klastra (pojedynczy serwer) nie ma klastra, tak jak host ESXi
+Klastrem jest klaster Proxmoxa (nazwa z /cluster/status), hostem - węzeł.
+Węzeł bez klastra (pojedynczy serwer) nie ma klastra, tak jak host ESXi
 poza klastrem w vCenter. Maszyny wirtualne QEMU i kontenery LXC to "VM";
-rozroznia je pole typ. Szablony pomijamy - nie dzialaja i nie sa maszynami.
+rozróżnia je pole typ. Szablony pomijamy - nie działają i nie są maszynami.
 
-Kolejnosc: lista wszystkich VM to jedno zapytanie (/cluster/resources), a
-szczegoly (UUID z SMBIOS, dyski, karty) - jedno na maszyne. Adresy IP i system
-podaje QEMU Guest Agent (dwa zapytania, tylko wlaczone maszyny z wlaczonym
-agentem goscia), a w LXC - lista interfejsow kontenera.
+Kolejność: lista wszystkich VM to jedno zapytanie (/cluster/resources), a
+szczegóły (UUID z SMBIOS, dyski, karty) - jedno na maszynę. Adresy IP i system
+podaje QEMU Guest Agent (dwa zapytania, tylko włączone maszyny z włączonym
+agentem gościa), a w LXC - lista interfejsów kontenera.
 """
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ API = "/api2/json"
 
 STANY = {"running": "ON", "stopped": "OFF", "paused": "SUSPENDED", "suspended": "SUSPENDED"}
 TYPY = {"qemu": "QEMU/KVM", "lxc": "LXC"}
-# ostype maszyny QEMU - tylko podpowiedz z konfiguracji, gdy agent goscia milczy.
+# ostype maszyny QEMU - tylko podpowiedź z konfiguracji, gdy agent gościa milczy.
 SYSTEMY_QEMU = {
     "l26": "Linux", "l24": "Linux 2.4", "win11": "Windows 11/2022/2025", "win10": "Windows 10/2016/2019",
     "win8": "Windows 8/2012", "win7": "Windows 7/2008 R2", "wvista": "Windows Vista/2008",
@@ -63,7 +63,7 @@ _JEDNOSTKI = {"": 1, "K": 2**10, "M": 2**20, "G": 2**30, "T": 2**40}
 
 
 class BladProxmox(BladPrism):
-    """Odczyt sie nie udal - komunikat trafia do panelu, wiec bez hasel."""
+    """Odczyt się nie udał - komunikat trafia do panelu, więc bez haseł."""
 
 
 class _BezPrzekierowan(urllib.request.HTTPRedirectHandler):
@@ -72,7 +72,7 @@ class _BezPrzekierowan(urllib.request.HTTPRedirectHandler):
 
 
 class ProxmoxVE:
-    """Minimalny klient API: token albo bilet z hasla, potem GET."""
+    """Minimalny klient API: token albo bilet z hasła, potem GET."""
 
     def __init__(self, adres: str, uzytkownik: str, haslo: str, ca_pem: str = "",
                  limit_czasu: int = LIMIT_CZASU):
@@ -80,7 +80,7 @@ class ProxmoxVE:
         self.token = "!" in uzytkownik
         self._konto = (uzytkownik, haslo)
         self._naglowki: dict[str, str] = {}
-        # Bez przekierowan: przekierowanie mogloby zaniesc token albo bilet
+        # Bez przekierowań: przekierowanie mogłoby zanieść token albo bilet
         # na inny host.
         self._opener = urllib.request.build_opener(
             urllib.request.HTTPSHandler(context=kontekst_tls(self.adres, ca_pem)), _BezPrzekierowan())
@@ -113,7 +113,7 @@ class ProxmoxVE:
     # --- zapytania ---
 
     def get(self, sciezka: str, parametry: dict | None = None, opcjonalne: bool = False):
-        """GET; przy opcjonalne=True blad (np. agent goscia nie dziala) daje None."""
+        """GET; przy opcjonalne=True błąd (np. agent gościa nie działa) daje None."""
         try:
             return self._zadanie("GET", sciezka, parametry)
         except BladProxmox:
@@ -143,7 +143,7 @@ class ProxmoxVE:
                 wynik = json.loads(surowe) if surowe.strip() else {}
                 return wynik.get("data") if isinstance(wynik, dict) else None
         except urllib.error.HTTPError as exc:
-            # Proxmox podaje przyczyne w wierszu statusu (np. "permission denied").
+            # Proxmox podaje przyczynę w wierszu statusu (np. "permission denied").
             powod = f" ({str(exc.reason)[:200]})" if exc.reason else ""
             if exc.code == 401:
                 raise BladProxmox("Proxmox odrzucił dane logowania (HTTP 401) - sprawdź użytkownika z realmem"
@@ -164,13 +164,13 @@ class ProxmoxVE:
             raise BladProxmox(f"Proxmox zwrócił odpowiedź, która nie jest JSON-em ({sciezka})") from None
 
 
-# --- splaszczenie odpowiedzi -------------------------------------------------
+# --- spłaszczenie odpowiedzi -------------------------------------------------
 
 def _opcje(wartosc) -> tuple[str, dict[str, str]]:
     """"local-lvm:vm-100-disk-0,size=32G,ssd=1" -> ("local-lvm:vm-100-disk-0", {"size": "32G", "ssd": "1"}).
 
-    Pierwszy element bez "=" to wartosc glowna (wolumen dysku); w karcie
-    sieciowej QEMU pierwszy element to "model=MAC" i trafia do slownika.
+    Pierwszy element bez "=" to wartość główna (wolumen dysku); w karcie
+    sieciowej QEMU pierwszy element to "model=MAC" i trafia do słownika.
     """
     glowna, opcje = "", {}
     for i, czesc in enumerate(str(wartosc or "").split(",")):
@@ -189,14 +189,14 @@ def _rozmiar(tekst) -> int | None:
 
 
 def _magazyn(wolumen: str) -> str | None:
-    """"local-lvm:vm-100-disk-0" -> "local-lvm"; urzadzenie (/dev/...) nie ma magazynu."""
+    """"local-lvm:vm-100-disk-0" -> "local-lvm"; urządzenie (/dev/...) nie ma magazynu."""
     if ":" not in wolumen or wolumen.startswith("/"):
         return None
     return _tekst(wolumen.split(":", 1)[0])
 
 
 def _bez_lokalnych(adres) -> str | None:
-    """Adres bez prefiksu; lokalne (petla, lacze) nic nie mowia o tym, gdzie maszyna stoi."""
+    """Adres bez prefiksu; lokalne (pętla, łącze) nic nie mówią o tym, gdzie maszyna stoi."""
     adres = str(adres or "").split("/", 1)[0].strip()
     if not adres or adres.startswith("127.") or adres.lower() in ("::1",) or adres.lower().startswith("fe80"):
         return None
@@ -278,7 +278,7 @@ def _ip_agenta_goscia(interfejsy) -> dict[str, list[str]]:
 
 
 def _ip_kontenera(interfejsy) -> dict[str, list[str]]:
-    """MAC -> adresy z /lxc/{vmid}/interfaces (dziala bez agenta w kontenerze)."""
+    """MAC -> adresy z /lxc/{vmid}/interfaces (działa bez agenta w kontenerze)."""
     wynik: dict[str, list[str]] = {}
     for interfejs in interfejsy or []:
         if not isinstance(interfejs, dict):
@@ -306,8 +306,8 @@ def vm(zasob: dict, konfiguracja: dict | None, klaster_id: str | None,
        agent_goscia: bool | None = None) -> dict:
     """Maszyna QEMU albo kontener LXC.
 
-    agent_goscia: True - QEMU Guest Agent odpowiedzial, False - maszyna dziala,
-    a agent nie odpowiada (albo jest wylaczony), None - nie dotyczy.
+    agent_goscia: True - QEMU Guest Agent odpowiedział, False - maszyna działa,
+    a agent nie odpowiada (albo jest wyłączony), None - nie dotyczy.
     """
     k = konfiguracja or {}
     typ = str(zasob.get("type") or "")
@@ -395,7 +395,7 @@ def _wersja(pve: ProxmoxVE) -> str | None:
 
 
 def wykonaj(pve: ProxmoxVE, rodzaj: str) -> dict:
-    """Test (logowanie, klaster i wezly) albo pelny odczyt. Zwraca tresc wyniku."""
+    """Test (logowanie, klaster i węzły) albo pełny odczyt. Zwraca treść wyniku."""
     start = time.monotonic()
     with pve:
         wersja = _wersja(pve)
@@ -447,7 +447,7 @@ def _maszyna(pve: ProxmoxVE, zasob: dict, klaster_id: str | None, wezel_online: 
         wlaczony = _opcje((konfiguracja or {}).get("agent"))
         if wlaczony[0] == "1" or wlaczony[1].get("enabled") == "1":
             # Wymaga VM.GuestAgent.Audit (PVE 9) albo VM.Monitor (PVE 8) - bez
-            # niego maszyna jest odczytana, tylko bez adresow i systemu.
+            # niego maszyna jest odczytana, tylko bez adresów i systemu.
             interfejsy = pve.get(sciezka + "/agent/network-get-interfaces", opcjonalne=True)
             osinfo = pve.get(sciezka + "/agent/get-osinfo", opcjonalne=True)
             if interfejsy is not None or osinfo is not None:
@@ -456,7 +456,7 @@ def _maszyna(pve: ProxmoxVE, zasob: dict, klaster_id: str | None, wezel_online: 
     return vm(zasob, konfiguracja, klaster_id, adresy, system, agent_goscia)
 
 
-# --- praca w petli monitora -------------------------------------------------
+# --- praca w pętli monitora -------------------------------------------------
 
 class CzytnikProxmox(CzytnikNutanix):
     nazwa = "Proxmox"

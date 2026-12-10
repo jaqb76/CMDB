@@ -1,4 +1,4 @@
-"""Regresja obrazow wklejonych w tresc maila, bez dostepu do skrzynki."""
+"""Regresja obrazów wklejonych w treść maila, bez dostępu do skrzynki."""
 from __future__ import annotations
 
 import base64

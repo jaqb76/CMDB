@@ -1,10 +1,10 @@
-"""Skrzynka helpdesku: odbior IMAP i wysylka SMTP.
+"""Skrzynka helpdesku: odbiór IMAP i wysyłka SMTP.
 
-Serwera pocztowego w tescie nie ma i byc nie moze, wiec podstawiamy atrapy
-polaczen. Sprawdzamy to, co dzieje sie POMIEDZY skrzynka a baza: czy
-wiadomosc zostaje oznaczona dopiero po zapisaniu, czy jedna wadliwa nie
-zatrzymuje reszty, czy odpowiedz niesie naglowki, po ktorych wroci do swojego
-zgloszenia, i czy komentarz wewnetrzny nie ma jak wyjsc na zewnatrz.
+Serwera pocztowego w teście nie ma i być nie może, więc podstawiamy atrapy
+połączeń. Sprawdzamy to, co dzieje się POMIĘDZY skrzynka a baza: czy
+wiadomość zostaje oznaczona dopiero po zapisaniu, czy jedna wadliwa nie
+zatrzymuje reszty, czy odpowiedź niesie nagłówki, po których wróci do swojego
+zgłoszenia, i czy komentarz wewnętrzny nie ma jak wyjść na zewnątrz.
 """
 from __future__ import annotations
 
@@ -92,7 +92,7 @@ def _mail(temat="Nie dziala drukarka", nadawca="Jan Kowalski <jan@bongo.pl>",
 
 
 class AtrapaIMAP:
-    """Skrzynka w pamieci. Notuje, co zostalo z wiadomosciami zrobione."""
+    """Skrzynka w pamięci. Notuje, co zostało z wiadomościami zrobione."""
 
     def __init__(self, wiadomosci: dict[bytes, bytes], psuj_fetch: set[bytes] | None = None):
         self.wiadomosci = wiadomosci
@@ -137,7 +137,7 @@ class AtrapaIMAP:
 
 
 class AtrapaSMTP:
-    """Serwer wysylkowy w pamieci."""
+    """Serwer wysyłkowy w pamięci."""
 
     wyslane: list = []
 
@@ -166,7 +166,7 @@ def smtp(monkeypatch):
     return AtrapaSMTP
 
 
-# --- odbior IMAP ------------------------------------------------------------
+# --- odbiór IMAP ------------------------------------------------------------
 
 def test_obieg_zaklada_zgloszenie_i_oznacza_wiadomosc(client, tenant_a, monkeypatch, smtp):
     atrapa = AtrapaIMAP({b"1": _mail()})
@@ -182,15 +182,15 @@ def test_obieg_zaklada_zgloszenie_i_oznacza_wiadomosc(client, tenant_a, monkeypa
         assert wynik["nowe"] == 1
         zgloszenie = db.execute(select(Zgloszenie)).scalar_one()
         assert zgloszenie.numer_pelny == "BON-1"
-        # Oznaczenie idzie PO zapisie: inaczej awaria miedzy jednym a drugim
-        # gubi zgloszenie, a wiadomosc zostaje przeczytana.
+        # Oznaczenie idzie PO zapisie: inaczej awaria między jednym a drugim
+        # gubi zgłoszenie, a wiadomość zostaje przeczytana.
         assert atrapa.oznaczone == [(b"1", "\\Seen")]
         assert atrapa.zalogowany is True
 
 
 def test_wadliwa_wiadomosc_nie_zatrzymuje_reszty(client, tenant_a, monkeypatch, smtp):
-    """Skrzynka ma isc dalej: jedna wiadomosc, ktorej nie da sie przyjac,
-    nie moze wstrzymac zgloszen, ktore czekaja za nia."""
+    """Skrzynka ma iść dalej: jedna wiadomość, której nie da się przyjąć,
+    nie może wstrzymać zgłoszeń, które czekają za nią."""
     atrapa = AtrapaIMAP({b"1": _mail(message_id="<a@bongo.pl>"),
                          b"2": _mail(message_id="<b@bongo.pl>", temat="Druga sprawa")},
                         psuj_fetch={b"1"})
@@ -206,7 +206,7 @@ def test_wadliwa_wiadomosc_nie_zatrzymuje_reszty(client, tenant_a, monkeypatch, 
         assert wynik["pobrane"] == 1
         tematy = [z.temat for z in db.execute(select(Zgloszenie)).scalars()]
         assert tematy == ["Druga sprawa"]
-        # Wiadomosc, ktorej nie pobralismy, zostaje nieoznaczona i wroci.
+        # Wiadomość, której nie pobraliśmy, zostaje nieoznaczona i wróci.
         assert atrapa.oznaczone == [(b"2", "\\Seen")]
 
 
@@ -226,8 +226,8 @@ def test_przenoszenie_do_folderu_zamiast_oznaczania(client, tenant_a, monkeypatc
 
 
 def test_blad_polaczenia_widac_w_panelu(client, tenant_a, monkeypatch):
-    """Skrzynka, ktora przestala sie logowac, wyglada z panelu tak samo jak
-    skrzynka, do ktorej nikt nie napisal - i to jest awaria cicha."""
+    """Skrzynka, która przestała się logować, wygląda z panelu tak samo jak
+    skrzynka, do której nikt nie napisał - i to jest awaria cicha."""
     def wybuch(konfiguracja):
         raise OSError("connection refused")
 
@@ -263,7 +263,7 @@ def test_udany_obieg_kasuje_poprzedni_blad(client, tenant_a, monkeypatch, smtp):
         assert konfiguracja.ostatnie_pobranie is not None
 
 
-# --- zalaczniki -------------------------------------------------------------
+# --- załączniki -------------------------------------------------------------
 
 def test_zalacznik_ladu_je_na_dysku_i_w_watku(client, tenant_a, monkeypatch, smtp, tmp_path):
     monkeypatch.setattr(
@@ -285,11 +285,11 @@ def test_zalacznik_ladu_je_na_dysku_i_w_watku(client, tenant_a, monkeypatch, smt
 
 
 def test_podglad_dostaje_tylko_prawdziwy_obrazek(client, tenant_a, monkeypatch, smtp, tmp_path):
-    """Typ pliku deklaruje nadawca, wiec sam naglowek nie wystarcza.
+    """Typ pliku deklaruje nadawca, więc sam nagłówek nie wystarcza.
 
-    Zrzut ekranu ma sie pokazac w watku od razu - to czesto cala tresc
-    zgloszenia. Ale "image/png", ktore w srodku jest czyms innym, wraca do
-    pobierania: podglad dostaja wylacznie pliki zgodne z wlasnym naglowkiem.
+    Zrzut ekranu ma się pokazać w wątku od razu - to często cała treść
+    zgłoszenia. Ale "image/png", które w środku jest czymś innym, wraca do
+    pobierania: podgląd dostają wyłącznie pliki zgodne z własnym nagłówkiem.
     """
     monkeypatch.setattr(
         "cmdb_server.services.helpdesk_poczta.katalog_zalacznikow", lambda: tmp_path
@@ -315,15 +315,15 @@ def test_podglad_dostaje_tylko_prawdziwy_obrazek(client, tenant_a, monkeypatch, 
     assert odp.headers["content-type"].startswith("image/png")
     assert odp.content == prawdziwy_png
 
-    # Plik, ktory tylko udaje obrazek, oraz SVG (potrafi nosic skrypty) -
-    # bez podgladu. Pobrac je nadal mozna, bo nic nie ginie.
+    # Plik, który tylko udaje obrazek, oraz SVG (potrafi nosić skrypty) -
+    # bez podglądu. Pobrać je nadal można, bo nic nie ginie.
     assert client.get(f"/helpdesk/zalacznik/{pliki['podszywacz.png']}/podglad").status_code == 404
     assert client.get(f"/helpdesk/zalacznik/{pliki['logo.svg']}/podglad").status_code == 404
     assert client.get(f"/helpdesk/zalacznik/{pliki['logo.svg']}").status_code == 200
 
 
 def test_nazwa_pliku_od_klienta_nie_dotyka_sciezki(client, tenant_a, monkeypatch, smtp, tmp_path):
-    """Klient moze przyslac "..\\..\\etc\\passwd" - nazwa z maila jest opisem,
+    """Klient może przysłać "..\\..\\etc\\passwd" - nazwa z maila jest opisem,
     a nie miejscem na dysku."""
     monkeypatch.setattr(
         "cmdb_server.services.helpdesk_poczta.katalog_zalacznikow", lambda: tmp_path
@@ -362,11 +362,11 @@ def test_zbyt_duzy_zalacznik_nie_przewraca_zgloszenia(client, tenant_a, monkeypa
         assert db.execute(select(ZalacznikWpisu)).scalars().all() == []
 
 
-# --- odpowiedz na zamkniete i DW --------------------------------------------
+# --- odpowiedź na zamknięte i DW --------------------------------------------
 
 def test_odpowiedz_otwiera_zamkniete_zgloszenie(client, tenant_a, smtp):
-    """Zamkniete zgloszenia sa poza tablica - wiadomosc doklejona do takiego
-    watku nie trafilaby nikomu na oczy."""
+    """Zamknięte zgłoszenia są poza tablicą - wiadomość doklejona do takiego
+    wątku nie trafiłaby nikomu na oczy."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"])
         poczta.przyjmij(db, poczta.przeczytaj(_mail()))
@@ -385,10 +385,10 @@ def test_odpowiedz_otwiera_zamkniete_zgloszenie(client, tenant_a, smtp):
 
 
 def test_odpowiedz_zdejmuje_zgloszenie_z_oczekiwania(client, tenant_a, smtp):
-    """Czekalismy wlasnie na te wiadomosc - sprawa wraca do realizacji.
+    """Czekaliśmy właśnie na te wiadomość - sprawa wraca do realizacji.
 
-    Bez tego kolumna "Oczekuje" zbieralaby sprawy, na ktore klient juz odpisal,
-    i technik musialby przegladac ja recznie w poszukiwaniu odpowiedzi.
+    Bez tego kolumna "Oczekuje" zbierałaby sprawy, na które klient już odpisał,
+    i technik musiałby przeglądać ją ręcznie w poszukiwaniu odpowiedzi.
     """
     with SessionLocal() as db:
         _firma(db, tenant_a["id"])
@@ -423,8 +423,8 @@ def test_dw_klienta_wraca_w_odpowiedzi_technika(client, tenant_a, smtp):
 
         wyslana = smtp.wyslane[-1]
         assert wyslana["To"] == "jan@bongo.pl"
-        # Wlasny adres i sam zglaszajacy wypadaja z kopii: pierwszy wrocilby
-        # do nas, drugi dostalby wiadomosc dwa razy.
+        # Własny adres i sam zgłaszający wypadają z kopii: pierwszy wróciłby
+        # do nas, drugi dostałby wiadomość dwa razy.
         assert wyslana["Cc"] == "prezes@bongo.pl"
 
 
@@ -447,7 +447,7 @@ def test_dw_bierze_sie_z_ostatniej_wiadomosci_klienta(client, tenant_a, smtp):
         assert smtp.wyslane[-1]["Cc"] == "ksiegowosc@bongo.pl"
 
 
-# --- wysylka ----------------------------------------------------------------
+# --- wysyłka ----------------------------------------------------------------
 
 def test_odpowiedz_niesie_numer_i_naglowki_watku(client, tenant_a, smtp):
     with SessionLocal() as db:
@@ -465,14 +465,14 @@ def test_odpowiedz_niesie_numer_i_naglowki_watku(client, tenant_a, smtp):
         assert wyslana["Subject"] == "Re: [BON-1] Nie dziala drukarka"
         assert wyslana["In-Reply-To"] == "<k1@bongo.pl>"
         assert "Pozdrawiamy, Helpdesk" in wyslana.get_content()
-        # Message-ID wychodzacej wiadomosci zapisujemy, bo klient przysle go
+        # Message-ID wychodzącej wiadomości zapisujemy, bo klient przyśle go
         # z powrotem w In-Reply-To.
         assert wpis.message_id == wyslana["Message-ID"]
         assert wpis.wyslano_o is not None and wpis.blad_wysylki is None
 
 
 def test_odpowiedz_klienta_na_nasza_wiadomosc_wraca_do_zgloszenia(client, tenant_a, smtp):
-    """Pelne kolko: wysylamy, klient odpowiada na to, co dostal, i trafia
+    """Pełne kółko: wysyłamy, klient odpowiada na to, co dostał, i trafia
     z powrotem do swojej sprawy."""
     with SessionLocal() as db:
         _skrzynka(db)
@@ -496,8 +496,8 @@ def test_odpowiedz_klienta_na_nasza_wiadomosc_wraca_do_zgloszenia(client, tenant
 
 
 def test_komentarz_wewnetrzny_nie_ma_jak_wyjsc(client, tenant_a, smtp):
-    """Rodzaj wpisu sprawdzamy w jedynym miejscu, przez ktore tresc wychodzi
-    na zewnatrz - nie polegamy na tym, ze kazdy widok o tym pamieta."""
+    """Rodzaj wpisu sprawdzamy w jedynym miejscu, przez które treść wychodzi
+    na zewnątrz - nie polegamy na tym, że każdy widok o tym pamięta."""
     with SessionLocal() as db:
         _skrzynka(db)
         _firma(db, tenant_a["id"])
@@ -517,7 +517,7 @@ def test_komentarz_wewnetrzny_nie_ma_jak_wyjsc(client, tenant_a, smtp):
 
 
 def test_nieudana_wysylka_zostawia_tresc_w_watku(client, tenant_a, monkeypatch):
-    """Awaria SMTP nie moze skasowac odpowiedzi, ktora technik wlasnie napisal."""
+    """Awaria SMTP nie może skasować odpowiedzi, która technik właśnie napisał."""
     import smtplib
 
     monkeypatch.setattr(
@@ -542,7 +542,7 @@ def test_nieudana_wysylka_zostawia_tresc_w_watku(client, tenant_a, monkeypatch):
         assert "serwer nie odpowiada" in niewyslane[0].blad_wysylki
 
 
-# --- potwierdzenie przyjecia ------------------------------------------------
+# --- potwierdzenie przyjęcia ------------------------------------------------
 
 def test_nowe_zgloszenie_dostaje_potwierdzenie_z_numerem(client, tenant_a, monkeypatch, smtp):
     atrapa = AtrapaIMAP({b"1": _mail()})
@@ -558,8 +558,8 @@ def test_nowe_zgloszenie_dostaje_potwierdzenie_z_numerem(client, tenant_a, monke
         wyslana = smtp.wyslane[-1]
         assert "BON-1" in wyslana.get_content()
         assert wyslana["To"] == "jan@bongo.pl"
-        # Potwierdzenie jest wiadomoscia do klienta, wiec widnieje w watku -
-        # technik ma widziec, co dokladnie klient dostal.
+        # Potwierdzenie jest wiadomością do klienta, więc widnieje w wątku -
+        # technik ma widzieć, co dokładnie klient dostał.
         zgloszenie = db.execute(select(Zgloszenie)).scalar_one()
         wpisy = [w.rodzaj for w in db.execute(
             select(helpdesk.WpisZgloszenia).where(
@@ -570,11 +570,11 @@ def test_nowe_zgloszenie_dostaje_potwierdzenie_z_numerem(client, tenant_a, monke
 
 
 def test_potwierdzenie_zostawia_zgloszenie_nowym(client, tenant_a, monkeypatch, smtp):
-    """Automat pisze do klienta, ale nikt nie zaczal jeszcze pracy.
+    """Automat pisze do klienta, ale nikt nie zaczął jeszcze pracy.
 
-    Gdyby potwierdzenie ustawialo "Oczekuje", kolumna "Nowe" na tablicy bylaby
-    zawsze pusta i nie dalo by sie odroznic sprawy swiezej od takiej, ktora
-    ktos juz obejrzal. Status rusza dopiero odpowiedz napisana przez technika.
+    Gdyby potwierdzenie ustawiało "Oczekuje", kolumna "Nowe" na tablicy byłaby
+    zawsze pusta i nie dałoby się odróżnić sprawy świeżej od takiej, która
+    ktoś już obejrzał. Status rusza dopiero odpowiedź napisana przez technika.
     """
     atrapa = AtrapaIMAP({b"1": _mail()})
     monkeypatch.setattr(helpdesk_imap, "_polaczenie", lambda konfiguracja: atrapa)
@@ -586,7 +586,7 @@ def test_potwierdzenie_zostawia_zgloszenie_nowym(client, tenant_a, monkeypatch, 
 
         helpdesk_imap.pobierz(db)
 
-        assert smtp.wyslane, "potwierdzenie mialo pojsc"
+        assert smtp.wyslane, "potwierdzenie miało pójść"
         assert db.execute(select(Zgloszenie)).scalar_one().status == STATUS_NOWE
 
 
@@ -628,7 +628,7 @@ def test_wylaczone_potwierdzenie_nic_nie_wysyla(client, tenant_a, monkeypatch, s
 
 def test_nierozpoznana_domena_nie_dostaje_zadnej_odpowiedzi(client, tenant_a, monkeypatch, smtp):
     """Cisza jest tu celowa: odpowiadanie nieznanym nadawcom potwierdza im,
-    ze adres istnieje i jest czytany."""
+    że adres istnieje i jest czytany."""
     atrapa = AtrapaIMAP({b"1": _mail(nadawca="anna@gmail.com", message_id="<obca@gmail.com>")})
     monkeypatch.setattr(helpdesk_imap, "_polaczenie", lambda konfiguracja: atrapa)
 

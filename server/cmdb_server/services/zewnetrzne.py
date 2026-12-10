@@ -1,23 +1,23 @@
 """Logowanie kontem Google, Microsoft albo GitHub.
 
-Konto u zewnetrznego dostawcy mowi tylko, KIM ktos jest - nie, w jakiej
+Konto u zewnętrznego dostawcy mówi tylko, KIM ktoś jest - nie, w jakiej
 firmie pracuje ani co mu wolno. Dlatego samo zalogowanie przez Google nie
-daje zadnego dostepu: konto zewnetrzne dziala wylacznie wtedy, gdy zostalo
-wczesniej powiazane z kontem CMDB - z zaproszenia albo przez zalogowana osobe.
+daje żadnego dostępu: konto zewnętrzne działa wyłącznie wtedy, gdy zostało
+wcześniej powiązane z kontem CMDB - z zaproszenia albo przez zalogowaną osobę.
 Uprawnienia zawsze nadaje CMDB.
 
 Przebieg (authorization code + PKCE):
   1. ``adres_autoryzacji`` - przekierowanie do dostawcy ze ``state``,
-     ``nonce`` i ``code_challenge`` zapamietanymi w podpisanym ciasteczku,
+     ``nonce`` i ``code_challenge`` zapamiętanymi w podpisanym ciasteczku,
   2. dostawca wraca z kodem, ``tozsamosc_z_kodu`` wymienia go na tokeny
      i zwraca ``Tozsamosc(dostawca, sub, email)``.
 
-id_token od Google i Microsoft dostajemy bezposrednio z endpointu tokenow
-przez TLS, wiec - zgodnie z OpenID Connect Core 3.1.3.7 - weryfikacja TLS
-zastepuje sprawdzanie podpisu. Pozostale pola (iss, aud, exp, nonce)
+id_token od Google i Microsoft dostajemy bezpośrednio z endpointu tokenów
+przez TLS, więc - zgodnie z OpenID Connect Core 3.1.3.7 - weryfikacja TLS
+zastępuje sprawdzanie podpisu. Pozostałe pola (iss, aud, exp, nonce)
 sprawdzamy zawsze. GitHub nie ma OIDC: pytamy jego API o /user i /user/emails.
 
-Zapytania HTTP ida przez ``zapytanie_http`` - testy podstawiaja tam atrape.
+Zapytania HTTP idą przez ``zapytanie_http`` - testy podstawiają tam atrapę.
 """
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ WYDAWCA_MICROSOFT = re.compile(r"^https://login\.microsoftonline\.com/[0-9a-f-]{
 
 
 class BladZewnetrzny(RuntimeError):
-    """Dostawca odmowil albo zwrocil cos, czemu nie ufamy."""
+    """Dostawca odmówił albo zwrócił coś, czemu nie ufamy."""
 
 
 @dataclass(frozen=True)
@@ -132,7 +132,7 @@ def adres_autoryzacji(stan: dict, adres_zwrotny: str, podpowiedz: str | None = N
     }
     if d.oidc:
         parametry["nonce"] = stan["nonce"]
-        # Za kazdym razem wybor konta - wspolny komputer nie loguje po cichu
+        # Za każdym razem wybór konta - wspólny komputer nie loguje po cichu
         # ostatniej osoby.
         parametry["prompt"] = "select_account"
     if podpowiedz:
@@ -140,7 +140,7 @@ def adres_autoryzacji(stan: dict, adres_zwrotny: str, podpowiedz: str | None = N
     return d.autoryzacja + "?" + urllib.parse.urlencode(parametry)
 
 
-# --- krok 2: kod -> tozsamosc -----------------------------------------------
+# --- krok 2: kod -> tożsamość -----------------------------------------------
 
 def _zapytanie_domyslne(metoda: str, adres: str, dane: dict | None = None,
                         naglowki: dict | None = None) -> dict | list:
@@ -216,9 +216,9 @@ def tozsamosc_z_kodu(stan: dict, kod: str, adres_zwrotny: str) -> Tozsamosc:
         email = dane.get("email") or dane.get("preferred_username")
         if d.klucz == "google" and dane.get("email_verified") is False:
             email = None
-        # Microsoft: sub jest staly dla pary (osoba, aplikacja) - dokladnie tego
-        # potrzebujemy. Dodajemy tid, zeby ten sam sub w dwoch dzierzawach nie
-        # mogl sie pomylic.
+        # Microsoft: sub jest stały dla pary (osoba, aplikacja) - dokładnie tego
+        # potrzebujemy. Dodajemy tid, żeby ten sam sub w dwóch dzierżawach nie
+        # mógł się pomylić.
         sub = str(dane["sub"]) if d.klucz != "microsoft" else f"{dane.get('tid', '')}:{dane['sub']}"
         return Tozsamosc(d.klucz, sub, (email or "").lower() or None, dane.get("name"))
 

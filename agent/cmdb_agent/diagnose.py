@@ -1,14 +1,14 @@
-"""Diagnostyka polaczenia z serwerem: 'cmdb-agent doctor'.
+"""Diagnostyka połączenia z serwerem: 'cmdb-agent doctor'.
 
-Rejestracja, ktora sie zawiesza, nie mowi nic o przyczynie - agent czeka do
-konca limitu i dopiero wtedy zglasza blad. Ten modul rozklada polaczenie na
-etapy i mierzy kazdy z osobna, wiec od razu widac, ktory zawodzi:
+Rejestracja, która się zawiesza, nie mówi nic o przyczynie - agent czeka do
+końca limitu i dopiero wtedy zgłasza błąd. Ten moduł rozkłada połączenie na
+etapy i mierzy każdy z osobną, więc od razu widać, który zawodzi:
 
     nazwa -> adresy -> TCP -> TLS -> HTTP
 
-Najczestsze przypadki, ktore to wychwytuje:
-  * 'localhost' rozwiazuje sie na ::1, a serwer nasluchuje tylko na IPv4,
-  * zapora odrzuca pakiety po cichu (TCP wisi do konca limitu),
+Najczęstsze przypadki, które to wychwytuje:
+  * 'localhost' rozwiązuje się na ::1, a serwer nasłuchuje tylko na IPv4,
+  * zapora odrzuca pakiety po cichu (TCP wisi do końca limitu),
   * certyfikat serwera nie jest podpisany przez wskazany plik CA.
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ from urllib.parse import urlsplit
 
 from .transport import build_ssl_context
 
-# Krotki limit - chodzi o szybka odpowiedz, nie o doprowadzenie polaczenia.
+# Krotki limit - chodzi o szybka odpowiedź, nie o doprowadzenie połączenia.
 PROBE_TIMEOUT = 5.0
 
 
@@ -50,10 +50,10 @@ class Step:
     def is_error(self) -> bool:
         """Tylko to przesadza o werdykcie.
 
-        Nieudana proba na jednym z kilku adresow nie jest bledem, jesli inny
-        adres dziala - klient i tak przechodzi do kolejnego. Traktowanie jej
-        jak awarii dawalo werdykt "polaczenie nie dziala" mimo dzialajacego
-        polaczenia."""
+        Nieudana próba na jednym z kilku adresów nie jest błędem, jeśli inny
+        adres działa - klient i tak przechodzi do kolejnego. Traktowanie jej
+        jak awarii dawało werdykt "połączenie nie działa" mimo działającego
+        połączenia."""
         return self.status == ERROR
 
     def render(self) -> str:
@@ -84,7 +84,7 @@ def resolve(host: str, port: int) -> tuple[list[tuple], Step]:
 
 
 def probe_tcp(addrinfo: list[tuple]) -> tuple[tuple | None, list[Step]]:
-    """Sprawdza KAZDY zwrocony adres osobno - to tu wychodzi problem z IPv6."""
+    """Sprawdza KAŻDY zwrócony adres osobno - to tu wychodzi problem z IPv6."""
     steps: list[Step] = []
     working = None
     for family, socktype, proto, _, sockaddr in addrinfo:
@@ -132,8 +132,8 @@ def probe_tls(host: str, sockaddr, family, ca_bundle: str | None) -> Step:
         return Step("Uzgodnienie TLS", OK, f"{version}, CN={subject.get('commonName', '?')}", seconds)
 
     if isinstance(error, ssl.SSLCertVerificationError):
-        # Rozrozniamy przyczyny - inaczej odsylamy uzytkownika po zly plik CA,
-        # podczas gdy problemem jest nazwa hosta albo data waznosci.
+        # Rozróżniamy przyczyny - inaczej odsyłamy użytkownika po zły plik CA,
+        # podczas gdy problemem jest nazwa hosta albo data ważności.
         reason = (getattr(error, "verify_message", "") or str(error)).lower()
         if "hostname mismatch" in reason or "doesn't match" in reason:
             detail = f"certyfikat nie obejmuje nazwy '{host}' - użyj nazwy lub adresu z certyfikatu"
@@ -185,9 +185,9 @@ def run_diagnostics(server_url: str, ca_bundle: str | None = None) -> tuple[list
 
     working, tcp_steps = probe_tcp(addrinfo)
 
-    # Jesli ktorykolwiek adres dziala, nieudane proby na pozostale nie sa
-    # awaria - klient przechodzi do kolejnego adresu z listy. Kosztuja jednak
-    # czas przy KAZDYM zadaniu, wiec zglaszamy je jako ostrzezenie.
+    # Jeśli którykolwiek adres działa, nieudane próby na pozostałe nie są
+    # awaria - klient przechodzi do kolejnego adresu z listy. Kosztują jednak
+    # czas przy KAŻDYM żądaniu, więc zgłaszamy je jako ostrzeżenie.
     wasted = 0.0
     if working is not None:
         for step in tcp_steps:

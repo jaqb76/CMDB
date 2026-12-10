@@ -1,9 +1,9 @@
 """Panel superadmina: katalogi AD/LDAP i mapowanie grup na role.
 
-Katalog firmy daje role wylacznie w tej firmie. Katalog operatora (bez firmy)
-jest jedynym, ktory moze dac superadmina, audytora i technika helpdesku -
-patrz services/tozsamosc. Te reguly sa sprawdzane tu, przy zapisie mapowania,
-i drugi raz przy liczeniu uprawnien.
+Katalog firmy daje role wyłącznie w tej firmie. Katalog operatora (bez firmy)
+jest jedynym, który może dać superadmina, audytora i technika helpdesku -
+patrz services/tozsamosc. Te reguły są sprawdzane tu, przy zapisie mapowania,
+i drugi raz przy liczeniu uprawnień.
 """
 from __future__ import annotations
 
@@ -208,7 +208,7 @@ def szczegoly(
 
 
 def _sprawdz_uzytkownika(db: Session, kat: KatalogTozsamosci, login: str) -> dict:
-    """Co katalog wie o osobie i jaka role dostanie - bez logowania jej."""
+    """Co katalog wie o osobie i jaką rolę dostanie - bez logowania jej."""
     try:
         klient = ldap.klient(kat)
         wpis = klient.znajdz(login)
@@ -325,7 +325,7 @@ def synchronizuj(katalog_id: str, request: Request, csrf_token: str = Form(""),
 @router.post("/{katalog_id}/usun")
 def usun(katalog_id: str, request: Request, csrf_token: str = Form(""),
          user: PortalUser = Depends(require_superadmin), db: Session = Depends(get_db)) -> Response:
-    """Usuwa katalog. Jego konta zostaja, ale sa wylaczone - nie maja hasla CMDB."""
+    """Usuwa katalog. Jego konta zostają, ale są wyłączone - nie mają hasła CMDB."""
     sprawdz_csrf(user, csrf_token)
     kat = _katalog(db, katalog_id)
     for konto in db.execute(select(PortalUser).where(PortalUser.katalog_id == kat.id)).scalars():
@@ -361,7 +361,7 @@ def dodaj_mapowanie(
     identyfikator = identyfikator.strip()
     dozwolone = ROLE_KATALOGU_OPERATORA if kat.operatora else ROLE_KATALOGU_FIRMY
     if rola not in dozwolone:
-        # Granica firmy: katalog klienta nie moze dac uprawnien ponad firma.
+        # Granica firmy: katalog klienta nie może dać uprawnień ponad firma.
         return _wroc(f"/admin/katalogi/{kat.id}",
                      blad="Ta rola nie jest dostępna w tym katalogu. Superadmina, audytora "
                           "i techników nadaje tylko katalog operatora.")

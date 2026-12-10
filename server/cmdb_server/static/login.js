@@ -1,5 +1,5 @@
-// Podpowiedz pod polem loginu: czy haslo sprawdzi AD firmy, czy CMDB.
-// Uzytkownik niczego nie wybiera - sposob wynika z domeny loginu. Serwer nie
+// Podpowiedź pod polem loginu: czy hasło sprawdzi AD firmy, czy CMDB.
+// Użytkownik niczego nie wybiera - sposób wynika z domeny loginu. Serwer nie
 // zdradza, czy konto istnieje: nieznana domena to zawsze "konto lokalne".
 (function () {
   "use strict";
@@ -49,7 +49,7 @@
     fetch("/login/sposob?login=" + encodeURIComponent(pole.value.trim()), { credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (dane) { if (dane && domena(pole.value) === d) pokaz(dane); })
-      .catch(function () { /* podpowiedz to dodatek - bez niej logowanie dziala */ });
+      .catch(function () { /* podpowiedź to dodatek - bez niej logowanie działa */ });
   }
 
   pole.addEventListener("input", function () {

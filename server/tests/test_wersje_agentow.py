@@ -1,9 +1,9 @@
-"""Widok wersji agentow dla administratora firmy.
+"""Widok wersji agentów dla administratora firmy.
 
-Dwie rzeczy sa tu wazne: administrator firmy ma WIDZIEC, gdzie aktualizacja
-nie doszla, ale nie ma jej zlecac - ktora wersja jest rozsylana, decyduje
-operator systemu. I druga: sprzet wpisany recznie nie ma agenta, wiec na
-zadnej z tych list nie ma czego szukac.
+Dwie rzeczy są tu ważne: administrator firmy ma WIDZIEĆ, gdzie aktualizacja
+nie doszła, ale nie ma jej zlecać - która wersja jest rozsyłana, decyduje
+operator systemu. I druga: sprzęt wpisany ręcznie nie ma agenta, więc na
+żadnej z tych list nie ma czego szukać.
 """
 from __future__ import annotations
 
@@ -48,8 +48,8 @@ def test_administrator_firmy_widzi_wersje_swoich_agentow(client, tenant_a, make_
 
 
 def test_wpis_reczny_nie_zalega_z_aktualizacja(client, tenant_a, make_user):
-    """Sprzet bez agenta nie ma czego aktualizowac - na liscie wygladalby jak
-    maszyna zalegajaca z wersja."""
+    """Sprzęt bez agenta nie ma czego aktualizować - na liście wyglądałby jak
+    maszyna zalegająca z wersją."""
     _maszyna_z_agentem(client, tenant_a)
     _wpis_reczny(tenant_a["id"])
     _zalogowany(client, tenant_a, make_user)
@@ -60,17 +60,17 @@ def test_wpis_reczny_nie_zalega_z_aktualizacja(client, tenant_a, make_user):
 
 
 def test_widok_zleca_wersje_ale_nie_publikuje_wydan(client, tenant_a, make_user):
-    """Ktora z OPUBLIKOWANYCH wersji ma stanac na maszynie, rozstrzyga ten, kto
-    obsluguje zgloszenie - administrator firmy albo technik helpdesku.
-    Publikowanie wydan zostaje u operatora systemu: kto wgrywa plik agenta,
-    decyduje o tym, co uruchomi sie na maszynach klientow."""
+    """Która z OPUBLIKOWANYCH wersji ma stanąć na maszynie, rozstrzyga ten, kto
+    obsługuje zgłoszenie - administrator firmy albo technik helpdesku.
+    Publikowanie wydań zostaje u operatora systemu: kto wgrywa plik agenta,
+    decyduje o tym, co uruchomi się na maszynach klientów."""
     _maszyna_z_agentem(client, tenant_a)
     _zalogowany(client, tenant_a, make_user)
 
     strona = client.get("/wersje-agentow").text
     assert 'name="release_id"' in strona
     assert 'action="/wersje-agentow/cel"' in strona
-    # Zadnego wgrywania pliku ani wejscia do panelu wydan.
+    # Żadnego wgrywania pliku ani wejścia do panelu wydań.
     tresc = strona.split('<main class="content">')[1]
     assert 'type="file"' not in tresc
     assert "/admin/wersje" not in tresc

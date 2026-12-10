@@ -1,8 +1,8 @@
 """Natywne API aplikacji Android.
 
-Uzywa tych samych kont, zakresow firm, regul zapisu i audytu co panel WWW.
-Token mobilny jest podpisana sesja uzytkownika przesylana w naglowku Bearer;
-nie jest tokenem agenta i nie jest akceptowany przez endpointy agentow.
+Używa tych samych kont, zakresów firm, reguł zapisu i audytu co panel WWW.
+Token mobilny jest podpisana sesja użytkownika przesyłana w nagłówku Bearer;
+nie jest tokenem agenta i nie jest akceptowany przez endpointy agentów.
 """
 from __future__ import annotations
 
@@ -53,8 +53,8 @@ router = APIRouter(prefix="/api/v1/mobile", tags=["mobile"])
 class LoginBody(BaseModel):
     email: str = Field(min_length=3, max_length=255)
     password: str = Field(min_length=1, max_length=1024)
-    # Kod z aplikacji uwierzytelniajacej - tylko dla kont z weryfikacja
-    # dwuetapowa. Brak kodu konczy sie 401 z naglowkiem X-CMDB-MFA: wymagany.
+    # Kod z aplikacji uwierzytelniającej - tylko dla kont z weryfikacją
+    # dwuetapowa. Brak kodu kończy się 401 z nagłówkiem X-CMDB-MFA: wymagany.
     code: str | None = Field(default=None, max_length=12)
 
 
@@ -99,8 +99,8 @@ def mobile_user(request: Request, db: Session = Depends(get_db)) -> PortalUser:
     if user is None or not user.is_active or data.get("sv") != user.session_version:
         raise HTTPException(401, "sesja została wycofana")
     if data.get("dev"):
-        # Token po biometrii: krotki i zwiazany z urzadzeniem - odlaczenie
-        # urzadzenia w panelu dziala od razu, nie po wygasnieciu tokenu.
+        # Token po biometrii: krotki i związany z urządzeniem - odłączenie
+        # urządzenia w panelu działa od razu, nie po wygaśnięciu tokenu.
         if time.time() - float(data.get("iat", 0)) > biometria.WAZNOSC_TOKENU_BIOMETRII:
             raise HTTPException(401, "token aplikacji wygasł",
                                 headers={"X-CMDB-Biometria": "odnow"})
@@ -112,8 +112,8 @@ def mobile_user(request: Request, db: Session = Depends(get_db)) -> PortalUser:
 
 
 def wymagaj_potwierdzenia(request: Request) -> None:
-    """Operacje zapisu po biometrii wymagaja jej swiezej - telefon zostawiony
-    odblokowany nie wystarcza. Aplikacja na naglowek X-CMDB-Potwierdz prosi
+    """Operacje zapisu po biometrii wymagają jej świeżej - telefon zostawiony
+    odblokowany nie wystarcza. Aplikacja na nagłówek X-CMDB-Potwierdz prosi
     o palec, pobiera nowy token i ponawia zapytanie."""
     data = getattr(request.state, "token_mobilny", None) or {}
     if data.get("dev") and time.time() - float(data.get("iat", 0)) > biometria.SWIEZOSC_POTWIERDZENIA:
@@ -124,17 +124,17 @@ def wymagaj_potwierdzenia(request: Request) -> None:
 def kontekst_firmy(
     db: Session, user: PortalUser, tenant_slug: str | None
 ) -> TenantContext | None:
-    """Firma, w ktorej pracuje to zapytanie - albo None, gdy nie da sie jej wskazac.
+    """Firma, w której pracuje to zapytanie - albo None, gdy nie da się jej wskazać.
 
     Trzy przypadki, te same co w panelu (``ui.resolve_tenant``): konto globalne
-    wskazuje firme naglowkiem, technik helpdesku wybiera z firm, ktore dostal,
-    a zwykle konto ma swoja firme na sztywno. Naglowek spoza listy konta nie
-    jest bledem, tylko wraca do pierwszej dozwolonej firmy - tak samo jak
+    wskazuje firmę nagłówkiem, technik helpdesku wybiera z firm, które dostał,
+    a zwykle konto ma swoją firmę na sztywno. Nagłówek spoza listy konta nie
+    jest błędem, tylko wraca do pierwszej dozwolonej firmy - tak samo jak
     parametr w adresie panelu.
 
-    Technik helpdesku czesto NIE NALEZY do zadnej firmy: jego uprawnienie to
-    wpisy w helpdesk_dostepy. Bez tej sciezki aplikacja pokazywala mu pusta
-    liste firm i nie dalo sie z niej wyjsc.
+    Technik helpdesku często NIE NALEŻY do żadnej firmy: jego uprawnienie to
+    wpisy w helpdesk_dostepy. Bez tej ścieżki aplikacja pokazywała mu pusta
+    listę firm i nie dało się z niej wyjść.
     """
     if widzi_wszystkie_firmy(user):
         if not tenant_slug:
@@ -237,7 +237,7 @@ def login(body: LoginBody, request: Request, db: Session = Depends(get_db)) -> d
     logowanie.wyczysc(db, body.email, ip)
     if konta_lokalne.potrzebny_drugi_krok(db, user):
         if not user.totp_wlaczone:
-            # Konfiguracja wymaga pokazania kodu QR - robi sie ja w panelu WWW.
+            # Konfiguracja wymaga pokazania kodu QR - robi się ją w panelu WWW.
             raise HTTPException(403, "Twoje konto wymaga weryfikacji dwuetapowej. Włącz ją, "
                                      "logując się raz w panelu WWW, potem wróć do aplikacji.")
         if not body.code:
@@ -258,15 +258,15 @@ def login(body: LoginBody, request: Request, db: Session = Depends(get_db)) -> d
 
 def _odpowiedz_logowania(db: Session, user: PortalUser, ip: str, akcja: str,
                          sposob: str) -> dict:
-    """Token aplikacji po udanym logowaniu - jedno miejsce, w ktorym powstaje."""
+    """Token aplikacji po udanym logowaniu - jedno miejsce, w którym powstaje."""
     settings = get_settings()
     user.last_login_at = utcnow()
     audit(db, None, action=akcja, target=user.email, detail={"sposob": sposob}, ip=ip,
           actor=user.email)
     db.commit()
     teraz = int(time.time())
-    # "pl" to chwila pelnego logowania - rejestracja urzadzenia do biometrii
-    # wymaga, zeby byla swieza.
+    # "pl" to chwila pełnego logowania - rejestracja urządzenia do biometrii
+    # wymaga, żeby była świeża.
     token = sign_session({"kind": "mobile", "uid": user.id, "sv": user.session_version,
                           "iat": teraz, "pl": teraz})
     tenant = db.get(Tenant, user.tenant_id) if user.tenant_id else None
@@ -305,7 +305,7 @@ def _urzadzenie_item(u: UrzadzenieMobilne) -> dict:
 @router.post("/devices")
 def register_device(body: DeviceBody, request: Request, user: PortalUser = Depends(mobile_user),
                     db: Session = Depends(get_db)) -> dict:
-    """Wlacza biometrie na tym telefonie. Tylko zaraz po pelnym logowaniu."""
+    """Włącza biometrie na tym telefonie. Tylko zaraz po pełnym logowaniu."""
     data = request.state.token_mobilny
     if data.get("dev") or time.time() - float(data.get("pl", 0)) > biometria.SWIEZOSC_REJESTRACJI:
         raise HTTPException(401, "zaloguj się hasłem, żeby włączyć biometrię",
@@ -343,7 +343,7 @@ def remove_device(device_id: str, request: Request, user: PortalUser = Depends(m
 @router.post("/auth/challenge")
 def challenge(body: ChallengeBody) -> dict:
     # Wyzwanie niczego nie zdradza i nie wymaga logowania: jest podpisane,
-    # wazne minute i przywiazane do identyfikatora urzadzenia.
+    # ważne minutę i przywiązane do identyfikatora urządzenia.
     return {"challenge": biometria.wyzwanie(body.device_id),
             "expires_in": biometria.WAZNOSC_WYZWANIA}
 
@@ -375,13 +375,13 @@ def login_biometric(body: BiometricBody, request: Request, db: Session = Depends
     }
 
 
-# --- logowanie kontem zewnetrznym w aplikacji --------------------------------
+# --- logowanie kontem zewnętrznym w aplikacji --------------------------------
 #
-# Aplikacja otwiera przegladarke systemowa na /login/zewn/<dostawca>?cel=mobile
+# Aplikacja otwiera przeglądarkę systemowa na /login/zewn/<dostawca>?cel=mobile
 # &wyzwanie=<S256 weryfikatora>. Po powrocie od dostawcy serwer przekierowuje
 # na adres aplikacji z jednorazowym kodem (RFC 8252), a aplikacja wymienia kod
-# na token, podajac weryfikator. Kod przechwycony przez inna aplikacje, ktora
-# zarejestrowala ten sam schemat adresu, jest bez weryfikatora bezuzyteczny.
+# na token, podając weryfikator. Kod przechwycony przez inną aplikację, która
+# zarejestrowała ten sam schemat adresu, jest bez weryfikatora bezużyteczny.
 
 ADRES_APLIKACJI = "pl.hubzso.cmdb:/logowanie"
 
@@ -433,7 +433,7 @@ def login_kodem(body: KodBody, request: Request, db: Session = Depends(get_db)) 
 
 @router.get("/auth/sposoby")
 def sposoby_logowania(login: str = Query("", max_length=320), db: Session = Depends(get_db)) -> dict:
-    """Dla ekranu logowania aplikacji: czy login to AD i jacy dostawcy sa wlaczeni."""
+    """Dla ekranu logowania aplikacji: czy login to AD i jacy dostawcy są włączeni."""
     from ..services import zewnetrzne
 
     return {
@@ -456,11 +456,11 @@ def _user_item(user: PortalUser, tenant: Tenant | None, ctx: TenantContext | Non
 @router.get("/me")
 def me(user: PortalUser = Depends(mobile_user), db: Session = Depends(get_db),
        tenant_slug: Annotated[str | None, Header(alias="X-CMDB-Tenant")] = None) -> dict:
-    """Konto razem z firma, w ktorej wlasnie pracuje.
+    """Konto razem z firmą, w której właśnie pracuje.
 
-    Firme wyznacza ta sama droga co dla reszty API, wiec technik helpdesku
-    dostaje tu firme, ktora wybral w aplikacji, a nie puste pole - i razem
-    z nia prawo do zapisu wyliczone dla tej firmy.
+    Firmę wyznacza ta sama droga co dla reszty API, więc technik helpdesku
+    dostaje tu firmę, która wybrał w aplikacji, a nie puste pole - i razem
+    z nią prawo do zapisu wyliczone dla tej firmy.
     """
     ctx = kontekst_firmy(db, user, tenant_slug)
     tenant = db.get(Tenant, ctx.tenant_id) if ctx else None
@@ -469,14 +469,14 @@ def me(user: PortalUser = Depends(mobile_user), db: Session = Depends(get_db),
 
 @router.get("/tenants")
 def tenants(user: PortalUser = Depends(mobile_user), db: Session = Depends(get_db)) -> list[dict]:
-    """Firmy, miedzy ktorymi to konto moze sie przelaczac.
+    """Firmy, między którymi to konto może się przełączać.
 
-    Ta sama lista co w pasku panelu (``auth.firmy_konta``): wlasna firma konta
-    ORAZ firmy nadane w helpdesku. Technik bez wlasnej firmy widzi tu te,
-    ktore obsluguje - wczesniej dostawal pusta liste i utykal na wyborze firmy.
+    Ta sama lista co w pasku panelu (``auth.firmy_konta``): własna firma konta
+    ORAZ firmy nadane w helpdesku. Technik bez własnej firmy widzi tu te,
+    które obsługuje - wcześniej dostawał pustą listę i utykał na wyborze firmy.
 
-    Nieaktywne firmy odpadaja takze kontu globalnemu: w aplikacji lista sluzy
-    do wyboru, a wybranie nieaktywnej firmy skonczyloby sie bledem.
+    Nieaktywne firmy odpadają także kontu globalnemu: w aplikacji lista służy
+    do wyboru, a wybranie nieaktywnej firmy skończyłoby się błędem.
     """
     return [{"id": row.id, "name": row.name, "slug": row.slug}
             for row in firmy_konta(db, user) if row.is_active]
@@ -545,25 +545,25 @@ def asset_detail(asset_id: str, ctx: TenantContext = Depends(mobile_context), db
         raise HTTPException(404, "nie znaleziono zasobu")
     reading = scoping.current_reading(db, ctx, asset_id)
     payload = reading.payload if reading else None
-    # Jak w panelu WWW: podatnosci liczymy przy wyswietleniu, bo dane o lukach
-    # zmieniaja sie niezaleznie od maszyny.
+    # Jak w panelu WWW: podatności liczymy przy wyświetleniu, bo dane o lukach
+    # zmieniają się niezależnie od maszyny.
     podatnosci = podatnosci_dla_telefonu(cve.dopasuj(db, payload)) if payload else None
     return {"asset": asset_item(row), "facts": row.facts or {}, "attributes": row.atrybuty or {},
             "current_report": payload, "vulnerabilities": podatnosci}
 
 
-# Telefon pokazuje liste do przewiniecia palcem, a nie zestawienie do eksportu.
-# Na Debianie potrafi byc kilkaset pozycji - ponad ten limit karta mowi, ile
-# zostalo, i odsyla do panelu WWW.
+# Telefon pokazuje listę do przewinięcia palcem, a nie zestawienie do eksportu.
+# Na Debianie potrafi być kilkaset pozycji - ponad ten limit karta mówi, ile
+# zostało, i odsyła do panelu WWW.
 PODATNOSCI_NA_TELEFON = 200
 
 
 def podatnosci_dla_telefonu(wynik: dict) -> dict:
     """Wynik cve.dopasuj okrojony do tego, co pokazuje karta w aplikacji.
 
-    Stan "nieznany" zostaje nieznanym: liczniki przychodza jako null, a nie
-    zero, zeby aplikacja nie pokazala "brak podatnosci" dla maszyny, ktorej
-    nie dalo sie sprawdzic.
+    Stan "nieznany" zostaje nieznanym: liczniki przychodzą jako null, a nie
+    zero, żeby aplikacja nie pokazała "brak podatności" dla maszyny, której
+    nie dało się sprawdzić.
     """
     pozycje = [p for p in wynik.get("entries") or [] if not p.get("inactive_kernel")]
     return {
@@ -737,7 +737,7 @@ def change_list(page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=
 @router.get("/audit")
 def audit_list(user: PortalUser = Depends(mobile_user), ctx: TenantContext = Depends(mobile_context),
                db: Session = Depends(get_db)) -> list[dict]:
-    # Te same zasady co w panelu (/audit): dziennik tylko dla administratora glownego.
+    # Te same zasady co w panelu (/audit): dziennik tylko dla administratora głównego.
     if not user.is_superadmin:
         raise HTTPException(403, "audyt jest dostępny tylko dla administratora głównego")
     rows = db.execute(select(AuditLog).where(AuditLog.tenant_id == ctx.tenant_id).order_by(AuditLog.created_at.desc()).limit(200)).scalars().all()

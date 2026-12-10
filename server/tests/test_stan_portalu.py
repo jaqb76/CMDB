@@ -21,7 +21,7 @@ def test_grupy_adresow():
 
 
 def test_procesy_sumuja_sie_w_bazie():
-    """Kazdy proces roboczy dopisuje swoje liczby do tego samego wiersza."""
+    """Każdy proces roboczy dopisuje swoje liczby do tego samego wiersza."""
     chwila = utcnow()
     ruch.zanotuj("/assets", 200, 40, chwila)
     ruch.zanotuj("/assets", 500, 3000, chwila)
@@ -52,7 +52,7 @@ def test_middleware_liczy_zapytania(client):
         db.query(StatystykaRuchu).delete()
         db.commit()
     client.get("/login")
-    client.get("/api/v1/health")      # sprawdzanie zywotnosci nie jest ruchem
+    client.get("/api/v1/health")      # sprawdzanie żywotności nie jest ruchem
     with SessionLocal() as db:
         ruch.zrzuc(db)
         grupy = {w.grupa: w.liczba for w in db.execute(select(StatystykaRuchu)).scalars()}

@@ -1,12 +1,12 @@
-"""Wspolne funkcje warstwy graficznej: uprawnienia i uruchamianie procesow.
+"""Wspólne funkcje warstwy graficznej: uprawnienia i uruchamianie procesów.
 
-Podzial uprawnien:
-  * ikona w zasobniku dziala jako zalogowany uzytkownik i tylko CZYTA status,
-  * zapis konfiguracji i wymuszona synchronizacja wymagaja administratora,
-    wiec uruchamiamy je jako osobny proces z podniesieniem uprawnien (UAC).
+Podział uprawnień:
+  * ikona w zasobniku działa jako zalogowany użytkownik i tylko CZYTA status,
+  * zapis konfiguracji i wymuszona synchronizacja wymagają administratora,
+    więc uruchamiamy je jako osobny proces z podniesieniem uprawnień (UAC).
 
-Dzieki temu nic, co chodzi caly czas na pulpicie, nie potrzebuje praw
-administratora ani dostepu do pliku z tokenem.
+Dzięki temu nic, co chodzi cały czas na pulpicie, nie potrzebuje praw
+administratora ani dostępu do pliku z tokenem.
 """
 from __future__ import annotations
 
@@ -38,10 +38,10 @@ def is_admin() -> bool:
 
 
 def agent_executable(gui: bool = False) -> tuple[str, list[str]]:
-    """Zwraca (program, argumenty poprzedzajace) do uruchomienia agenta.
+    """Zwraca (program, argumenty poprzedzające) do uruchomienia agenta.
 
-    Tray i worker korzystaja z jednego cmdb-agent.exe. Szukanie stalej nazwy
-    pozwala tez uruchomic zaktualizowany plik, gdy stary zostal przemianowany.
+    Tray i worker korzystają z jednego cmdb-agent.exe. Szukanie stałej nazwy
+    pozwala też uruchomić zaktualizowany plik, gdy stary został przemianowany.
     """
     if getattr(sys, "frozen", False):
         candidate = Path(sys.executable).parent / ("cmdb-agent.exe" if is_windows() else "cmdb-agent")
@@ -63,9 +63,9 @@ def run_agent(
 ):
     """Uruchamia agenta i czeka na wynik. Zwraca CompletedProcess.
 
-    extra_env pozwala nadpisac ustawienia na czas jednego wywolania - okno
-    ustawien korzysta z tego, zeby rejestracja odpowiadala szybko zamiast
-    wyczerpywac pelny budzet ponowien przewidziany dla pracy w tle.
+    extra_env pozwala nadpisać ustawienia na czas jednego wywołania - okno
+    ustawień korzysta z tego, żeby rejestracja odpowiadała szybko zamiast
+    wyczerpywać pełny budżet ponowień przewidziany dla pracy w tle.
     """
     program, prefix = agent_executable()
     command = [program, *prefix]
@@ -88,11 +88,11 @@ def run_agent(
 def run_agent_elevated(
     args: list[str], config_path: Path | None = None, gui: bool = False
 ) -> bool:
-    """Uruchamia agenta z podniesieniem uprawnien (okno UAC).
+    """Uruchamia agenta z podniesieniem uprawnień (okno UAC).
 
-    Zwraca True, jesli uzytkownik zaakceptowal monit. Nie czekamy na wynik -
+    Zwraca True, jeśli użytkownik zaakceptował monit. Nie czekamy na wynik -
     ShellExecute nie daje uchwytu do procesu bez dodatkowej gimnastyki,
-    a i tak odswiezamy status z pliku.
+    a i tak odświeżamy status z pliku.
     """
     if not is_windows():  # pragma: no cover - podnoszenie uprawnien tylko na Windows
         result = run_agent(args, config_path)
@@ -108,12 +108,12 @@ def run_agent_elevated(
     previous_reset = os.environ.get("PYINSTALLER_RESET_ENVIRONMENT")
     os.environ["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
     try:
-        # Wartosci > 32 oznaczaja powodzenie; 5 (ACCESS_DENIED) = uzytkownik odmowil.
-        # SW_HIDE dla pracy w tle; tylko konfiguracja ma otworzyc okno.
+        # Wartości > 32 oznaczają powodzenie; 5 (ACCESS_DENIED) = użytkownik odmówił.
+        # SW_HIDE dla pracy w tle; tylko konfiguracja ma otworzyć okno.
         result = ctypes.windll.shell32.ShellExecuteW(None, "runas", program, quoted, None, 1 if gui else 0)
         return int(result) > 32
     except (AttributeError, OSError) as exc:  # pragma: no cover - tylko Windows
-        log.error("nie udalo sie podniesc uprawnien: %s", exc)
+        log.error("nie udało się podnieść uprawnień: %s", exc)
         return False
     finally:
         if previous_reset is None:
@@ -123,10 +123,10 @@ def run_agent_elevated(
 
 
 def trigger_scheduled_task() -> bool:
-    """Wymusza przebieg zadania harmonogramu (dziala jako SYSTEM).
+    """Wymusza przebieg zadania harmonogramu (działa jako SYSTEM).
 
-    Instalator nadaje grupie Uzytkownicy prawo uruchomienia tego zadania,
-    wiec zwykle nie trzeba podnosic uprawnien.
+    Instalator nadaje grupie Użytkownicy prawo uruchomienia tego zadania,
+    więc zwykle nie trzeba podnosić uprawnień.
     """
     if not is_windows():
         return False
@@ -140,12 +140,12 @@ def trigger_scheduled_task() -> bool:
         )
         return result.returncode == 0
     except (OSError, subprocess.SubprocessError) as exc:
-        log.warning("nie udalo sie uruchomic zadania '%s': %s", TASK_NAME, exc)
+        log.warning("nie udało się uruchomić zadania '%s': %s", TASK_NAME, exc)
         return False
 
 
 def open_in_shell(path: Path) -> None:
-    """Otwiera plik domyslnym programem systemu (dziennik agenta)."""
+    """Otwiera plik domyślnym programem systemu (dziennik agenta)."""
     try:
         if is_windows():
             os.startfile(str(path))  # noqa: S606 - celowo, to jest akcja uzytkownika
@@ -154,4 +154,4 @@ def open_in_shell(path: Path) -> None:
         else:
             subprocess.Popen(["xdg-open", str(path)])
     except (OSError, AttributeError) as exc:
-        log.warning("nie moge otworzyc %s: %s", path, exc)
+        log.warning("nie mogę otworzyć %s: %s", path, exc)

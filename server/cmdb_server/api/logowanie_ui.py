@@ -1,7 +1,7 @@
-"""Strony logowania poza samym formularzem: kod TOTP, reset hasla, zaproszenia.
+"""Strony logowania poza samym formularzem: kod TOTP, reset hasła, zaproszenia.
 
-Wszystkie konczace sie zalogowaniem ida przez ``po_hasle``/``wydaj_sesje`` -
-jedno miejsce, w ktorym powstaje sesja panelu.
+Wszystkie kończące się zalogowaniem idą przez ``po_hasle``/``wydaj_sesje`` -
+jedno miejsce, w którym powstaje sesja panelu.
 """
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ def wydaj_sesje(request: Request, db: Session, user: PortalUser, sposob: str,
 
 
 def po_hasle(request: Request, db: Session, user: PortalUser, sposob: str) -> Response:
-    """Haslo sprawdzone. Sesja od razu albo najpierw kod z aplikacji."""
+    """Hasło sprawdzone. Sesja od razu albo najpierw kod z aplikacji."""
     if not konta_lokalne.potrzebny_drugi_krok(db, user):
         return wydaj_sesje(request, db, user, sposob)
     db.commit()
@@ -119,7 +119,7 @@ def formularz_kodu(request: Request, db: Session = Depends(get_db)) -> Response:
     user, dane = krok
     konfiguracja = None
     if not user.totp_wlaczone:
-        # Konto musi miec TOTP, a jeszcze go nie ma: ustawia je teraz.
+        # Konto musi mieć TOTP, a jeszcze go nie ma: ustawia je teraz.
         if not user.totp_szyfr:
             user.totp_szyfr = sekrety.zaszyfruj(konta_lokalne.nowy_sekret())
             db.commit()
@@ -165,7 +165,7 @@ def sprawdz_kod(request: Request, kod: str = Form(""), db: Session = Depends(get
     return wydaj_sesje(request, db, user, "lokalne+totp")
 
 
-# --- zapomniane haslo -------------------------------------------------------
+# --- zapomniane hasło -------------------------------------------------------
 
 @router.get("/haslo/zapomniane", response_class=HTMLResponse)
 def formularz_resetu(request: Request) -> Response:
@@ -174,16 +174,16 @@ def formularz_resetu(request: Request) -> Response:
 
 @router.post("/haslo/zapomniane")
 def zamow_reset(request: Request, email: str = Form(...), db: Session = Depends(get_db)) -> Response:
-    """Wysyla link, jesli konto istnieje i ma skad go wyslac.
+    """Wysyła link, jeśli konto istnieje i ma skąd go wysłać.
 
-    Odpowiedz jest zawsze ta sama - inaczej formularz sluzylby do sprawdzania,
-    kto ma konto. Konto z AD zmienia haslo w AD, nie tutaj.
+    Odpowiedź jest zawsze ta sama - inaczej formularz służyłby do sprawdzania,
+    kto ma konto. Konto z AD zmienia hasło w AD, nie tutaj.
     """
     adres = email.strip().lower()[:255]
     ip = client_ip(request)
     user = konta_lokalne.konto_do_resetu(db, adres)
-    # Najwyzej trzy linki na godzine na adres - formularz nie moze sluzyc
-    # do zasypywania czyjejs skrzynki.
+    # Najwyżej trzy linki na godzinę na adres - formularz nie może służyć
+    # do zasypywania czyjejś skrzynki.
     if user is not None and konta_lokalne.linkow_w_ostatniej_godzinie(db, adres) < 3:
         token = konta_lokalne.utworz_link(db, LINK_RESET, user.email, user=user,
                                           utworzyl=user.email)
@@ -232,7 +232,7 @@ def ustaw_nowe_haslo(token: str, request: Request, nowe: str = Form(...),
     from ..services import biometria
 
     user.password_hash = hash_password(nowe)
-    # Nowe haslo wylogowuje wszedzie - takze tego, kto moze znac stare.
+    # Nowe hasło wylogowuje wszędzie - także tego, kto może znać stare.
     user.session_version = PortalUser.session_version + 1
     biometria.odlacz_wszystkie(db, user.id, "nowe hasło z linku")
     link.uzyto = utcnow()
@@ -252,7 +252,7 @@ def formularz_zaproszenia(token: str, request: Request, db: Session = Depends(ge
 
 
 def przyjmij_zaproszenie(db: Session, link, password_hash: str) -> PortalUser:
-    """Zaklada konto opisane zaproszeniem. ValueError, gdy adres jest juz zajety."""
+    """Zakłada konto opisane zaproszeniem. ValueError, gdy adres jest już zajęty."""
     if db.execute(select(PortalUser).where(PortalUser.email == link.email)).scalar_one_or_none():
         raise ValueError("Konto o tym adresie już istnieje. Zaloguj się albo użyj "
                          "„Nie pamiętasz hasła?”.")
@@ -290,7 +290,7 @@ def przyjmij(token: str, request: Request, nowe: str = Form(...), powtorzone: st
     return po_hasle(request, db, konto, "zaproszenie")
 
 
-# --- wlasne konto: weryfikacja dwuetapowa -----------------------------------
+# --- własne konto: weryfikacja dwuetapowa -----------------------------------
 
 def _wroc_konto(komunikat: str = "", blad: str = "") -> RedirectResponse:
     parametr = f"?mfa={quote(komunikat)}" if komunikat else (f"?blad={quote(blad)}" if blad else "")
@@ -356,7 +356,7 @@ def dane_mfa_konta(db: Session, user: PortalUser, konfiguracja: bool) -> dict:
     return dane
 
 
-# --- konta zewnetrzne (Google, Microsoft, GitHub) ---------------------------
+# --- konta zewnętrzne (Google, Microsoft, GitHub) ---------------------------
 
 CIASTECZKO_OAUTH = "cmdb_oauth"
 
@@ -520,7 +520,7 @@ def dane_zewnetrzne_konta(db: Session, user: PortalUser) -> dict:
 
 
 
-# --- wlasne konto: telefony z biometria --------------------------------------
+# --- własne konto: telefony z biometrią --------------------------------------
 
 @router.post("/konto/urzadzenia/{urzadzenie_id}/odlacz")
 def odlacz_urzadzenie(urzadzenie_id: str, request: Request, csrf_token: str = Form(""),

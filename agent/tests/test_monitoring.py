@@ -1,11 +1,11 @@
-"""Monitorowanie uslug - strona agenta.
+"""Monitorowanie usług - strona agenta.
 
-Sondy chodza po prawdziwym gniezdzie i prawdziwym TLS, a nie po zaslepce:
-caly sens tego modulu polega na tym, co widac z drugiej strony polaczenia,
-wiec zaslepiony ``socket`` sprawdzalby wylacznie zaslepke.
+Sondy chodzą po prawdziwym gnieździe i prawdziwym TLS, a nie po zaślepce:
+cały sens tego modułu polega na tym, co widać z drugiej strony połączenia,
+więc zaślepiony ``socket`` sprawdzałby wyłącznie zaślepkę.
 
-Osobno sprawdzamy skladanie przerw i redukcje ruchu - to one decyduja o tym,
-czy doba monitorowania co minute to 96 wierszy, czy 1440.
+Osobno sprawdzamy składanie przerw i redukcje ruchu - to one decydują o tym,
+czy doba monitorowania co minutę to 96 wierszy, czy 1440.
 """
 from __future__ import annotations
 
@@ -23,11 +23,11 @@ from cmdb_agent import monitoring
 # --- zaplecze: certyfikat i serwer TLS --------------------------------------
 
 def wystaw_certyfikat(dni_waznosci: int, nazwa: str = "cmdb-test.local"):
-    """Certyfikat self-signed o zadanej pozostalej waznosci.
+    """Certyfikat self-signed o zadanej pozostałej ważności.
 
-    Sam agent certyfikatow nie wystawia ani nie rozbiera - w bibliotece
+    Sam agent certyfikatów nie wystawia ani nie rozbiera - w bibliotece
     standardowej nie ma parsera X.509. Tu korzystamy z cryptography, bo jest
-    ono zaleznoscia TESTOW, a nie agenta.
+    ono zależnością TESTÓW, a nie agenta.
     """
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
@@ -122,7 +122,7 @@ def test_tcp_rozroznia_port_otwarty_od_zamknietego():
     with serwer_tcp() as port:
         wynik = monitoring.sonduj(cel(port, protokol="tcp"))
     assert wynik.dostepna is True
-    assert wynik.odcisk is None  # bez TLS nie ma czego zdejmowac
+    assert wynik.odcisk is None  # bez TLS nie ma czego zdejmować
     assert wynik.adres == "127.0.0.1"
 
     zamkniety = monitoring.sonduj(cel(wolny_port(), protokol="tcp"))
@@ -131,21 +131,21 @@ def test_tcp_rozroznia_port_otwarty_od_zamknietego():
 
 
 def test_tls_liczy_odcisk_takze_bez_zaufanego_lancucha(tmp_path):
-    """Certyfikat wlasnego urzedu firmy to najczestszy przypadek wewnetrzny."""
+    """Certyfikat własnego urzędu firmy to najczęstszy przypadek wewnętrzny."""
     with serwer_tls(tmp_path, dni_waznosci=42) as port:
         wynik = monitoring.sonduj(cel(port, protokol="tls"), zdejmij_cert=True)
     assert wynik.dostepna is True
     assert wynik.tls_zestawione is True
     assert len(wynik.odcisk) == 64
     assert wynik.pem.startswith("-----BEGIN CERTIFICATE-----")
-    # Bez weryfikacji nie mowimy "zaufany" ani "niezaufany" - nie sprawdzalismy.
+    # Bez weryfikacji nie mówimy "zaufany" ani "niezaufany" - nie sprawdzaliśmy.
     assert wynik.cert_zaufany is None
 
 
 def test_niezaufany_lancuch_nie_przykrywa_dostepnosci(tmp_path):
-    """Usluga odpowiada, ale jej certyfikatu nie da sie zweryfikowac.
+    """Usługa odpowiada, ale jej certyfikatu nie da się zweryfikować.
 
-    To dwie osobne informacje i obie musza przetrwac: usluga dziala,
+    To dwie osobne informacje i obie muszą przetrwać: usługa działa,
     a certyfikat jest do naprawy.
     """
     with serwer_tls(tmp_path) as port:
@@ -158,7 +158,7 @@ def test_niezaufany_lancuch_nie_przykrywa_dostepnosci(tmp_path):
 
 
 def test_certyfikat_jedzie_tylko_gdy_o_niego_poprosimy(tmp_path):
-    """Odcisk liczymy zawsze, caly certyfikat wylacznie przy zmianie."""
+    """Odcisk liczymy zawsze, cały certyfikat wyłącznie przy zmianie."""
     with serwer_tls(tmp_path) as port:
         bez = monitoring.sonduj(cel(port), zdejmij_cert=False)
         z_certyfikatem = monitoring.sonduj(cel(port), zdejmij_cert=True)
@@ -172,14 +172,14 @@ def test_http_sprawdza_kod_odpowiedzi(tmp_path):
     with serwer_tls(tmp_path, odpowiedz=blad) as port:
         domyslny = monitoring.sonduj(cel(port))
         oczekiwany = monitoring.sonduj(cel(port, oczekiwany_kod=503))
-    # Otwarty port to nie to samo co dzialajaca aplikacja.
+    # Otwarty port to nie to samo co działająca aplikacja.
     assert domyslny.dostepna is False and domyslny.kod == 503
-    # ...chyba ze wlasnie tego kodu oczekujemy - np. od strony logowania.
+    # ...chyba że właśnie tego kodu oczekujemy - np. od strony logowania.
     assert oczekiwany.dostepna is True and oczekiwany.kod == 503
 
 
 def test_limit_czasu_konczy_sonde():
-    """Port, ktory przyjmuje polaczenie i milczy, nie moze zawiesic petli."""
+    """Port, który przyjmuje połączenie i milczy, nie może zawiesić pętli."""
     gniazdo = socket.socket()
     gniazdo.bind(("127.0.0.1", 0))
     gniazdo.listen(1)
@@ -200,7 +200,7 @@ def test_nieistniejaca_nazwa_nie_wywraca_sondy():
 
 def test_agent_nie_idzie_pod_adres_metadanych():
     """Agent bywa maszyna wirtualna u dostawcy - 169.254.169.254 odpowiada tam
-    usluga metadanych instancji, a nie usluga firmy."""
+    usługa metadanych instancji, a nie usługa firmy."""
     wynik = monitoring.sonduj(cel(80, host="169.254.169.254", protokol="tcp"))
     assert wynik.dostepna is False
     assert "link-local" in wynik.blad
@@ -213,12 +213,12 @@ def test_zabronione_adresy(adres):
 
 
 def test_petla_zwrotna_jest_dozwolona_dla_agenta():
-    """Agent stoi na maszynie klienta - usluga na tej samej maszynie to
-    calkiem zwyczajny cel. Zabrania jej dopiero serwer, przy zapisie celu."""
+    """Agent stoi na maszynie klienta - usługa na tej samej maszynie to
+    całkiem zwyczajny cel. Zabrania jej dopiero serwer, przy zapisie celu."""
     assert monitoring.powod_odmowy("127.0.0.1") is None
 
 
-# --- skladanie przerw -------------------------------------------------------
+# --- składanie przerw -------------------------------------------------------
 
 def chwila(sekundy: int) -> datetime.datetime:
     baza = datetime.datetime(2026, 9, 8, 12, 30, tzinfo=datetime.timezone.utc)
@@ -226,20 +226,20 @@ def chwila(sekundy: int) -> datetime.datetime:
 
 
 def test_przerwa_zaczyna_sie_przy_pierwszym_bledzie_nie_przy_potwierdzeniu():
-    """Inaczej z opisu przerwy znikalaby ta jej czesc, w ktorej usluga juz nie
-    dzialala, a agent jeszcze nie mial pewnosci."""
+    """Inaczej z opisu przerwy znikałaby ta jej część, w której usługa już nie
+    działała, a agent jeszcze nie miał pewności."""
     stan = monitoring.StanCelu(id="c1", okno_od=chwila(0))
     assert stan.zapisz(monitoring.Wynik(dostepna=False, blad="refused"), 2, chwila(10)) is None
     assert stan.otwarta["od"] == chwila(10).isoformat()
-    # Dopiero druga nieudana proba jest zdarzeniem wartym natychmiastowej wysylki.
+    # Dopiero druga nieudana próba jest zdarzeniem wartym natychmiastowej wysyłki.
     assert stan.zapisz(monitoring.Wynik(dostepna=False, blad="refused"), 2, chwila(70)) == "awaria"
     assert stan.otwarta["od"] == chwila(10).isoformat()
     assert stan.otwarta["sond"] == 2
 
 
 def test_koniec_przerwy_to_ostatnia_nieudana_sonda():
-    """Miedzy ostatnim bledem a pierwsza udana sonda uslugi nie bylo -
-    liczenie konca od tej udanej skracaloby kazda awarie o jeden odstep."""
+    """Między ostatnim błędem a pierwsza udana sonda usługi nie było -
+    liczenie końca od tej udanej skracałoby każdą awarię o jeden odstęp."""
     stan = monitoring.StanCelu(id="c1", okno_od=chwila(0))
     stan.zapisz(monitoring.Wynik(dostepna=False, blad="refused"), 1, chwila(34))
     stan.zapisz(monitoring.Wynik(dostepna=False, blad="refused"), 1, chwila(322))
@@ -253,7 +253,7 @@ def test_koniec_przerwy_to_ostatnia_nieudana_sonda():
 
 
 def test_raport_niesie_podsumowanie_zamiast_kazdej_sondy():
-    """To jest cala redukcja ruchu: 15 sond zamienia sie w jeden wiersz."""
+    """To jest cała redukcja ruchu: 15 sond zamienia się w jeden wiersz."""
     stan = monitoring.StanCelu(id="c1", okno_od=chwila(0))
     for numer in range(15):
         stan.zapisz(monitoring.Wynik(dostepna=True, czas_ms=8), 2, chwila(numer * 60))
@@ -262,8 +262,8 @@ def test_raport_niesie_podsumowanie_zamiast_kazdej_sondy():
     assert wpis["okno"] == {"od": chwila(0).isoformat(), "do": chwila(900).isoformat(),
                             "sond": 15, "udanych": 15}
     assert wpis["przerwy"] == []
-    # Po wyslaniu liczniki zeruja sie, a nowe okno zaczyna sie tam, gdzie
-    # skonczylo poprzednie - bez dziury i bez nakladania sie.
+    # Po wysłaniu liczniki zerują się, a nowe okno zaczyna się tam, gdzie
+    # skończyło poprzednie - bez dziury i bez nakładania się.
     assert stan.sond == 0 and stan.okno_od == chwila(900)
 
 
@@ -272,7 +272,7 @@ def test_trwajaca_przerwa_jedzie_w_raporcie_bez_konca_i_wraca_w_nastepnym():
     stan.zapisz(monitoring.Wynik(dostepna=False, blad="timeout"), 1, chwila(60))
     pierwszy = stan.do_wyslania(chwila(900))
     assert pierwszy["przerwy"][0]["do"] is None
-    # Poczatek przerwy jest jej tozsamoscia - serwer domknie ten sam wiersz.
+    # Początek przerwy jest jej tożsamością - serwer domknie ten sam wiersz.
     assert pierwszy["przerwy"][0]["od"] == chwila(60).isoformat()
 
     stan.zapisz(monitoring.Wynik(dostepna=True, czas_ms=7), 1, chwila(1000))
@@ -282,7 +282,7 @@ def test_trwajaca_przerwa_jedzie_w_raporcie_bez_konca_i_wraca_w_nastepnym():
 
 
 def test_cel_bez_sond_nie_trafia_do_raportu():
-    """Nie ma o czym mowic - a pusty wpis kosztowalby tyle samo co pelny."""
+    """Nie ma o czym mówić - a pusty wpis kosztowałby tyle samo co pełny."""
     stan = monitoring.StanCelu(id="c1", okno_od=chwila(0))
     assert stan.do_wyslania(chwila(900)) is None
 
@@ -292,18 +292,18 @@ def test_certyfikat_w_raporcie_tylko_przy_zmianie_odcisku():
     znany = monitoring.Wynik(dostepna=True, tls_zestawione=True,
                              odcisk="a" * 64, pem="PEM-STARY")
     stan.zapisz(znany, 2, chwila(60))
-    assert "pem" not in stan.tls          # serwer juz go zna
+    assert "pem" not in stan.tls          # serwer już go zna
     assert stan.tls["odcisk"] == "a" * 64
 
     nowy = monitoring.Wynik(dostepna=True, tls_zestawione=True,
                             odcisk="b" * 64, pem="PEM-NOWY")
     stan.zapisz(nowy, 2, chwila(120))
-    assert stan.tls["pem"] == "PEM-NOWY"  # odnowiony - trzeba go przeslac
+    assert stan.tls["pem"] == "PEM-NOWY"  # odnowiony - trzeba go przesłać
 
     wpis = stan.do_wyslania(chwila(900))
     stan.potwierdz_wyslanie(wpis)
     assert stan.znany_odcisk == "b" * 64
-    # Po potwierdzeniu ten sam certyfikat juz nie jedzie.
+    # Po potwierdzeniu ten sam certyfikat już nie jedzie.
     stan.zapisz(monitoring.Wynik(dostepna=True, tls_zestawione=True,
                                  odcisk="b" * 64, pem="PEM-NOWY"), 2, chwila(960))
     assert "pem" not in stan.tls
@@ -312,8 +312,8 @@ def test_certyfikat_w_raporcie_tylko_przy_zmianie_odcisku():
 # --- polityka ---------------------------------------------------------------
 
 def test_polityka_odrzuca_cel_z_zabojczym_odstepem():
-    """Serwer sprawdza to u siebie, ale agent nie moze na tym polegac:
-    to jego maszyne obciazy odstep ustawiony na sekunde."""
+    """Serwer sprawdza to u siebie, ale agent nie może na tym polegać:
+    to jego maszynę obciąży odstęp ustawiony na sekundę."""
     with pytest.raises(ValueError, match="odstęp sond"):
         monitoring.sprawdz_cel({"id": "c1", "host": "a.pl", "port": 443,
                                 "protokol": "https", "interwal_sekund": 1,
@@ -376,8 +376,8 @@ def polityka(cele=None, enabled=True) -> dict:
 
 
 def test_pobrana_polityka_musi_zgadzac_sie_z_maszyna():
-    """Zapisany stan NIGDY nie jest upowaznieniem - odpowiedz musi wracac
-    zwiazana z tym pytaniem i z ta maszyna."""
+    """Zapisany stan NIGDY nie jest upoważnieniem - odpowiedź musi wracać
+    związana z tym pytaniem i z tą maszyną."""
     klient = KlientZaslepka(polityka())
 
     def obca_odpowiedz(sciezka, token):
@@ -402,7 +402,7 @@ def test_jeden_bledny_cel_nie_wylacza_pozostalych():
 
 
 def test_odebrany_cel_przestaje_byc_sondowany():
-    """Odebranie celu w panelu ma go odebrac naprawde, razem z jego stanem."""
+    """Odebranie celu w panelu ma go odebrać naprawdę, razem z jego stanem."""
     klient = KlientZaslepka(polityka())
     monitor = monitoring.Monitor(klient, StanZaslepka())
     assert monitor.odswiez_polityke() is True
@@ -414,8 +414,8 @@ def test_odebrany_cel_przestaje_byc_sondowany():
 
 
 def test_nieudane_pobranie_polityki_nie_wylacza_monitorowania():
-    """Sondujemy dalej to, co juz mamy - cisza monitorowania wyglada tak samo
-    jak sprawna usluga i jest gorsza niz nieaktualna lista celow."""
+    """Sondujemy dalej to, co już mamy - cisza monitorowania wygląda tak samo
+    jak sprawna usługa i jest gorsza niż nieaktualna lista celów."""
     klient = KlientZaslepka(polityka())
     monitor = monitoring.Monitor(klient, StanZaslepka())
     monitor.odswiez_polityke()
@@ -429,32 +429,32 @@ def test_nieudane_pobranie_polityki_nie_wylacza_monitorowania():
     assert monitor.ostatni_blad
 
 
-# --- petla i wysylka --------------------------------------------------------
+# --- pętla i wysyłka --------------------------------------------------------
 
 def test_awaria_idzie_natychmiast_a_potwierdzenia_czekaja(tmp_path, monkeypatch):
-    """Redukcja ruchu dotyczy potwierdzen, ze wszystko dziala - alarm, ktory
-    czeka kwadrans, przestaje byc alarmem."""
+    """Redukcja ruchu dotyczy potwierdzeń, że wszystko działa - alarm, który
+    czeka kwadrans, przestaje być alarmem."""
     klient = KlientZaslepka(polityka(cele=[
         {"id": "c1", "host": "127.0.0.1", "port": wolny_port(), "protokol": "tcp",
          "interwal_sekund": 60, "limit_sekund": 1, "liczba_prob": 2,
          "sciezka": "/", "oczekiwany_kod": 0, "znany_odcisk": "", "wymus": False}]))
     monitor = monitoring.Monitor(klient, StanZaslepka(),
                                  sciezka_stanu=tmp_path / "stan.json")
-    monitor.nastepny_raport = float("inf")  # okresowa wysylka jeszcze nie teraz
+    monitor.nastepny_raport = float("inf")  # okresowa wysyłka jeszcze nie teraz
 
-    monitor.krok()                       # pierwszy blad - jeszcze nie zdarzenie
+    monitor.krok()                       # pierwszy błąd - jeszcze nie zdarzenie
     assert klient.wyslane == []
     monitor.stany["c1"].nastepna_sonda = 0
     monitor.nastepna_polityka = float("inf")
-    monitor.krok()                       # drugi blad - potwierdzona awaria
+    monitor.krok()                       # drugi błąd - potwierdzona awaria
     assert len(klient.wyslane) == 1
     assert klient.wyslane[0]["powod"] == "zdarzenie"
     assert klient.wyslane[0]["cele"][0]["ostatnia_sonda"]["potwierdzona_awaria"] is True
 
 
 def test_nieudana_wysylka_nie_gubi_trwajacej_przerwy(tmp_path):
-    """Okres przepada swiadomie - kolejka bez ograniczen zjadlaby dysk klienta.
-    Ale otwarta przerwa zyje w stanie celu i pojdzie z nastepnym raportem."""
+    """Okres przepada świadomie - kolejka bez ograniczeń zjadłaby dysk klienta.
+    Ale otwarta przerwa żyje w stanie celu i pójdzie z następnym raportem."""
     klient = KlientZaslepka(polityka())
     monitor = monitoring.Monitor(klient, StanZaslepka(),
                                  sciezka_stanu=tmp_path / "stan.json")
@@ -473,7 +473,7 @@ def test_nieudana_wysylka_nie_gubi_trwajacej_przerwy(tmp_path):
 
 
 def test_stan_przezywa_restart(tmp_path):
-    """Bez tego restart maszyny gubilby trwajaca awarie i wysylal ponownie
+    """Bez tego restart maszyny gubiłby trwającą awarię i wysyłał ponownie
     wszystkie certyfikaty."""
     sciezka = tmp_path / "stan.json"
     klient = KlientZaslepka(polityka())
@@ -490,8 +490,8 @@ def test_stan_przezywa_restart(tmp_path):
 
 
 def test_blad_jednego_obrotu_nie_konczy_monitorowania(tmp_path):
-    """Petla monitorowania nie moze umrzec: jej cisza wyglada tak samo jak
-    sprawna usluga."""
+    """Pętla monitorowania nie może umrzeć: jej cisza wygląda tak samo jak
+    sprawna usługa."""
     klient = KlientZaslepka(polityka())
     monitor = monitoring.Monitor(klient, StanZaslepka(),
                                  sciezka_stanu=tmp_path / "stan.json")
@@ -505,18 +505,18 @@ def test_blad_jednego_obrotu_nie_konczy_monitorowania(tmp_path):
 
     monitor.krok = wybuchowy_krok
     monitor.petla(odstep_petli=0)
-    assert len(obroty) == 2   # po bledzie petla poszla dalej
+    assert len(obroty) == 2   # po błędzie pętla poszła dalej
 
 
-# --- zgodnosc aktualizacji --------------------------------------------------
+# --- zgodność aktualizacji --------------------------------------------------
 
 def test_sonda_workera_nie_oglasza_monitorowania():
-    """Odpowiedz sondy jest uzgodnieniem z POPRZEDNIA wersja agenta.
+    """Odpowiedź sondy jest uzgodnieniem z POPRZEDNIĄ wersją agenta.
 
-    To zainstalowany agent sprawdza nia kandydata przed podmiana pliku.
-    Dolozenie tam pola sprawiloby, ze kazdy juz wdrozony agent odmawia
-    aktualizacji do tej wersji - czyli psuje dokladnie ten mechanizm,
-    ktorym zmiana mialaby dojechac na maszyny.
+    To zainstalowany agent sprawdza nią kandydata przed podmianą pliku.
+    Dołożenie tam pola sprawiłoby, że każdy już wdrożony agent odmawia
+    aktualizacji do tej wersji - czyli psuje dokładnie ten mechanizm,
+    którym zmiana miałaby dojechać na maszyny.
     """
     import json
 
@@ -543,9 +543,9 @@ def test_sonda_workera_nie_oglasza_monitorowania():
 
 
 def test_kandydat_z_nowa_umiejetnoscia_przechodzi_sprawdzenie(monkeypatch, tmp_path):
-    """Kandydat jest nowszy z zalozenia i wolno mu oglosic wiecej.
+    """Kandydat jest nowszy z założenia i wolno mu ogłosić więcej.
 
-    Wymaganie rownosci calego slownika znaczyloby, ze kazde rozszerzenie
+    Wymaganie równości całego słownika znaczyłoby, że każde rozszerzenie
     agenta blokuje aktualizacje do niego samego.
     """
     import json
@@ -572,7 +572,7 @@ def test_kandydat_z_nowa_umiejetnoscia_przechodzi_sprawdzenie(monkeypatch, tmp_p
     dziala, opis = upgrade._czy_dziala(tmp_path / "agent.exe", "0.9.9")
     assert dziala is True, opis
 
-    # ...ale zla wersja albo cudza wartosc jednorazowa nadal odpadaja.
+    # ...ale zła wersja albo cudza wartość jednorazowa nadal odpadają.
     def podszywajacy_sie(args, **kwargs):
         if "--version" in args:
             return Mock(returncode=0, stdout=b"cmdb-agent 0.9.9", stderr=b"")
@@ -585,11 +585,11 @@ def test_kandydat_z_nowa_umiejetnoscia_przechodzi_sprawdzenie(monkeypatch, tmp_p
     assert upgrade._czy_dziala(tmp_path / "agent.exe", "0.9.9")[0] is False
 
 
-# --- co widac na maszynie ----------------------------------------------------
+# --- co widać na maszynie ----------------------------------------------------
 #
-# Cisza monitorowania wyglada dokladnie tak samo jak sprawna usluga. Jedyna
-# rzecz, ktora je rozroznia, to status publikowany przez sama petle - wiec on
-# sam musi byc sprawdzony rownie dokladnie jak sonda.
+# Cisza monitorowania wygląda dokładnie tak samo jak sprawna usługa. Jedyna
+# rzecz, która je rozróżnia, to status publikowany przez samą pętlę - więc on
+# sam musi być sprawdzony równie dokładnie jak sonda.
 
 import json
 import types
@@ -630,7 +630,7 @@ CEL_TESTOWY = {
 
 
 def test_status_wymienia_co_jest_sprawdzane(tmp_path):
-    """Operator przy maszynie ma zobaczyc CO ona sprawdza, a nie samo "dziala"."""
+    """Operator przy maszynie ma zobaczyć CO ona sprawdza, a nie samo "dziala"."""
     monitor = _monitor(tmp_path, CEL_TESTOWY)
     monitor.opublikuj_status()
 
@@ -644,7 +644,7 @@ def test_status_wymienia_co_jest_sprawdzane(tmp_path):
 
 
 def test_status_nie_publikuje_certyfikatu(tmp_path):
-    """Plik czyta kazdy zalogowany uzytkownik - nie ma tam po co trafiac PEM."""
+    """Plik czyta każdy zalogowany użytkownik - nie ma tam po co trafiać PEM."""
     monitor = _monitor(tmp_path, CEL_TESTOWY)
     monitor.stany["c1"].tls = {"odcisk": "ab", "zaufany": True, "pem": "-----BEGIN CERT..."}
     monitor.opublikuj_status()
@@ -655,13 +655,13 @@ def test_status_nie_publikuje_certyfikatu(tmp_path):
 
 
 def test_brak_pliku_to_nie_jest_to_samo_co_brak_celow(tmp_path):
-    """Dwie rozne awarie z dwoma roznymi naprawami - nie wolno ich zlac."""
+    """Dwie różne awarie z dwoma różnymi naprawami - nie wolno ich zlać."""
     config = _konfiguracja(tmp_path)
     (tmp_path / "public").mkdir(parents=True, exist_ok=True)
 
     assert status_mod.read_monitoring(config)["stan"] == "brak"
 
-    _monitor(tmp_path).opublikuj_status()          # zyje, ale panel nic nie przypisal
+    _monitor(tmp_path).opublikuj_status()          # żyje, ale panel nic nie przypisał
     assert status_mod.read_monitoring(config)["stan"] == "bez_celow"
 
     _monitor(tmp_path, CEL_TESTOWY).opublikuj_status()
@@ -669,7 +669,7 @@ def test_brak_pliku_to_nie_jest_to_samo_co_brak_celow(tmp_path):
 
 
 def test_zatrzymany_proces_nie_udaje_dzialajacego(tmp_path):
-    """Status sprzed godziny znaczy, ze petla nie zyje - a nie ze wszystko gra."""
+    """Status sprzed godziny znaczy, że pętla nie żyje - a nie że wszystko gra."""
     config = _konfiguracja(tmp_path)
     monitor = _monitor(tmp_path, CEL_TESTOWY)
     monitor.opublikuj_status()
@@ -683,7 +683,7 @@ def test_zatrzymany_proces_nie_udaje_dzialajacego(tmp_path):
 
 
 def test_cisza_monitorowania_trafia_do_ostrzezen(tmp_path):
-    """Bez ostrzezenia nikt sie nie dowie, ze nic nie jest sprawdzane."""
+    """Bez ostrzeżenia nikt się nie dowie, że nic nie jest sprawdzane."""
     config = _konfiguracja(tmp_path)
     (tmp_path / "public").mkdir(parents=True, exist_ok=True)
     stan = types.SimpleNamespace(
@@ -701,10 +701,10 @@ def test_cisza_monitorowania_trafia_do_ostrzezen(tmp_path):
 
 
 def test_odczyt_gui_bierze_zywy_plik_a_nie_migawke(tmp_path):
-    """status.json zapisuje inwentaryzacja raz na godzine.
+    """status.json zapisuje inwentaryzacja raz na godzinę.
 
-    Gdyby ikona ufala zapisanej tam migawce, pokazywalaby "dziala" godzine po
-    smierci monitora. Regresja: to bylo zle w pierwszym podejsciu.
+    Gdyby ikona ufała zapisanej tam migawce, pokazywałaby "dziala" godzinę po
+    śmierci monitora. Regresja: to było źle w pierwszym podejściu.
     """
     config = _konfiguracja(tmp_path)
     (tmp_path / "public").mkdir(parents=True, exist_ok=True)
@@ -713,17 +713,17 @@ def test_odczyt_gui_bierze_zywy_plik_a_nie_migawke(tmp_path):
         "monitoring": {"stan": "dziala", "cele": 7},
     }), encoding="utf-8")
 
-    # Monitor nigdy nie wystartowal - mimo optymistycznej migawki w status.json.
+    # Monitor nigdy nie wystartował - mimo optymistycznej migawki w status.json.
     assert status_mod.read(config).monitoring["stan"] == "brak"
 
 
 def test_pojedyncza_zgubiona_sonda_to_nie_awaria(tmp_path):
-    """Przerwa otwiera sie przy pierwszym bledzie, ale awaria wymaga potwierdzenia."""
+    """Przerwa otwiera się przy pierwszym błędzie, ale awaria wymaga potwierdzenia."""
     monitor = _monitor(tmp_path, CEL_TESTOWY)
     wynik = monitoring.Wynik(dostepna=False, blad="timed out")
     monitor.stany["c1"].zapisz(wynik, liczba_prob=2, teraz=monitoring._teraz())
 
-    assert monitor.stany["c1"].otwarta is not None       # poczatek zapamietany
+    assert monitor.stany["c1"].otwarta is not None       # początek zapamiętany
     assert monitor.status()["otwarte_przerwy"] == 0      # ale to jeszcze nie awaria
 
     monitor.stany["c1"].zapisz(wynik, liczba_prob=2, teraz=monitoring._teraz())
@@ -731,7 +731,7 @@ def test_pojedyncza_zgubiona_sonda_to_nie_awaria(tmp_path):
 
 
 def test_starszy_serwer_bez_nazwy_celu_dziala_dalej(tmp_path):
-    """Nazwa jest dodatkiem do wyswietlania - jej brak nie moze wywrocic sondy."""
+    """Nazwa jest dodatkiem do wyświetlania - jej brak nie może wywrócić sondy."""
     surowy = dict(CEL_TESTOWY["c1"])
     surowy.pop("nazwa")
     cel = monitoring.sprawdz_cel(surowy)
@@ -744,11 +744,11 @@ def test_starszy_serwer_bez_nazwy_celu_dziala_dalej(tmp_path):
 
 # --- droga wyniku do panelu --------------------------------------------------
 #
-# Agent moze poprawnie sondowac i mimo to nie dolozyc do panelu ani jednego
-# wiersza. Oba przypadki nizej wygladaly u niego identycznie jak sukces.
+# Agent może poprawnie sondować i mimo to nie dołożyć do panelu ani jednego
+# wiersza. Oba przypadki niżej wyglądały u niego identycznie jak sukces.
 
 class _KlientRaportu:
-    """Serwer, ktory odpowiada tak, jak kaze mu test."""
+    """Serwer, który odpowiada tak, jak każe mu test."""
 
     def __init__(self, odpowiedz=None):
         self.odpowiedz = odpowiedz if odpowiedz is not None else {"przyjeto": 1, "pominieto": 0}
@@ -769,18 +769,18 @@ def _monitor_z_celem(tmp_path, klient) -> monitoring.Monitor:
 
 
 def test_serwer_pominal_wszystko_a_agent_tego_nie_widzial(tmp_path):
-    """HTTP 200 nie znaczy, ze cokolwiek wyladowalo w panelu.
+    """HTTP 200 nie znaczy, że cokolwiek wylądowało w panelu.
 
-    Serwer pomija cele, ktore dostaly innego wykonawce albo zostaly wylaczone.
-    Bez tego agent pokazywal "Dziala", a w panelu byla cisza nie do
-    wytlumaczenia z zadnej strony.
+    Serwer pomija cele, które dostały innego wykonawce albo zostały wyłączone.
+    Bez tego agent pokazywał "Dziala", a w panelu była cisza nie do
+    wytłumaczenia z żadnej strony.
     """
     klient = _KlientRaportu({"przyjeto": 0, "pominieto": 1})
     monitor = _monitor_z_celem(tmp_path, klient)
     monitor.stany["c1"].zapisz(monitoring.Wynik(dostepna=True, czas_ms=5), 2, monitoring._teraz())
 
-    assert monitor.wyslij() is True          # serwer przyjal polaczenie...
-    assert monitor.ostatni_blad               # ...ale agent wie, ze nic nie wpisano
+    assert monitor.wyslij() is True          # serwer przyjął połączenie...
+    assert monitor.ostatni_blad               # ...ale agent wie, że nic nie wpisano
     assert "pominął" in monitor.ostatni_blad
     assert monitor.status()["pominieto"] == 1
 
@@ -799,9 +799,9 @@ def test_czesciowe_pominiecie_nie_jest_bledem(tmp_path):
 def test_zlecone_sprawdzenie_wraca_bez_czekania_na_kwadrans(tmp_path, monkeypatch):
     """Panel obiecuje wynik, a nie miejsce w kolejce.
 
-    Wymuszenie kazalo sondowac od razu, ale raport i tak czekal do konca
-    okresu - czyli "sprawdz teraz" na udanej usludze milczalo do 15 minut.
-    Natychmiastowe bylo TYLKO zle: awarie jada jako zdarzenie.
+    Wymuszenie kazało sondować od razu, ale raport i tak czekał do końca
+    okresu - czyli "sprawdź teraz" na udanej usłudze milczało do 15 minut.
+    Natychmiastowe było TYLKO źle: awarie jadą jako zdarzenie.
     """
     klient = _KlientRaportu()
     monitor = _monitor_z_celem(tmp_path, klient)
@@ -811,12 +811,12 @@ def test_zlecone_sprawdzenie_wraca_bez_czekania_na_kwadrans(tmp_path, monkeypatc
                         lambda cel, zdejmij_cert=False: monitoring.Wynik(dostepna=True, czas_ms=7))
 
     zdarzenia = monitor.sonduj_zalegle()
-    assert zdarzenia == ["c1:na zadanie"]     # powod natychmiastowej wysylki
-    assert monitor.pilne == set()             # i tylko raz, nie w kolko
+    assert zdarzenia == ["c1:na zadanie"]     # powód natychmiastowej wysyłki
+    assert monitor.pilne == set()             # i tylko raz, nie w kółko
 
 
 def test_wymuszenie_z_polityki_trafia_na_liste_pilnych(tmp_path, monkeypatch):
-    """Przechodzimy prawdziwa odswiez_polityke - to ona laczy flage z lista."""
+    """Przechodzimy prawdziwa odswiez_polityke - to ona łączy flagę z listą."""
     stan = types.SimpleNamespace(is_enrolled=True, agent_token="t",
                                  asset_id="A1", machine_id="M1")
     monitor = monitoring.Monitor(None, stan, sciezka_stanu=tmp_path / "stan.json")
@@ -830,8 +830,8 @@ def test_wymuszenie_z_polityki_trafia_na_liste_pilnych(tmp_path, monkeypatch):
     assert monitor.odswiez_polityke() is True
     assert monitor.pilne == {"c1"}
 
-    # Kolejne pobranie BEZ wymuszenia nie moze dokladac celu w kolko - inaczej
-    # kazda odswiezona polityka wysylalaby raport poza kolejnoscia.
+    # Kolejne pobranie BEZ wymuszenia nie może dokładać celu w kółko - inaczej
+    # każda odświeżona polityka wysyłałaby raport poza kolejnością.
     monitor.pilne.clear()
     monkeypatch.setattr(monitoring, "pobierz_polityke",
                         lambda c, s: polityka(c, s, False))
@@ -840,15 +840,15 @@ def test_wymuszenie_z_polityki_trafia_na_liste_pilnych(tmp_path, monkeypatch):
 
 
 def test_pierwszy_raport_nie_kaze_czekac_kwadransa(tmp_path, monkeypatch):
-    """Po starcie panel ma sie odezwac w minute, a nie po pelnym okresie.
+    """Po starcie panel ma się odezwać w minutę, a nie po pełnym okresie.
 
-    Przez te 15 minut dzialajacy monitor wygladal w panelu dokladnie tak samo
+    Przez te 15 minut działający monitor wyglądał w panelu dokładnie tak samo
     jak martwy: zero sond i stan "nieznany".
     """
     klient = _KlientRaportu()
     monitor = _monitor_z_celem(tmp_path, klient)
     monitor.interwal_raportu = 900
-    monitor.zatrzymaj.set()          # jeden obrot i wyjscie
+    monitor.zatrzymaj.set()          # jeden obrót i wyjście
     monkeypatch.setattr(monitoring.time, "monotonic", lambda: 1000.0)
 
     monitor.petla(odstep_petli=0)
@@ -857,11 +857,11 @@ def test_pierwszy_raport_nie_kaze_czekac_kwadransa(tmp_path, monkeypatch):
 
 
 def test_etykieta_mowi_o_sondach_a_nie_o_dlugosci_listy(tmp_path):
-    """Napis w oknie agenta byl twierdzeniem o pomiarze, a liczyl przydzial.
+    """Napis w oknie agenta był twierdzeniem o pomiarze, a liczył przydział.
 
-    Agent, ktory pobral polityke i nie wykonal ani jednej sondy, mowil
-    dokladnie to samo co pracujacy poprawnie - i wlasnie na tym mozna sie
-    przejechac przy szukaniu przyczyny ciszy w panelu.
+    Agent, który pobrał politykę i nie wykonał ani jednej sondy, mówił
+    dokładnie to samo co pracujący poprawnie - i właśnie na tym można się
+    przejechać przy szukaniu przyczyny ciszy w panelu.
     """
     monitor = _monitor_z_celem(tmp_path, _KlientRaportu())
     monitor.cele["c2"] = {**CEL_TESTOWY["c1"], "id": "c2", "nazwa": "Druga"}

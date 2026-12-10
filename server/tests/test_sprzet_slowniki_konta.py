@@ -1,9 +1,9 @@
-"""Sprzet wpisywany recznie, slowniki firmowe, audytor globalny i hasla.
+"""Sprzęt wpisywany ręcznie, słowniki firmowe, audytor globalny i hasła.
 
 Cztery obszary trzymane w jednym pliku, bo splata je jeden scenariusz: firma
-wpisuje drukarke, przy okazji powstaje lokalizacja w slowniku, audytor z innej
-organizacji te dane oglada i nie moze ich ruszyc, a administrator zmienia
-komus haslo.
+wpisuje drukarkę, przy okazji powstaje lokalizacja w słowniku, audytor z innej
+organizacji te dane ogląda i nie może ich ruszyć, a administrator zmienia
+komuś hasło.
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def _admin_firmy(client, tenant, make_user, email="admin@firma-a.pl"):
 
 
 def _dodaj_osobe(client, imie: str, email: str, dzial: str = "") -> str:
-    """Osoba jest teraz wpisem slownika - ta sama droga co lokalizacja."""
+    """Osoba jest teraz wpisem słownika - ta sama droga co lokalizacja."""
     dzial_id = _dodaj_wpis(client, "dzial", dzial) if dzial else ""
     return _dodaj_wpis(client, "osoba", imie, {"pole_email": email,
                                                "pole_dzial": dzial_id})
@@ -90,7 +90,7 @@ def _dodaj_sprzet(client, **nadpisania):
     return client.post("/assets/nowy", data=dane, follow_redirects=False)
 
 
-# --- sprzet wpisywany recznie ----------------------------------------------
+# --- sprzęt wpisywany ręcznie ----------------------------------------------
 
 def test_reczny_sprzet_trafia_na_liste_i_da_sie_go_edytowac(client, tenant_a, make_user):
     _admin_firmy(client, tenant_a, make_user)
@@ -110,7 +110,7 @@ def test_reczny_sprzet_trafia_na_liste_i_da_sie_go_edytowac(client, tenant_a, ma
     lista = client.get("/assets")
     assert "SW-MAGAZYN-01" in lista.text
     assert "Sprzęt sieciowy" in lista.text
-    # Bez agenta nie ma sensu pisac "nigdy" w kolumnie ostatniego kontaktu.
+    # Bez agenta nie ma sensu pisać "nigdy" w kolumnie ostatniego kontaktu.
     assert "bez agenta" in lista.text
 
     csrf = _extract_csrf(client.get(f"/assets/{sprzet_id}").text)
@@ -128,7 +128,7 @@ def test_reczny_sprzet_trafia_na_liste_i_da_sie_go_edytowac(client, tenant_a, ma
 
 
 def test_reczny_sprzet_da_sie_usunac_a_maszyny_z_agentem_nie(client, tenant_a, make_user):
-    """Wpis ręczny to sam tekst; maszyna z agentem niesie historie raportow."""
+    """Wpis ręczny to sam tekst; maszyna z agentem niesie historie raportów."""
     _admin_firmy(client, tenant_a, make_user)
     _dodaj_sprzet(client)
 
@@ -178,23 +178,23 @@ def test_danych_maszyny_z_agentem_nie_edytuje_sie_recznie(client, tenant_a, make
 
 
 def test_reczny_sprzet_nie_liczy_sie_jako_bez_kontaktu(client, tenant_a, make_user):
-    """Urzadzenie bez agenta nigdy sie nie odezwie - alarm bylby staly i falszywy."""
+    """Urządzenie bez agenta nigdy się nie odezwie - alarm byłby stały i fałszywy."""
     _admin_firmy(client, tenant_a, make_user)
     _dodaj_sprzet(client)
 
-    assert "1" in client.get("/").text  # strona sie renderuje
+    assert "1" in client.get("/").text  # strona się renderuje
     lista = client.get("/assets?state=stale")
     assert "SW-MAGAZYN-01" not in lista.text
     lista = client.get("/assets?state=online")
     assert "SW-MAGAZYN-01" not in lista.text
-    # Bez filtra stanu sprzet jest widoczny.
+    # Bez filtra stanu sprzęt jest widoczny.
     assert "SW-MAGAZYN-01" in client.get("/assets").text
 
 
 def test_filtr_lokalizacji_pokazuje_nazwy_miejsc(client, tenant_a, make_user):
-    """Lista rozwijana pokazywala reprezentacje obiektu Pythona zamiast nazwy
-    miejsca - nie dalo sie wybrac lokalizacji, bo nie bylo wiadomo, ktora jest
-    ktora."""
+    """Lista rozwijana pokazywała reprezentacje obiektu Pythona zamiast nazwy
+    miejsca - nie dało się wybrać lokalizacji, bo nie było wiadomo, która jest
+    która."""
     _admin_firmy(client, tenant_a, make_user)
     _dodaj_sprzet(client)
 
@@ -213,7 +213,7 @@ def test_filtr_lokalizacji_pokazuje_nazwy_miejsc(client, tenant_a, make_user):
     assert "SW-MAGAZYN-01" in wybrana
 
 
-# --- opiekun i uzytkownik ---------------------------------------------------
+# --- opiekun i użytkownik ---------------------------------------------------
 
 def test_opiekun_i_uzytkownik_to_dwie_rozne_osoby(client, tenant_a, make_user):
     _admin_firmy(client, tenant_a, make_user)
@@ -268,7 +268,7 @@ def test_uzytkownik_spoza_firmy_odrzucony(client, tenant_a, tenant_b, make_user)
     assert odpowiedz.status_code == 400
 
 
-# --- slowniki ---------------------------------------------------------------
+# --- słowniki ---------------------------------------------------------------
 
 def test_formularze_korzystaja_z_rekordow_slownika(client, tenant_a, make_user):
     _admin_firmy(client, tenant_a, make_user)
@@ -304,12 +304,12 @@ def test_dwa_sprzety_moga_wskazac_ten_sam_rekord_slownika(client, tenant_a, make
 
 
 def test_usuniecie_ze_slownika_odpina_sprzet_ale_go_nie_kasuje(client, tenant_a, make_user):
-    """Zmiana kontraktu wzgledem poprzedniej wersji.
+    """Zmiana kontraktu względem poprzedniej wersji.
 
-    Wpis nie jest juz sama podpowiedzia, tylko rzecza, na ktora maszyna
-    wskazuje - wiec jego usuniecie faktycznie zdejmuje przypisanie. Maszyna
-    zostaje nietknieta; znika wylacznie odwolanie. Panel pokazuje liczbe
-    dotknietych rekordow, zanim zapyta o potwierdzenie.
+    Wpis nie jest już samą podpowiedzią, tylko rzeczą, na którą maszyna
+    wskazuje - więc jego usunięcie faktycznie zdejmuje przypisanie. Maszyna
+    zostaje nietknięta; znika wyłącznie odwołanie. Panel pokazuje liczbę
+    dotkniętych rekordów, zanim zapyta o potwierdzenie.
     """
     _admin_firmy(client, tenant_a, make_user)
     _dodaj_sprzet(client)
@@ -326,8 +326,8 @@ def test_usuniecie_ze_slownika_odpina_sprzet_ale_go_nie_kasuje(client, tenant_a,
     with SessionLocal() as db:
         assert db.get(WpisSlownika, wpis_id) is None
         sprzet = db.execute(select(Asset)).scalar_one()
-        assert sprzet.hostname, "maszyna ma zostac"
-        assert sprzet.lokalizacja_id is None, "zostaje zdjete samo przypisanie"
+        assert sprzet.hostname, "maszyna ma zostać"
+        assert sprzet.lokalizacja_id is None, "zostaje zdjęte samo przypisanie"
 
 
 def test_slownik_nie_wychodzi_poza_firme(client, tenant_a, tenant_b, make_user):
@@ -435,7 +435,7 @@ def test_za_krotkie_haslo_audytora_odrzucone(client, tenant_a, make_user):
     assert odpowiedz.status_code == 400
 
 
-# --- hasla ------------------------------------------------------------------
+# --- hasła ------------------------------------------------------------------
 
 def test_administrator_firmy_zmienia_sobie_haslo(client, tenant_a, make_user):
     _admin_firmy(client, tenant_a, make_user)
@@ -455,8 +455,8 @@ def test_administrator_firmy_zmienia_sobie_haslo(client, tenant_a, make_user):
 
 
 def test_zmiana_hasla_wymaga_dotychczasowego(client, tenant_a, make_user):
-    """Sama zalogowana sesja nie wystarczy - inaczej porzucona przegladarka
-    pozwalalaby przejac konto na stale."""
+    """Sama zalogowana sesja nie wystarczy - inaczej porzucona przeglądarka
+    pozwalałaby przejąć konto na stale."""
     _admin_firmy(client, tenant_a, make_user)
     csrf = _extract_csrf(client.get("/konto").text)
 
@@ -470,7 +470,7 @@ def test_zmiana_hasla_wymaga_dotychczasowego(client, tenant_a, make_user):
     assert "blad=" in odpowiedz.headers["location"]
 
     client.post("/logout")
-    # Stare haslo nadal dziala, nowe nie.
+    # Stare hasło nadal działa, nowe nie.
     zle = client.post(
         "/login",
         data={"email": "admin@firma-a.pl", "password": "jeszcze-dluzsze-haslo"},
@@ -544,10 +544,10 @@ def test_administrator_firmy_nie_zmienia_hasel_innym(client, tenant_a, tenant_b,
 
 
 def test_konto_dziala_dla_kont_bez_firmy(client, tenant_a, make_user):
-    """Superadmin i audytor nie naleza do zadnej firmy, a haslo zmienic musza.
+    """Superadmin i audytor nie należą do żadnej firmy, a hasło zmienić muszą.
 
-    Widok wlasnego konta celowo nie zalezy wiec od kontekstu firmy - inaczej
-    konto globalne dostawaloby 403 na wlasnej stronie.
+    Widok własnego konta celowo nie zależy więc od kontekstu firmy - inaczej
+    konto globalne dostawałoby 403 na własnej stronie.
     """
     _zaloz_audytora()
     _login(client, "audyt@cmdb.pl", "bardzo-dlugie-haslo")
@@ -573,7 +573,7 @@ def test_konto_dziala_dla_kont_bez_firmy(client, tenant_a, make_user):
 
 
 def test_audytor_nie_dostaje_formularzy_raportow(client, tenant_a, make_user):
-    """Formularz, ktory i tak skonczy sie kodem 403, nie powinien byc pokazywany."""
+    """Formularz, który i tak skończy się kodem 403, nie powinien być pokazywany."""
     _zaloz_audytora()
     _login(client, "audyt@cmdb.pl", "bardzo-dlugie-haslo")
     client.get(f"/switch-tenant?slug={tenant_a['slug']}", follow_redirects=False)
@@ -582,15 +582,15 @@ def test_audytor_nie_dostaje_formularzy_raportow(client, tenant_a, make_user):
     assert strona.status_code == 200
     assert "uprawnienia tylko do odczytu" in strona.text
     assert 'action="/raporty/definicje"' not in strona.text
-    # Tresc informacyjna zostaje - audytor ma raporty ogladac.
+    # Treść informacyjna zostaje - audytor ma raporty oglądać.
     assert "Co zawiera który raport" in strona.text
 
 
 def test_haslo_ustawia_sie_w_oknie_a_nie_w_tabeli(client, tenant_a, make_user):
-    """Pole hasla widoczne w tabeli pokazuje je kazdemu, kto patrzy w ekran.
+    """Pole hasła widoczne w tabeli pokazuje je każdemu, kto patrzy w ekran.
 
-    Sam endpoint zostaje bez zmian - zmienia sie tylko to, ze formularz jest
-    w oknie modalnym, a pole domyslnie zakryte.
+    Sam endpoint zostaje bez zmian - zmienia się tylko to, że formularz jest
+    w oknie modalnym, a pole domyślnie zakryte.
     """
     make_user(tenant_a["id"], "admin@firma-a.pl", "bardzo-dlugie-haslo")
     make_user(None, "root@cmdb.pl", "bardzo-dlugie-haslo")
@@ -600,16 +600,16 @@ def test_haslo_ustawia_sie_w_oknie_a_nie_w_tabeli(client, tenant_a, make_user):
     assert strona.status_code == 200
     assert "data-okno-hasla" in strona.text
     assert 'data-haslo-akcja="/admin/users/' in strona.text
-    # Zadnego pola hasla wpisywanego jawnie - ani w tabeli, ani w formularzach.
+    # Żadnego pola hasła wpisywanego jawnie - ani w tabeli, ani w formularzach.
     assert 'name="password" type="text"' not in strona.text
     assert 'type="text" name="password"' not in strona.text
     assert strona.text.count('type="password"') >= 3
 
 
 def test_superadmin_usuwa_konto_ale_nie_swoje(client, tenant_a, make_user):
-    """Zakaz kasowania samego siebie jest tez ochrona przed zatrzasnieciem
-    drzwi: skoro operacje wykonuje superadmin, a wlasnego konta ruszyc nie
-    moze, zawsze zostaje przynajmniej jeden czynny superadmin."""
+    """Zakaz kasowania samego siebie jest też ochrona przed zatrzaśnięciem
+    drzwi: skoro operacje wykonuje superadmin, a własnego konta ruszyć nie
+    może, zawsze zostaje przynajmniej jeden czynny superadmin."""
     obce = make_user(tenant_a["id"], "admin@firma-a.pl", "bardzo-dlugie-haslo")
     moje = make_user(None, "root@cmdb.pl", "bardzo-dlugie-haslo")
     _login(client, "root@cmdb.pl", "bardzo-dlugie-haslo")
@@ -627,7 +627,7 @@ def test_superadmin_usuwa_konto_ale_nie_swoje(client, tenant_a, make_user):
     with SessionLocal() as db:
         assert db.get(PortalUser, obce) is None
         assert db.get(PortalUser, moje) is not None
-    # Usuniete konto przestaje sie logowac.
+    # Usunięte konto przestaje się logować.
     client.post("/logout")
     odmowa = client.post(
         "/login", data={"email": "admin@firma-a.pl", "password": "bardzo-dlugie-haslo"},
@@ -649,8 +649,8 @@ def test_wlasnego_konta_nie_da_sie_wylaczyc(client, tenant_a, make_user):
 
 
 def test_pomylkowo_zalozonego_superadmina_da_sie_usunac(client, tenant_a, make_user):
-    """Wczesniej konto superadmina bylo nietykalne: nie dalo sie go ani
-    wylaczyc, ani usunac, wiec pomylka przy zakladaniu zostawala w systemie
+    """Wcześniej konto superadmina było nietykalne: nie dało się go ani
+    wyłączyć, ani usunąć, więc pomyłka przy zakładaniu zostawała w systemie
     na zawsze."""
     pomylka = make_user(None, "pomylka@cmdb.pl", "bardzo-dlugie-haslo")
     make_user(None, "root@cmdb.pl", "bardzo-dlugie-haslo")
@@ -668,7 +668,7 @@ def test_pomylkowo_zalozonego_superadmina_da_sie_usunac(client, tenant_a, make_u
 def test_akcje_kont_sa_przyciskami_a_wylaczanie_rozroznia_firme_od_konta(
     client, tenant_a, make_user
 ):
-    """W jednym wierszu stalo "wylacz" (konto) obok "Wylacz" (cala firma)."""
+    """W jednym wierszu stało „wyłącz” (konto) obok „Wyłącz” (cała firma)."""
     make_user(tenant_a["id"], "admin@firma-a.pl", "bardzo-dlugie-haslo")
     make_user(None, "root@cmdb.pl", "bardzo-dlugie-haslo")
     _login(client, "root@cmdb.pl", "bardzo-dlugie-haslo")
@@ -677,15 +677,15 @@ def test_akcje_kont_sa_przyciskami_a_wylaczanie_rozroznia_firme_od_konta(
     assert "Wyłącz firmę" in strona
     assert "Wyłącz konto" in strona
     assert 'action="/admin/users/' in strona and "/usun" in strona
-    # Wlasne konto bez akcji, ktore odcielyby dostep.
+    # Własne konto bez akcji, które odcięłyby dostęp.
     assert "to Twoje konto" in strona
 
 
-# --- wpis reczny nie udaje maszyny z agentem --------------------------------
+# --- wpis ręczny nie udaje maszyny z agentem --------------------------------
 
 def test_wpis_reczny_nie_pokazuje_zakladek_agenta(client, tenant_a, make_user):
-    """Siedem zakladek trwale pustych nie informuje - kaze zgadywac, czy
-    czegos brakuje, czy tak ma byc."""
+    """Siedem zakładek trwale pustych nie informuje - każe zgadywać, czy
+    czegoś brakuje, czy tak ma być."""
     _admin_firmy(client, tenant_a, make_user)
     _dodaj_sprzet(client, nazwa="MONITOR-1", typ="monitor")
     with SessionLocal() as db:
@@ -694,25 +694,25 @@ def test_wpis_reczny_nie_pokazuje_zakladek_agenta(client, tenant_a, make_user):
     strona = client.get(f"/assets/{asset_id}").text
     for zakladka in ('data-tab="software"', 'data-tab="podatnosci"',
                      'data-tab="aktualizacje"', 'data-tab="users"', 'data-tab="raw"'):
-        assert zakladka not in strona, f"{zakladka} nie ma czego pokazac przy wpisie recznym"
-    # To, co przy wpisie recznym ma sens, zostaje.
+        assert zakladka not in strona, f"{zakladka} nie ma czego pokazać przy wpisie ręcznym"
+    # To, co przy wpisie ręcznym ma sens, zostaje.
     for zakladka in ('data-tab="overview"', 'data-tab="zakup"', 'data-tab="zmiany"'):
         assert zakladka in strona
-    assert "System operacyjny" not in strona, "panel samych kresek zniknal"
+    assert "System operacyjny" not in strona, "panel samych kresek zniknął"
     assert "Wpis ręczny" in strona
 
 
 def test_pulpit_rozdziela_zgloszenia_od_wpisow_recznych(client, tenant_a, make_user):
-    """Wpis reczny nie ma agenta: liczy sie do zasobow i rodzajow sprzetu,
-    ale nie do agentow ani do listy podatnosci, ktorej nie da sie dla niego
-    policzyc."""
+    """Wpis ręczny nie ma agenta: liczy się do zasobów i rodzajów sprzętu,
+    ale nie do agentów ani do listy podatności, której nie da się dla niego
+    policzyć."""
     _admin_firmy(client, tenant_a, make_user)
     _dodaj_sprzet(client, nazwa="SW-PULPIT", typ="siec")
 
     strona = client.get("/").text
     assert "Wszystkie zasoby" in strona, "monitor nie jest maszyna"
     assert "Typy sprzętu" in strona
-    assert "Sprzęt sieciowy" in strona, "widac, co to za urzadzenia"
+    assert "Sprzęt sieciowy" in strona, "widać, co to za urządzenia"
     assert "zrodlo=bez_agenta" in strona
     podatne = strona.split("Najbardziej podatne maszyny")[1].split("</section>")[0]
     assert "SW-PULPIT" not in podatne

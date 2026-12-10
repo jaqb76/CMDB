@@ -1,19 +1,19 @@
-"""Podmiana pliku agenta na Windows, gdy ktos trzyma poprzednia kopie.
+"""Podmiana pliku agenta na Windows, gdy ktoś trzyma poprzednią kopię.
 
-Zgloszenie z maszyny Windows:
+Zgłoszenie z maszyny Windows:
 
-    ERROR cmdb_agent.upgrade: nie udalo sie podmienic pliku agenta:
-    [WinError 5] Odmowa dostepu: 'C:\\Program Files\\CMDB Agent\\cmdb-agent.exe.stara'
+    ERROR cmdb_agent.upgrade: nie udało się podmienić pliku agenta:
+    [WinError 5] Odmowa dostępu: 'C:\\Program Files\\CMDB Agent\\cmdb-agent.exe.stara'
 
-Windows nie pozwala USUNAC pliku, z ktorego dziala proces - pozwala go tylko
-PRZEMIANOWAC. Podmiana odkladala wiec stara wersje pod jedna, stala nazwa
-".stara" i kasowala poprzednia kopie przed kolejna aktualizacja.
+Windows nie pozwala USUNĄĆ pliku, z którego działa proces - pozwala go tylko
+PRZEMIANOWAĆ. Podmiana odkładała więc starą wersję pod jedną, stała nazwa
+".stara" i kasowała poprzednią kopię przed kolejną aktualizacją.
 
-Dzialalo to dopoki nic tej kopii nie trzymalo. Monitorowanie chodzi jednak
-CIAGLE i z tego samego pliku: po pierwszej aktualizacji jego proces zostaje
-przy obrazie ".stara" i nie konczy sie sam. Kasowanie musialo zaczac
-zawodzic - a maszyna, ktorej raz sie to przytrafilo, nie miala juz jak
-zaktualizowac sie nigdy.
+Działało to dopóki nic tej kopii nie trzymało. Monitorowanie chodzi jednak
+CIĄGLE i z tego samego pliku: po pierwszej aktualizacji jego proces zostaje
+przy obrazie ".stara" i nie kończy się sam. Kasowanie musiało zacząć
+zawodzić - a maszyna, której raz się to przytrafiło, nie miała już jak
+zaktualizować się nigdy.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from cmdb_agent import proces, upgrade, uslugi
 
 @pytest.fixture
 def instalacja(tmp_path):
-    """Katalog programu z dzialajacym agentem i pobrana nowa wersja."""
+    """Katalog programu z działającym agentem i pobrana nowa wersja."""
     biezacy = tmp_path / "cmdb-agent.exe"
     biezacy.write_text("wersja stara", encoding="utf-8")
     nowy = tmp_path / "cmdb-agent.exe.nowa"
@@ -40,17 +40,17 @@ def instalacja(tmp_path):
 def test_podmiana_nie_rusza_zajetej_kopii(instalacja, monkeypatch):
     """Sedno usterki.
 
-    Kopia sprzed poprzedniej aktualizacji zostaje na dysku, bo trzyma ja
-    dzialajace monitorowanie. Podmiana ma ja OMINAC, a nie probowac skasowac -
-    proba konczyla sie odmowa dostepu i przerywala cala aktualizacje.
+    Kopia sprzed poprzedniej aktualizacji zostaje na dysku, bo trzyma ją
+    działające monitorowanie. Podmiana ma ją OMINĄĆ, a nie próbować skasować -
+    próba kończyła się odmowa dostępu i przerywała całą aktualizację.
     """
     biezacy, nowy = instalacja
     zajeta = biezacy.with_name(biezacy.name + upgrade.ROZSZERZENIE_STAREJ)
     zajeta.write_text("wersja sprzed poprzedniej aktualizacji", encoding="utf-8")
 
-    # Windows odmawia skasowania pliku, z ktorego dziala proces. Linux na to
-    # pozwala, wiec blokade trzeba tu odtworzyc - inaczej test przeszedlby
-    # takze na kodzie sprzed poprawki, na ktorym maszyna klienta stanela.
+    # Windows odmawia skasowania pliku, z którego działa proces. Linux na to
+    # pozwala, więc blokadę trzeba tu odtworzyć - inaczej test przeszedłby
+    # także na kodzie sprzed poprawki, na którym maszyna klienta stanęła.
     prawdziwy_unlink = Path.unlink
 
     def unlink(self, *args, **kwargs):
@@ -65,12 +65,12 @@ def test_podmiana_nie_rusza_zajetej_kopii(instalacja, monkeypatch):
     assert biezacy.read_text(encoding="utf-8") == "wersja nowa"
     assert stara.read_text(encoding="utf-8") == "wersja stara"
     assert stara != zajeta
-    # Nietkniete: kasowanie tego pliku bylo cala usterka.
+    # Nietknięte: kasowanie tego pliku było cała usterka.
     assert zajeta.read_text(encoding="utf-8") == "wersja sprzed poprzedniej aktualizacji"
 
 
 def test_kazda_podmiana_dostaje_wolna_nazwe(instalacja, monkeypatch):
-    """Dwie aktualizacje w tej samej sekundzie nie moga na siebie wejsc."""
+    """Dwie aktualizacje w tej samej sekundzie nie mogą na siebie wejść."""
     biezacy, _ = instalacja
     zegar = types.SimpleNamespace(
         now=lambda strefa=None: datetime(2026, 9, 9, 23, 50, 5, tzinfo=timezone.utc))
@@ -85,11 +85,11 @@ def test_kazda_podmiana_dostaje_wolna_nazwe(instalacja, monkeypatch):
 
 
 def test_wycofanie_gdy_nowa_wersja_nie_wchodzi(instalacja, monkeypatch):
-    """Nieudane wstawienie nowej wersji ma zostawic maszyne z dzialajaca stara.
+    """Nieudane wstawienie nowej wersji ma zostawić maszynę z działającą starą.
 
-    Pada tu WYLACZNIE drugie przemianowanie - to, ktore wstawia nowy plik
-    w miejsce starego. Pierwsze juz sie udalo, wiec bez wycofania katalog
-    programu zostalby bez pliku agenta w ogole.
+    Pada tu WYŁĄCZNIE drugie przemianowanie - to, które wstawia nowy plik
+    w miejsce starego. Pierwsze już się udało, więc bez wycofania katalog
+    programu zostałby bez pliku agenta w ogóle.
     """
     biezacy, nowy = instalacja
     prawdziwy_rename = Path.rename
@@ -110,7 +110,7 @@ def test_wycofanie_gdy_nowa_wersja_nie_wchodzi(instalacja, monkeypatch):
 
 
 def test_sprzatanie_usuwa_wszystkie_kopie_takze_stara_nazwe(instalacja):
-    """Wzorzec musi lapac tez nazwe sprzed poprawki - takie pliki juz leza."""
+    """Wzorzec musi łapać też nazwę sprzed poprawki - takie pliki już leżą."""
     biezacy, _ = instalacja
     dawna = biezacy.with_name(biezacy.name + ".stara")
     nowsza = biezacy.with_name(biezacy.name + ".stara-20260909-235005")
@@ -126,8 +126,8 @@ def test_sprzatanie_usuwa_wszystkie_kopie_takze_stara_nazwe(instalacja):
 def test_zajeta_kopia_nie_przerywa_sprzatania(instalacja, monkeypatch):
     """Kopia trzymana przez monitorowanie zostaje na kolejny raz.
 
-    To nie jest blad ani powod, zeby przerwac - to normalny stan miedzy
-    podmiana a restartem procesu, ktory z tego pliku dziala.
+    To nie jest błąd ani powód, żeby przerwać - to normalny stan między
+    podmianą a restartem procesu, który z tego pliku działa.
     """
     biezacy, _ = instalacja
     zajeta = biezacy.with_name(biezacy.name + ".stara-20260909-235005")
@@ -143,7 +143,7 @@ def test_zajeta_kopia_nie_przerywa_sprzatania(instalacja, monkeypatch):
         return prawdziwy_unlink(self, *args, **kwargs)
 
     monkeypatch.setattr(Path, "unlink", unlink)
-    upgrade.posprzataj_poprzednia(biezacy)   # nie moze rzucic
+    upgrade.posprzataj_poprzednia(biezacy)   # nie może rzucić
 
     assert zajeta.exists()
     assert not wolna.exists()
@@ -151,9 +151,9 @@ def test_zajeta_kopia_nie_przerywa_sprzatania(instalacja, monkeypatch):
 
 # --- restart monitorowania po aktualizacji -----------------------------------
 #
-# Podmiana dotyczy PLIKU. Dzialajacy proces zostaje przy obrazie, z ktorego
-# wystartowal, wiec monitorowanie pracowaloby na starym kodzie az do restartu
-# maszyny - i do tego czasu trzymaloby odlozona kopie.
+# Podmiana dotyczy PLIKU. Działający proces zostaje przy obrazie, z którego
+# wystartował, więc monitorowanie pracowałoby na starym kodzie aż do restartu
+# maszyny - i do tego czasu trzymałoby odłożoną kopię.
 
 
 def _wynik(kod=0, blad=b""):
@@ -177,10 +177,10 @@ def test_restart_podnosi_dzialajace_monitorowanie(monkeypatch, monitor):
 
 @pytest.mark.parametrize("stan", ["zatrzymana", "brak", "nieznany"])
 def test_restart_nie_rusza_tego_co_nie_dziala(monkeypatch, monitor, stan):
-    """Aktualizacja programu nie jest powodem, zeby cofac decyzje administratora.
+    """Aktualizacja programu nie jest powodem, żeby cofać decyzje administratora.
 
-    "nieznany" tez zostawiamy w spokoju: nie wiemy, czy jest co restartowac,
-    a start uslugi swiadomie wylaczonej byloby gorsze niz jej brak.
+    "nieznany" też zostawiamy w spokoju: nie wiemy, czy jest co restartować,
+    a start usługi świadomie wyłączonej byłoby gorsze niż jej brak.
     """
     monkeypatch.setattr(uslugi, "stan_uslugi_monitora", lambda: {"stan": stan})
     assert uslugi.zrestartuj_monitor() is None
@@ -188,7 +188,7 @@ def test_restart_nie_rusza_tego_co_nie_dziala(monkeypatch, monitor, stan):
 
 
 def test_nieudany_restart_nie_psuje_aktualizacji(monkeypatch):
-    """Plik jest juz podmieniony i sprawdzony - blad restartu niczego nie cofa.
+    """Plik jest już podmieniony i sprawdzony - błąd restartu niczego nie cofa.
 
     Monitorowanie wstanie samo: jednostka systemd ma Restart=always, a zadanie
     Windows RestartCount.
@@ -224,15 +224,15 @@ def test_restart_na_windows_uzywa_zadania_a_nie_uslugi(monkeypatch):
 
 # --- import po podmianie pliku -------------------------------------------------
 #
-# Zgloszenie z Windows po aktualizacji 0.6.131 -> 0.6.149:
+# Zgłoszenie z Windows po aktualizacji 0.6.131 -> 0.6.149:
 #
 #   INFO  cmdb_agent.upgrade: zainstalowano wersje agenta 0.6.149+1
-#   ERROR cmdb_agent: nieoczekiwany blad agenta: Error -3 while decompressing
-#         data: incorrect header check  (main.py: from . import uslugi)
+#   ERROR cmdb_agent: nieoczekiwany błąd agenta: Error -3 while decompressing
+#         data: incorrect header check  (main.py: from . import usługi)
 #
-# PyInstaller czyta moduly z pliku .exe po jego NAZWIE, a pod ta nazwa lezy
-# po podmianie juz nowa wersja. Wszystko, czego proces potrzebuje po podmianie,
-# musi byc wczytane wczesniej.
+# PyInstaller czyta moduły z pliku .exe po jego NAZWIE, a pod tą nazwą leży
+# po podmianie już nowa wersja. Wszystko, czego proces potrzebuje po podmianie,
+# musi być wczytane wcześniej.
 
 def test_moduly_potrzebne_po_podmianie_sa_wczytane_przed_nia(instalacja, monkeypatch):
     import sys
@@ -240,7 +240,7 @@ def test_moduly_potrzebne_po_podmianie_sa_wczytane_przed_nia(instalacja, monkeyp
     biezacy, nowy = instalacja
     import cmdb_agent
 
-    # Stan procesu, ktory modulu jeszcze nie wczytal.
+    # Stan procesu, który modułu jeszcze nie wczytał.
     monkeypatch.delitem(sys.modules, "cmdb_agent.uslugi", raising=False)
     monkeypatch.delattr(cmdb_agent, "uslugi", raising=False)
     wczytane_w_chwili_podmiany = {}

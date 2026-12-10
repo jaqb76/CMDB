@@ -1,8 +1,8 @@
-"""Panel raportow: ustawienia poczty firmy i definicje raportow cyklicznych.
+"""Panel raportów: ustawienia poczty firmy i definicje raportów cyklicznych.
 
-Osobny modul, bo ui.py urosl juz do rozmiaru, w ktorym dokladanie kolejnych
-tras utrudnia czytanie. Trasy sa te same co reszta panelu firmowego - dziela
-kontekst dzierzawcy i sposob renderowania.
+Osobny moduł, bo ui.py urósł już do rozmiaru, w którym dokładanie kolejnych
+tras utrudnia czytanie. Trasy są te same co reszta panelu firmowego - dzielą
+kontekst dzierżawcy i sposób renderowania.
 """
 from __future__ import annotations
 
@@ -28,11 +28,11 @@ SZYFROWANIA = {"starttls", "ssl", "brak"}
 
 
 def _definicja(db: Session, ctx: TenantContext, raport_id: str) -> DefinicjaRaportu:
-    """Definicja nalezaca do TEJ firmy - nigdy cudza.
+    """Definicja należąca do TEJ firmy - nigdy cudza.
 
     Warunek na tenant_id jest tu barierą izolacji, a nie optymalizacja:
-    bez niego identyfikator z cudzego panelu wystarczylby, zeby wyslac albo
-    skasowac raport innej organizacji.
+    bez niego identyfikator z cudzego panelu wystarczyłby, żeby wysłać albo
+    skasować raport innej organizacji.
     """
     definicja = db.execute(
         select(DefinicjaRaportu).where(
@@ -96,7 +96,7 @@ def zapisz_poczte(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Zapisuje poswiadczenia SMTP firmy."""
+    """Zapisuje poświadczenia SMTP firmy."""
     _zapis_dozwolony(ctx)
     verify_csrf(request, user, csrf_token)
 
@@ -113,8 +113,8 @@ def zapisz_poczte(
     wpis.nazwa_nadawcy = nazwa_nadawcy.strip() or None
     wpis.aktywne = True
     wpis.ostatni_blad = None
-    # Puste pole hasla znaczy "zostaw poprzednie". Inaczej kazda zmiana portu
-    # albo nazwy nadawcy wymagalaby wpisywania hasla od nowa, co konczy sie
+    # Puste pole hasła znaczy "zostaw poprzednie". Inaczej każda zmiana portu
+    # albo nazwy nadawcy wymagałaby wpisywania hasła od nowa, co kończy się
     # trzymaniem go w notatniku obok.
     if haslo:
         wpis.haslo_szyfr = sekrety.zaszyfruj(haslo)
@@ -133,10 +133,10 @@ def sprawdz_poczte(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Wysyla wiadomosc probna.
+    """Wysyła wiadomość próbna.
 
-    Jedyny pewny sposob sprawdzenia ustawien: poprawnie wygladajaca
-    konfiguracja i dzialajaca konfiguracja to dwie rozne rzeczy.
+    Jedyny pewny sposób sprawdzenia ustawień: poprawnie wyglądająca
+    konfiguracja i działająca konfiguracja to dwie różne rzeczy.
     """
     _zapis_dozwolony(ctx)
     verify_csrf(request, user, csrf_token)
@@ -220,7 +220,7 @@ def wyslij_teraz(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Wysylka na zadanie, bez czekania na termin z harmonogramu."""
+    """Wysyłka na żądanie, bez czekania na termin z harmonogramu."""
     _zapis_dozwolony(ctx)
     verify_csrf(request, user, csrf_token)
     definicja = _definicja(db, ctx, raport_id)
@@ -238,12 +238,12 @@ def podglad_raportu(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Podglad WIADOMOSCI, tak jak zobaczy ja adresat.
+    """Podgląd WIADOMOŚCI, tak jak zobaczy ją adresat.
 
-    To celowo wersja pocztowa, a nie ta ze strony: przed rozeslaniem raportu
-    warto zobaczyc dokladnie to, co dostana ludzie, razem z ograniczeniami
-    klientow poczty. Widok w panelu (/raporty/widok) rysuje te same liczby
-    ladniej, bo przegladarka nie ma tych ograniczen.
+    To celowo wersja pocztowa, a nie ta ze strony: przed rozesłaniem raportu
+    warto zobaczyć dokładnie to, co dostana ludzie, razem z ograniczeniami
+    klientów poczty. Widok w panelu (/raporty/widok) rysuje te same liczby
+    ładniej, bo przeglądarka nie ma tych ograniczeń.
     """
     if rodzaj not in raporty.RODZAJE:
         raise HTTPException(status_code=404, detail="nieznany rodzaj raportu")
@@ -270,11 +270,11 @@ def zapisz_zakup(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Dane, ktorych agent nie ma skad znac.
+    """Dane, których agent nie ma skąd znać.
 
-    Data zakupu, gwarancja i numer faktury nie wynikaja z niczego, co da sie
-    odczytac z maszyny - wpisuje je czlowiek. Data konca gwarancji jest
-    najwazniejsza, bo na niej opiera sie raport o wygasajacym wsparciu.
+    Data zakupu, gwarancja i numer faktury nie wynikają z niczego, co da się
+    odczytać z maszyny - wpisuje je człowiek. Data końca gwarancji jest
+    najważniejsza, bo na niej opiera się raport o wygasającym wsparciu.
     """
     from datetime import date as _date
 
@@ -335,14 +335,14 @@ def widok_raportu(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Pelny raport na stronie, wraz z wyborem kolumn.
+    """Pełny raport na stronie, wraz z wyborem kolumn.
 
-    Ta sama tresc idzie potem poczta - widok rozniacy sie od wysylki bylby
-    gorszy niz jego brak.
+    Ta sama treść idzie potem poczta - widok różniący się od wysyłki byłby
+    gorszy niż jego brak.
 
-    Kolumny mozna zmieniac zawsze, takze bez wskazanego raportu: wybor
-    z adresu dziala od razu na tym, co widac. Zapisanie go przy definicji
-    jest osobnym krokiem - dopiero wtedy obowiazuje takze wysylke.
+    Kolumny można zmieniać zawsze, także bez wskazanego raportu: wybór
+    z adresu działa od razu na tym, co widać. Zapisanie go przy definicji
+    jest osobnym krokiem - dopiero wtedy obowiązuje także wysyłkę.
     """
     from ..services import kolumny as katalog
 
@@ -350,17 +350,17 @@ def widok_raportu(
         raise HTTPException(status_code=404, detail="nieznany rodzaj raportu")
 
     definicja = _definicja(db, ctx, raport_id) if raport_id else None
-    # Wybor z adresu ma pierwszenstwo - to on jest tym, co uzytkownik wlasnie
-    # kliknal. Zapis przy definicji sluzy za wartosc wyjsciowa.
+    # Wybór z adresu ma pierwszeństwo - to on jest tym, co użytkownik właśnie
+    # kliknął. Zapis przy definicji służy za wartość wyjściowa.
     wybor = list(kolumny) if kolumny else (definicja.kolumny if definicja else None)
 
     tenant = db.get(Tenant, ctx.tenant_id)
     raport = raporty.zbuduj(db, tenant, rodzaj, wybor)
-    # Strona renderuje sie wlasnym szablonem, a nie tym od poczty. Wiadomosc
-    # musi miec styl wpisany w atrybuty i tabele zamiast siatki, bo klienty
-    # poczty wycinaja sekcje <style> i nie renderuja SVG. Wtloczenie tego
-    # samego kodu w panel dawalo jasne tlo w ciemnym motywie i wykresy
-    # slupkowe zamiast kolowych. Liczby pochodza z tego samego zrodla.
+    # Strona renderuje się własnym szablonem, a nie tym od poczty. Wiadomość
+    # musi mieć styl wpisany w atrybuty i tabele zamiast siatki, bo klienty
+    # poczty wycinają sekcje <style> i nie renderują SVG. Wtłoczenie tego
+    # samego kodu w panel dawało jasne tło w ciemnym motywie i wykresy
+    # słupkowe zamiast kołowych. Liczby pochodzą z tego samego źródła.
     tresc = templates.get_template("raport_tresc.html").render(
         raport=raport, wykresy=wykresy
     )
@@ -392,11 +392,11 @@ def zapisz_kolumny(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Zapisuje wybor kolumn przy definicji raportu.
+    """Zapisuje wybór kolumn przy definicji raportu.
 
-    Kolejnosc zaznaczenia nie ma znaczenia - zapisujemy w kolejnosci
-    katalogu, zeby tabela zawsze wygladala tak samo niezaleznie od tego,
-    w jakiej kolejnosci ktos klikal.
+    Kolejność zaznaczenia nie ma znaczenia - zapisujemy w kolejności
+    katalogu, żeby tabela zawsze wyglądała tak samo niezależnie od tego,
+    w jakiej kolejności ktoś klikał.
     """
     from ..services import kolumny as katalog
 

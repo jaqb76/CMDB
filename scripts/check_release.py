@@ -17,8 +17,8 @@ args = parser.parse_args()
 key = base64.b64encode(Ed25519PrivateKey.generate().private_bytes_raw()).decode()
 payload, files = prepare(args.directory, args.version, "jaqb76/CMDB",
     "refs/heads/main", "a" * 40, 1, key)
-# Wydanie moze dotyczyc jednego systemu - sprawdzamy to, co faktycznie
-# zbudowano, ale kazdy obecny plik sprawdzamy tak samo scisle jak dotad.
+# Wydanie może dotyczyć jednego systemu - sprawdzamy to, co faktycznie
+# zbudowano, ale każdy obecny plik sprawdzamy tak samo ściśle jak dotąd.
 systemy = {artifact["os"] for artifact in payload["artifacts"]}
 if "windows" in systemy:
     assert architektura.wykryj_z_pliku(args.directory / "cmdb-agent.exe") == "x86_64"

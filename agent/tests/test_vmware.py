@@ -14,7 +14,7 @@ import pytest
 from cmdb_agent import vmware
 from tests.test_nutanix import STAN, KlientPolityki, _certyfikat, odpowiedz, przebieg
 
-# Ksztalt odpowiedzi jak w vCenter REST API (/api, vSphere 7.0 U2+).
+# Kształt odpowiedzi jak w vCenter REST API (/api, vSphere 7.0 U2+).
 KLASTRY = [{"cluster": "domain-c8", "name": "RCHO-VSAN-01", "ha_enabled": True, "drs_enabled": True}]
 HOSTY = [
     {"host": "host-10", "name": "esx01.firma.pl", "connection_state": "CONNECTED", "power_state": "POWERED_ON"},
@@ -46,7 +46,7 @@ SZCZEGOLY = {
                "disks": {}, "nics": {},
                "identity": {"bios_uuid": "4231a8f2-0000-0000-0000-000000000002"}},
 }
-# VI/JSON (vSphere 8.0 U1+): tylko dla host-10; host-11 "nie ma" szczegolow.
+# VI/JSON (vSphere 8.0 U1+): tylko dla host-10; host-11 "nie ma" szczegółów.
 PODSUMOWANIE_HOSTA = {"host-10": {
     "_typeName": "HostListSummary",
     "hardware": {"vendor": "Dell Inc.", "model": "PowerEdge R760", "cpuModel": "Intel(R) Xeon(R) Gold 6430",
@@ -76,8 +76,8 @@ INTERFEJSY = {"vm-101": [{"mac_address": "00:50:56:AA:BB:01", "ip": {"ip_address
 
 @contextmanager
 def falszywy_vcenter(tmp_path, haslo="tajne", wspolna_sesja=False):
-    """wspolna_sesja: VI/JSON przyjmuje sesje REST, a wlasne logowanie konczy
-    sie bledem VI/JSON (HTTP 500 z typem w tresci) - jak na vCenter z kontem bez domeny."""
+    """wspolna_sesja: VI/JSON przyjmuje sesje REST, a własne logowanie kończy
+    się błędem VI/JSON (HTTP 500 z typem w treści) - jak na vCenter z kontem bez domeny."""
     pem, klucz = _certyfikat()
     (tmp_path / "c.pem").write_text(pem)
     (tmp_path / "c.key").write_text(klucz)
@@ -186,7 +186,7 @@ def test_pelny_odczyt_vcenter(tmp_path):
     assert (esx["producent"], esx["model"], esx["numer_seryjny"]) == ("Dell Inc.", "PowerEdge R760", "ABC1234")
     assert (esx["gniazda"], esx["rdzenie"], esx["watki"], esx["ram_bajty"]) == (2, 64, 128, 1024 * 2**30)
     assert esx["hipernadzorca"] == "VMware ESXi 8.0.3 build-24280767"
-    assert esx["ip"] == "10.30.0.11"  # interfejs zarzadzania, nie vMotion
+    assert esx["ip"] == "10.30.0.11"  # interfejs zarządzania, nie vMotion
     assert esx["tryb_serwisowy"] is False and esx["uruchomiony_o"] == "2026-08-01T10:00:00Z"
     assert hosty["host-11"]["ip"] == "10.30.0.12"
     assert hosty["host-99"]["klaster_id"] is None  # host spoza klastra
@@ -200,13 +200,13 @@ def test_pelny_odczyt_vcenter(tmp_path):
     assert app["system"] == "Red Hat Enterprise Linux 9 (64-bit)" and app["ngt"] is True
     db = vmy["vm-102"]
     assert db["stan"] == "OFF" and db["system"] == "WINDOWS SERVER 2021" and db["ngt"] is None
-    # Tylko odczyt: jedyne zapisy to zalozenie i zamkniecie sesji.
+    # Tylko odczyt: jedyne zapisy to założenie i zamknięcie sesji.
     assert {m for m, _ in zapytania} == {"GET", "POST", "DELETE"}
     assert [s for m, s in zapytania if m != "GET"] == [
         "/api/session", f"{VI}/SessionManager/SessionManager/Login",
         f"{VI}/SessionManager/SessionManager/Logout", "/api/session"]
-    assert not sesje  # obie sesje zamkniete
-    # Wylaczona maszyna nie jest pytana o VMware Tools.
+    assert not sesje  # obie sesje zamknięte
+    # Wyłączona maszyna nie jest pytana o VMware Tools.
     assert not any(s.startswith("/api/vcenter/vm/vm-102/") for _, s in zapytania)
 
 
@@ -257,7 +257,7 @@ def test_czytnik_obsluguje_kilka_vcenter_naraz(tmp_path):
     assert wyniki["p2"]["rodzaj"] == "test" and wyniki["p2"]["revision"] == "r2"
     assert {p["nazwa"] for p in czytnik.status()["polaczenia"]} == {"POD01", "POD02"}
 
-    # Polaczenie usuniete w panelu znika ze stanu czytnika.
+    # Połączenie usunięte w panelu znika ze stanu czytnika.
     klient.odpowiedz_dla = lambda n: odpowiedz(n, {"enabled": False, "test": False},
                                                polaczenia=[dict(polaczenia[0], enabled=False)])
     czytnik.krok(1000.0 + 300)
@@ -265,7 +265,7 @@ def test_czytnik_obsluguje_kilka_vcenter_naraz(tmp_path):
 
 
 def test_bez_vi_json_hosty_zostaja_z_rest(tmp_path, monkeypatch):
-    """vCenter 7.x nie ma VI/JSON - odczyt przechodzi, hosty maja podstawowe dane."""
+    """vCenter 7.x nie ma VI/JSON - odczyt przechodzi, hosty mają podstawowe dane."""
     monkeypatch.setattr(vmware, "VI_JSON", "/sdk/vim25/nie-ma")
     with falszywy_vcenter(tmp_path) as (adres, pem, _, sesje):
         wynik = vmware.wykonaj(vmware.VCenter(adres, "cmdb-ro@vsphere.local", "tajne", pem), "odczyt")
@@ -292,7 +292,7 @@ def test_blad_vi_json_ma_nazwe_z_tresci(tmp_path, caplog):
         with vc:
             vc._vi_wspolna = False
             with caplog.at_level(logging.INFO, logger="cmdb_agent.vmware"):
-                vc._sesja = "zla"  # sesja REST odrzucona -> proba logowania -> InvalidLogin
+                vc._sesja = "zla"  # sesja REST odrzucona -> próba logowania -> InvalidLogin
                 assert vc.vi_json("HostSystem/host-10/summary") is None
             vc._sesja = "sesja-1"
     assert "HTTP 500" in caplog.text and "InvalidLogin" in caplog.text

@@ -1,11 +1,11 @@
-"""Middleware ASGI: rozpakowanie raportow wyslanych z Content-Encoding: gzip.
+"""Middleware ASGI: rozpakowanie raportów wysłanych z Content-Encoding: gzip.
 
-Raport z kilku tysiacami pakietow potrafi miec kilkaset kB tekstu, a po gzipie
-kilkanascie - przy flocie kilkuset maszyn to realna oszczednosc lacza. Starlette
-nie rozpakowuje cial zadan, wiec robimy to tutaj.
+Raport z kilku tysiącami pakietów potrafi mieć kilkaset kB tekstu, a po gzipie
+kilkanaście - przy flocie kilkuset maszyn to realna oszczędność łącza. Starlette
+nie rozpakowuje ciał zadań, więc robimy to tutaj.
 
-Dekompresja jest limitowana (ochrona przed "zip bomb"): przerywamy, gdy tresc po
-rozpakowaniu przekroczy max_bytes, zamiast zjadac pamiec serwera.
+Dekompresja jest limitowana (ochrona przed "zip bomb"): przerywamy, gdy treść po
+rozpakowaniu przekroczy max_bytes, zamiast zjadać pamięć serwera.
 """
 from __future__ import annotations
 
@@ -26,8 +26,8 @@ class DecompressionLimitExceeded(Exception):
 def _gunzip_limited(data: bytes, max_bytes: int) -> bytes:
     decompressor = zlib.decompressobj(_GZIP_WBITS)
     out = bytearray()
-    # Przy limicie max_length reszta wejscia laduje w unconsumed_tail i to ja
-    # trzeba podac w kolejnej iteracji - podanie b"" urywa dekompresje.
+    # Przy limicie max_length reszta wejścia ląduje w unconsumed_tail i to ją
+    # trzeba podać w kolejnej iteracji - podanie b"" urywa dekompresje.
     chunk = decompressor.decompress(data, _CHUNK)
     while chunk:
         out.extend(chunk)

@@ -1,7 +1,7 @@
-"""Schemat slownika: typy, formaty, pola wymagane i granice edycji.
+"""Schemat słownika: typy, formaty, pola wymagane i granice edycji.
 
-Sprawdzamy nie tylko to, co ma dzialac, ale i to, czego system ma odmowic -
-schemat jest danymi, wiec kazda odmowa musi byc jawna, a nie przypadkowa.
+Sprawdzamy nie tylko to, co ma działać, ale i to, czego system ma odmówić -
+schemat jest danymi, więc każda odmowa musi być jawna, a nie przypadkowa.
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def _wpis(client, kategoria="dostawca"):
     (" 02 566 ", "02-566"),
 ])
 def test_kod_pocztowy_dochodzi_do_jednej_postaci(wejscie, oczekiwane):
-    """Dwa zapisy tego samego kodu maja byc ta sama wartoscia."""
+    """Dwa zapisy tego samego kodu mają być tą samą wartością."""
     pole = definicje.Pole(klucz="k", etykieta="Kod", typ="tekst", format="kod_pocztowy")
     assert definicje._sprawdz_pole(pole, wejscie) == oczekiwane
 
@@ -53,8 +53,8 @@ def test_kod_pocztowy_odrzuca_zla_dlugosc():
 
 
 def test_nip_sprawdza_sume_kontrolna_a_nie_dlugosc():
-    """Sama dlugosc przepuszcza numer wpisany po to, zeby formularz przestal
-    marudzic - a to wlasnie ten rodzaj danych psuje pozniej raporty."""
+    """Sama długość przepuszcza numer wpisany po to, żeby formularz przestał
+    marudzić - a to właśnie ten rodzaj danych psuje później raporty."""
     pole = definicje.Pole(klucz="nip", etykieta="NIP", typ="tekst", format="nip")
     assert definicje._sprawdz_pole(pole, "123-456-32-18") == "1234563218"
     with pytest.raises(ValueError):
@@ -73,16 +73,16 @@ def test_liczba_pilnuje_zakresu():
         definicje._sprawdz_pole(pole, "1000")
 
 
-# --- ksztalt schematu -------------------------------------------------------
+# --- kształt schematu -------------------------------------------------------
 
 def test_format_tylko_dla_tekstu():
-    """Format opisuje wyglad napisu; przy liczbie albo dacie nie ma sensu."""
+    """Format opisuje wygląd napisu; przy liczbie albo dacie nie ma sensu."""
     with pytest.raises(ValueError):
         definicje.Pole(klucz="x", etykieta="X", typ="liczba", format="email")
 
 
 def test_jedna_rola_jeden_powod():
-    """Dwa adresy zgloszen to pytanie, na ktore system nie umie odpowiedziec."""
+    """Dwa adresy zgłoszeń to pytanie, na które system nie umie odpowiedzieć."""
     with pytest.raises(ValueError):
         definicje.Schemat(kategoria="dostawca", pola=[
             {"klucz": "a", "etykieta": "A", "typ": "tekst", "rola": "email_zgloszen"},
@@ -92,7 +92,7 @@ def test_jedna_rola_jeden_powod():
 
 def test_limit_pol_na_slownik():
     """Bez granicy pierwsze wklejenie kolumn z arkusza zamienia formularz
-    w cos, czego nikt nie otworzy."""
+    w coś, czego nikt nie otworzy."""
     nadmiar = [{"klucz": f"p{n}", "etykieta": f"P{n}", "typ": "tekst"}
                for n in range(definicje.MAKS_POL + 1)]
     with pytest.raises(ValueError):
@@ -104,7 +104,7 @@ def test_wzorzec_jest_poprawny_dla_kazdej_kategorii():
         assert wzorzec.wzorcowy(kategoria).pola
 
 
-# --- wymagane zalezy od miejsca powstania wartosci --------------------------
+# --- wymagane zależy od miejsca powstania wartości --------------------------
 
 def test_formularz_maszyny_wybiera_gotowy_rekord(client, tenant_a, make_user):
     from .test_sprzet_slowniki_konta import _dodaj_sprzet, _dodaj_wpis
@@ -120,7 +120,7 @@ def test_formularz_maszyny_wybiera_gotowy_rekord(client, tenant_a, make_user):
 
 
 def test_karta_slownika_nie_zapisze_sie_bez_wymaganych(client, tenant_a, make_user):
-    """Swiadoma edycja to inne miejsce niz formularz maszyny."""
+    """Świadoma edycja to inne miejsce niż formularz maszyny."""
     _admin(client, tenant_a, make_user)
     wpis_id = _wpis(client)
     csrf = _extract_csrf(client.get(f"/slowniki/wpis/{wpis_id}").text)
@@ -129,7 +129,7 @@ def test_karta_slownika_nie_zapisze_sie_bez_wymaganych(client, tenant_a, make_us
                             data={"pole_nip": "", "csrf_token": csrf},
                             follow_redirects=False)
     assert odpowiedz.status_code == 303
-    assert "blad=" in odpowiedz.headers["location"], "brak wymaganego pola ma zatrzymac zapis"
+    assert "blad=" in odpowiedz.headers["location"], "brak wymaganego pola ma zatrzymać zapis"
 
     with SessionLocal() as db:
         assert db.get(WpisSlownika, wpis_id).atrybuty == {}
@@ -157,13 +157,13 @@ def test_lista_pokazuje_czego_brakuje(client, tenant_a, make_user):
     _wpis(client)
     strona = client.get("/slowniki?kategoria=dostawca").text
     assert "szkic" in strona
-    assert "Sposób kontaktu" in strona, "ma byc widac, ktorego pola brakuje"
+    assert "Sposób kontaktu" in strona, "ma być widać, którego pola brakuje"
 
 
 # --- edycja schematu --------------------------------------------------------
 
 def test_schemat_zmienia_tylko_administrator(client, tenant_a, make_user):
-    """Schemat rzadzi tym, co widza wszyscy w firmie."""
+    """Schemat rządzi tym, co widzą wszyscy w firmie."""
     make_user(tenant_a["id"], "widz@firma-a.pl", HASLO, role="viewer")
     _login(client, "widz@firma-a.pl", HASLO)
     assert client.get("/slowniki/dostawca/schemat").status_code == 403
@@ -235,7 +235,7 @@ def test_bledny_schemat_nie_psuje_slownika(client, tenant_a, make_user):
     with SessionLocal() as db:
         zapisany = db.execute(select(SchematSlownika).where(
             SchematSlownika.kategoria == "dostawca")).scalar_one()
-        assert zapisany.definicja["pola"], "poprzedni schemat zostaje nietkniety"
+        assert zapisany.definicja["pola"], "poprzedni schemat zostaje nietknięty"
 
 
 def test_schemat_firmy_nie_wychodzi_poza_nia(client, tenant_a, tenant_b, make_user):
@@ -249,7 +249,7 @@ def test_schemat_firmy_nie_wychodzi_poza_nia(client, tenant_a, tenant_b, make_us
 # --- role -------------------------------------------------------------------
 
 def test_raport_siega_po_role_a_nie_po_nazwe_pola(client, tenant_a, make_user):
-    """Firma moze nazwac pole po swojemu; raport ma dzialac dalej."""
+    """Firma może nazwać pole po swojemu; raport ma działać dalej."""
     from cmdb_server.services import slowniki
     from cmdb_server.services.scoping import TenantContext
 
@@ -268,8 +268,8 @@ def test_raport_siega_po_role_a_nie_po_nazwe_pola(client, tenant_a, make_user):
 
 
 def test_brak_roli_nie_wywraca_raportu(client, tenant_a, make_user):
-    """Gdy roli nie pelni zadne pole, funkcja dostaje None i moze o tym
-    powiedziec - zamiast dzialac po cichu blednie."""
+    """Gdy roli nie pełni żadne pole, funkcja dostaje None i może o tym
+    powiedzieć - zamiast działać po cichu blednie."""
     from cmdb_server.services import slowniki
     from cmdb_server.services.scoping import TenantContext
 
@@ -291,17 +291,17 @@ def test_brak_roli_nie_wywraca_raportu(client, tenant_a, make_user):
 # --- wizualny edytor --------------------------------------------------------
 
 def test_strona_schematu_daje_edytor_i_surowy_json(client, tenant_a, make_user):
-    """Przyciski dla wiekszosci, JSON dla tych, ktorzy go wola."""
+    """Przyciski dla większości, JSON dla tych, którzy go wola."""
     _admin(client, tenant_a, make_user)
     strona = client.get("/slowniki/dostawca/schemat").text
     assert "data-edytor-schematu" in strona
     assert 'data-widok="formularz"' in strona and 'data-widok="json"' in strona
-    assert 'name="definicja"' in strona, "wysylane jest nadal jedno pole"
+    assert 'name="definicja"' in strona, "wysyłane jest nadal jedno pole"
 
 
 def test_edytor_dostaje_te_same_pojecia_co_serwer(client, tenant_a, make_user):
-    """Gdyby lista typow w przegladarce byla wlasna, rozjechalaby sie z ta,
-    ktora sprawdza serwer - i formularz proponowalby wartosci do odrzucenia."""
+    """Gdyby lista typów w przeglądarce była własna, rozjechałaby się z tą,
+    która sprawdza serwer - i formularz proponowałby wartości do odrzucenia."""
     _admin(client, tenant_a, make_user)
     strona = client.get("/slowniki/dostawca/schemat").text
     for typ in definicje.TYPY:
@@ -313,7 +313,7 @@ def test_edytor_dostaje_te_same_pojecia_co_serwer(client, tenant_a, make_user):
 
 
 def test_edytor_wie_ktore_pola_maja_wartosci(client, tenant_a, make_user):
-    """Bez tego przycisk usuwania dalby sie kliknac i odbil od serwera."""
+    """Bez tego przycisk usuwania dałby się kliknąć i odbił od serwera."""
     _admin(client, tenant_a, make_user)
     wpis_id = _wpis(client)
     csrf = _extract_csrf(client.get(f"/slowniki/wpis/{wpis_id}").text)
@@ -327,8 +327,8 @@ def test_edytor_wie_ktore_pola_maja_wartosci(client, tenant_a, make_user):
 
 
 def test_skrypt_edytora_nie_uzywa_procedur_w_znacznikach():
-    """Polityka bezpieczenstwa dopuszcza wylacznie skrypty z tego serwera,
-    wiec onclick w tresci strony po prostu by nie zadzialal."""
+    """Polityka bezpieczeństwa dopuszcza wyłącznie skrypty z tego serwera,
+    więc onclick w treści strony po prostu by nie zadziałał."""
     from pathlib import Path
 
     katalog = Path(__file__).resolve().parent.parent / "cmdb_server"
@@ -337,11 +337,11 @@ def test_skrypt_edytora_nie_uzywa_procedur_w_znacznikach():
     assert (katalog / "static" / "schemat.js").is_file()
 
 
-# --- osoby jako slownik i liczenie uzycia -----------------------------------
+# --- osoby jako słownik i liczenie użycia -----------------------------------
 
 def test_osoba_jest_kategoria_slownika(client, tenant_a, make_user):
-    """Osoby mialy wlasna tabele i wlasny formularz, wiec te same pojecia
-    dzialaly w dwoch miejscach inaczej."""
+    """Osoby miały własną tabelę i własny formularz, więc te same pojęcia
+    działały w dwóch miejscach inaczej."""
     from cmdb_server.models import KATEGORIE_SLOWNIKA
 
     assert "osoba" in KATEGORIE_SLOWNIKA
@@ -359,8 +359,8 @@ def test_stary_adres_osob_prowadzi_do_slownika(client, tenant_a, make_user):
 
 
 def test_slowniki_maja_zakladki_i_pokazuja_jeden_naraz(client, tenant_a, make_user):
-    """Cztery kategorie zlozone jedna pod druga zmuszaly do przewijania przez
-    trzy nieinteresujace, zeby dojsc do czwartej."""
+    """Cztery kategorie złożone jedna pod drugą zmuszały do przewijania przez
+    trzy nieinteresujące, żeby dojść do czwartej."""
     _admin(client, tenant_a, make_user)
     strona = client.get("/slowniki?kategoria=dostawca").text
     for kategoria in ("osoba", "lokalizacja", "dzial", "dostawca"):
@@ -368,17 +368,17 @@ def test_slowniki_maja_zakladki_i_pokazuja_jeden_naraz(client, tenant_a, make_us
 
 
 def test_kolumny_to_szesc_pierwszych_pol_schematu(client, tenant_a, make_user):
-    """Kolejnosc w schemacie jest jedynym kryterium.
+    """Kolejność w schemacie jest jedynym kryterium.
 
-    Wczesniej odsiewalismy pola etykiety i notatki "madrzej" - skutek byl taki,
-    ze przestawienie kolejnosci nie zmienialo tabeli i nie dalo sie dojsc,
+    Wcześniej odsiewaliśmy pola etykiety i notatki „mądrzej” - skutek był taki,
+    że przestawienie kolejności nie zmieniało tabeli i nie dało się dojść,
     dlaczego. Teraz o kolumnach decyduje administrator edytorem schematu.
     """
     from cmdb_server.api.ui import KOLUMNY_SLOWNIKA
     from cmdb_server.services import wzorzec
 
     _admin(client, tenant_a, make_user)
-    _wpis(client)                       # naglowki widac dopiero z wierszem
+    _wpis(client)                       # nagłówki widać dopiero z wierszem
     oczekiwane = [p.etykieta for p in wzorzec.wzorcowy("dostawca").pola[:KOLUMNY_SLOWNIKA]]
     strona = client.get("/slowniki?kategoria=dostawca").text
     for etykieta in oczekiwane:
@@ -386,7 +386,7 @@ def test_kolumny_to_szesc_pierwszych_pol_schematu(client, tenant_a, make_user):
 
 
 def test_lista_pokazuje_wartosci_w_kolumnach(client, tenant_a, make_user):
-    """Kolumny biora sie ze schematu, wiec widac to, co firma u siebie prowadzi."""
+    """Kolumny biorą się ze schematu, więc widać to, co firma u siebie prowadzi."""
     _admin(client, tenant_a, make_user)
     wpis_id = _wpis(client)
     csrf = _extract_csrf(client.get(f"/slowniki/wpis/{wpis_id}").text)
@@ -397,14 +397,14 @@ def test_lista_pokazuje_wartosci_w_kolumnach(client, tenant_a, make_user):
 
     strona = client.get("/slowniki?kategoria=dostawca").text
     assert "Telefon wsparcia" in strona, "kolumna ze schematu"
-    assert "+48 22 579 00 00" in strona, "wartosc w kolumnie"
+    assert "+48 22 579 00 00" in strona, "wartość w kolumnie"
 
 
 def test_uzycie_dzialu_liczy_odwolania_z_innych_slownikow(client, tenant_a, make_user):
-    """Dzial nie ma wlasnej kolumny w tabeli maszyn - prowadza do niego tylko
-    pola odwolania z innych slownikow. Liczenie samych maszyn pokazywalo zero
-    przy dziale, ktory faktycznie byl uzywany - a od tej liczby zalezy,
-    czy ktos go usunie."""
+    """Dział nie ma własnej kolumny w tabeli maszyn - prowadza do niego tylko
+    pola odwołania z innych słowników. Liczenie samych maszyn pokazywało zero
+    przy dziale, który faktycznie był używany - a od tej liczby zależy,
+    czy ktoś go usunie."""
     from .test_sprzet_slowniki_konta import _dodaj_wpis
 
     _admin(client, tenant_a, make_user)
@@ -414,18 +414,18 @@ def test_uzycie_dzialu_liczy_odwolania_z_innych_slownikow(client, tenant_a, make
 
     strona = client.get("/slowniki?kategoria=dzial").text
     wiersz = [linia for linia in strona.splitlines() if "Ksiegowosc" in linia]
-    assert wiersz, "dzial ma byc na liscie"
+    assert wiersz, "dział ma być na liście"
     from cmdb_server.services import slowniki
     from cmdb_server.services.scoping import TenantContext
 
     ctx = TenantContext(tenant_id=tenant_a["id"], tenant_slug="firma-a", actor="test")
     with SessionLocal() as db:
         dzial = db.get(WpisSlownika, dzial_id)
-        assert slowniki.uzycie_wpisu(db, ctx, dzial) == 1, "osoba wskazuje ten dzial"
+        assert slowniki.uzycie_wpisu(db, ctx, dzial) == 1, "osoba wskazuje ten dział"
 
 
 def test_osoba_ma_pole_lokalizacji(client, tenant_a, make_user):
-    """Bez miejsca pracy przy osobie nie da sie odpowiedziec, kto siedzi
+    """Bez miejsca pracy przy osobie nie da się odpowiedzieć, kto siedzi
     w danym biurze - a to pierwsze pytanie przy przeprowadzce i inwentaryzacji."""
     _admin(client, tenant_a, make_user)
     client.get("/slowniki?kategoria=osoba")
@@ -436,12 +436,12 @@ def test_osoba_ma_pole_lokalizacji(client, tenant_a, make_user):
     ctx = TenantContext(tenant_id=tenant_a["id"], tenant_slug="firma-a", actor="test")
     with SessionLocal() as db:
         pole = slowniki.schemat(db, ctx, "osoba").wg_roli("lokalizacja_osoby")
-    assert pole is not None, "rola ma byc obsadzona we wzorcu"
+    assert pole is not None, "rola ma być obsadzona we wzorcu"
     assert pole.typ == "odwolanie" and pole.cel == "lokalizacja"
 
 
 def test_lokalizacja_pokazuje_kto_w_niej_pracuje(client, tenant_a, make_user):
-    """Pytanie zadaje sie od strony miejsca, a odpowiedz lezy przy ludziach."""
+    """Pytanie zadaje się od strony miejsca, a odpowiedź leży przy ludziach."""
     from .test_sprzet_slowniki_konta import _dodaj_wpis
 
     _admin(client, tenant_a, make_user)
@@ -452,19 +452,19 @@ def test_lokalizacja_pokazuje_kto_w_niej_pracuje(client, tenant_a, make_user):
 
     karta = client.get(f"/slowniki/wpis/{biuro}").text
     assert "Anna Zielinska" in karta
-    assert f"wskazuje={biuro}" in karta, "ma byc odnosnik do pelnej listy"
-    assert "pole „Lokalizacja”" in karta, "z nazwa pola, ktorym prowadzi wskazanie"
+    assert f"wskazuje={biuro}" in karta, "ma być odnośnik do pełnej listy"
+    assert "pole „Lokalizacja”" in karta, "z nazwą pola, którym prowadzi wskazanie"
 
     lista = client.get(f"/slowniki?kategoria=osoba&wskazuje={biuro}").text
     assert "Anna Zielinska" in lista
-    assert "Piotr Dalej" not in lista, "filtr ma odsiewac osoby z innych miejsc"
-    assert "Pokaż wszystkie" in lista, "zdjecie filtru ma byc jednym klikaniem"
+    assert "Piotr Dalej" not in lista, "filtr ma odsiewać osoby z innych miejsc"
+    assert "Pokaż wszystkie" in lista, "zdjęcie filtru ma być jednym klikaniem"
 
 
 def test_powiazanie_mowi_ktorym_polem_prowadzi(client, tenant_a, make_user):
-    """Sama nazwa kategorii nie wystarczy. Karta czlowieka pokazywala
-    "Lokalizacje (1)" i wygladalo to na blad, bo kolega z tego samego dzialu
-    takiego wiersza nie mial - a chodzilo o pole, ktorym prowadzi wskazanie."""
+    """Sama nazwa kategorii nie wystarczy. Karta człowieka pokazywała
+    "Lokalizacje (1)" i wyglądało to na błąd, bo kolega z tego samego działu
+    takiego wiersza nie miał - a chodziło o pole, którym prowadzi wskazanie."""
     from .test_sprzet_slowniki_konta import _dodaj_wpis
 
     _admin(client, tenant_a, make_user)
@@ -482,9 +482,9 @@ def test_powiazanie_mowi_ktorym_polem_prowadzi(client, tenant_a, make_user):
 
 
 def test_lokalizacja_nie_przypisuje_juz_osoby(client, tenant_a, make_user):
-    """Pole "Osoba na miejscu" wygladalo jak przypisanie ludzi do miejsca,
-    a znaczylo kontakt do jednej osoby - i tworzylo na karcie czlowieka
-    powiazanie, ktorego nikt swiadomie nie zakladal."""
+    """Pole "Osoba na miejscu" wyglądało jak przypisanie ludzi do miejsca,
+    a znaczyło kontakt do jednej osoby - i tworzyło na karcie człowieka
+    powiązanie, którego nikt świadomie nie zakładał."""
     _admin(client, tenant_a, make_user)
     client.get("/slowniki?kategoria=lokalizacja")
 
@@ -495,15 +495,15 @@ def test_lokalizacja_nie_przypisuje_juz_osoby(client, tenant_a, make_user):
     with SessionLocal() as db:
         klucze = [p.klucz for p in slowniki.schemat(db, ctx, "lokalizacja").pola]
     assert "osoba_na_miejscu" not in klucze
-    # Kto gdzie pracuje, mowi pole przy OSOBIE - jeden kierunek, jedno zrodlo.
+    # Kto gdzie pracuje, mówi pole przy OSOBIE - jeden kierunek, jedno źródło.
     with SessionLocal() as db:
         assert slowniki.schemat(db, ctx, "osoba").wg_roli("lokalizacja_osoby")
 
 
 def test_lista_osob_w_polu_odwolania_ma_podpisy(client, tenant_a, make_user):
-    """Opcje listy renderowaly sie przez pole konta portalu, ktorego wpis
-    slownika nie ma - rozwijana lista miala poprawne identyfikatory i ZADNYCH
-    podpisow. Wybor w takim polu byl z definicji nieswiadomy."""
+    """Opcje listy renderowały się przez pole konta portalu, którego wpis
+    słownika nie ma - rozwijana lista miała poprawne identyfikatory i ŻADNYCH
+    podpisów. Wybór w takim polu był z definicji nieświadomy."""
     from .test_sprzet_slowniki_konta import _dodaj_wpis
 
     _admin(client, tenant_a, make_user)
@@ -512,7 +512,7 @@ def test_lista_osob_w_polu_odwolania_ma_podpisy(client, tenant_a, make_user):
 
     karta = client.get(f"/slowniki/wpis/{dzial}").text
     wybor = karta.split('name="pole_kierownik"')[1].split("</select>")[0]
-    assert "Marta Nowak" in wybor, "opcja musi byc podpisana nazwiskiem"
+    assert "Marta Nowak" in wybor, "opcja musi być podpisana nazwiskiem"
 
 
 def test_filtr_wskazania_nie_wychodzi_poza_firme(client, tenant_a, tenant_b, make_user):
@@ -529,8 +529,8 @@ def test_filtr_wskazania_nie_wychodzi_poza_firme(client, tenant_a, tenant_b, mak
 
 
 def test_okno_podgladu_ma_nieprzezroczyste_tlo():
-    """Nieistniejaca zmienna CSS daje tlo przezroczyste - przez okno widac bylo
-    strone pod spodem."""
+    """Nieistniejąca zmienna CSS daje tło przezroczyste - przez okno widać było
+    stronę pod spodem."""
     from pathlib import Path
 
     styl = (Path(__file__).resolve().parent.parent

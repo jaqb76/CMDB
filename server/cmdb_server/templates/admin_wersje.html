@@ -154,7 +154,7 @@
             <form method="post" action="/admin/releases/{{ w.id }}/oficjalna" class="inline-form"
                   data-confirm="Uczynić {{ w.version }} wersją oficjalną dla {{ w.os_family }}? Obejmie to wszystkie firmy bez własnego ustawienia.">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-              <button type="submit" class="btn btn-small btn-primary">Ustaw jako aktywna</button>
+              <button type="submit" class="btn btn-small btn-primary">Ustaw jako aktywną</button>
             </form>
           {% endif %}
           <form method="post" action="/admin/releases/{{ w.id }}/delete" class="inline-form"

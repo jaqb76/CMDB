@@ -1,11 +1,11 @@
-"""Przyjmowanie raportow od agentow.
+"""Przyjmowanie raportów od agentów.
 
 Kroki: normalizacja -> upsert maszyny -> deduplikacja snapshotu -> retencja.
 
-Deduplikacja: agent raportuje cyklicznie, wiec wiekszosc raportow jest
-identyczna. Liczymy skrot po "stabilnej" czesci raportu (bez uptime, wolnego
-miejsca, listy procesow itp.) i gdy nic sie nie zmienilo, aktualizujemy tylko
-last_seen zamiast pisac kolejny wiersz JSON.
+Deduplikacja: agent raportuje cyklicznie, więc większość raportów jest
+identyczna. Liczymy skrót po "stabilnej" części raportu (bez uptime, wolnego
+miejsca, listy procesów itp.) i gdy nic się nie zmieniło, aktualizujemy tylko
+last_seen zamiast pisać kolejny wiersz JSON.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from .scoping import TenantContext
 
 log = logging.getLogger(__name__)
 
-# Pola zmieniajace sie przy kazdym odczycie - nie moga wywolywac nowego snapshotu.
+# Pola zmieniające się przy każdym odczycie - nie mogą wywoływać nowego snapshotu.
 VOLATILE_PATHS: tuple[str, ...] = (
     "report_id",
     "network_discovery",
@@ -41,13 +41,13 @@ VOLATILE_PATHS: tuple[str, ...] = (
     "hardware.storage.logical_disks[].used_percent",
     "software.processes",
     "users.sessions",
-    # Znacznik sprawdzenia i wiek indeksu zmieniaja sie przy KAZDYM raporcie.
-    # Bez pominiecia ich kazdy raport wygladalby na zmiane i deduplikacja
-    # przestalaby dzialac - baza rosnaczaby o pelny raport co cykl, mimo ze
-    # na maszynie nic sie nie stalo.
+    # Znacznik sprawdzenia i wiek indeksu zmieniają się przy KAŻDYM raporcie.
+    # Bez pominięcia ich każdy raport wyglądałby na zmianę i deduplikacja
+    # przestałaby działać - baza rosłaby o pełny raport co cykl, mimo że
+    # na maszynie nic się nie stało.
     "software.updates_pending.checked_at",
     "software.updates_pending.index_age_hours",
-    # Wynik odswiezania indeksu przez agenta - chwilowy blad sieci
+    # Wynik odświeżania indeksu przez agenta - chwilowy błąd sieci
     # na maszynie to nie zmiana konfiguracji.
     "software.updates_pending.index_refresh",
     "errors",
@@ -55,7 +55,7 @@ VOLATILE_PATHS: tuple[str, ...] = (
 
 
 def _prune(node: Any, segments: list[str]) -> None:
-    """Usuwa wartosc wskazana sciezka. Segment '[]' = 'dla kazdego elementu listy'."""
+    """Usuwa wartość wskazana ścieżka. Segment '[]' = 'dla każdego elementu listy'."""
     if not segments or node is None:
         return
     head, rest = segments[0], segments[1:]
@@ -85,7 +85,7 @@ def _split_path(path: str) -> list[str]:
     return segments
 
 
-# Tylko znane zbiory. Kolejnosc nieznanych rozszerzen pozostaje znaczaca.
+# Tylko znane zbiory. Kolejność nieznanych rozszerzeń pozostaje znacząca.
 SET_PATHS = {
     "software.packages", "software.services", "software.updates",
     "users.local_accounts", "users.administrators", "users.sensitive_groups",
@@ -107,7 +107,7 @@ def canonicalize_inventory(value: Any, path: str = "") -> Any:
 
 
 def stable_fingerprint(payload: dict) -> str:
-    """SHA-256 raportu po odcieciu pol ulotnych."""
+    """SHA-256 raportu po odcięciu pól ulotnych."""
     stable = json.loads(json.dumps(payload, default=str))
     for path in VOLATILE_PATHS:
         _prune(stable, _split_path(path))
@@ -131,7 +131,7 @@ def _bytes_to_gb(value: Any) -> float | None:
 
 
 def summarize(payload: dict) -> dict:
-    """Skrot do listy maszyn - zeby nie ladowac calego JSON-a przy renderowaniu tabeli."""
+    """Skrót do listy maszyn - żeby nie lądować całego JSON-a przy renderowaniu tabeli."""
     hardware = payload.get("hardware") or {}
     software = payload.get("software") or {}
     users = payload.get("users") or {}
@@ -159,8 +159,8 @@ def summarize(payload: dict) -> dict:
         for addr in iface.get("ip_addresses") or []:
             if addr and addr not in addresses:
                 addresses.append(addr)
-        # Adres sprzetowy trafia do podsumowania, bo po nim rozpoznajemy
-        # zduplikowane zasoby - ta sama maszyna zgloszona dwa razy.
+        # Adres sprzętowy trafia do podsumowania, bo po nim rozpoznajemy
+        # zduplikowane zasoby - ta sama maszyna zgłoszona dwa razy.
         mak = (iface.get("mac_address") or "").strip().upper()
         if mak and mak not in maki:
             maki.append(mak)
@@ -190,10 +190,10 @@ def summarize(payload: dict) -> dict:
 
 
 def _primary_ip(payload: dict) -> str | None:
-    """Adres glowny: najpierw z interfejsu w stanie UP, potem z dowolnego.
+    """Adres główny: najpierw z interfejsu w stanie UP, potem z dowolnego.
 
-    Druga tura ma znaczenie dla maszyn wirtualnych i kontenerow, gdzie
-    interfejs bywa raportowany jako 'unknown' mimo dzialajacej sieci.
+    Druga tura ma znaczenie dla maszyn wirtualnych i kontenerów, gdzie
+    interfejs bywa raportowany jako 'unknown' mimo działającej sieci.
     """
     interfaces = (payload.get("network") or {}).get("interfaces") or []
     for require_up in (True, False):
@@ -228,7 +228,7 @@ def apply_identity(asset: Asset, report: InventoryReport, payload: dict) -> None
 
 
 def _normalize_collected_at(value: datetime) -> datetime:
-    """Nie ufamy zegarowi klienta bardziej niz to konieczne."""
+    """Nie ufamy zegarowi klienta bardziej niż to konieczne."""
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
     value = value.astimezone(timezone.utc)
@@ -244,7 +244,7 @@ def store_report(
     db: Session, ctx: TenantContext, asset: Asset, report: InventoryReport
 ) -> tuple[InventorySnapshot | None, bool]:
     """Zapisuje raport. Zwraca (snapshot, czy_stan_sie_zmienil)."""
-    # Wszystkie zapisy dla jednej maszyny maja jeden porzadek transakcyjny.
+    # Wszystkie zapisy dla jednej maszyny mają jeden porządek transakcyjny.
     asset = db.execute(select(Asset).where(
         Asset.id == asset.id, Asset.tenant_id == ctx.tenant_id
     ).with_for_update().execution_options(populate_existing=True)).scalar_one()
@@ -252,7 +252,7 @@ def store_report(
         raise HTTPException(status_code=403, detail="maszyna zablokowana")
     payload = report.model_dump(mode="json", exclude_none=False)
     if report.network_discovery is None:
-        payload.pop("network_discovery", None)  # zachowaj hashe receipt starszych agentow
+        payload.pop("network_discovery", None)  # zachowaj hashe receipt starszych agentów
     encoded = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     content_hash = hashlib.sha256(encoded.encode()).hexdigest()
     report_key = str(report.report_id) if report.report_id else content_hash
@@ -275,15 +275,15 @@ def store_report(
         .order_by(InventorySnapshot.collected_at.desc(), InventorySnapshot.received_at.desc())
         .limit(1)).scalar_one_or_none()
     latest_time = current.collected_at if current else (previous.collected_at if previous else None)
-    # Odczyt starszy nie moze cofnac stanu ani generowac
+    # Odczyt starszy nie może cofnąć stanu ani generować
     # odwrotnych zmian. Zachowujemy go jako historyczny snapshot.
     historical = latest_time is not None and collected_at < as_utc(latest_time)
     if not historical:
         apply_identity(asset, report, payload)
         asset.facts = summarize(payload)
         # Numer seryjny znamy dopiero z raportu - przy rejestracji agent go nie
-        # podaje. To jest wiec pierwszy moment, w ktorym da sie rozpoznac, ze
-        # ta maszyna zostala wczesniej wpisana recznie.
+        # podaje. To jest więc pierwszy moment, w którym da się rozpoznać, że
+        # ta maszyna została wcześniej wpisana ręcznie.
         from . import scalanie
 
         scalanie.scal_automatycznie(db, ctx, asset)
@@ -321,7 +321,7 @@ def store_report(
 
 
 def _apply_retention(db: Session, asset_id: str, keep: int) -> None:
-    """Zostawia N najnowszych snapshotow danej maszyny."""
+    """Zostawia N najnowszych snapshotów danej maszyny."""
     total = db.execute(
         select(func.count(InventorySnapshot.id)).where(InventorySnapshot.asset_id == asset_id)
     ).scalar_one()

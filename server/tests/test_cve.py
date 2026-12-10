@@ -1,8 +1,8 @@
-"""Zestawianie inwentarza z danymi o podatnosciach.
+"""Zestawianie inwentarza z danymi o podatnościach.
 
-Fragmenty kanalow sa przepisane z prawdziwych danych Debiana i Ubuntu.
-Najwazniejszy jest test o wersjach pakietow binarnych: na prawdziwych danych
-ujawnil falszywe alarmy na pakietach, ktore byly aktualne.
+Fragmenty kanałów są przepisane z prawdziwych danych Debiana i Ubuntu.
+Najważniejszy jest test o wersjach pakietów binarnych: na prawdziwych danych
+ujawnił fałszywe alarmy na pakietach, które były aktualne.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from cmdb_server.models import CveEntry, CveFeed, utcnow
 from cmdb_server.services import cve
 from sqlalchemy import select
 
-# Fragment Debian Security Tracker, z zachowana struktura.
+# Fragment Debian Security Tracker, z zachowaną strukturą.
 DEBIAN = {
     "curl": {
         "CVE-2025-10148": {
@@ -64,8 +64,8 @@ DEBIAN = {
     },
 }
 
-# Fragment bazy USN. Sekcje "sources" i "allbinaries" celowo maja rozne
-# schematy wersji - to wlasnie mieszanie ich dawalo falszywe alarmy.
+# Fragment bazy USN. Sekcje "sources" i "allbinaries" celowo mają różne
+# schematy wersji - to właśnie mieszanie ich dawało fałszywe alarmy.
 UBUNTU = {
     "5555-1": {
         "cves": ["CVE-2022-1304"],
@@ -90,7 +90,7 @@ UBUNTU = {
             }
         },
     },
-    # Ta sama luka w dwoch biuletynach - liczy sie nowsza poprawka.
+    # Ta sama luka w dwóch biuletynach - liczy się nowsza poprawka.
     "6666-2": {
         "cves": ["CVE-2023-40184"],
         "releases": {
@@ -135,7 +135,7 @@ def kanal_ubuntu():
     yield
 
 
-# --- odczyt kanalu Debiana --------------------------------------------------
+# --- odczyt kanału Debiana --------------------------------------------------
 
 def test_debian_bierze_tylko_wskazane_wydanie():
     wpisy = cve.wpisy_debian(json.dumps(DEBIAN).encode(), {"bookworm"})
@@ -145,19 +145,19 @@ def test_debian_bierze_tylko_wskazane_wydanie():
 
 def test_debian_pomija_wpisy_bez_znaczenia():
     """"unimportant" oznacza problem bez praktycznego znaczenia - zmieszany
-    z reszta zaszumilby liste tak, ze przestanie byc czytana."""
+    z resztą zaszumiłby listę tak, że przestanie być czytana."""
     wpisy = {w["cve"] for w in cve.wpisy_debian(json.dumps(DEBIAN).encode(), {"bookworm"})}
     assert "CVE-2016-2781" not in wpisy
 
 
 def test_debian_pomija_wydania_nigdy_nie_podatne():
-    """fixed_version "0" to umowny zapis "to wydanie nigdy nie bylo podatne"."""
+    """fixed_version "0" to umowny zapis "to wydanie nigdy nie było podatne"."""
     wpisy = {w["cve"] for w in cve.wpisy_debian(json.dumps(DEBIAN).encode(), {"bookworm"})}
     assert "CVE-2020-0001" not in wpisy
 
 
 def test_debian_pomija_nierozstrzygniete():
-    """Skoro sam Debian nie wie, my tez nie zamieniamy tego na twierdzenie."""
+    """Skoro sam Debian nie wie, my też nie zamieniamy tego na twierdzenie."""
     wpisy = {w["cve"] for w in cve.wpisy_debian(json.dumps(DEBIAN).encode(), {"bookworm"})}
     assert "CVE-2021-0001" not in wpisy
 
@@ -168,15 +168,15 @@ def test_debian_zapamietuje_powod_odstapienia_od_poprawki():
     assert wpisy["CVE-2025-10148"]["no_fix_reason"] is None
 
 
-# --- odczyt kanalu Ubuntu ---------------------------------------------------
+# --- odczyt kanału Ubuntu ---------------------------------------------------
 
 def test_ubuntu_uzywa_wersji_zrodlowej_a_nie_binarnej():
-    """Sedno bledu wykrytego na prawdziwych danych.
+    """Sedno błędu wykrytego na prawdziwych danych.
 
-    Z zrodla "e2fsprogs" powstaje binarny "comerr-dev" w wersji
-    "2.1-1.46.5-...". Wziecie jej jako wersji poprawki dawalo poprawke
-    rzekomo nowsza niz zainstalowana - czyli falszywy alarm na pakiecie,
-    ktory byl aktualny.
+    Z źródła "e2fsprogs" powstaje binarny "comerr-dev" w wersji
+    "2.1-1.46.5-...". Wzięcie jej jako wersji poprawki dawało poprawkę
+    rzekomo nowsza niż zainstalowana - czyli fałszywy alarm na pakiecie,
+    który był aktualny.
     """
     wpisy = {w["cve"]: w for w in cve.wpisy_ubuntu(
         bz2.compress(json.dumps(UBUNTU).encode()), {"jammy"})}
@@ -186,7 +186,7 @@ def test_ubuntu_uzywa_wersji_zrodlowej_a_nie_binarnej():
 
 def test_ubuntu_zostawia_najnowsza_poprawke():
     """Ta sama luka bywa w kilku biuletynach - starsza poprawka nie
-    zamknelaby jej do konca."""
+    zamknęłaby jej do końca."""
     wpisy = {w["cve"]: w for w in cve.wpisy_ubuntu(
         bz2.compress(json.dumps(UBUNTU).encode()), {"jammy"})}
     assert wpisy["CVE-2023-40184"]["fixed_version"] == "0.9.17-2ubuntu3+esm2"
@@ -215,29 +215,29 @@ def test_nowsza_wersja_nie_jest_podatna(kanal_debian):
 
 
 def test_dopasowanie_po_pakiecie_zrodlowym(kanal_debian):
-    """Zainstalowany jest pakiet binarny "libcurl4", a dane sa indeksowane po
-    zrodlowym "curl". Bez tego odwzorowania podatnosc nie zostalaby znaleziona."""
+    """Zainstalowany jest pakiet binarny "libcurl4", a dane są indeksowane po
+    źródłowym "curl". Bez tego odwzorowania podatność nie zostałaby znaleziona."""
     with SessionLocal() as db:
         wynik = cve.dopasuj(db, _raport([
             _pakiet("libcurl4", "7.88.1-10+deb12u14", source_package="curl")
         ]))
     assert wynik["fixable_count"] == 1
     znalezione = wynik["entries"][0]
-    # Po zgrupowaniu pozycja opisuje pakiet ZRODLOWY, a nazwy binarne, ktore
-    # administrator widzi na maszynie, sa wymienione obok.
+    # Po zgrupowaniu pozycja opisuje pakiet ŹRÓDŁOWY, a nazwy binarne, które
+    # administrator widzi na maszynie, są wymienione obok.
     assert znalezione["source_package"] == "curl"
     assert znalezione["packages"] == ["libcurl4"]
 
 
 def test_porownujemy_wersje_zrodlowa(kanal_debian):
-    """Binarna wersja pakietu bywa inna niz zrodlowa. Dane dystrybucji podaja
-    zrodlowa, wiec to ja bierzemy do porownania."""
+    """Binarna wersja pakietu bywa inna niż źródłowa. Dane dystrybucji podają
+    źródłowa, więc to ją bierzemy do porównania."""
     with SessionLocal() as db:
         wynik = cve.dopasuj(db, _raport([
             _pakiet("libcurl4", "7.88.1-10+deb12u15", source_package="curl",
                     source_version="7.88.1-10+deb12u14")
         ]))
-    assert wynik["fixable_count"] == 1, "wersja zrodlowa jest starsza od poprawki"
+    assert wynik["fixable_count"] == 1, "wersja źródłowa jest starsza od poprawki"
 
 
 def test_podatnosc_bez_poprawki_jest_zgloszona(kanal_debian):
@@ -248,47 +248,47 @@ def test_podatnosc_bez_poprawki_jest_zgloszona(kanal_debian):
 
 
 def test_ubuntu_nie_daje_falszywego_alarmu(kanal_ubuntu):
-    """Regresja: wersja 1.46.5-2ubuntu1.2 jest NOWSZA niz poprawka
-    1.46.5-2ubuntu1.1, wiec nie moze byc zgloszona jako podatna."""
+    """Regresja: wersja 1.46.5-2ubuntu1.2 jest NOWSZA niż poprawka
+    1.46.5-2ubuntu1.1, więc nie może być zgłoszona jako podatna."""
     with SessionLocal() as db:
         wynik = cve.dopasuj(
             db,
             _raport([_pakiet("e2fsprogs", "1.46.5-2ubuntu1.2")],
                     distro_id="ubuntu", codename="jammy"),
         )
-    assert wynik["fixable_count"] == 0, f"falszywy alarm: {wynik['entries']}"
+    assert wynik["fixable_count"] == 0, f"fałszywy alarm: {wynik['entries']}"
 
 
 # --- stan nieznany ----------------------------------------------------------
 
 def test_nierozpoznana_dystrybucja_to_stan_nieznany():
-    """Dystrybucja, dla ktorej nie mamy danych - zadnego zgadywania."""
+    """Dystrybucja, dla której nie mamy danych - żadnego zgadywania."""
     with SessionLocal() as db:
         wynik = cve.dopasuj(db, {"os": {"name": "Fedora Linux 40"},
                                  "software": {"packages": [_pakiet("curl", "1.0")]}})
     assert wynik["status"] == "nieznany"
-    assert wynik["count"] is None, "nie wiemy - nie wolno pokazac zera"
+    assert wynik["count"] is None, "nie wiemy - nie wolno pokazać zera"
     assert "nie rozpoznaję dystrybucji" in wynik["detail"]
 
 
 # --- rozpoznanie wydania ----------------------------------------------------
 #
-# Agenci starsi niz 0.5.4 nie przysylaja VERSION_CODENAME. Odczytujemy je
-# wtedy z nazwy systemu, ale tylko tam, gdzie jest jednoznaczna - zla nazwa
-# kodowa oznaczalaby porownanie z danymi innego wydania.
+# Agenci starsi niż 0.5.4 nie przysyłają VERSION_CODENAME. Odczytujemy je
+# wtedy z nazwy systemu, ale tylko tam, gdzie jest jednoznaczna - zła nazwa
+# kodowa oznaczałaby porównanie z danymi innego wydania.
 
 @pytest.mark.parametrize(
     "system, oczekiwane",
     [
-        # Agent podaje wprost - to ma pierwszenstwo.
+        # Agent podaje wprost - to ma pierwszeństwo.
         ({"distro_id": "debian", "codename": "trixie", "name": "cokolwiek"},
          ("debian", "trixie")),
-        # Debian ma nazwe kodowa wprost w nawiasie.
+        # Debian ma nazwę kodowa wprost w nawiasie.
         ({"name": "Debian GNU/Linux 12 (bookworm)"}, ("debian", "bookworm")),
-        # Wersja Ubuntu wyznacza nazwe przez stala tabele.
+        # Wersja Ubuntu wyznacza nazwę przez stałą tabelę.
         ({"name": "Ubuntu 22.04.5 LTS", "version": "22.04"}, ("ubuntu", "jammy")),
         ({"name": "Ubuntu 24.04 LTS", "version": "24.04"}, ("ubuntu", "noble")),
-        # Nieznane wydanie Ubuntu - lepiej nic niz zle dane.
+        # Nieznane wydanie Ubuntu - lepiej nic niż źle dane.
         ({"name": "Ubuntu 30.10", "version": "30.10"}, None),
         # Debian bez nazwy kodowej w nazwie.
         ({"name": "Debian GNU/Linux"}, None),
@@ -315,7 +315,7 @@ def test_raport_bez_pakietow_to_stan_nieznany(kanal_debian):
 
 
 def test_maszyna_bez_podatnosci_ma_stan_ok(kanal_debian):
-    """Sprawdzone i czysto to co innego niz nie sprawdzone."""
+    """Sprawdzone i czysto to co innego niż nie sprawdzone."""
     with SessionLocal() as db:
         wynik = cve.dopasuj(db, _raport([_pakiet("cokolwiek-innego", "1.0")]))
     assert wynik["status"] == "ok"
@@ -323,7 +323,7 @@ def test_maszyna_bez_podatnosci_ma_stan_ok(kanal_debian):
     assert wynik["fixable_count"] == 0
 
 
-# --- stan kanalu ------------------------------------------------------------
+# --- stan kanału ------------------------------------------------------------
 
 def test_zapis_kanalu_odnotowuje_stan(kanal_debian):
     with SessionLocal() as db:
@@ -336,7 +336,7 @@ def test_zapis_kanalu_odnotowuje_stan(kanal_debian):
 
 
 def test_ponowny_zapis_podmienia_wpisy(kanal_debian):
-    """Kanal jest zrodlem prawdy - stare wpisy nie moga zostac obok nowych."""
+    """Kanał jest źródłem prawdy - stare wpisy nie mogą zostać obok nowych."""
     with SessionLocal() as db:
         cve.zapisz_kanal(db, "debian", "bookworm", [
             {"package": "curl", "cve": "CVE-2099-0001", "release": "bookworm",
@@ -350,7 +350,7 @@ def test_ponowny_zapis_podmienia_wpisy(kanal_debian):
 
 
 def test_nieudane_pobranie_nie_kasuje_starych_danych(kanal_debian, monkeypatch):
-    """Lepiej dane sprzed tygodnia z widocznym wiekiem niz zadne."""
+    """Lepiej dane sprzed tygodnia z widocznym wiekiem niż żadne."""
     def padnij(adres, walidator):
         raise cve.BladKanalu("brak lacznosci")
 
@@ -362,7 +362,7 @@ def test_nieudane_pobranie_nie_kasuje_starych_danych(kanal_debian, monkeypatch):
             select(CveFeed).where(CveFeed.source == "debian")
         ).scalar_one()
 
-    assert wpisy, "wpisy musza zostac"
+    assert wpisy, "wpisy muszą zostać"
     assert stan.status == "blad"
     assert "brak lacznosci" in stan.detail
 
@@ -385,7 +385,7 @@ ODPOWIEDZ_NVD = {
 
 
 def _podstaw_nvd(monkeypatch, odpowiedzi):
-    """Podstawia NVD i usuwa odstepy - testy nie moga czekac po 6 sekund."""
+    """Podstawia NVD i usuwa odstępy - testy nie mogą czekać po 6 sekund."""
     kolejka = list(odpowiedzi)
 
     class _Odpowiedz:
@@ -425,8 +425,8 @@ def test_ocena_pobrana_i_zapamietana(monkeypatch):
 
 
 def test_bierzemy_najnowsza_wersje_cvss(monkeypatch):
-    """Mieszanie CVSS 2.0 i 3.1 w jednej kolumnie dawaloby liczby
-    nieporownywalne miedzy soba."""
+    """Mieszanie CVSS 2.0 i 3.1 w jednej kolumnie dawałoby liczby
+    nieporównywalne między sobą."""
     from cmdb_server.models import CveScore
 
     _podstaw_nvd(monkeypatch, [ODPOWIEDZ_NVD])
@@ -436,8 +436,8 @@ def test_bierzemy_najnowsza_wersje_cvss(monkeypatch):
 
 
 def test_brak_oceny_tez_jest_zapamietywany(monkeypatch):
-    """Inaczej przy kazdym odswiezeniu pytalibysmy o te same, nieopisane
-    jeszcze podatnosci - a limit NVD to 5 zapytan na 30 sekund."""
+    """Inaczej przy każdym odświeżeniu pytalibyśmy o te same, nieopisane
+    jeszcze podatności - a limit NVD to 5 zapytań na 30 sekund."""
     from cmdb_server.models import CveScore
 
     _podstaw_nvd(monkeypatch, [{"vulnerabilities": []}])
@@ -455,7 +455,7 @@ def test_znane_oceny_nie_sa_pobierane_ponownie(monkeypatch):
     with SessionLocal() as db:
         cve.pobierz_oceny(db, ["CVE-2025-10148"])
 
-    # Druga proba bez zadnej odpowiedzi w kolejce - gdyby pytala, wybuchlaby.
+    # Druga próba bez żadnej odpowiedzi w kolejce - gdyby pytała, wybuchłaby.
     _podstaw_nvd(monkeypatch, [])
     with SessionLocal() as db:
         podsumowanie = cve.pobierz_oceny(db, ["CVE-2025-10148"])
@@ -463,7 +463,7 @@ def test_znane_oceny_nie_sa_pobierane_ponownie(monkeypatch):
 
 
 def test_przebieg_jest_ograniczony(monkeypatch):
-    """Bez limitu pierwsze uruchomienie na duzej flocie trwaloby godzine."""
+    """Bez limitu pierwsze uruchomienie na dużej flocie trwałoby godzinę."""
     _podstaw_nvd(monkeypatch, [ODPOWIEDZ_NVD, ODPOWIEDZ_NVD, ODPOWIEDZ_NVD])
     with SessionLocal() as db:
         podsumowanie = cve.pobierz_oceny(
@@ -473,7 +473,7 @@ def test_przebieg_jest_ograniczony(monkeypatch):
 
 
 def test_seria_bledow_przerywa_pobieranie(monkeypatch):
-    """Zwykle oznacza wyczerpany limit zapytan - dalsze proby tylko go pogleboia."""
+    """Zwykle oznacza wyczerpany limit zapytań - dalsze próby tylko go pogłębią."""
     monkeypatch.setattr(cve.time, "sleep", lambda _: None)
 
     def padnij(zadanie, timeout=0):
@@ -482,14 +482,14 @@ def test_seria_bledow_przerywa_pobieranie(monkeypatch):
     monkeypatch.setattr(cve.urllib.request, "urlopen", padnij)
     with SessionLocal() as db:
         podsumowanie = cve.pobierz_oceny(db, [f"CVE-2025-{n:04d}" for n in range(50)])
-    assert podsumowanie["bledy"] == 5, "po piatym bledzie przerywamy"
+    assert podsumowanie["bledy"] == 5, "po piątym błędzie przerywamy"
 
 
 # --- prezentacja ------------------------------------------------------------
 
 def test_odnosnik_prowadzi_do_strony_dystrybucji():
-    """Dystrybucja opisuje, co zrobila z konkretnym pakietem - to jest
-    uzyteczniejsze niz sam opis luki."""
+    """Dystrybucja opisuje, co zrobiła z konkretnym pakietem - to jest
+    użyteczniejsze niż sam opis luki."""
     assert cve.odnosnik("debian/bookworm", "CVE-2025-1") == \
         "https://security-tracker.debian.org/tracker/CVE-2025-1"
     assert cve.odnosnik("ubuntu/jammy", "CVE-2025-1") == \
@@ -507,12 +507,12 @@ def test_znaleziska_niosa_ocene_i_odnosnik(kanal_debian, monkeypatch):
     assert znalezione["base_score"] == 6.5
     assert znalezione["cvss_severity"] == "MEDIUM"
     assert znalezione["link"].endswith("CVE-2025-10148")
-    assert wynik["critical_count"] == 0, "6.5 to nie jest powazna wedlug progu 7.0"
+    assert wynik["critical_count"] == 0, "6.5 to nie jest poważna według progu 7.0"
 
 
 def test_podatnosc_bez_oceny_nie_udaje_lagodnej(kanal_debian):
-    """Sortujemy po wadze - brak oceny nie moze wypchnac podatnosci na koniec
-    listy tak, jakby byla najlagodniejsza."""
+    """Sortujemy po wadze - brak oceny nie może wypchnąć podatności na koniec
+    listy tak, jakby była najłagodniejsza."""
     with SessionLocal() as db:
         wynik = cve.dopasuj(db, _raport([_pakiet("curl", "7.88.1-10+deb12u14")]))
 
@@ -521,11 +521,11 @@ def test_podatnosc_bez_oceny_nie_udaje_lagodnej(kanal_debian):
     assert wynik["bez_oceny"] == 1
 
 
-# --- jadro i grupowanie -----------------------------------------------------
+# --- jądro i grupowanie -----------------------------------------------------
 #
-# Oba bledy ujawnily sie na maszynie w AWS: 5505 znalezisk, z ktorych
-# wiekszosc dotyczyla jadra juz niedzialajacego, a kazda podatnosc byla
-# wypisana tyle razy, ile pakietow binarnych pochodzi z jednego zrodla.
+# Oba błędy ujawniły się na maszynie w AWS: 5505 znalezisk, z których
+# większość dotyczyła jądra już niedziałającego, a każda podatność była
+# wypisana tyle razy, ile pakietów binarnych pochodzi z jednego źródła.
 
 JADRO = {
     "linux-aws": {
@@ -538,7 +538,7 @@ JADRO = {
     }
 }
 
-# Pakiety binarne jednego ABI jadra - wszystkie z tego samego zrodla.
+# Pakiety binarne jednego ABI jądra - wszystkie z tego samego źródła.
 PAKIETY_JADRA = [
     _pakiet(n, "7.0.0-1006.6", source_package="linux-aws",
             source_version="7.0.0-1006.6")
@@ -564,8 +564,8 @@ def kanal_jadra():
 
 
 def test_podatnosc_liczona_raz_na_zrodlo(kanal_jadra):
-    """Piec pakietow binarnych z jednego zrodla to jedna podatnosc, a nie piec.
-    Bez grupowania lista rosla do tysiecy pozycji i przestawala byc czytana."""
+    """Piec pakietów binarnych z jednego źródła to jedna podatność, a nie piec.
+    Bez grupowania lista rosła do tysięcy pozycji i przestawała być czytana."""
     with SessionLocal() as db:
         wynik = cve.dopasuj(db, _raport_jadra("7.0.0-1006-aws"))
 
@@ -576,23 +576,23 @@ def test_podatnosc_liczona_raz_na_zrodlo(kanal_jadra):
 
 
 def test_dzialajace_nowsze_jadro_nie_jest_podatne(kanal_jadra):
-    """Sedno bledu z AWS: uname pokazywal 7.0.0-1011, czyli jadro nowsze niz
-    poprawka, a pakiety wycofanego ABI 1006 nadal lezaly na dysku. Ubuntu nie
-    usuwa starych jader od razu, wiec zglaszalismy podatnosc jadra, ktore
-    juz nie dziala."""
+    """Sedno błędu z AWS: uname pokazywał 7.0.0-1011, czyli jądro nowsze niż
+    poprawka, a pakiety wycofanego ABI 1006 nadal leżały na dysku. Ubuntu nie
+    usuwa starych jąder od razu, więc zgłaszaliśmy podatność jądra, które
+    już nie działa."""
     with SessionLocal() as db:
         wynik = cve.dopasuj(db, _raport_jadra("7.0.0-1011-aws"))
 
-    assert wynik["fixable_count"] == 0, "maszyna dziala na jadrze z poprawka"
+    assert wynik["fixable_count"] == 0, "maszyna działa na jądrze z poprawką"
     assert wynik["stale_kernel_count"] == 1
-    # Na liscie ich nie ma - jest ich tyle, ze zaslanialyby wszystko, na co
-    # faktycznie da sie zareagowac. Zostaje liczba i wersje do sprzatniecia.
+    # Na liście ich nie ma - jest ich tyle, że zasłaniałyby wszystko, na co
+    # faktycznie da się zareagować. Zostaje liczba i wersje do sprzątnięcia.
     assert wynik["entries"] == []
     assert wynik["stale_kernels"] == ["7.0.0-1006.6"]
 
 
 def test_dzialajace_starsze_jadro_jest_podatne(kanal_jadra):
-    """Gdy maszyna faktycznie dziala na podatnym jadrze, ma to byc zgloszone."""
+    """Gdy maszyna faktycznie działa na podatnym jądrze, ma to być zgłoszone."""
     with SessionLocal() as db:
         wynik = cve.dopasuj(db, _raport_jadra("7.0.0-1006-aws"))
 
@@ -602,8 +602,8 @@ def test_dzialajace_starsze_jadro_jest_podatne(kanal_jadra):
 
 
 def test_bez_informacji_o_jadrze_zglaszamy_podatnosc(kanal_jadra):
-    """Starszy agent nie podaje wersji jadra. Lepiej zglosic za duzo niz
-    przemilczec podatnosc jadra, ktore moze byc uruchomione."""
+    """Starszy agent nie podaje wersji jądra. Lepiej zgłosić za dużo niż
+    przemilczeć podatność jądra, które może być uruchomione."""
     raport = _raport_jadra("")
     with SessionLocal() as db:
         wynik = cve.dopasuj(db, raport)
@@ -613,7 +613,7 @@ def test_bez_informacji_o_jadrze_zglaszamy_podatnosc(kanal_jadra):
 
 
 def test_nieaktywne_jadro_nie_wchodzi_do_powaznych(kanal_jadra, monkeypatch):
-    """Kafelek "powazne" ma pokazywac to, co wymaga dzialania teraz."""
+    """Kafelek "powazne" ma pokazywać to, co wymaga działania teraz."""
     from cmdb_server.models import CveScore
 
     with SessionLocal() as db:
@@ -621,12 +621,12 @@ def test_nieaktywne_jadro_nie_wchodzi_do_powaznych(kanal_jadra, monkeypatch):
         db.commit()
         wynik = cve.dopasuj(db, _raport_jadra("7.0.0-1011-aws"))
 
-    assert wynik["critical_count"] == 0, "jadro juz nie dziala, mimo oceny 9.8"
-    assert wynik["entries"] == [], "ocena 9.8 nie przywraca pozycji na liste"
+    assert wynik["critical_count"] == 0, "jądro już nie działa, mimo oceny 9.8"
+    assert wynik["entries"] == [], "ocena 9.8 nie przywraca pozycji na listę"
 
 
 def test_zwykly_pakiet_nie_podlega_regule_jadra(kanal_debian):
-    """Regula dotyczy wylacznie jadra - dla reszty liczy sie to, co jest
+    """Reguła dotyczy wyłącznie jądra - dla reszty liczy się to, co jest
     zainstalowane, bo to ono jest uruchamiane."""
     raport = _raport([_pakiet("curl", "7.88.1-10+deb12u14")])
     raport["os"]["kernel"] = "9.9.9-9999-generic"
@@ -638,10 +638,10 @@ def test_zwykly_pakiet_nie_podlega_regule_jadra(kanal_debian):
 
 
 def test_pozycje_nieaktywnego_jadra_nie_zaslaniaja_reszty(kanal_jadra):
-    """Sedno zmiany: na maszynie w AWS bylo ich kilka tysiecy i przykrywaly
-    wszystko, na co faktycznie dalo sie zareagowac."""
+    """Sedno zmiany: na maszynie w AWS było ich kilka tysięcy i przykrywały
+    wszystko, na co faktycznie dało się zareagować."""
     raport = _raport_jadra("7.0.0-1011-aws")
-    # Obok jadra cos, co naprawde wymaga dzialania.
+    # Obok jądra coś, co naprawdę wymaga działania.
     with SessionLocal() as db:
         cve.zapisz_kanal(db, "ubuntu", "resolute",
                          cve.wpisy_debian(json.dumps(JADRO).encode(), {"resolute"})
@@ -719,7 +719,7 @@ def test_karta_maszyny_pokazuje_co_zaktualizowac(client, tenant_a, make_user, ka
                             json=raport)
     strona = client.get(f"/assets/{odpowiedz.json()['asset_id']}").text
     assert "Co zaktualizować" in strona
-    # Opis i odnosniki sa w oknie szczegolow - na liscie zostaje przycisk.
+    # Opis i odnośniki są w oknie szczegółów - na liście zostaje przycisk.
     assert "co to jest" not in strona
     assert "/podatnosci/cve/CVE-2025-10148?zrodlo=debian/bookworm" in strona
 
@@ -736,7 +736,7 @@ ODPOWIEDZ_UBUNTU = {
 
 
 def test_ocena_ubuntu_gdy_nvd_jeszcze_nie_ocenil(kanal_ubuntu, monkeypatch):
-    """NVD ocenia swieze CVE z opoznieniem tygodni - Ubuntu od razu."""
+    """NVD ocenia świeże CVE z opóźnieniem tygodni - Ubuntu od razu."""
     cve_ubuntu = [e["cves"][0] for e in UBUNTU.values()][0]
     odpowiedz = dict(ODPOWIEDZ_UBUNTU, id=cve_ubuntu)
     _podstaw_nvd(monkeypatch, [odpowiedz])
@@ -778,7 +778,7 @@ WEKTOR_CVSS4 = ("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
 
 
 def test_dlugi_wektor_cvss4_nie_przerywa_przebiegu(monkeypatch):
-    """Zgloszony blad: 'value too long for type character varying(128)'."""
+    """Zgłoszony błąd: 'value too long for type character varying(128)'."""
     from cmdb_server.models import CveScore
 
     assert len(WEKTOR_CVSS4) > 128
@@ -834,7 +834,7 @@ def test_telefon_dostaje_podatnosci_maszyny(client, tenant_a, make_user, kanal_d
 
 
 def test_telefon_nie_dostaje_zera_dla_nierozpoznanej_maszyny():
-    """Windows nie jest sprawdzany - liczby maja byc puste, a nie zerowe."""
+    """Windows nie jest sprawdzany - liczby mają być puste, a nie zerowe."""
     from cmdb_server.api.mobile import podatnosci_dla_telefonu
 
     with SessionLocal() as db:

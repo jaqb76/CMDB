@@ -1,11 +1,11 @@
 """Szkielet kolektora.
 
-Kolektor sklada sie z niezaleznych krokow. Kazdy krok wypelnia jedna sciezke
-w raporcie (np. "hardware.cpu"). Wyjatek w jednym kroku nie przerywa calosci -
-laduje na liscie errors, a raport idzie do serwera z tym, co udalo sie zebrac.
-To wazne w praktyce: na czesci maszyn pojedyncze zapytania WMI potrafia
-zwrocic blad uprawnien albo timeout, a niekompletny raport jest duzo lepszy
-niz jego brak.
+Kolektor składa się z niezależnych kroków. Każdy krok wypełnia jedną ścieżkę
+w raporcie (np. "hardware.cpu"). Wyjątek w jednym kroku nie przerywa całości -
+ląduje na liście errors, a raport idzie do serwera z tym, co udało się zebrać.
+To ważne w praktyce: na części maszyn pojedyncze zapytania WMI potrafią
+zwrócić błąd uprawnień albo timeout, a niekompletny raport jest dużo lepszy
+niż jego brak.
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ class BaseCollector:
     # --- do nadpisania w klasach pochodnych -------------------------------
 
     def machine_id(self) -> str:
-        """Stabilny identyfikator maszyny - nie moze zmieniac sie miedzy startami."""
+        """Stabilny identyfikator maszyny - nie może zmieniać się między startami."""
         raise NotImplementedError
 
     def identity(self) -> dict:
@@ -47,14 +47,14 @@ class BaseCollector:
     def steps(self) -> list[Step]:
         return []
 
-    # --- wspolna logika ---------------------------------------------------
+    # --- wspólna logika ---------------------------------------------------
 
     def record_error(self, where: str, message: str) -> None:
         log.warning("kolektor %s: %s", where, message)
         self.errors.append({"collector": where, "message": str(message)[:500]})
 
     def limit(self, items: list) -> list:
-        """Przycina zbyt dlugie listy - raport nie moze urosnac bez ograniczen."""
+        """Przycina zbyt długie listy - raport nie może urosnąć bez ograniczeń."""
         cap = getattr(self.config, "max_items_per_section", 5000)
         if len(items) > cap:
             self.record_error(
@@ -64,16 +64,16 @@ class BaseCollector:
         return items
 
     def collect(self) -> tuple[dict, list[dict]]:
-        """Uruchamia wszystkie kroki i zwraca (sekcje, bledy)."""
+        """Uruchamia wszystkie kroki i zwraca (sekcje, błędy)."""
         sections: dict[str, Any] = {}
         for path, func in self.steps():
             started = time.monotonic()
             try:
                 value = func()
-            except Exception as exc:  # celowo szeroko - zaden krok nie moze wywrocic agenta
+            except Exception as exc:  # celowo szeroko - żaden krok nie może wywrócić agenta
                 self.record_error(path, f"{type(exc).__name__}: {exc}")
                 continue
             if value is not None:
                 set_path(sections, path, value)
-            log.debug("krok %s zajal %.0f ms", path, (time.monotonic() - started) * 1000)
+            log.debug("krok %s zajął %.0f ms", path, (time.monotonic() - started) * 1000)
         return sections, self.errors

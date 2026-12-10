@@ -142,10 +142,10 @@ def repair_existing(db, existing, envelope, manifest, by_name, github, settings)
             raise ImportFailure("Podpisany manifest istniejącego wydania uległ zmianie")
         row = db.get(AgentRelease, evidence.release_id)
         if row is None:
-            # Wydanie skasowano, a slad po nim zostal. To jest wlasnie sytuacja,
-            # ktorej ta funkcja ma NIE odwracac - nie blad niezgodnosci.
+            # Wydanie skasowano, a ślad po nim został. To jest właśnie sytuacja,
+            # której ta funkcja ma NIE odwracać - nie błąd niezgodności.
             # Znacznik release_id=NULL ustawia baza przy kasowaniu, ale sesja,
-            # ktora skasowala wiersz, nadal widzi stara wartosc.
+            # która skasowała wiersz, nadal widzi stara wartość.
             continue
         artifact = artifacts.get(evidence.kind)
         if artifact is None or (
@@ -226,9 +226,9 @@ def import_release(db, release, github, settings):
                 path = Path(temporary) / artifact["name"]  # names strictly validated by signed protocol
                 download_artifact(github, by_name[artifact["name"]], artifact, path, manifest)
                 paths[artifact["kind"]] = (path, artifact)
-            # Wydanie moze dotyczyc jednego systemu - zmiana w skryptach
-            # Linuksa nie tworzy nowego pliku dla Windows. Bierzemy wiec to,
-            # co manifest faktycznie wymienia, zamiast zakladac oba.
+            # Wydanie może dotyczyć jednego systemu - zmiana w skryptach
+            # Linuksa nie tworzy nowego pliku dla Windows. Bierzemy więc to,
+            # co manifest faktycznie wymienia, zamiast zakładać oba.
             katalogowane = [k for k in ("worker", "source") if k in paths]
             for kind in katalogowane:
                 _, artifact = paths[kind]

@@ -13,7 +13,7 @@
 {#
   Oznaczenie instancji. Pusta etykieta znaczy produkcje i wtedy nie ma tu nic.
   Barwa jest KLASA, nie stylem: Content-Security-Policy ma style-src 'self',
-  wiec atrybut style="" przegladarka odrzuca.
+  więc atrybut style="" przeglądarka odrzuca.
 #}
 <div class="pasek-instancji pasek-{{ instancja_barwa }}">{{ instancja }}</div>
 {% endif %}
@@ -42,7 +42,7 @@
   {% include "_szukaj_globalne.html" %}
   <div class="userbox">
     {% if helpdesk_widoczny %}
-    {# Znacznik czekajacych - ten sam mechanizm co w ukladzie nowoczesnym. #}
+    {# Znacznik czekających - ten sam mechanizm co w układzie nowoczesnym. #}
     <a class="czeka-znacznik{{ ' czeka-sa' if czeka_w_helpdesku }}"
        href="/helpdesk" data-czeka title="Zgłoszenia czekające na odpowiedź">
       <span class="czeka-ikona" aria-hidden="true">✉</span>
@@ -67,8 +67,8 @@
             <option value="{{ t.slug }}" {% if ctx and t.id == ctx.tenant_id %}selected{% endif %}>{{ t.name }}</option>
           {% endfor %}
         </select>
-        {# Zapasowy przycisk: lista sama wysyla formularz, wiec przy dzialajacym
-           skrypcie jest zbedny i tylko rozpycha pasek. Bez skryptu zostaje. #}
+        {# Zapasowy przycisk: lista sama wysyła formularz, więc przy działającym
+           skrypcie jest zbędny i tylko rozpycha pasek. Bez skryptu zostaje. #}
         <button type="submit" class="btn btn-small" data-zapasowy>Zmień</button>
       </form>
     {% elif ctx %}

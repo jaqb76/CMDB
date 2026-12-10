@@ -1,8 +1,8 @@
-"""Ktore wydanie agenta powstaje z danej zmiany.
+"""Które wydanie agenta powstaje z danej zmiany.
 
-Wydanie dla systemu, w ktorym nic sie nie zmienilo, jest gorsze niz zadne:
-plik jest bajt w bajt taki sam jak poprzedni, a jego opis zmian mowi o czyms,
-czego w nim nie ma. Dokladnie to sie zdarzylo przy poprawce dla Linuksa.
+Wydanie dla systemu, w którym nic się nie zmieniło, jest gorsze niż żadne:
+plik jest bajt w bajt taki sam jak poprzedni, a jego opis zmian mówi o czymś,
+czego w nim nie ma. Dokładnie to się zdarzyło przy poprawce dla Linuksa.
 """
 import importlib.util
 import json
@@ -31,7 +31,7 @@ def test_zmiana_w_instalatorze_windows_nie_wydaje_linuksa(plan):
 
 
 def test_kod_agenta_jest_wspolny(plan):
-    """Pakiet cmdb_agent dziala na obu systemach - jego zmiana dotyczy obu."""
+    """Pakiet cmdb_agent działa na obu systemach - jego zmiana dotyczy obu."""
     assert plan.touched_systems(["agent/cmdb_agent/upgrade.py"]) == {"linux", "windows"}
     assert plan.touched_systems(
         ["agent/packaging/install-agent.sh", "agent/cmdb_agent/main.py"]
@@ -43,9 +43,9 @@ def test_zmiana_poza_agentem_nie_wydaje_niczego(plan):
 
 
 def test_nieznany_plik_w_packaging_jest_wspolny(plan):
-    """Nowy plik w katalogu pakowania nalezy uznac za wspolny, dopoki ktos nie
-    przypisze go do systemu. Pominiecie wydania jest gorsze niz wydanie zbedne:
-    poprawka nie dojechalaby na maszyny i nikt by tego nie zauwazyl."""
+    """Nowy plik w katalogu pakowania należy uznać za wspólny, dopóki ktoś nie
+    przypisze go do systemu. Pominiecie wydania jest gorsze niż wydanie zbędne:
+    poprawka nie dojechałaby na maszyny i nikt by tego nie zauważył."""
     assert plan.touched_systems(["agent/packaging/cos-nowego"]) == {"linux", "windows"}
 
 
@@ -57,7 +57,7 @@ def test_opis_zmian_dotyczy_wskazanego_systemu(plan, tmp_path):
     ]
     assert [w["text"] for w in plan.notes_for(wpisy, "windows")] == [wpisy[0]["text"]]
     assert len(plan.notes_for(wpisy, "linux")) == 2
-    # Pole "systemy" nie trafia do opisu pojedynczego wydania - tam jest zbedne.
+    # Pole "systemy" nie trafia do opisu pojedynczego wydania - tam jest zbędne.
     assert all("systemy" not in w for w in plan.notes_for(wpisy, "linux"))
 
 

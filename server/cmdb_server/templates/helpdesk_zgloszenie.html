@@ -50,8 +50,8 @@
                 <span class="wpis-godzina">{{ w.utworzono | dt }}</span>
                 <b>{{ w.autor_nazwa or w.autor_email or osoby.get(w.autor_id, '—') }}</b>
                 {#
-                  Pierwszy wpis zgloszenia z telefonu spisuje technik, wiec nie
-                  ma Message-ID. Napis "e-mail od klienta" mowilby wtedy nieprawde.
+                  Pierwszy wpis zgłoszenia z telefonu spisuje technik, więc nie
+                  ma Message-ID. Napis "e-mail od klienta" mówiłby wtedy nieprawdę.
                 #}
                 {% if w.rodzaj == 'od_klienta' %}
                   <span class="hd-kierunek">{{ 'e-mail od klienta' if w.message_id else 'od klienta' }}</span>
@@ -69,10 +69,10 @@
                 <div class="small">📎 <a href="/helpdesk/zalacznik/{{ z.id }}">{{ z.nazwa }}</a>
                   <span class="muted">({{ z.rozmiar | bytes }})</span></div>
                 {#
-                  Zrzut ekranu z komunikatem bledu bywa cala trescia zgloszenia,
-                  wiec pokazujemy go od razu. Klikniecie otwiera plik w pelnym
-                  rozmiarze. Podglad dostaja wylacznie formaty, ktore niczego
-                  nie wykonuja - decyduje o tym trasa, nie ten szablon.
+                  Zrzut ekranu z komunikatem błędu bywa całą treścią zgłoszenia,
+                  więc pokazujemy go od razu. Kliknięcie otwiera plik w pełnym
+                  rozmiarze. Podgląd dostają wyłącznie formaty, które niczego
+                  nie wykonują - decyduje o tym trasa, nie ten szablon.
                 #}
                 {% if z.id in podglady %}
                   <a href="/helpdesk/zalacznik/{{ z.id }}">
@@ -135,9 +135,9 @@
           <button type="submit" class="btn btn-small">Zmień</button>
         </div>
         {#
-          Pole widac tylko przy zamykaniu - przy pozostalych statusach nic nie
-          wysylamy, wiec byloby polem, ktore nic nie robi. Bez JavaScriptu
-          zostaje widoczne: pusta tresc niczego nie psuje.
+          Pole widać tylko przy zamykaniu - przy pozostałych statusach nic nie
+          wysyłamy, więc byłoby polem, które nic nie robi. Bez JavaScriptu
+          zostaje widoczne: pusta treść niczego nie psuje.
         #}
         <div data-status-podsumowanie{% if zgloszenie.status == 'zamkniete' %} hidden{% endif %}>
           <label for="podsumowanie">Podsumowanie dla klienta (opcjonalnie)</label>
@@ -190,7 +190,7 @@
         <button type="submit" class="btn btn-small">Ustaw kontakt do odpowiedzi</button>
       </form>
       {% endif %}
-      {# Adres stoi juz w naglowku zgloszenia, wiec tu tylko nazwisko. #}
+      {# Adres stoi już w nagłówku zgłoszenia, więc tu tylko nazwisko. #}
       <p class="strong">{{ zgloszenie.zglaszajacy_nazwa or (osoba.wartosc if osoba else zgloszenie.zglaszajacy_email) }}</p>
       {% if osoba %}
         <dl class="kv">

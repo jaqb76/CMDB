@@ -1,4 +1,4 @@
-"""Konfiguracja i trwaly stan agenta."""
+"""Konfiguracja i trwały stan agenta."""
 from __future__ import annotations
 
 import json
@@ -14,7 +14,7 @@ from cmdb_agent.state import AgentState, StateWriteError, load_state, save_state
 
 
 def test_http_server_url_is_rejected():
-    """Token wedruje w naglowku - po http wyciekalby otwartym tekstem."""
+    """Token wędruje w nagłówku - po http wyciekałby otwartym tekstem."""
     config = AgentConfig(server_url="http://cmdb.firma.pl")
     with pytest.raises(ValueError, match="https"):
         config.validate()
@@ -59,15 +59,15 @@ def test_precedence_file_then_env_then_cli(tmp_path, monkeypatch):
     assert config.report_interval_seconds == 111            # z pliku, nienadpisane
 
     config = load_config(config_file, overrides={"server_url": None})
-    assert config.server_url == "https://ze-srodowiska.pl"  # srodowisko nad plikiem
+    assert config.server_url == "https://ze-srodowiska.pl"  # środowisko nad plikiem
 
 
 def test_state_round_trip_and_permissions(tmp_path):
-    """Zapis i odczyt stanu, z uprawnieniami zawezonymi do wlasciciela.
+    """Zapis i odczyt stanu, z uprawnieniami zawężonymi do właściciela.
 
-    Na Windows katalog jest zastrzegany dla SYSTEM i administratorow, wiec
-    zwykly uzytkownik dostaje czytelny blad zamiast zapisu - to zamierzone,
-    bo w pliku lezy poswiadczenie maszyny.
+    Na Windows katalog jest zastrzegany dla SYSTEM i administratorów, więc
+    zwykły użytkownik dostaje czytelny błąd zamiast zapisu - to zamierzone,
+    bo w pliku leży poświadczenie maszyny.
     """
     path = tmp_path / "sub" / "agent-state.json"
     state = AgentState(
@@ -80,7 +80,7 @@ def test_state_round_trip_and_permissions(tmp_path):
     try:
         save_state(path, state)
     except StateWriteError as exc:
-        assert os.name == "nt", "na POSIX zapis do wlasnego katalogu musi sie udac"
+        assert os.name == "nt", "na POSIX zapis do własnego katalogu musi się udać"
         assert "administrator" in str(exc).lower()
         return
 
@@ -89,23 +89,23 @@ def test_state_round_trip_and_permissions(tmp_path):
     assert loaded.is_enrolled
 
     if os.name == "posix":
-        # Plik zawiera sekret - nie moze byc czytelny dla innych uzytkownikow.
+        # Plik zawiera sekret - nie może być czytelny dla innych użytkowników.
         mode = stat.S_IMODE(path.stat().st_mode)
         assert mode == 0o600, oct(mode)
         assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
 
 
 def test_save_state_fails_fast_without_permissions(tmp_path):
-    """Regresja: przy braku uprawnien tempfile.mkstemp na Windows nie zglaszal
-    bledu, tylko ponawial probe do 10 000 razy - agent wygladal na zawieszony.
-    Zapis ma sie konczyc natychmiast, powodzeniem albo czytelnym bledem."""
+    """Regresja: przy braku uprawnień tempfile.mkstemp na Windows nie zgłaszał
+    błędu, tylko ponawiał probe do 10 000 razy - agent wyglądał na zawieszony.
+    Zapis ma się kończyć natychmiast, powodzeniem albo czytelnym błędem."""
     path = tmp_path / "sub" / "agent-state.json"
     started = time.monotonic()
     try:
         save_state(path, AgentState(agent_token="t", asset_id="a"))
     except StateWriteError:
         pass
-    assert time.monotonic() - started < 5.0, "zapis stanu trwal podejrzanie dlugo"
+    assert time.monotonic() - started < 5.0, "zapis stanu trwał podejrzanie długo"
 
 
 def test_corrupted_state_is_treated_as_not_enrolled(tmp_path):
@@ -115,7 +115,7 @@ def test_corrupted_state_is_treated_as_not_enrolled(tmp_path):
 
 
 def test_unknown_fields_in_state_are_ignored(tmp_path):
-    """Stan zapisany przez nowsza wersje agenta nie moze wywrocic starszej."""
+    """Stan zapisany przez nowszą wersję agenta nie może wywrócić starszej."""
     path = tmp_path / "agent-state.json"
     path.write_text(
         json.dumps({"agent_token": "t", "asset_id": "a", "pole_z_przyszlosci": 1}),
@@ -127,11 +127,11 @@ def test_unknown_fields_in_state_are_ignored(tmp_path):
 # --- uprawnienia na Windows -------------------------------------------------
 
 def test_icacls_uses_inheritance_flags_only_for_directories():
-    """Flagi (OI)(CI) opisuja dziedziczenie i maja sens wylacznie dla katalogow.
+    """Flagi (OI)(CI) opisują dziedziczenie i mają sens wyłącznie dla katalogów.
 
-    Uzyte na pliku icacls przyjmuje bez protestu - zglasza "Successfully
-    processed 1 files" - ale tworzy ACL, w ktorej nikt nie ma zadnych
-    uprawnien. Plik staje sie nieczytelny takze dla agenta, i to po cichu.
+    Użyte na pliku icacls przyjmuje bez protestu - zgłasza "Successfully
+    processed 1 files" - ale tworzy ACL, w której nikt nie ma żadnych
+    uprawnień. Plik staje się nieczytelny także dla agenta, i to po cichu.
     """
     from cmdb_agent.state import icacls_command
 
@@ -144,8 +144,8 @@ def test_icacls_uses_inheritance_flags_only_for_directories():
 
 
 def test_icacls_grants_access_to_the_account_running_the_agent():
-    """Bez tego agent na zwyklym koncie odbiera dostep samemu sobie: nie
-    odczyta wlasnej konfiguracji ani stanu, a katalog zostaje zablokowany."""
+    """Bez tego agent na zwykłym koncie odbiera dostęp samemu sobie: nie
+    odczyta własnej konfiguracji ani stanu, a katalog zostaje zablokowany."""
     from cmdb_agent.state import icacls_command
 
     sid = "S-1-5-21-111-222-333-1001"
@@ -156,7 +156,7 @@ def test_icacls_grants_access_to_the_account_running_the_agent():
 
 
 def test_icacls_does_not_duplicate_system_grant():
-    """Zadanie harmonogramu dziala jako SYSTEM - nie dokladamy drugiego wpisu."""
+    """Zadanie harmonogramu działa jako SYSTEM - nie dokładamy drugiego wpisu."""
     from cmdb_agent.state import icacls_command
 
     polecenie = icacls_command(Path("/tmp/x"), True, "S-1-5-18")
@@ -165,8 +165,8 @@ def test_icacls_does_not_duplicate_system_grant():
 
 def test_config_with_utf8_bom_is_accepted(tmp_path):
     """Windows PowerShell 5.1 zapisuje pliki z "-Encoding UTF8" wraz ze
-    znacznikiem BOM, tak samo Notatnik. Parser JSON w Pythonie konczy sie
-    wtedy bledem "Unexpected UTF-8 BOM" - agent nie wstawal po instalacji.
+    znacznikiem BOM, tak samo Notatnik. Parser JSON w Pythonie kończy się
+    wtedy błędem "Unexpected UTF-8 BOM" - agent nie wstawał po instalacji.
     """
     path = tmp_path / "agent.conf"
     tresc = json.dumps({"server_url": "https://cmdb.firma.pl", "report_interval_seconds": 900})
@@ -184,7 +184,7 @@ def test_config_without_bom_still_works(tmp_path):
 
 
 def test_config_with_polish_characters(tmp_path):
-    """Sciezka do certyfikatu moze zawierac polskie znaki."""
+    """Ścieżka do certyfikatu może zawierać polskie znaki."""
     path = tmp_path / "agent.conf"
     sciezka_ca = tmp_path / "certyfikat-firmy.pem"
     sciezka_ca.write_text("-----BEGIN CERTIFICATE-----", encoding="utf-8")
@@ -200,9 +200,9 @@ def test_config_with_polish_characters(tmp_path):
 
 
 def test_broken_config_gives_readable_error_not_traceback(tmp_path, capsys):
-    """Uszkodzony agent.conf konczyl sie sladem stosu, a w wersji spakowanej
+    """Uszkodzony agent.conf kończył się śladem stosu, a w wersji spakowanej
     dodatkowo komunikatem PyInstallera "Failed to execute script" - z czego
-    nie wynikalo nic uzytecznego."""
+    nie wynikało nic użytecznego."""
     from cmdb_agent.main import main
 
     cfg = tmp_path / "agent.conf"

@@ -1,9 +1,9 @@
-"""Kontrakt API pomiedzy agentem a serwerem (schema_version = 1).
+"""Kontrakt API pomiędzy agentem a serwerem (schema_version = 1).
 
-Raport przyjmujemy "liberalnie": walidujemy naglowek i identyfikacje maszyny,
+Raport przyjmujemy "liberalnie": walidujemy nagłówek i identyfikacje maszyny,
 a sekcje danych (hardware/software/users) przepuszczamy jako dowolny JSON.
-Dzieki temu nowsza wersja agenta moze dorzucic pola bez zmiany serwera,
-a starszy agent nadal dziala.
+Dzięki temu nowsza wersja agenta może dorzucić pola bez zmiany serwera,
+a starszy agent nadal działa.
 """
 from __future__ import annotations
 
@@ -25,8 +25,8 @@ class MachineIdentity(BaseModel):
     fqdn: str | None = Field(default=None, max_length=255)
     domain: str | None = Field(default=None, max_length=255)
     os_family: str = Field(max_length=32)
-    # Starsze agenty tego nie przysylaja - wtedy zostaje None i maszyna nie
-    # dostaje propozycji aktualizacji, zamiast dostac plik nie do uruchomienia.
+    # Starsze agenty tego nie przysyłają - wtedy zostaje None i maszyna nie
+    # dostaje propozycji aktualizacji, zamiast dostać plik nie do uruchomienia.
     arch: str | None = Field(default=None, max_length=16)
 
     @field_validator("hostname", mode="before")
@@ -45,7 +45,7 @@ class AgentInfo(BaseModel):
 
 
 class EnrollRequest(BaseModel):
-    """Pierwszy kontakt agenta - wymienia token firmowy na wlasny."""
+    """Pierwszy kontakt agenta - wymienia token firmowy na własny."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -59,12 +59,12 @@ class EnrollResponse(BaseModel):
     tenant_slug: str
     agent_token: str
     server_time: datetime
-    # Sugerowany odstep miedzy raportami (sekundy) - serwer steruje obciazeniem.
+    # Sugerowany odstęp między raportami (sekundy) - serwer steruje obciążeniem.
     report_interval_seconds: int
 
 
 class InventoryReport(BaseModel):
-    """Pelny raport inwentaryzacyjny."""
+    """Pełny raport inwentaryzacyjny."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -81,13 +81,13 @@ class InventoryReport(BaseModel):
     network: dict[str, Any] = Field(default_factory=dict)
     software: dict[str, Any] = Field(default_factory=dict)
     users: dict[str, Any] = Field(default_factory=dict)
-    # Bledy czastkowe: jeden nieudany kolektor nie psuje calego raportu.
+    # Błędy cząstkowe: jeden nieudany kolektor nie psuje całego raportu.
     errors: list[dict[str, Any]] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def validate_known_sections(self):
-        # Otwarte rozszerzenia pozostaja dozwolone, ale znane kontenery i
-        # pola musza spelniac kontrakt funkcji summarize/changes i widokow.
+        # Otwarte rozszerzenia pozostają dozwolone, ale znane kontenery i
+        # pola muszą spełniać kontrakt funkcji summarize/changes i widoków.
         objects = {
             "hardware": ("system", "cpu", "memory", "storage", "firmware"),
             "software": ("updates_pending",),
@@ -120,7 +120,7 @@ class InventoryReport(BaseModel):
                 value = parent.get(field)
                 if value is not None and (not isinstance(value, list) or any(not isinstance(v, dict) for v in value)):
                     raise ValueError(f"{path}.{field}: oczekiwano listy obiektów")
-        # Znane pola tekstowe wykorzystywane m.in. jako klucze porownania.
+        # Znane pola tekstowe wykorzystywane m.in. jako klucze porównania.
         text_fields = {"name", "model", "serial_number", "slot", "mac_address", "version",
                        "display_name", "publisher", "manufacturer", "caption", "source_package",
                        "source_version", "distro_id", "codename", "kernel"}
@@ -169,10 +169,10 @@ class InventoryReport(BaseModel):
 class UpgradeOffer(BaseModel):
     """Informacja o wersji agenta oczekiwanej na tej maszynie.
 
-    Swiadomie NIE ma tu adresu pobierania. Agent sklada go sam z wlasnej
-    konfiguracji, wiec nawet podszycie sie pod serwer nie przekieruje go
-    po plik na obcy host. Skrot jest obowiazkowy - agent odmawia podmiany,
-    gdy pobrany plik sie z nim nie zgadza.
+    Świadomie NIE ma tu adresu pobierania. Agent składa go sam z własnej
+    konfiguracji, więc nawet podszycie się pod serwer nie przekieruje go
+    po plik na obcy host. Skrót jest obowiązkowy - agent odmawia podmiany,
+    gdy pobrany plik się z nim nie zgadza.
     """
 
     available: bool = False
@@ -180,15 +180,15 @@ class UpgradeOffer(BaseModel):
     sha256: str | None = None
     size_bytes: int | None = None
     current_version: str | None = None
-    # "plik" albo "zrodla". Instalacja ze zrodel to podmiana katalogu, a pliku
-    # - podmiana jednego pliku; agent musi wiedziec, co pobiera, ZANIM zacznie.
-    # Starsze agenty tego pola nie znaja i pomijaja je - a zrodel i tak nie
-    # dostana, bo zglaszaja sie jako uruchomione z pliku.
+    # "plik" albo "zrodla". Instalacja ze źródeł to podmiana katalogu, a pliku
+    # - podmiana jednego pliku; agent musi wiedzieć, co pobiera, ZANIM zacznie.
+    # Starsze agenty tego pola nie znają i pomijają je - a źródeł i tak nie
+    # dostana, bo zgłaszają się jako uruchomione z pliku.
     kind: str = "plik"
 
 
 class UpgradeResult(BaseModel):
-    """Wynik proby aktualizacji zglaszany przez agenta."""
+    """Wynik próby aktualizacji zgłaszany przez agenta."""
 
     model_config = ConfigDict(extra="forbid")
 

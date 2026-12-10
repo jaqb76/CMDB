@@ -1,8 +1,8 @@
-"""Trwaly stan agenta - przede wszystkim jego wlasne poswiadczenie.
+"""Trwały stan agenta - przede wszystkim jego własne poświadczenie.
 
-Plik stanu zawiera sekret, wiec zapisujemy go z restrykcyjnymi uprawnieniami:
-  * POSIX  - chmod 0600 jeszcze przed zapisem tresci,
-  * Windows - icacls: tylko SYSTEM i Administratorzy (dziedziczenie wylaczone).
+Plik stanu zawiera sekret, więc zapisujemy go z restrykcyjnymi uprawnieniami:
+  * POSIX  - chmod 0600 jeszcze przed zapisem treści,
+  * Windows - icacls: tylko SYSTEM i Administratorzy (dziedziczenie wyłączone).
 """
 from __future__ import annotations
 
@@ -28,10 +28,10 @@ class AgentState:
     enrolled_at: str = ""
 
     # Ostatnia UDANA synchronizacja - to jest data pokazywana w oknie statusu.
-    # Ustawiana wylacznie po potwierdzeniu przyjecia raportu przez serwer.
+    # Ustawiana wyłącznie po potwierdzeniu przyjęcia raportu przez serwer.
     last_sync_at: str = ""
-    # Ostatnia proba, niezaleznie od wyniku - pozwala odroznic "cisza w eterze"
-    # od "agent probuje, ale serwer odmawia".
+    # Ostatnia próba, niezależnie od wyniku - pozwala odróżnić "cisza w eterze"
+    # od "agent próbuje, ale serwer odmawia".
     last_attempt_at: str = ""
     last_status: str = "never"      # never | ok | error | offline
     last_error: str = ""
@@ -52,17 +52,17 @@ def load_state(path: Path) -> AgentState:
     except FileNotFoundError:
         return AgentState()
     except PermissionError:
-        # Plik zawiera poswiadczenie maszyny, wiec czyta go tylko SYSTEM
-        # i administratorzy. Dla pozostalych agent zachowuje sie jak
+        # Plik zawiera poświadczenie maszyny, więc czyta go tylko SYSTEM
+        # i administratorzy. Dla pozostałych agent zachowuje się jak
         # niezarejestrowany - stan i tak pokazuje im plik statusu.
-        log.debug("brak dostepu do %s - biezacy uzytkownik nie odczyta stanu", path)
+        log.debug("brak dostępu do %s - bieżący użytkownik nie odczyta stanu", path)
         return AgentState()
     except (json.JSONDecodeError, OSError) as exc:
-        log.warning("nie udalo sie odczytac stanu (%s) - traktuje jako brak rejestracji", exc)
+        log.warning("nie udało się odczytać stanu (%s) - traktuje jako brak rejestracji", exc)
         return AgentState()
     # Bierzemy tylko znane pola i tylko te obecne w pliku - reszta zostaje na
-    # wartosciach domyslnych. Dzieki temu stan zapisany przez nowsza wersje
-    # agenta nie wywraca starszej, a brakujace pole nie nadpisuje domyslnego
+    # wartościach domyślnych. Dzięki temu stan zapisany przez nowszą wersję
+    # agenta nie wywraca starszej, a brakujące pole nie nadpisuje domyślnego
     # typu pustym stringiem.
     known = {name: raw[name] for name in AgentState.__dataclass_fields__ if name in raw}
     try:
@@ -73,21 +73,21 @@ def load_state(path: Path) -> AgentState:
 
 
 class StateWriteError(RuntimeError):
-    """Nie udalo sie zapisac stanu - zwykle brak uprawnien."""
+    """Nie udało się zapisać stanu - zwykle brak uprawnień."""
 
 
 def save_state(path: Path, state: AgentState) -> None:
-    """Zapisuje stan atomowo, z dostepem tylko dla SYSTEM i administratorow.
+    """Zapisuje stan atomowo, z dostępem tylko dla SYSTEM i administratorów.
 
-    Katalog zawezamy PRZED zapisem, zeby plik tymczasowy z poswiadczeniem
-    odziedziczyl restrykcyjne uprawnienia juz w chwili powstania - nie ma
-    wtedy okna, w ktorym token lezy szeroko dostepny.
+    Katalog zawężamy PRZED zapisem, żeby plik tymczasowy z poświadczeniem
+    odziedziczył restrykcyjne uprawnienia już w chwili powstania - nie ma
+    wtedy okna, w którym token leży szeroko dostępny.
 
-    Nie uzywamy tempfile.mkstemp: gdy proces nie ma prawa zapisu w katalogu,
-    mkstemp na Windows nie zglasza bledu, tylko ponawia probe do 10 000 razy
-    (os.access sprawdza atrybut "tylko do odczytu", a nie liste ACL). Agent
-    sprawia wtedy wrazenie zawieszonego. Jedna proba przez os.open daje
-    natychmiastowy, zrozumialy blad.
+    Nie używamy tempfile.mkstemp: gdy proces nie ma prawa zapisu w katalogu,
+    mkstemp na Windows nie zgłasza błędu, tylko ponawia probe do 10 000 razy
+    (os.access sprawdza atrybut "tylko do odczytu", a nie listę ACL). Agent
+    sprawia wtedy wrażenie zawieszonego. Jedna próba przez os.open daje
+    natychmiastowy, zrozumiały błąd.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     _harden_directory(path.parent)
@@ -135,11 +135,11 @@ def _harden_directory(path: Path) -> None:
 
 
 def harden_public_directory(path: Path) -> None:
-    """Katalog na plik statusu - do odczytu takze dla zwyklych uzytkownikow.
+    """Katalog na plik statusu - do odczytu także dla zwykłych użytkowników.
 
-    Agent chodzi jako SYSTEM, a ikona w zasobniku jako zalogowany uzytkownik.
-    Zamiast rozluzniac dostep do katalogu z tokenem, publikujemy status
-    w osobnym podkatalogu, w ktorym nie ma zadnych sekretow.
+    Agent chodzi jako SYSTEM, a ikona w zasobniku jako zalogowany użytkownik.
+    Zamiast rozluźniać dostęp do katalogu z tokenem, publikujemy status
+    w osobnym podkatalogu, w którym nie ma żadnych sekretów.
     """
     path.mkdir(parents=True, exist_ok=True)
     if os.name == "posix":
@@ -155,12 +155,12 @@ def harden_public_directory(path: Path) -> None:
             timeout=30,
         )
     except (OSError, subprocess.SubprocessError) as exc:  # pragma: no cover - tylko Windows
-        log.warning("nie udalo sie nadac praw odczytu do %s: %s", path, exc)
+        log.warning("nie udało się nadać praw odczytu do %s: %s", path, exc)
 
 
 @lru_cache(maxsize=1)
 def _current_user_sid() -> str | None:
-    """SID konta, na ktorym dziala agent."""
+    """SID konta, na którym działa agent."""
     try:
         result = subprocess.run(
             ["whoami", "/user", "/fo", "csv", "/nh"],
@@ -178,11 +178,11 @@ def _current_user_sid() -> str | None:
 
 
 def icacls_command(path: Path, is_directory: bool, sid: str | None) -> list[str]:
-    """Sklada polecenie icacls nadajace dostep SYSTEM, administratorom i sid.
+    """Składa polecenie icacls nadające dostęp SYSTEM, administratorom i sid.
 
-    Wydzielone, zeby dalo sie sprawdzic testem na dowolnym systemie - blad
-    w samych flagach nie daje sie zauwazyc w dzialaniu, bo icacls zglasza
-    powodzenie takze wtedy, gdy nic nie nada.
+    Wydzielone, żeby dało się sprawdzić testem na dowolnym systemie - błąd
+    w samych flagach nie daje się zauważyć w działaniu, bo icacls zgłasza
+    powodzenie także wtedy, gdy nic nie nada.
     """
     prawa = "(OI)(CI)F" if is_directory else "F"
     grants = [f"*S-1-5-18:{prawa}", f"*S-1-5-32-544:{prawa}"]
@@ -196,26 +196,26 @@ def icacls_command(path: Path, is_directory: bool, sid: str | None) -> list[str]
 
 
 def _icacls(path: Path, is_directory: bool) -> None:
-    """Zdejmuje dziedziczenie i zostawia dostep SYSTEM, administratorom
-    oraz kontu, na ktorym dziala agent.
+    """Zdejmuje dziedziczenie i zostawia dostęp SYSTEM, administratorom
+    oraz kontu, na którym działa agent.
 
-    Rozroznienie pliku od katalogu jest istotne: flagi dziedziczenia (OI)(CI)
-    maja sens wylacznie dla katalogow. Uzyte na pliku icacls przyjmuje bez
-    protestu ("Successfully processed 1 files"), ale tworzy ACL, w ktorej nikt
-    nie ma zadnych uprawnien - plik staje sie nieczytelny takze dla agenta,
-    i to po cichu. Dla pliku nadajemy wiec samo F.
+    Rozróżnienie pliku od katalogu jest istotne: flagi dziedziczenia (OI)(CI)
+    mają sens wyłącznie dla katalogów. Użyte na pliku icacls przyjmuje bez
+    protestu ("Successfully processed 1 files"), ale tworzy ACL, w której nikt
+    nie ma żadnych uprawnień - plik staje się nieczytelny także dla agenta,
+    i to po cichu. Dla pliku nadajemy więc samo F.
 
-    To ostatnie jest konieczne: bez niego agent uruchomiony na zwyklym koncie
-    odbiera dostep samemu sobie - nie odczyta juz wlasnej konfiguracji ani nie
-    zapisze stanu, a katalog uzytkownika zostaje trwale zablokowany. Konto
-    agenta i tak trzyma token, wiec nadanie mu praw niczego nie ujawnia;
-    chodzi o odciecie POZOSTALYCH uzytkownikow maszyny.
+    To ostatnie jest konieczne: bez niego agent uruchomiony na zwykłym koncie
+    odbiera dostęp samemu sobie - nie odczyta już własnej konfiguracji ani nie
+    zapisze stanu, a katalog użytkownika zostaje trwale zablokowany. Konto
+    agenta i tak trzyma token, więc nadanie mu praw niczego nie ujawnia;
+    chodzi o odcięcie POZOSTAŁYCH użytkowników maszyny.
 
-    Przy pracy jako SYSTEM (zadanie harmonogramu) SID pokrywa sie z juz
-    nadanym S-1-5-18 i nic nie dokladamy.
+    Przy pracy jako SYSTEM (zadanie harmonogramu) SID pokrywa się z już
+    nadanym S-1-5-18 i nic nie dokładamy.
     """
     command = icacls_command(path, is_directory, _current_user_sid())
     try:
         subprocess.run(command, check=False, capture_output=True, timeout=30)
     except (OSError, subprocess.SubprocessError) as exc:  # pragma: no cover - tylko Windows
-        log.warning("nie udalo sie zawezic uprawnien do %s: %s", path, exc)
+        log.warning("nie udało się zawęzić uprawnień do %s: %s", path, exc)

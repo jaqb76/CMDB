@@ -1,8 +1,8 @@
-"""Zakladka aktualizacji na karcie maszyny.
+"""Zakładka aktualizacji na karcie maszyny.
 
-Zainstalowane poprawki i brakujace to dwie rozne rzeczy i tylko druga mowi
-cokolwiek o bezpieczenstwie. Testy pilnuja przede wszystkim tego, zeby
-interfejs nie uspokajal tam, gdzie serwer nie ma wiedzy.
+Zainstalowane poprawki i brakujące to dwie różne rzeczy i tylko druga mówi
+cokolwiek o bezpieczeństwie. Testy pilnują przede wszystkim tego, żeby
+interfejs nie uspokajał tam, gdzie serwer nie ma wiedzy.
 """
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ POPRAWKA_ZWYKLA = dict(POPRAWKA_BEZPIECZENSTWA, id="vim-common", title="vim-comm
                        source_repo="Ubuntu:22.04/jammy-updates", security=False)
 
 
-# --- zakladka ---------------------------------------------------------------
+# --- zakładka ---------------------------------------------------------------
 
 def test_aktualizacje_maja_wlasna_zakladke(client, tenant_a, make_user):
     asset_id = _wyslij(client, tenant_a, _braki([POPRAWKA_BEZPIECZENSTWA]))
@@ -98,7 +98,7 @@ def test_maszyna_bez_brakow_dostaje_potwierdzenie(client, tenant_a, make_user):
 
 
 def test_nieznany_stan_nie_udaje_ze_wszystko_gra(client, tenant_a, make_user):
-    """Sedno: "nie udalo sie sprawdzic" nie moze wygladac jak "0 brakow"."""
+    """Sedno: "nie udało się sprawdzić" nie może wyglądać jak "0 braków"."""
     asset_id = _wyslij(client, tenant_a, _braki([], status="nieznany"))
     _zaloguj(client, make_user, tenant_a)
 
@@ -109,7 +109,7 @@ def test_nieznany_stan_nie_udaje_ze_wszystko_gra(client, tenant_a, make_user):
 
 
 def test_stary_indeks_jest_zglaszany(client, tenant_a, make_user):
-    """Brak brakow przy indeksie sprzed miesiaca to nie jest dobra wiadomosc."""
+    """Brak braków przy indeksie sprzed miesiąca to nie jest dobra wiadomość."""
     asset_id = _wyslij(client, tenant_a, _braki([], index_age_hours=24 * 30))
     _zaloguj(client, make_user, tenant_a)
 
@@ -124,22 +124,22 @@ def test_swiezy_indeks_nie_wywoluje_ostrzezenia(client, tenant_a, make_user):
 
 
 def test_starszy_agent_nie_udaje_ze_sprawdzil(client, tenant_a, make_user):
-    """Agenci sprzed tej zmiany nie przysylaja sekcji brakow. Interfejs ma
-    powiedziec, ze nie sprawdza - a nie pokazac zero."""
+    """Agenci sprzed tej zmiany nie przysyłają sekcji braków. Interfejs ma
+    powiedzieć, że nie sprawdza - a nie pokazać zero."""
     asset_id = _wyslij(client, tenant_a, updates=[{"id": "KB5001", "description": "Poprawka"}])
     _zaloguj(client, make_user, tenant_a)
 
     strona = client.get(f"/assets/{asset_id}").text
     assert "nie sprawdza brakujących aktualizacji" in strona
-    assert "KB5001" in strona, "zainstalowane poprawki maja byc widoczne dalej"
+    assert "KB5001" in strona, "zainstalowane poprawki mają być widoczne dalej"
 
 
 # --- deduplikacja -----------------------------------------------------------
 
 def test_znacznik_sprawdzenia_nie_uniewaznia_deduplikacji(client, tenant_a):
-    """Znacznik czasu zmienia sie przy kazdym raporcie. Gdyby wchodzil do
-    odcisku, kazdy raport wygladalby na zmiane i baza rosla by o pelna kopie
-    co cykl, mimo ze na maszynie nic sie nie stalo."""
+    """Znacznik czasu zmienia się przy każdym raporcie. Gdyby wchodził do
+    odcisku, każdy raport wyglądałby na zmianę i baza rosłaby o pełną kopię
+    co cykl, mimo że na maszynie nic się nie stało."""
     raport = build_report(machine_id="maszyna-dedup-01", hostname="DED-01")
     raport.setdefault("software", {})["updates_pending"] = _braki([POPRAWKA_BEZPIECZENSTWA])
 
@@ -157,7 +157,7 @@ def test_znacznik_sprawdzenia_nie_uniewaznia_deduplikacji(client, tenant_a):
 
 
 def test_nowy_brak_jest_jednak_zmiana(client, tenant_a):
-    """Deduplikacja nie moze zjesc informacji o nowej brakujacej poprawce."""
+    """Deduplikacja nie może zjeść informacji o nowej brakującej poprawce."""
     raport = build_report(machine_id="maszyna-dedup-02", hostname="DED-02")
     raport.setdefault("software", {})["updates_pending"] = _braki([])
 
@@ -167,7 +167,7 @@ def test_nowy_brak_jest_jednak_zmiana(client, tenant_a):
     assert inventory.stable_fingerprint(raport) != przed
 
 
-# --- slad po nieudanej probie aktualizacji ------------------------------------
+# --- ślad po nieudanej próbie aktualizacji ------------------------------------
 
 def _agent(client, tenant):
     dane = enroll(client, tenant["token"], machine_id="maszyna-slad-0001").json()
@@ -194,8 +194,8 @@ def _stan(asset_id):
 
 
 def test_odrzucenie_znika_gdy_maszyna_doszla_do_wersji_docelowej(client, tenant_a):
-    """Panel pokazywal obok siebie "aktualna" i "odrzucona" z komunikatem
-    sprzed naprawy. Nie bylo juz czego proponowac, wiec nic tego nie kasowalo."""
+    """Panel pokazywał obok siebie "aktualna" i "odrzucona" z komunikatem
+    sprzed naprawy. Nie było już czego proponować, więc nic tego nie kasowało."""
     token, asset_id = _agent(client, tenant_a)
     _ustaw_wersje(asset_id, "0.6.16+1", "odrzucona", "agent nie dziala z instalacji zalozonej instalatorem")
 
@@ -206,7 +206,7 @@ def test_odrzucenie_znika_gdy_maszyna_doszla_do_wersji_docelowej(client, tenant_
 
 
 def test_przebieg_w_toku_nie_jest_kasowany(client, tenant_a):
-    """"zlecona" i "pobrana" opisuja aktualizacje w trakcie, a nie jej porazke."""
+    """"zlecona" i "pobrana" opisują aktualizacje w trakcie, a nie jej porażkę."""
     token, asset_id = _agent(client, tenant_a)
     _ustaw_wersje(asset_id, "0.6.16+1", "zlecona", None)
 

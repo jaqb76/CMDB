@@ -1,13 +1,13 @@
-"""Szyfrowanie sekretow, ktore trzeba odzyskac w postaci jawnej.
+"""Szyfrowanie sekretów, które trzeba odzyskać w postaci jawnej.
 
-Tokeny i hasla uzytkownikow trzymamy jako skroty - nigdy ich nie odczytujemy,
-tylko porownujemy. Haslo SMTP jest inne: serwer musi podac je przy kazdym
-polaczeniu, wiec skrot nie wystarcza i potrzebne jest szyfrowanie odwracalne.
+Tokeny i hasła użytkowników trzymamy jako skróty - nigdy ich nie odczytujemy,
+tylko porównujemy. Hasło SMTP jest inne: serwer musi podać je przy każdym
+połączeniu, więc skrót nie wystarcza i potrzebne jest szyfrowanie odwracalne.
 
-Klucz wyprowadzamy z CMDB_SECRET_KEY, ktory i tak musi byc ustawiony
-i chroniony - dodatkowy sekret oznaczalby drugie miejsce do zgubienia.
-Konsekwencja: zmiana CMDB_SECRET_KEY uniewaznia zapisane hasla SMTP i trzeba
-je wpisac ponownie. To ten sam kompromis co przy ciasteczkach sesji.
+Klucz wyprowadzamy z CMDB_SECRET_KEY, który i tak musi być ustawiony
+i chroniony - dodatkowy sekret oznaczałby drugie miejsce do zgubienia.
+Konsekwencja: zmiana CMDB_SECRET_KEY unieważnia zapisane hasła SMTP i trzeba
+je wpisać ponownie. To ten sam kompromis co przy ciasteczkach sesji.
 """
 from __future__ import annotations
 
@@ -21,9 +21,9 @@ from ..config import get_settings
 
 log = logging.getLogger(__name__)
 
-# Etykieta oddziela klucz do hasel SMTP od innych zastosowan tego samego
-# sekretu - ten sam material wejsciowy nie powinien dawac tego samego klucza
-# w dwoch roznych miejscach.
+# Etykieta oddziela klucz do haseł SMTP od innych zastosowań tego samego
+# sekretu - ten sam material wejściowy nie powinien dawać tego samego klucza
+# w dwóch różnych miejscach.
 ETYKIETA = b"cmdb-smtp-v1"
 
 
@@ -39,16 +39,16 @@ def zaszyfruj(jawne: str) -> str:
 
 
 def odszyfruj(zaszyfrowane: str | None) -> str | None:
-    """Haslo w postaci jawnej albo None, gdy nie da sie go odczytac.
+    """Hasło w postaci jawnej albo None, gdy nie da się go odczytać.
 
-    Nieudane odszyfrowanie znaczy zwykle, ze zmienil sie CMDB_SECRET_KEY.
-    Zwracamy None zamiast rzucac wyjatkiem, bo to nie jest awaria serwera -
-    to sytuacja, w ktorej administrator musi wpisac haslo ponownie.
+    Nieudane odszyfrowanie znaczy zwykle, że zmienił się CMDB_SECRET_KEY.
+    Zwracamy None zamiast rzucać wyjątkiem, bo to nie jest awaria serwera -
+    to sytuacja, w której administrator musi wpisać hasło ponownie.
     """
     if not zaszyfrowane:
         return None
     try:
         return Fernet(_klucz()).decrypt(zaszyfrowane.encode("ascii")).decode("utf-8")
     except (InvalidToken, ValueError) as exc:
-        log.warning("nie moge odszyfrowac zapisanego hasla SMTP: %s", type(exc).__name__)
+        log.warning("nie mogę odszyfrować zapisanego hasła SMTP: %s", type(exc).__name__)
         return None

@@ -26,15 +26,15 @@ import pl.hubzso.cmdb.data.TicketPage
 import pl.hubzso.cmdb.data.User
 
 /**
- * Zrzuty ekranow aplikacji do dokumentacji (docs/zrzuty/aplikacja).
+ * Zrzuty ekranów aplikacji do dokumentacji (docs/zrzuty/aplikacja).
  *
  * Rysowane na JVM przez Paparazzi - bez telefonu, emulatora i serwera.
  * Dane to prawdziwe odpowiedzi API mobilnego zapisane przez
- * server/tests/zrzuty_ekranu.py (test_dane_dla_aplikacji), wiec ekrany
- * pokazuja to, co zwraca serwer, a nie dane zmyslone tutaj.
+ * server/tests/zrzuty_ekranu.py (test_dane_dla_aplikacji), więc ekrany
+ * pokazują to, co zwraca serwer, a nie dane zmyślone tutaj.
  *
  * CI zapisuje obrazy poleceniem recordPaparazziDebug i przenosi je do
- * dokumentacji; zwykly przebieg testow (verify) ich nie porownuje.
+ * dokumentacji; zwykły przebieg testów (verify) ich nie porównuje.
  */
 class ZrzutyEkranow {
     @get:Rule
@@ -120,9 +120,9 @@ class ZrzutyEkranow {
 }
 
 /**
- * Motyw aplikacji i to, czego ekran oczekuje od Activity: rejestr wynikow
- * (prosba o zgode na powiadomienia) i obsluga przycisku wstecz. W Paparazzi
- * Activity nie ma, wiec podajemy atrapy, ktore niczego nie robia.
+ * Motyw aplikacji i to, czego ekran oczekuje od Activity: rejestr wyników
+ * (prośba o zgodę na powiadomienia) i obsługa przycisku wstecz. W Paparazzi
+ * Activity nie ma, więc podajemy atrapy, które niczego nie robią.
  */
 @Composable
 private fun Podglad(ciemny: Boolean, tresc: @Composable () -> Unit) {

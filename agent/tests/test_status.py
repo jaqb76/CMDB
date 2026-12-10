@@ -18,7 +18,7 @@ def _iso(**delta) -> str:
 
 
 def _monitorowanie_dziala(tmp_path, cele: int = 2) -> None:
-    """Sprawna maszyna: usluga monitorowania chodzi i wlasnie sie odezwala."""
+    """Sprawna maszyna: usługa monitorowania chodzi i właśnie się odezwała."""
     katalog = tmp_path / "public"
     katalog.mkdir(parents=True, exist_ok=True)
     (katalog / status.MONITORING_FILENAME).write_text(json.dumps({
@@ -45,15 +45,15 @@ def test_status_after_successful_sync(tmp_path):
     assert snapshot.last_status == "ok"
     assert snapshot.status_label == "synchronizacja poprawna"
     assert snapshot.enrolled is True
-    assert snapshot.next_sync_estimate            # znamy przyblizony czas nastepnej
+    assert snapshot.next_sync_estimate            # znamy przybliżony czas następnej
     assert snapshot.warnings == []
 
 
 def test_niedzialajace_monitorowanie_widac_w_statusie(tmp_path):
-    """Zarejestrowana maszyna bez uslugi monitorowania musi to powiedziec.
+    """Zarejestrowana maszyna bez usługi monitorowania musi to powiedzieć.
 
-    Bez tego "uslugi nie sa sprawdzane" nie ma zadnego objawu: panel pokazuje
-    cel bez wynikow, a maszyna wyglada na zdrowa.
+    Bez tego "usługi nie są sprawdzane" nie ma żadnego objawu: panel pokazuje
+    cel bez wyników, a maszyna wygląda na zdrowa.
     """
     state = AgentState(agent_token="cmdb_agt_x", asset_id="a1",
                        last_sync_at=_iso(minutes=5), last_status="ok")
@@ -69,8 +69,8 @@ def test_niezarejestrowany_agent_nie_marudzi_o_monitorowaniu(tmp_path):
 
 
 def test_failed_sync_keeps_last_successful_date(tmp_path):
-    """Sedno wymagania: nieudana proba NIE moze przesunac daty ostatniej
-    poprawnej synchronizacji - inaczej okno statusu klamaloby operatorowi."""
+    """Sedno wymagania: nieudana próba NIE może przesunąć daty ostatniej
+    poprawnej synchronizacji - inaczej okno statusu kłamałoby operatorowi."""
     good = _iso(hours=3)
     state = AgentState(
         agent_token="cmdb_agt_x", asset_id="a1",
@@ -104,7 +104,7 @@ def test_spooled_reports_are_reported(tmp_path):
 
 
 def test_published_file_contains_no_secrets(tmp_path):
-    """Plik statusu czyta zwykly uzytkownik - nie moze byc w nim tokenu."""
+    """Plik statusu czyta zwykły użytkownik - nie może być w nim tokenu."""
     config = _config(tmp_path)
     state = AgentState(
         agent_token="cmdb_agt_tajnetajne_abcdefgh",
@@ -119,7 +119,7 @@ def test_published_file_contains_no_secrets(tmp_path):
     assert "cmdb_agt_" not in raw
     assert "cmdb_ent_" not in raw
     assert "tajnetajne" not in raw
-    # ...a jednoczesnie zawiera to, co GUI ma pokazac
+    # ...a jednocześnie zawiera to, co GUI ma pokazać
     parsed = json.loads(raw)
     assert parsed["tenant_slug"] == "firma"
     assert parsed["last_status"] == "ok"
@@ -151,7 +151,7 @@ def test_read_of_corrupted_file_is_safe(tmp_path):
 
 
 def test_status_file_is_readable_for_other_users(tmp_path):
-    """Ikona w zasobniku dziala jako zalogowany uzytkownik, a agent jako SYSTEM."""
+    """Ikona w zasobniku działa jako zalogowany użytkownik, a agent jako SYSTEM."""
     import os
     import stat
 
@@ -163,12 +163,12 @@ def test_status_file_is_readable_for_other_users(tmp_path):
 
 
 def test_state_round_trip_keeps_sync_fields(tmp_path):
-    """Pola synchronizacji musza przetrwac zapis i odczyt - w szczegolnosci
-    bool, ktory wczesniej zamienial sie w pusty napis.
+    """Pola synchronizacji muszą przetrwać zapis i odczyt - w szczególności
+    bool, który wcześniej zamieniał się w pusty napis.
 
-    Na Windows katalog stanu jest zastrzegany dla SYSTEM i administratorow,
-    wiec zwykly uzytkownik nie odczyta go z powrotem. To zamierzone: w pliku
-    lezy poswiadczenie maszyny.
+    Na Windows katalog stanu jest zastrzegany dla SYSTEM i administratorów,
+    więc zwykły użytkownik nie odczyta go z powrotem. To zamierzone: w pliku
+    leży poświadczenie maszyny.
     """
     import os
 
@@ -186,11 +186,11 @@ def test_state_round_trip_keeps_sync_fields(tmp_path):
 
     loaded = load_state(path)
     if not loaded.agent_token and os.name == "nt":
-        _pytest.skip("Windows: plik stanu nieczytelny dla zwyklego użytkownika")
+        _pytest.skip("Windows: plik stanu nieczytelny dla zwykłego użytkownika")
 
     assert loaded.last_sync_at == original.last_sync_at
     assert loaded.last_status == "ok"
-    assert loaded.last_sync_changed is True     # bool nie moze zamienic sie w ""
+    assert loaded.last_sync_changed is True     # bool nie może zamienić się w ""
 
 
 def test_formatting_helpers():

@@ -1,9 +1,9 @@
 <title>Makieta Bazy wiedzy CMDB</title>
 <style>
 /* ---------------------------------------------------------------------------
-   Makieta modulu Baza wiedzy. Barwy, promienie i nazwy klas sa przepisane
-   z server/cmdb_server/static/app.css (przez makiete helpdesku), zeby modul
-   wygladal jak reszta panelu. Klasy kb-*, makro-*, regula-* to nowe elementy.
+   Makieta modułu Baza wiedzy. Barwy, promienie i nazwy klas są przepisane
+   z server/cmdb_server/static/app.css (przez makietę helpdesku), żeby moduł
+   wyglądał jak reszta panelu. Klasy kb-*, makro-*, reguła-* to nowe elementy.
 --------------------------------------------------------------------------- */
 :root {
   --bg: #f5f6f8;
@@ -103,7 +103,7 @@ button { font: inherit; }
 .content { padding: 20px 22px 8px; flex: 1; }
 .footer { padding: 14px 22px 28px; color: var(--muted); font-size: 12px; }
 
-/* --- elementy wspolne panelu --- */
+/* --- elementy wspólne panelu --- */
 h1 { font-size: 22px; margin: 0 0 4px; text-wrap: balance; }
 h2 { font-size: 13px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
 h3 { font-size: 14px; margin: 0 0 8px; }
@@ -197,7 +197,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 3px; f
 
 
 
-/* --- przejete z makiety helpdesku --- */
+/* --- przejęte z makiety helpdesku --- */
 .kv { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 13.5px; }
 .kv dt { color: var(--muted); font-size: 12.5px; }
 .kv dd { margin: 0; overflow-wrap: anywhere; }
@@ -210,7 +210,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 3px; f
 .domena button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 13px; line-height: 1; padding: 0; }
 .domena-dodaj { border-style: dashed; color: var(--accent); cursor: pointer; font-family: var(--font); }
 
-/* --- baza wiedzy: uklad strony artykulu (drzewo | tresc | dotyczy) --- */
+/* --- baza wiedzy: układ strony artykułu (drzewo | treść | dotyczy) --- */
 .kb-uklad { display: grid; grid-template-columns: 250px minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
 .kb-drzewo { position: sticky; top: 72px; font-size: 13px; }
 .kb-drzewo h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; }
@@ -502,7 +502,7 @@ mark { background: color-mix(in srgb, var(--warn-fg) 28%, transparent); color: i
         </div>
       </section>
 
-      <!-- ================= EKRAN: ARTYKUL ================= -->
+      <!-- ================= EKRAN: ARTYKUŁ ================= -->
       <section class="ekran" id="ekran-artykul">
         <div class="kb-uklad">
           <nav class="kb-drzewo" aria-label="Drzewo stron">
@@ -905,7 +905,7 @@ Test-NetConnection <span class="zmienna ctx-host">db02.example.local</span> -Por
         <div class="makro makro-info"><b>To samo w helpdesku</b>Zgłoszenie powiązane z db02.example.local pokazuje w panelu bocznym te same 4 artykuły. Technik może zaznaczyć „ten artykuł rozwiązał problem”, co zwiększa licznik użyć artykułu.</div>
       </section>
 
-      <!-- ================= EKRAN: LISTA ZASOBOW ================= -->
+      <!-- ================= EKRAN: LISTA ZASOBÓW ================= -->
       <section class="ekran" id="ekran-lista">
         <div class="page-head"><div><h1>Zasoby</h1><p class="muted">Liczba przy nazwie mówi, ile artykułów dotyczy maszyny. Kliknięcie otwiera zakładkę „Wiedza”. Filtr „bez artykułów” pokazuje, czego jeszcze nikt nie opisał.</p></div></div>
         <div class="filtry">
@@ -926,7 +926,7 @@ Test-NetConnection <span class="zmienna ctx-host">db02.example.local</span> -Por
       </section>
 
 
-      <!-- ================= EKRAN: LISTA ARTYKULOW ================= -->
+      <!-- ================= EKRAN: LISTA ARTYKUŁÓW ================= -->
       <section class="ekran" id="ekran-artykuly">
         <div class="page-head">
           <div>
@@ -1100,7 +1100,7 @@ wiedza_wersje         <b>historia</b>
     if (ev.key === 'Enter') { document.getElementById('q').value = ev.target.value || 'failover sql'; pokaz('szukaj'); }
   });
 
-  // Kontekst maszyny - podstawia hostname w tresci artykulu
+  // Kontekst maszyny - podstawia hostname w treści artykułu
   var partner = { 'db02.example.local': 'db01.example.local', 'db01.example.local': 'db02.example.local' };
   document.getElementById('kontekst-maszyny').addEventListener('change', function (ev) {
     var host = ev.target.value;
@@ -1108,7 +1108,7 @@ wiedza_wersje         <b>historia</b>
     document.querySelectorAll('.ctx-partner').forEach(function (el) { el.textContent = partner[host] || 'drugi węzeł'; });
   });
 
-  // Reguly "Dotyczy" - przyklad przeliczania trafien
+  // Reguły "Dotyczy" - przykład przeliczania trafień
   var MASZYNY = [
     { h: 'db01.example.local', os: 'Windows Server 2019', sw: 'Microsoft SQL Server 2019', lok: 'Serwerownia A', rodzaj: 'komputer' },
     { h: 'db02.example.local', os: 'Windows Server 2019', sw: 'Microsoft SQL Server 2019', lok: 'Serwerownia A', rodzaj: 'komputer' },

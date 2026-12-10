@@ -1,13 +1,13 @@
-"""Ustawienia obowiazujace dla danej firmy.
+"""Ustawienia obowiązujące dla danej firmy.
 
-Firmy roznia sie charakterem: flota laptopow handlowcow bywa offline
-tygodniami, a serwerownia odzywa sie co godzine i tydzien ciszy oznacza
-awarie. Jedna wartosc dla wszystkich albo zalewa falszywymi alarmami,
+Firmy różnią się charakterem: flota laptopów handlowców bywa offline
+tygodniami, a serwerownia odzywa się co godzinę i tydzień ciszy oznacza
+awarie. Jedna wartość dla wszystkich albo zalewa fałszywymi alarmami,
 albo przemilcza prawdziwe.
 
 Puste ustawienie firmy znaczy "jak w konfiguracji serwera" - nie kopiujemy
-wartosci domyslnej do kazdej firmy, bo zmiana globalna przestalaby wtedy
-cokolwiek zmieniac.
+wartości domyślnej do każdej firmy, bo zmiana globalna przestałaby wtedy
+cokolwiek zmieniać.
 """
 from __future__ import annotations
 
@@ -39,5 +39,5 @@ def retencja_raportow(firma: Tenant | None) -> int:
 
 
 def granica_aktywnosci(firma: Tenant | None) -> datetime:
-    """Moment, przed ktorym brak kontaktu oznacza agenta nieaktywnego."""
+    """Moment, przed którym brak kontaktu oznacza agenta nieaktywnego."""
     return utcnow() - timedelta(hours=prog_bez_kontaktu(firma))

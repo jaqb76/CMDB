@@ -1,27 +1,27 @@
-"""Zestawianie inwentarza z danymi o podatnosciach (CVE).
+"""Zestawianie inwentarza z danymi o podatnościach (CVE).
 
-Trzy zasady, ktore ksztaltuja caly modul.
+Trzy zasady, które kształtują cały moduł.
 
-**Tylko dane dystrybucji.** Debian, Ubuntu i RHEL lataja wstecznie, nie
-zmieniajac numeru wersji: pakiet "22.08.8-6+deb12u1" zawiera poprawke,
-o ktorej numer upstream 22.08.8 nic nie mowi. Porownywanie wersji z baza NVD
-dalo by lawine falszywych alarmow, bo NVD opisuje wersje upstream. Wiarygodna
-odpowiedz na pytanie "czy TA wersja jest podatna" ma wylacznie dystrybucja,
-ktora te poprawke wydala.
+**Tylko dane dystrybucji.** Debian, Ubuntu i RHEL latają wstecznie, nie
+zmieniając numeru wersji: pakiet "22.08.8-6+deb12u1" zawiera poprawkę,
+o której numer upstream 22.08.8 nic nie mówi. Porównywanie wersji z bazą NVD
+dałoby lawinę fałszywych alarmów, bo NVD opisuje wersje upstream. Wiarygodna
+odpowiedź na pytanie "czy TA wersja jest podatna" ma wyłącznie dystrybucja,
+która te poprawkę wydala.
 
-**Dopasowanie po pakiecie zrodlowym.** Dystrybucje indeksuja podatnosci po
-pakiecie zrodlowym ("openssl"), a zainstalowane sa pakiety binarne
-("libssl3"). Agent podaje jedno i drugie, wiec dopasowujemy po zrodlowym,
-a pokazujemy binarny - ten, ktory administrator faktycznie widzi.
+**Dopasowanie po pakiecie źródłowym.** Dystrybucje indeksują podatności po
+pakiecie źródłowym ("openssl"), a zainstalowane są pakiety binarne
+("libssl3"). Agent podaje jedno i drugie, więc dopasowujemy po źródłowym,
+a pokazujemy binarny - ten, który administrator faktycznie widzi.
 
-**Brak wiedzy to nie jest brak podatnosci.** Nieznana dystrybucja, nieudane
-pobranie kanalu albo dane sprzed miesiecy koncza sie stanem "nieznany",
-a nie liczba zero. W narzedziu do oceny bezpieczenstwa zero, ktore znaczy
-"nie sprawdzilismy", jest gorsze niz brak jakiejkolwiek informacji.
+**Brak wiedzy to nie jest brak podatności.** Nieznana dystrybucja, nieudane
+pobranie kanału albo dane sprzed miesięcy kończą się stanem "nieznany",
+a nie liczba zero. W narzędziu do oceny bezpieczeństwa zero, które znaczy
+"nie sprawdziliśmy", jest gorsze niż brak jakiejkolwiek informacji.
 
-Czego to NIE jest: skanowania podatnosci. Raport mowi "zainstalowana wersja
-jest starsza niz ta z poprawka na CVE-X". Nie sprawdza konfiguracji, nie
-bada uslug sieciowych i nie wie, czy podatny pakiet jest w ogole uzywany.
+Czego to NIE jest: skanowania podatności. Raport mówi "zainstalowana wersja
+jest starsza niż ta z poprawką na CVE-X". Nie sprawdza konfiguracji, nie
+bada usług sieciowych i nie wie, czy podatny pakiet jest w ogóle używany.
 """
 from __future__ import annotations
 
@@ -51,25 +51,25 @@ STATUS_NIEZNANY = "nieznany"
 
 ADRES_DEBIAN = "https://security-tracker.debian.org/tracker/data/json"
 ADRES_UBUNTU = "https://usn.ubuntu.com/usn-db/database.json.bz2"
-# OVAL v2 Red Hata - jeden plik na glowne wydanie RHEL. Wariant bez
-# "including-unpatched", czyli wylacznie wydane poprawki (RHSA).
+# OVAL v2 Red Hata - jeden plik na główne wydanie RHEL. Wariant bez
+# "including-unpatched", czyli wyłącznie wydane poprawki (RHSA).
 ADRES_RHEL = "https://security.access.redhat.com/data/oval/v2/RHEL{wydanie}/rhel-{wydanie}.oval.xml.bz2"
 
 NAGLOWKI = {"User-Agent": "CMDB/0.5 (inwentaryzacja)"}
 LIMIT_POBIERANIA = 256 * 1024 * 1024
 CZAS_POBIERANIA = 180
 
-# Po ilu godzinach kanal uznajemy za przestarzaly. Dystrybucje wydaja poprawki
-# codziennie, wiec tydzien to juz istotna luka w wiedzy.
+# Po ilu godzinach kanał uznajemy za przestarzały. Dystrybucje wydaja poprawki
+# codziennie, więc tydzień to już istotna luka w wiedzy.
 PRZESTARZALY_PO_GODZINACH = 168
 
 # Wagi z Debiana. "unimportant" oznacza problem bez znaczenia praktycznego -
-# pokazywanie go razem z reszta zaszumia liste tak, ze przestanie byc czytana.
+# pokazywanie go razem z resztą zaszumią listę tak, że przestanie być czytana.
 POMIJANE_WAGI = {"unimportant", "end-of-life"}
 
 
 class BladKanalu(RuntimeError):
-    """Nie udalo sie pobrac albo odczytac kanalu danych."""
+    """Nie udało się pobrać albo odczytać kanału danych."""
 
 
 def _pobierz(adres: str, naglowki: dict | None = None) -> bytes:
@@ -78,21 +78,21 @@ def _pobierz(adres: str, naglowki: dict | None = None) -> bytes:
     return dane
 
 
-# Wersja odczytu kanalow po naszej stronie. Podbicie jej sprawia, ze kazdy
-# kanal zostanie przy najblizszym odswiezeniu pobrany i przeczytany od nowa,
-# nawet jesli plik u dostawcy sie nie zmienil - np. gdy odczyt zaczyna
-# zapisywac cos, czego wczesniej nie zapisywal (poprawki linii RHEL).
+# Wersja odczytu kanałów po naszej stronie. Podbicie jej sprawia, że każdy
+# kanał zostanie przy najbliższym odświeżeniu pobrany i przeczytany od nowa,
+# nawet jeśli plik u dostawcy się nie zmienił - np. gdy odczyt zaczyna
+# zapisywać coś, czego wcześniej nie zapisywał (poprawki linii RHEL).
 WERSJA_ODCZYTU = "v2"
 
 
 def _pobierz_kanal(adres: str, walidator: str | None) -> tuple[bytes | None, str | None]:
-    """Pobiera plik, o ile zmienil sie od ostatniego razu.
+    """Pobiera plik, o ile zmienił się od ostatniego razu.
 
     Zwraca (dane, nowy walidator), a (None, walidator) gdy serwer odpowie
-    304 - plik jest ten sam, wiec nie ma czego pobierac ani przeliczac.
-    Red Hat i Ubuntu podaja ETag i Last-Modified, wiec niezmieniony kanal
-    kosztuje jedno krotkie zapytanie zamiast pobrania i przepisania
-    setek tysiecy wpisow.
+    304 - plik jest ten sam, więc nie ma czego pobierać ani przeliczać.
+    Red Hat i Ubuntu podają ETag i Last-Modified, więc niezmieniony kanał
+    kosztuje jedno krótkie zapytanie zamiast pobrania i przepisania
+    setek tysięcy wpisów.
     """
     naglowki = dict(NAGLOWKI)
     wersja, _, reszta = (walidator or "").partition("|")
@@ -121,10 +121,10 @@ def _pobierz_kanal(adres: str, walidator: str | None) -> tuple[bytes | None, str
 
 
 def _walidator_wspolny(db: Session, source: str, wydania: set[str]) -> str | None:
-    """Walidator pliku wspolnego dla kilku wydan (Debian, Ubuntu).
+    """Walidator pliku wspólnego dla kilku wydań (Debian, Ubuntu).
 
-    Uzywamy go tylko wtedy, gdy kazde z wydan ma ten sam i ostatnio udane
-    pobranie. Nowe wydanie we flocie albo nieudana proba - pobieramy calosc.
+    Używamy go tylko wtedy, gdy każde z wydań ma ten sam i ostatnio udane
+    pobranie. Nowe wydanie we flocie albo nieudana próba - pobieramy całość.
     """
     stany = {k.release: k for k in db.execute(
         select(CveFeed).where(CveFeed.source == source, CveFeed.release.in_(wydania))).scalars()}
@@ -133,10 +133,10 @@ def _walidator_wspolny(db: Session, source: str, wydania: set[str]) -> str | Non
     return walidatory.pop() if len(walidatory) == 1 else None
 
 
-# --- odczyt kanalow ---------------------------------------------------------
+# --- odczyt kanałów ---------------------------------------------------------
 
 def wpisy_debian(surowe: bytes, wydania: set[str]) -> list[dict]:
-    """Wpisy z Debian Security Tracker dla wskazanych wydan."""
+    """Wpisy z Debian Security Tracker dla wskazanych wydań."""
     try:
         dane = json.loads(surowe)
     except ValueError as exc:
@@ -151,17 +151,17 @@ def wpisy_debian(surowe: bytes, wydania: set[str]) -> list[dict]:
                 if wydanie not in wydania:
                     continue
                 status = szczegoly.get("status")
-                # Pole bywa nieobecne. "".split() daje pusta liste, wiec
-                # siegniecie po pierwszy element wywracalo caly odczyt kanalu.
+                # Pole bywa nieobecne. "".split() daje pustą listę, więc
+                # sięgnięcie po pierwszy element wywracało cały odczyt kanału.
                 czlony = (szczegoly.get("urgency") or "").split()
                 waga = czlony[0].lower() if czlony else ""
                 if waga in POMIJANE_WAGI:
                     continue
-                # "undetermined" znaczy, ze sam Debian nie wie - nie zamieniamy
-                # tego na twierdzenie w zadna strone.
+                # "undetermined" znaczy, że sam Debian nie wie - nie zamieniamy
+                # tego na twierdzenie w żadną stronę.
                 if status == "resolved":
                     naprawiona = szczegoly.get("fixed_version")
-                    # "0" to umowny zapis "to wydanie nigdy nie bylo podatne".
+                    # "0" to umowny zapis "to wydanie nigdy nie było podatne".
                     if not naprawiona or naprawiona == "0":
                         continue
                 elif status == "open":
@@ -185,18 +185,18 @@ def wpisy_debian(surowe: bytes, wydania: set[str]) -> list[dict]:
 
 
 def wpisy_ubuntu(surowe: bytes, wydania: set[str]) -> list[dict]:
-    """Wpisy z bazy biuletynow Ubuntu (USN).
+    """Wpisy z bazy biuletynów Ubuntu (USN).
 
     Bierzemy sekcje "sources", a nie "allbinaries". Pakiety binarne z jednego
-    zrodla maja wersje w roznych schematach - z zrodla "e2fsprogs" powstaje
-    binarny "comerr-dev" w wersji "2.1-1.46.5-...". Porownywanie ich ze soba
-    dawalo poprawke rzekomo nowsza niz zainstalowana wersja, czyli falszywy
-    alarm na pakiecie, ktory byl aktualny. Wersja zrodlowa jest jedna i to
-    z nia porownuje sie dane Debiana, wiec obie dystrybucje traktujemy
+    źródła mają wersje w różnych schematach - z źródła "e2fsprogs" powstaje
+    binarny "comerr-dev" w wersji "2.1-1.46.5-...". Porównywanie ich ze sobą
+    dawało poprawkę rzekomo nowsza niż zainstalowana wersja, czyli fałszywy
+    alarm na pakiecie, który był aktualny. Wersja źródłowa jest jedna i to
+    z nią porównuje się dane Debiana, więc obie dystrybucje traktujemy
     tak samo.
 
-    Ta sama poprawka bywa w kilku biuletynach - zostawiamy NAJNOWSZA wersje
-    naprawiona, bo starsza nie zamknelaby luki.
+    Ta sama poprawka bywa w kilku biuletynach - zostawiamy NAJNOWSZĄ wersję
+    naprawiona, bo starsza nie zamknęłaby luki.
     """
     try:
         dane = json.loads(bz2.decompress(surowe))
@@ -246,18 +246,18 @@ def _nazwa(element: ET.Element) -> str:
 def wpisy_rhel(surowe: bytes, wydanie: str) -> list[dict]:
     """Wpisy z OVAL v2 Red Hata dla jednego wydania RHEL.
 
-    Trzy roznice wobec Debiana i Ubuntu, wszystkie wynikaja z danych:
+    Trzy różnice wobec Debiana i Ubuntu, wszystkie wynikają z danych:
 
-    * Red Hat opisuje pakiety BINARNE ("openssl-libs"), nie zrodlowe - i po
+    * Red Hat opisuje pakiety BINARNE ("openssl-libs"), nie źródłowe - i po
       binarnych dopasowujemy.
-    * Wersja naprawiona ma epoke ("1:3.0.7-27.el9") i porownuje sie ja
-      regulami RPM, nie dpkg.
-    * Plik bez "including-unpatched" zawiera wylacznie wydane poprawki, wiec
-      kategorii "bez poprawki" dla RHEL nie ma - to nie znaczy, ze takich luk
-      nie ma, tylko ze tego kanalu o nie nie pytamy.
+    * Wersja naprawiona ma epokę ("1:3.0.7-27.el9") i porównuje się ją
+      regułami RPM, nie dpkg.
+    * Plik bez "including-unpatched" zawiera wyłącznie wydane poprawki, więc
+      kategorii "bez poprawki" dla RHEL nie ma - to nie znaczy, że takich luk
+      nie ma, tylko że tego kanału o nie nie pytamy.
 
-    Czytamy go strumieniowo: rozpakowany OVAL RHEL 8 ma kilkaset megabajtow,
-    a potrzebujemy wylacznie komentarzy kryteriow z sekcji definicji.
+    Czytamy go strumieniowo: rozpakowany OVAL RHEL 8 ma kilkaset megabajtów,
+    a potrzebujemy wyłącznie komentarzy kryteriów z sekcji definicji.
     """
     try:
         strumien = bz2.open(io.BytesIO(surowe))
@@ -272,24 +272,24 @@ def wpisy_rhel(surowe: bytes, wydanie: str) -> list[dict]:
                 _definicja_rhel(element, wydanie, najlepsze)
                 element.clear()
             elif glebokosc == 2:
-                # Testy, obiekty i stany nie sa nam potrzebne - zwalniamy je
-                # od razu, inaczej caly dokument zostalby w pamieci.
+                # Testy, obiekty i stany nie są nam potrzebne - zwalniamy je
+                # od razu, inaczej cały dokument zostałby w pamięci.
                 element.clear()
     except (ET.ParseError, OSError, EOFError, ValueError) as exc:
         raise BladKanalu(f"nie mogę odczytać kanału RHEL {wydanie}: {exc}") from exc
     return list(najlepsze.values())
 
 
-# Kryterium strumienia modulu: "Module php:8.3 is enabled".
+# Kryterium strumienia modułu: "Module php:8.3 is enabled".
 _MODUL = re.compile(r"^Module (?P<modul>\S+:\S+) is enabled$")
 
 
 def _kryteria_rhel(kryteria: ET.Element, modul: str | None,
                     wynik: list[tuple[str, str, str | None]]) -> None:
-    """Zbiera (pakiet, wersja, strumien modulu) z drzewa kryteriow.
+    """Zbiera (pakiet, wersja, strumień modułu) z drzewa kryteriów.
 
-    Warunek "Module php:8.3 is enabled" stoi obok kryteriow pakietow w tej
-    samej grupie - dotyczy tej grupy i wszystkiego, co w niej zagniezdzone.
+    Warunek "Module php:8.3 is enabled" stoi obok kryteriów pakietów w tej
+    samej grupie - dotyczy tej grupy i wszystkiego, co w niej zagnieżdżone.
     """
     for dziecko in kryteria:
         if _nazwa(dziecko) == "criterion":
@@ -350,8 +350,8 @@ def _definicja_rhel(definicja: ET.Element, wydanie: str,
         return
 
     for pakiet, wersja, modul in kryteria:
-        # Poprawka z modulu dotyczy jednego strumienia - klucz niesie strumien,
-        # zeby php:8.2 i php:8.3 byly osobnymi wpisami, a nie nadpisywaly sie.
+        # Poprawka z modułu dotyczy jednego strumienia - klucz niesie strumień,
+        # żeby php:8.2 i php:8.3 były osobnymi wpisami, a nie nadpisywały się.
         klucz_pakietu = f"{pakiet}@{modul}" if modul else pakiet
         for cve, dane in cves.items():
             klucz = (klucz_pakietu, cve)
@@ -377,7 +377,7 @@ def _definicja_rhel(definicja: ET.Element, wydanie: str,
 # Linia wydania pomniejszego w wersji pakietu: "5.14.0-611.55.1.el9_7" -> 7.
 _LINIA_RHEL = re.compile(r"\.el(\d+)_(\d+)")
 # Wpis poprawki dla jednej linii ma klucz "kernel-core~el9_7". Tylda nie
-# wystepuje w nazwach pakietow RPM, a "@" jest juz zajete przez moduly.
+# występuje w nazwach pakietów RPM, a "@" jest już zajęte przez moduły.
 _SEP_LINII = "~"
 
 
@@ -388,14 +388,14 @@ def _linia_rhel(wersja: str | None) -> int | None:
 
 def _zapamietaj_linie(klucz_pakietu: str, cve: str, wersja: str, wydanie: str,
                       najlepsze: dict[tuple[str, str], dict]) -> None:
-    """Poprawka w obrebie jednej linii (9.6, 9.7...) obok najnowszej ogolnie.
+    """Poprawka w obrębie jednej linii (9.6, 9.7...) obok najnowszej ogólnie.
 
-    Red Hat wymienia ten sam CVE w biuletynie kazdej linii, ktora go naprawia:
-    jadro 9.7 dostaje poprawke jako 611.x.el9_7, a 9.8 - jako 687.x.el9_8.
-    Sama najnowsza wersja oznaczalaby kazda maszyne na 9.7 jako podatna, choc
-    jej repozytorium ma juz swoja poprawke, a nowszego jadra nie ma wcale -
-    stad setki luk przy pustej liscie aktualizacji. Wpis linii niesie tylko
-    wersje; opis i oceny zostaja przy wpisie glownym.
+    Red Hat wymienia ten sam CVE w biuletynie każdej linii, która go naprawia:
+    jądro 9.7 dostaje poprawkę jako 611.x.el9_7, a 9.8 - jako 687.x.el9_8.
+    Sama najnowsza wersja oznaczałaby każdą maszynę na 9.7 jako podatna, choć
+    jej repozytorium ma już swoją poprawkę, a nowszego jądra nie ma wcale -
+    stąd setki luk przy pustej liście aktualizacji. Wpis linii niesie tylko
+    wersje; opis i oceny zostają przy wpisie głównym.
     """
     if _z_modulu(wersja):
         return
@@ -414,13 +414,13 @@ def _zapamietaj_linie(klucz_pakietu: str, cve: str, wersja: str, wydanie: str,
 
 def _poprawka_dla_linii(najnowsza: str | None, linie: dict[int, str],
                         linia_maszyny: int | None) -> str | None:
-    """Ktora wersje z poprawka porownac z pakietem maszyny z danej linii.
+    """Którą wersję z poprawką porównać z pakietem maszyny z danej linii.
 
-    Wlasna linia, gdy ma poprawke. Inaczej najblizsza starsza: luke
-    naprawiona w 9.6 ma juz 9.7 z wydania, a gdyby poprawka 9.6 wyszla po
-    wydaniu 9.7, Red Hat wydalby ja tez dla 9.7 - i bylaby to linia wlasna.
-    Dopiero gdy poprawki nie ma w zadnej linii do wlasnej wlacznie, obowiazuje
-    najnowsza - luka jest prawdziwa i zamyka ja przejscie na nowsze wydanie.
+    Własna linia, gdy ma poprawkę. Inaczej najbliższa starsza: lukę
+    naprawiona w 9.6 ma już 9.7 z wydania, a gdyby poprawka 9.6 wyszła po
+    wydaniu 9.7, Red Hat wydałby ją też dla 9.7 - i byłaby to linia własna.
+    Dopiero gdy poprawki nie ma w żadnej linii do własnej włącznie, obowiązuje
+    najnowsza - luka jest prawdziwa i zamyka ją przejście na nowsze wydanie.
     """
     if linia_maszyny is None or not linie:
         return najnowsza
@@ -431,12 +431,12 @@ def _poprawka_dla_linii(najnowsza: str | None, linie: dict[int, str],
 
 
 def _lepsza_poprawka_rhel(nowa: str, obecna: str) -> bool:
-    """Ktora z dwoch poprawek tego samego pakietu zostawic.
+    """Która z dwóch poprawek tego samego pakietu zostawić.
 
-    Wersje z modulow ("...module+el9.2.0+...") dotycza konkretnego strumienia
-    (nodejs:18, postgresql:15) i obowiazuja tylko przy nim, wiec wpis spoza
-    modulu ma pierwszenstwo. W obrebie jednego rodzaju zostaje najnowsza
-    poprawka, bo starsza nie zamknelaby luki.
+    Wersje z modułów ("...module+el9.2.0+...") dotyczą konkretnego strumienia
+    (nodejs:18, postgresql:15) i obowiązują tylko przy nim, więc wpis spoza
+    modułu ma pierwszeństwo. W obrębie jednego rodzaju zostaje najnowsza
+    poprawka, bo starsza nie zamknęłaby luki.
     """
     modul_nowa, modul_obecna = _z_modulu(nowa), _z_modulu(obecna)
     if modul_nowa != modul_obecna:
@@ -452,11 +452,11 @@ def _z_modulu(wersja: str | None) -> bool:
 
 def zapisz_kanal(db: Session, source: str, release: str, wpisy: list[dict],
                  walidator: str | None = None) -> int:
-    """Podmienia wpisy kanalu dla wydania. Zwraca liczbe zapisanych."""
+    """Podmienia wpisy kanału dla wydania. Zwraca liczbę zapisanych."""
     db.execute(
         delete(CveEntry).where(CveEntry.source == source, CveEntry.release == release)
     )
-    # Duplikaty w kanale zdarzaja sie - klucz (pakiet, cve) musi byc jeden.
+    # Duplikaty w kanale zdarzają się - klucz (pakiet, cve) musi być jeden.
     unikalne: dict[tuple[str, str], dict] = {}
     for w in wpisy:
         unikalne[(w["package"], w["cve"])] = w
@@ -482,7 +482,7 @@ def zapisz_kanal(db: Session, source: str, release: str, wpisy: list[dict],
     )
     _zapisz_stan(db, source, release, STATUS_OK, None, len(unikalne), walidator)
     db.commit()
-    log.info("kanal %s/%s: zapisano %d wpisow", source, release, len(unikalne))
+    log.info("kanał %s/%s: zapisano %d wpisów", source, release, len(unikalne))
     return len(unikalne)
 
 
@@ -505,17 +505,17 @@ def _zapisz_stan(db: Session, source: str, release: str, status: str,
 
 
 def _bez_zmian(db: Session, source: str, wydania: set[str], walidator: str | None) -> None:
-    """Plik u dostawcy sie nie zmienil: wpisy zostaja, data sprawdzenia rosnie."""
+    """Plik u dostawcy się nie zmienił: wpisy zostają, data sprawdzenia rośnie."""
     for wydanie in wydania:
         _zapisz_stan(db, source, wydanie, STATUS_OK, None, walidator=walidator)
     db.commit()
 
 
 def odswiez(db: Session, wydania: dict[str, set[str]]) -> dict:
-    """Pobiera kanaly dla wskazanych wydan. Blad jednego nie psuje pozostalych.
+    """Pobiera kanały dla wskazanych wydań. Błąd jednego nie psuje pozostałych.
 
-    Debian i Ubuntu publikuja jeden plik na wszystkie wydania, Red Hat - osobny
-    plik na kazde glowne wydanie RHEL.
+    Debian i Ubuntu publikują jeden plik na wszystkie wydania, Red Hat - osobny
+    plik na każde główne wydanie RHEL.
     """
     podsumowanie: dict[str, str] = {}
 
@@ -534,7 +534,7 @@ def odswiez(db: Session, wydania: dict[str, set[str]]) -> dict:
                 continue
             wszystkie = czytnik(surowe, wybrane)
         except BladKanalu as exc:
-            log.warning("kanal %s: %s", source, exc)
+            log.warning("kanał %s: %s", source, exc)
             for wydanie in wybrane:
                 _zapisz_stan(db, source, wydanie, "blad", str(exc)[:500])
             db.commit()
@@ -557,7 +557,7 @@ def odswiez(db: Session, wydania: dict[str, set[str]]) -> dict:
                 continue
             wpisy = wpisy_rhel(surowe, wydanie)
         except BladKanalu as exc:
-            log.warning("kanal %s: %s", klucz, exc)
+            log.warning("kanał %s: %s", klucz, exc)
             _zapisz_stan(db, "rhel", wydanie, "blad", str(exc)[:500])
             db.commit()
             podsumowanie[klucz] = f"błąd: {exc}"
@@ -565,7 +565,7 @@ def odswiez(db: Session, wydania: dict[str, set[str]]) -> dict:
         zapisz_kanal(db, "rhel", wydanie, wpisy, walidator)
         podsumowanie[klucz] = f"{len(wpisy)} wpisów"
 
-    # Windows: jeden zestaw biuletynow MSRC na wszystkie wydania.
+    # Windows: jeden zestaw biuletynów MSRC na wszystkie wydania.
     if wydania.get(cve_windows.ZRODLO):
         podsumowanie[cve_windows.ZRODLO] = cve_windows.odswiez(
             db, _pobierz, wydania[cve_windows.ZRODLO])
@@ -574,11 +574,11 @@ def odswiez(db: Session, wydania: dict[str, set[str]]) -> dict:
 
 
 def kanaly_do_odswiezenia(db: Session, co_ile_godzin: float) -> dict[str, set[str]]:
-    """Wydania we flocie, ktorych dane sa starsze niz podany odstep.
+    """Wydania we flocie, których dane są starsze niż podany odstęp.
 
-    Obejmuje tez wydania, dla ktorych nic jeszcze nie pobrano, i te, ktorych
-    ostatnie pobranie sie nie udalo - fetched_at wskazuje wtedy ostatni
-    sukces, wiec proba powtarza sie przy kolejnym obiegu.
+    Obejmuje też wydania, dla których nic jeszcze nie pobrano, i te, których
+    ostatnie pobranie się nie udało - fetched_at wskazuje wtedy ostatni
+    sukces, więc próba powtarza się przy kolejnym obiegu.
     """
     granica = utcnow() - timedelta(hours=co_ile_godzin)
     stany = {
@@ -596,36 +596,36 @@ def kanaly_do_odswiezenia(db: Session, co_ile_godzin: float) -> dict[str, set[st
 
 # --- dopasowanie ------------------------------------------------------------
 
-# Wersja Ubuntu jednoznacznie wyznacza nazwe kodowa - to stala tabela, a nie
-# domysl. Sluzy maszynom z agentem starszym niz 0.5.4, ktory nie przysylal
+# Wersja Ubuntu jednoznacznie wyznacza nazwę kodowa - to stała tabela, a nie
+# domysł. Służy maszynom z agentem starszym niż 0.5.4, który nie przysyłał
 # jeszcze VERSION_CODENAME.
 UBUNTU_NAZWY = {
     "18.04": "bionic", "20.04": "focal", "22.04": "jammy",
     "24.04": "noble", "24.10": "oracular", "25.04": "plucky",
 }
 
-# Debian podaje nazwe kodowa wprost w nazwie systemu: "Debian GNU/Linux 12
+# Debian podaje nazwę kodowa wprost w nazwie systemu: "Debian GNU/Linux 12
 # (bookworm)". Odczytanie jej z nawiasu to odczyt, nie zgadywanie.
 _NAWIAS = re.compile(r"\(([a-z]+)\)")
 _WERSJA_UBUNTU = re.compile(r"(\d+\.\d+)")
 _GLOWNA_WERSJA = re.compile(r"^(\d+)")
 
-# Systemy, ktore dopasowujemy do danych Red Hata. Rocky, Alma i CentOS
-# przebudowuja pakiety RHEL z tych samych zrodel i z tymi samymi numerami
-# wersji, wiec poprawka "3.0.7-27.el9_4" oznacza u nich to samo. Swiadomie
-# NIE ma tu Oracle Linux ani Fedory: pierwszy wydaje wlasne poprawki z innymi
-# numerami, druga to zupelnie inne wydania.
+# Systemy, które dopasowujemy do danych Red Hata. Rocky, Alma i CentOS
+# przebudowują pakiety RHEL z tych samych źródeł i z tymi samymi numerami
+# wersji, więc poprawka "3.0.7-27.el9_4" oznacza u nich to samo. Świadomie
+# NIE ma tu Oracle Linux ani Fedory: pierwszy wydaje własne poprawki z innymi
+# numerami, druga to zupełnie inne wydania.
 RODZINA_RHEL = {"rhel", "centos", "rocky", "almalinux"}
 
 
 def wydanie_maszyny(payload: dict) -> tuple[str, str] | None:
-    """Zwraca (zrodlo, wydanie) dla maszyny albo None, gdy nie rozpoznajemy.
+    """Zwraca (źródło, wydanie) dla maszyny albo None, gdy nie rozpoznajemy.
 
-    Pierwszenstwo ma to, co poda agent - czyta ID i VERSION_CODENAME wprost
-    z /etc/os-release, wiec nie ma tam miejsca na pomylke. Dla starszych
-    agentow schodzimy do nazwy wyswietlanej, ale wylacznie tam, gdzie da sie
-    ja odczytac jednoznacznie. Zla nazwa kodowa oznaczalaby porownanie
-    z danymi innego wydania, czyli wyniki gorsze niz zadne.
+    Pierwszeństwo ma to, co poda agent - czyta ID i VERSION_CODENAME wprost
+    z /etc/os-release, więc nie ma tam miejsca na pomyłkę. Dla starszych
+    agentów schodzimy do nazwy wyświetlanej, ale wyłącznie tam, gdzie da się
+    ją odczytać jednoznacznie. Zła nazwa kodowa oznaczałaby porównanie
+    z danymi innego wydania, czyli wyniki gorsze niż żadne.
     """
     system = payload.get("os") or {}
     identyfikator = (system.get("distro_id") or "").strip().lower()
@@ -635,8 +635,8 @@ def wydanie_maszyny(payload: dict) -> tuple[str, str] | None:
 
     nazwa = (system.get("name") or "").strip()
     niska = nazwa.lower()
-    # RHEL nie ma nazw kodowych - wydanie to glowny numer wersji ("9.4" -> "9"),
-    # bo Red Hat publikuje jeden kanal na cale wydanie glowne.
+    # RHEL nie ma nazw kodowych - wydanie to główny numer wersji ("9.4" -> "9"),
+    # bo Red Hat publikuje jeden kanał na całe wydanie główne.
     if identyfikator in RODZINA_RHEL or "red hat enterprise linux" in niska:
         dopasowanie = _GLOWNA_WERSJA.match((system.get("version") or "").strip())
         if dopasowanie:
@@ -656,8 +656,8 @@ def wydanie_maszyny(payload: dict) -> tuple[str, str] | None:
     return None
 
 
-# Zrodla jadra w Debianie i Ubuntu: "linux", "linux-aws", "linux-hwe-6.8",
-# "linux-signed-oem" i podobne. Wszystkie zaczynaja sie od "linux".
+# Źródła jądra w Debianie i Ubuntu: "linux", "linux-aws", "linux-hwe-6.8",
+# "linux-signed-oem" i podobne. Wszystkie zaczynają się od "linux".
 _ZRODLA_JADRA = re.compile(r"^linux(-|$)")
 
 
@@ -665,11 +665,11 @@ def _to_jadro(pakiet_zrodlowy: str) -> bool:
     return bool(_ZRODLA_JADRA.match((pakiet_zrodlowy or "").lower()))
 
 
-# Pakiety jadra RHEL instalowane rownolegle w kilku wersjach (installonly):
+# Pakiety jądra RHEL instalowane równolegle w kilku wersjach (installonly):
 # "kernel", "kernel-core", "kernel-modules-extra", "kernel-rt-core"... dnf
-# trzyma domyslnie trzy jadra naraz, wiec starsze leza na dysku jak w Ubuntu.
-# "kernel-tools" czy "kernel-headers" pochodza z tego samego zrodla, ale sa
-# zwyklymi pakietami w jednej wersji - do nich regula nie ma zastosowania.
+# trzyma domyślnie trzy jądra naraz, więc starsze leżą na dysku jak w Ubuntu.
+# "kernel-tools" czy "kernel-headers" pochodzą z tego samego źródła, ale są
+# zwykłymi pakietami w jednej wersji - do nich reguła nie ma zastosowania.
 _JADRO_RPM = re.compile(
     r"^kernel(-rt|-64k)?(-debug)?(-core|-modules(-core|-extra|-internal)?"
     r"|-devel(-matched)?|-uki-virt)?$"
@@ -683,7 +683,7 @@ def _to_jadro_rpm(nazwa: str, pakiet_zrodlowy: str) -> bool:
 def _klucz_pakietu(pakiet: dict, rpm: bool) -> str:
     """Po czym szukamy pakietu w danych dystrybucji.
 
-    Debian i Ubuntu indeksuja po pakiecie zrodlowym, Red Hat - po binarnym.
+    Debian i Ubuntu indeksują po pakiecie źródłowym, Red Hat - po binarnym.
     """
     nazwa = (pakiet.get("name") or "").strip()
     if rpm:
@@ -692,14 +692,14 @@ def _klucz_pakietu(pakiet: dict, rpm: bool) -> str:
 
 
 def _strumien_pasuje(modul: str, wersja: str, zainstalowane: dict[str, str]) -> bool:
-    """Czy na maszynie jest wlaczony strumien "php:8.3" modulu.
+    """Czy na maszynie jest włączony strumień "php:8.3" modułu.
 
-    Agent nie raportuje wlaczonych strumieni, wiec poznajemy go po wersji
-    glownego pakietu modulu: php 8.3.19 to strumien 8.3, nodejs 20.11 - 20.
-    Pakiety poboczne (php-pecl-apcu 5.1.23) maja wlasne numery, dlatego
-    patrzymy na pakiet nazwany jak modul, a tylko gdy go nie ma - na wlasna
-    wersje pakietu. Niepewnosc konczy sie brakiem dopasowania: poprawka dla
-    php 8.3 zgloszona na maszynie z php 8.2 byla falszywym alarmem.
+    Agent nie raportuje włączonych strumieni, więc poznajemy go po wersji
+    głównego pakietu modułu: php 8.3.19 to strumień 8.3, nodejs 20.11 - 20.
+    Pakiety poboczne (php-pecl-apcu 5.1.23) mają własne numery, dlatego
+    patrzymy na pakiet nazwany jak moduł, a tylko gdy go nie ma - na własna
+    wersje pakietu. Niepewność kończy się brakiem dopasowania: poprawka dla
+    php 8.3 zgłoszona na maszynie z php 8.2 była fałszywym alarmem.
     """
     nazwa, _, strumien = modul.partition(":")
     if not strumien:
@@ -709,13 +709,13 @@ def _strumien_pasuje(modul: str, wersja: str, zainstalowane: dict[str, str]) -> 
 
 
 def _modul_pasuje(zainstalowana: str, naprawiona: str | None) -> bool:
-    """Czy poprawka z modulu RHEL dotyczy zainstalowanego pakietu.
+    """Czy poprawka z modułu RHEL dotyczy zainstalowanego pakietu.
 
     Poprawka dla strumienia nodejs:20 ("1:20.11.1-1.module+el9...") nie
-    dotyczy nodejs:18, choc wersja 18 jest "starsza". Bez tej reguly kazdy
-    starszy strumien modulu bylby zglaszany jako podatny. Strumien poznajemy
-    po glownym numerze wersji - to przyblizenie, ale bezpieczne: przy
-    niepewnosci wpis z modulu po prostu nie jest dopasowany.
+    dotyczy nodejs:18, choć wersja 18 jest "starsza". Bez tej reguły każdy
+    starszy strumień modułu byłby zgłaszany jako podatny. Strumień poznajemy
+    po głównym numerze wersji - to przybliżenie, ale bezpieczne: przy
+    niepewności wpis z modułu po prostu nie jest dopasowany.
     """
     if not _z_modulu(naprawiona):
         return True
@@ -727,12 +727,12 @@ def _modul_pasuje(zainstalowana: str, naprawiona: str | None) -> bool:
 
 
 def _zalatane_wedlug_changelogu(pakiety: list[dict]) -> dict[tuple[str, str], set[str]]:
-    """CVE z changelogu RPM, wedlug (pakiet zrodlowy, wersja z epoka).
+    """CVE z changelogu RPM, według (pakiet źródłowy, wersja z epoką).
 
-    Agent czyta changelog jednego pakietu binarnego na zrodlo i wersje -
-    kernel-core i kernel-modules z tego samego wydania dziela changelog,
-    wiec CVE dotyczy ich wszystkich. Inna wersja tego samego zrodla (stare
-    jadro, ktore jeszcze dziala) ma wlasny changelog i z cudzego nie korzysta.
+    Agent czyta changelog jednego pakietu binarnego na źródło i wersje -
+    kernel-core i kernel-modules z tego samego wydania dzielą changelog,
+    więc CVE dotyczy ich wszystkich. Inna wersja tego samego źródła (stare
+    jądro, które jeszcze działa) ma własny changelog i z cudzego nie korzysta.
     """
     wynik: dict[tuple[str, str], set[str]] = {}
     for pakiet in pakiety:
@@ -747,7 +747,7 @@ def _zalatane_wedlug_changelogu(pakiety: list[dict]) -> dict[tuple[str, str], se
 
 
 def dopasuj(db: Session, payload: dict) -> dict:
-    """Podatnosci maszyny na podstawie jej ostatniego raportu."""
+    """Podatności maszyny na podstawie jej ostatniego raportu."""
     wydanie_windows = cve_windows.wydanie_maszyny(payload)
     if wydanie_windows is not None:
         return _dopasuj_windows(db, payload, wydanie_windows)
@@ -775,11 +775,11 @@ def dopasuj(db: Session, payload: dict) -> dict:
     resolved_repo_cves = repo_meta.repo_resolved_cves(payload) if rpm else set()
     zalatane = _zalatane_wedlug_changelogu(pakiety) if rpm else {}
 
-    # Jedno zapytanie na maszyne zamiast jednego na pakiet.
+    # Jedno zapytanie na maszynę zamiast jednego na pakiet.
     klucze = {_klucz_pakietu(p, rpm) for p in pakiety} - {""}
     warunek = CveEntry.package.in_(klucze)
     if rpm:
-        # Wpisy z modulow maja klucz "php@php:8.3" - szukamy po nazwie przed "@".
+        # Wpisy z modułów mają klucz "php@php:8.3" - szukamy po nazwie przed "@".
         from sqlalchemy import func, or_
         warunek = or_(warunek, func.split_part(CveEntry.package, "@", 1).in_(klucze),
                       func.split_part(CveEntry.package, _SEP_LINII, 1).in_(klucze))
@@ -792,7 +792,7 @@ def dopasuj(db: Session, payload: dict) -> dict:
     ).scalars().all()
 
     wedlug_pakietu: dict[str, list[CveEntry]] = {}
-    # (pakiet, cve) -> {linia: wersja z poprawka}; tylko RHEL.
+    # (pakiet, cve) -> {linia: wersja z poprawką}; tylko RHEL.
     linie: dict[tuple[str, str], dict[int, str]] = {}
     for wpis in wpisy:
         if _SEP_LINII in wpis.package:
@@ -802,38 +802,38 @@ def dopasuj(db: Session, payload: dict) -> dict:
                 linie.setdefault((nazwa, wpis.cve), {})[numer] = wpis.fixed_version
             continue
         wedlug_pakietu.setdefault(wpis.package.split("@", 1)[0], []).append(wpis)
-    # Linia maszyny z wersji systemu ("9.7"), nie z pakietow - te, ktorych
-    # Red Hat nie przebudowal, nosza starsze oznaczenia albo samo "el9".
+    # Linia maszyny z wersji systemu ("9.7"), nie z pakietów - te, których
+    # Red Hat nie przebudował, noszą starsze oznaczenia albo samo "el9".
     trafienie = re.match(r"^\s*\d+\.(\d+)", str((payload.get("os") or {}).get("version") or ""))
     linia_maszyny = int(trafienie.group(1)) if rpm and trafienie else None
 
-    # Wersje zainstalowanych pakietow - do rozpoznania strumienia modulu
-    # po jego glownym pakiecie (php, nodejs, postgresql...).
+    # Wersje zainstalowanych pakietów - do rozpoznania strumienia modułu
+    # po jego głównym pakiecie (php, nodejs, postgresql...).
     zainstalowane = {
         (p.get("name") or "").strip(): (p.get("evr") or p.get("version") or "").strip()
         for p in pakiety
     } if rpm else {}
 
-    # Jadro wymaga osobnego traktowania. Ubuntu zostawia stare pakiety jadra
-    # zainstalowane po aktualizacji, wiec pakiety wycofanego ABI leza na dysku
-    # jeszcze dlugo po tym, jak maszyna uruchomila sie z nowszego. Porownywanie
-    # ich wersji zglaszalo podatnosci jadra, ktore juz nie dziala.
+    # Jądro wymaga osobnego traktowania. Ubuntu zostawia stare pakiety jądra
+    # zainstalowane po aktualizacji, więc pakiety wycofanego ABI leżą na dysku
+    # jeszcze długo po tym, jak maszyna uruchomiła się z nowszego. Porównywanie
+    # ich wersji zgłaszało podatności jądra, które już nie działa.
     dzialajace_jadro = ((payload.get("os") or {}).get("kernel") or "").strip()
 
-    # Grupujemy po pakiecie ZRODLOWYM. Jedno zrodlo daje kilkanascie pakietow
-    # binarnych - bez grupowania ta sama podatnosc jest wypisana tyle razy, ile
-    # binariow jest zainstalowanych, i lista przestaje byc do przeczytania.
+    # Grupujemy po pakiecie ŹRÓDŁOWYM. Jedno źródło daje kilkanaście pakietów
+    # binarnych - bez grupowania ta sama podatność jest wypisana tyle razy, ile
+    # binariów jest zainstalowanych, i lista przestaje być do przeczytania.
     grupy: dict[tuple[str, str], dict] = {}
     for pakiet in pakiety:
         nazwa = (pakiet.get("name") or "").strip()
         wersja = (pakiet.get("version") or "").strip()
         zrodlo = (pakiet.get("source_package") or nazwa).strip()
-        # Porownujemy wersje ZRODLOWA, bo taka podaja dane dystrybucji.
-        # Starsze agenty jej nie przysylaja - wtedy zostaje binarna, co dla
-        # wiekszosci pakietow jest ta sama wartoscia.
-        # Na RHEL porownujemy wersje pakietu BINARNEGO z epoka, bo tak opisuje
-        # je Red Hat. Starsze agenty epoki nie podaja - wtedy zostaje
-        # "wersja-wydanie", a porownanie pomija epoke (starsza_niz_rpm).
+        # Porównujemy wersje ŹRÓDŁOWA, bo taka podają dane dystrybucji.
+        # Starsze agenty jej nie przysyłają - wtedy zostaje binarna, co dla
+        # większości pakietów jest tą samą wartością.
+        # Na RHEL porównujemy wersje pakietu BINARNEGO z epoką, bo tak opisuje
+        # je Red Hat. Starsze agenty epoki nie podają - wtedy zostaje
+        # "wersja-wydanie", a porównanie pomija epokę (starsza_niz_rpm).
         if rpm:
             wersja_porownywana = (pakiet.get("evr") or wersja).strip()
         else:
@@ -852,8 +852,8 @@ def dopasuj(db: Session, payload: dict) -> dict:
                 naprawiona = _poprawka_dla_linii(
                     naprawiona, linie.get((wpis.package, wpis.cve), {}), linia_maszyny)
                 # Poprawka tylko z nowszej linii (9.8 przy maszynie na 9.7):
-                # luka jest prawdziwa, ale zwykla aktualizacja jej nie zamknie -
-                # repozytoria 9.7 tego pakietu nie maja.
+                # luka jest prawdziwa, ale zwykła aktualizacja jej nie zamknie -
+                # repozytoria 9.7 tego pakietu nie mają.
                 linia_poprawki = _linia_rhel(naprawiona)
                 if linia_maszyny is not None and linia_poprawki is not None \
                         and linia_poprawki > linia_maszyny:
@@ -880,9 +880,9 @@ def dopasuj(db: Session, payload: dict) -> dict:
                     starsze = wersje_pakietow.dzialajace_jadro_starsze(
                         dzialajace_jadro, naprawiona
                     )
-                    # Dziala nowsze jadro niz to z poprawka - maszyna nie jest
-                    # podatna teraz. Stary pakiet nadal lezy na dysku, wiec
-                    # odnotowujemy to osobno, zamiast przemilczec albo straszyc.
+                    # Działa nowsze jądro niż to z poprawką - maszyna nie jest
+                    # podatna teraz. Stary pakiet nadal leży na dysku, więc
+                    # odnotowujemy to osobno, zamiast przemilczeć albo straszyć.
                     if starsze is False:
                         nieaktywne_jadro = True
 
@@ -901,7 +901,7 @@ def dopasuj(db: Session, payload: dict) -> dict:
                     "severity": wpis.severity,
                     "no_fix_reason": wpis.no_fix_reason,
                     # Ubuntu podaje tu opis PAKIETU ("Linux kernel"), nie luki -
-                    # jako opis CVE bylby mylacy.
+                    # jako opis CVE byłby mylący.
                     "description": wpis.description if source != "ubuntu" else None,
                     "inactive_kernel": nieaktywne_jadro,
                     "running_kernel": dzialajace_jadro or None,
@@ -912,11 +912,11 @@ def dopasuj(db: Session, payload: dict) -> dict:
             else:
                 if nazwa not in grupa["packages"]:
                     grupa["packages"].append(nazwa)
-                # Wystarczy jeden pakiet zrodla z poprawka we wlasnej linii.
+                # Wystarczy jeden pakiet źródła z poprawką we własnej linii.
                 grupa["newer_release"] = grupa["newer_release"] and nowsze_wydanie
-                # Grupa jest "tylko nieaktywnym jadrem" dopiero wtedy, gdy
-                # WSZYSTKIE jej pakiety takie sa. Jeden podatny pakiet
-                # dzialajacego jadra wystarczy, zeby pozycja byla prawdziwa.
+                # Grupa jest "tylko nieaktywnym jądrem" dopiero wtedy, gdy
+                # WSZYSTKIE jej pakiety takie są. Jeden podatny pakiet
+                # działającego jądra wystarczy, żeby pozycja była prawdziwa.
                 grupa["inactive_kernel"] = grupa["inactive_kernel"] and nieaktywne_jadro
 
     wszystkie = list(grupy.values())
@@ -924,10 +924,10 @@ def dopasuj(db: Session, payload: dict) -> dict:
         pozycja["packages"].sort()
         pozycja["package_count"] = len(pozycja["packages"])
 
-    # Podatnosci juz niedzialajacego jadra NIE trafiaja na liste. Maszyna nie
-    # jest przez nie podatna, a jest ich tyle, ze zaslaniaja wszystko, na co
-    # faktycznie da sie zareagowac. Zostaje liczba i wersje zalegajacych
-    # pakietow - to wystarczy, zeby wiedziec, ze warto posprzatac.
+    # Podatności już niedziałającego jądra NIE trafiają na listę. Maszyna nie
+    # jest przez nie podatna, a jest ich tyle, że zasłaniają wszystko, na co
+    # faktycznie da się zareagować. Zostaje liczba i wersje zalegających
+    # pakietów - to wystarczy, żeby wiedzieć, że warto posprzątać.
     nieaktywne = [z for z in wszystkie if z.get("inactive_kernel")]
     znalezione = [z for z in wszystkie if not z.get("inactive_kernel")]
     zalegajace_jadra = sorted({z["compared_version"] for z in nieaktywne})
@@ -951,7 +951,7 @@ def _wiek_kanalu(stan: CveFeed) -> float | None:
     if not pobrano:
         return None
     # Data przepuszczona przez as_utc - odejmowanie daty bez strefy
-    # od daty ze strefa konczy sie TypeError.
+    # od daty ze strefą kończy się TypeError.
     return round((utcnow() - pobrano) / timedelta(hours=1), 1)
 
 
@@ -990,13 +990,13 @@ def _dopasuj_windows(db: Session, payload: dict, wydanie: str) -> dict:
     return wynik
 
 
-# Kto wystawil ocene albo priorytet, gdy pochodzi z kanalu, a nie z NVD.
+# Kto wystawił ocenę albo priorytet, gdy pochodzi z kanału, a nie z NVD.
 DOSTAWCY = {"rhel": "Red Hat", "msrc": "Microsoft"}
 
 
 def _dolacz_oceny(db: Session, source: str, release: str, znalezione: list[dict],
                    rpm: bool) -> None:
-    """Oceny CVSS, priorytety i odnosniki - wspolne dla Linuksa i Windows."""
+    """Oceny CVSS, priorytety i odnośniki - wspólne dla Linuksa i Windows."""
     # Oceny doklejamy jednym zapytaniem - z bufora, bez ruchu sieciowego.
     from ..models import CveScore
 
@@ -1018,7 +1018,7 @@ def _dolacz_oceny(db: Session, source: str, release: str, znalezione: list[dict]
         z["cvss_severity"] = ocena.severity if ocena else None
         z["vector"] = ocena.vector if ocena else None
         z["score_source"] = "NVD" if z["base_score"] is not None else None
-        # NVD ocenia swieze CVE z opoznieniem - wtedy ocena Ubuntu.
+        # NVD ocenia świeże CVE z opóźnieniem - wtedy ocena Ubuntu.
         if z["base_score"] is None and u and u.base_score is not None:
             z["base_score"], z["cvss_severity"], z["vector"] = u.base_score, u.severity, u.vector
             z["score_source"] = "Ubuntu"
@@ -1038,8 +1038,8 @@ def _dolacz_oceny(db: Session, source: str, release: str, znalezione: list[dict]
         z["link"] = odnosnik(f"{source}/{release}", z["cve"])
         z["nvd_link"] = ODNOSNIK_NVD.format(cve=z["cve"])
 
-    # Najpierw to, co da sie naprawic, potem najgrozniejsze. Podatnosc bez
-    # oceny lezy na koncu swojej grupy, a nie udaje najlagodniejszej.
+    # Najpierw to, co da się naprawić, potem najgroźniejsze. Podatność bez
+    # oceny leży na końcu swojej grupy, a nie udaje najłagodniejszej.
     znalezione.sort(
         key=lambda z: (
             z["status"] != "resolved",
@@ -1063,16 +1063,16 @@ def _waga_cvss(ocena: float | None) -> str | None:
 
 
 def _podsumowanie_pakietow(znalezione: list[dict], rpm: bool) -> list[dict]:
-    """Ile podatnosci zamyka aktualizacja kazdego pakietu.
+    """Ile podatności zamyka aktualizacja każdego pakietu.
 
-    Liczba CVE mowi malo: jedno nieaktualne jadro to setki pozycji, a zamyka
-    je jedna aktualizacja i restart. Zestawienie po pakiecie zrodlowym
-    pokazuje, co faktycznie trzeba zrobic i w jakiej kolejnosci.
+    Liczba CVE mówi mało: jedno nieaktualne jądro to setki pozycji, a zamyka
+    je jedna aktualizacja i restart. Zestawienie po pakiecie źródłowym
+    pokazuje, co faktycznie trzeba zrobić i w jakiej kolejności.
     """
     grupy: dict[str, dict] = {}
     for z in znalezione:
-        # Pakiet, ktorego poprawka jest tylko w nowszym wydaniu, nie trafia
-        # do "Co zaktualizowac" - aktualizacja w obecnym wydaniu go nie zamknie.
+        # Pakiet, którego poprawka jest tylko w nowszym wydaniu, nie trafia
+        # do "Co zaktualizować" - aktualizacja w obecnym wydaniu go nie zamknie.
         if z["status"] != "resolved" or z.get("newer_release"):
             continue
         g = grupy.setdefault(z["source_package"], {
@@ -1113,7 +1113,7 @@ def _wynik(status: str, detail: str | None, entries: list | None = None,
            packages_summary: list | None = None) -> dict:
     pozycje = entries or []
     return {
-        # Pakiety do aktualizacji, od tych zamykajacych najwiecej powaznych luk.
+        # Pakiety do aktualizacji, od tych zamykających najwięcej poważnych luk.
         "packages_summary": packages_summary or [],
         "status": status,
         "detail": detail,
@@ -1121,18 +1121,18 @@ def _wynik(status: str, detail: str | None, entries: list | None = None,
         "feed_age_hours": feed_age_hours,
         "feed_entries": feed_entries,
         "checked_at": utcnow().isoformat(timespec="seconds"),
-        # Przy stanie "nieznany" liczby sa puste, a nie zerowe: zero znaczyloby
-        # "sprawdzone, nic nie ma", a tego wlasnie nie wiemy.
+        # Przy stanie "nieznany" liczby są puste, a nie zerowe: zero znaczyłoby
+        # "sprawdzone, nic nie ma", a tego właśnie nie wiemy.
         "count": len(pozycje) if status == STATUS_OK else None,
         # Do zrobienia teraz: poprawka istnieje w wydaniu maszyny, a maszyna
-        # jej nie ma - zamyka ja zwykla aktualizacja.
+        # jej nie ma - zamyka ją zwykła aktualizacja.
         "fixable_count": (
             sum(1 for p in pozycje if _do_aktualizacji(p))
             if status == STATUS_OK else None
         ),
         # Poprawka istnieje tylko w nowszym wydaniu (RHEL 9.8 przy 9.7). Luka
-        # jest prawdziwa, ale zamyka ja dopiero podniesienie systemu - liczona
-        # osobno, zeby "do zrobienia" zgadzalo sie z lista aktualizacji.
+        # jest prawdziwa, ale zamyka ją dopiero podniesienie systemu - liczona
+        # osobno, żeby "do zrobienia" zgadzało się z listą aktualizacji.
         "upgrade_count": (
             sum(1 for p in pozycje if _do_podniesienia(p)) if status == STATUS_OK else None
         ),
@@ -1142,9 +1142,9 @@ def _wynik(status: str, detail: str | None, entries: list | None = None,
         ),
         "upgrade_release": max((p["newer_release"] for p in pozycje if _do_podniesienia(p)),
                                key=lambda w: [int(c) for c in w.split(".")], default=None),
-        # Dotyczy jadra, ktore juz nie dziala - maszyna uruchomila sie
-        # z nowszego, a stare pakiety tylko zalegaja na dysku. Tych pozycji
-        # nie ma na liscie, wiec liczba przychodzi z zewnatrz.
+        # Dotyczy jądra, które już nie działa - maszyna uruchomiła się
+        # z nowszego, a stare pakiety tylko zalegają na dysku. Tych pozycji
+        # nie ma na liście, więc liczba przychodzi z zewnątrz.
         "stale_kernel_count": stale_kernel_count if status == STATUS_OK else None,
         "stale_kernels": stale_kernels or [],
         # Bez poprawki, ale dystrybucja uznaje rzecz za istotna.
@@ -1152,12 +1152,12 @@ def _wynik(status: str, detail: str | None, entries: list | None = None,
             sum(1 for p in pozycje if p["status"] == "open" and not p.get("no_fix_reason"))
             if status == STATUS_OK else None
         ),
-        # Bez poprawki i dystrybucja swiadomie jej nie wyda ("Minor issue").
+        # Bez poprawki i dystrybucja świadomie jej nie wyda ("Minor issue").
         "minor_count": (
             sum(1 for p in pozycje if p.get("no_fix_reason")) if status == STATUS_OK else None
         ),
-        # Do naprawienia i powazne wedlug CVSS - to jest lista, od ktorej
-        # zaczyna sie prace.
+        # Do naprawienia i poważne według CVSS - to jest lista, od której
+        # zaczyna się prace.
         "critical_count": (
             sum(1 for p in pozycje if _do_aktualizacji(p) and (p.get("base_score") or 0) >= 7.0)
             if status == STATUS_OK else None
@@ -1171,18 +1171,18 @@ def _wynik(status: str, detail: str | None, entries: list | None = None,
 
 
 def wydania_we_flocie(db: Session) -> dict[str, set[str]]:
-    """Ktore wydania dystrybucji sa faktycznie w uzyciu.
+    """Które wydania dystrybucji są faktycznie w użyciu.
 
-    Pobieramy dane tylko dla nich: kanal Debiana ma 86 MB, a wpisy dla
-    wydania, ktorego nikt nie uzywa, sa czystym obciazeniem bazy.
+    Pobieramy dane tylko dla nich: kanał Debiana ma 86 MB, a wpisy dla
+    wydania, którego nikt nie używa, są czystym obciążeniem bazy.
     """
     from ..models import Asset, InventorySnapshot
 
     wynik: dict[str, set[str]] = {}
-    # Tylko sekcja "os" - obie funkcje rozpoznajace wydanie nie patrza na nic
-    # wiecej, a pelny raport z lista pakietow to setki kilobajtow na maszyne.
-    # 500 takich raportow przy kazdym wejsciu na przeglad administratora bylo
-    # glownym kosztem tej strony.
+    # Tylko sekcja "os" - obie funkcje rozpoznające wydanie nie patrzą na nic
+    # więcej, a pełny raport z listą pakietów to setki kilobajtów na maszynę.
+    # 500 takich raportów przy każdym wejściu na przegląd administratora było
+    # głównym kosztem tej strony.
     podzapytanie = (
         select(InventorySnapshot.payload["os"])
         .join(Asset, Asset.id == InventorySnapshot.asset_id)
@@ -1207,19 +1207,19 @@ def wydania_we_flocie(db: Session) -> dict[str, set[str]]:
 
 ADRES_NVD = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 
-# NVD dopuszcza 5 zapytan na 30 sekund bez klucza i 50 z kluczem. Odstepy
-# trzymamy z zapasem - przekroczenie limitu konczy sie odmowa na kilka minut,
-# czyli strata wieksza niz zysk z pospiechu.
+# NVD dopuszcza 5 zapytań na 30 sekund bez klucza i 50 z kluczem. Odstępy
+# trzymamy z zapasem - przekroczenie limitu kończy się odmowa na kilka minut,
+# czyli strata większa niż zysk z pospiechu.
 ODSTEP_BEZ_KLUCZA = 6.5
 ODSTEP_Z_KLUCZEM = 0.7
 
 # Ile ocen pobieramy w jednym przebiegu. Bez limitu pierwsze uruchomienie
-# na duzej flocie trwaloby godzine, a administrator nie wiedzialby, czy cos
-# sie dzieje. Kolejne klikniecie dobiera nastepna porcje.
+# na dużej flocie trwałoby godzinę, a administrator nie wiedziałby, czy coś
+# się dzieje. Kolejne kliknięcie dobiera następną porcję.
 LIMIT_NA_PRZEBIEG = 200
 
-# Strony opisujace podatnosc. Dystrybucja wie, co zrobila z konkretnym
-# pakietem; NVD opisuje sama luke.
+# Strony opisujące podatność. Dystrybucja wie, co zrobiła z konkretnym
+# pakietem; NVD opisuje samą lukę.
 ODNOSNIKI = {
     "debian": "https://security-tracker.debian.org/tracker/{cve}",
     "ubuntu": "https://ubuntu.com/security/{cve}",
@@ -1230,13 +1230,13 @@ ODNOSNIK_NVD = "https://nvd.nist.gov/vuln/detail/{cve}"
 
 
 def odnosnik(source: str | None, cve: str) -> str:
-    """Adres strony opisujacej podatnosc u danej dystrybucji."""
+    """Adres strony opisującej podatność u danej dystrybucji."""
     wzorzec = ODNOSNIKI.get((source or "").split("/")[0], ODNOSNIK_NVD)
     return wzorzec.format(cve=cve)
 
 
 def _opis_z_odpowiedzi(wpis: dict) -> str:
-    """Angielski opis luki z NVD, przyciety do rozsadnej dlugosci."""
+    """Angielski opis luki z NVD, przycięty do rozsądnej długości."""
     for opis in wpis.get("descriptions") or []:
         if opis.get("lang") == "en" and opis.get("value"):
             return " ".join(str(opis["value"]).split())[:4000]
@@ -1247,7 +1247,7 @@ _NUMER_CWE = re.compile(r"CWE-(\d+)")
 
 
 def _cwe_z_odpowiedzi(wpis: dict) -> str:
-    """Numery slabosci z NVD: "CWE-787,CWE-20". Pomija NVD-CWE-Other/noinfo."""
+    """Numery słabości z NVD: "CWE-787,CWE-20". Pomija NVD-CWE-Other/noinfo."""
     numery: list[str] = []
     for slabosc in wpis.get("weaknesses") or []:
         for opis in slabosc.get("description") or []:
@@ -1258,14 +1258,14 @@ def _cwe_z_odpowiedzi(wpis: dict) -> str:
 
 
 def _ocena_z_odpowiedzi(dane: dict) -> dict | None:
-    """Wyciaga ocene bazowa i opis z odpowiedzi NVD.
+    """Wyciąga ocenę bazowa i opis z odpowiedzi NVD.
 
-    Bierzemy najnowsza dostepna wersje CVSS - starsze wydania maja tylko 2.0,
-    nowsze 3.1 albo 4.0, a mieszanie ich w jednej kolumnie dawaloby liczby
-    nieporownywalne miedzy soba bez podania wersji.
+    Bierzemy najnowszą dostępną wersję CVSS - starsze wydania mają tylko 2.0,
+    nowsze 3.1 albo 4.0, a mieszanie ich w jednej kolumnie dawałoby liczby
+    nieporównywalne między sobą bez podania wersji.
 
     None, gdy NVD nie zna tego CVE. Znany CVE bez oceny zwraca sam opis
-    (base_score None) - swieze luki dostaja ocene po kilku dniach.
+    (base_score None) - świeże luki dostają ocenę po kilku dniach.
     """
     podatnosci = dane.get("vulnerabilities") or []
     if not podatnosci:
@@ -1296,14 +1296,14 @@ def _ocena_z_odpowiedzi(dane: dict) -> dict | None:
 
 def pobierz_oceny(db: Session, cves: list[str], klucz_api: str = "",
                   limit: int = LIMIT_NA_PRZEBIEG, postep=None) -> dict:
-    """Uzupelnia brakujace oceny CVSS. Zwraca podsumowanie przebiegu."""
+    """Uzupełnia brakujące oceny CVSS. Zwraca podsumowanie przebiegu."""
     from ..models import CveScore
 
     znane: set[str] = set()
     bez_opisu: list[str] = []
     for ocena in db.execute(select(CveScore).where(CveScore.cve.in_(cves))).scalars():
-        # Oceny pobrane przed dodaniem opisow dobieramy ponownie - najpierw
-        # jednak te, ktorych w ogole nie ma.
+        # Oceny pobrane przed dodaniem opisów dobieramy ponownie - najpierw
+        # jednak te, których w ogóle nie ma.
         if ocena.found and (ocena.summary is None or ocena.cwe is None):
             bez_opisu.append(ocena.cve)
         else:
@@ -1328,19 +1328,19 @@ def pobierz_oceny(db: Session, cves: list[str], klucz_api: str = "",
             with urllib.request.urlopen(zadanie, timeout=60) as odpowiedz:
                 dane = json.loads(odpowiedz.read())
         except (urllib.error.URLError, OSError, ValueError, TimeoutError) as exc:
-            log.warning("nie udalo sie pobrac oceny %s: %s", cve, exc)
+            log.warning("nie udało się pobrać oceny %s: %s", cve, exc)
             bledy += 1
-            # Przerywamy po serii bledow - to zwykle limit zapytan albo brak
-            # lacznosci, a dalsze proby tylko go pogleboia.
+            # Przerywamy po serii błędów - to zwykle limit zapytań albo brak
+            # łączności, a dalsze próby tylko go pogłębią.
             if bledy >= 5:
-                log.warning("przerywam pobieranie ocen po %d bledach", bledy)
+                log.warning("przerywam pobieranie ocen po %d błędach", bledy)
                 break
             continue
 
         ocena = _ocena_z_odpowiedzi(dane)
         if ocena is None or ocena["base_score"] is None:
-            # Zapamietujemy takze brak wyniku - inaczej przy kazdym odswiezeniu
-            # pytalibysmy o te same, nieopisane jeszcze podatnosci.
+            # Zapamiętujemy także brak wyniku - inaczej przy każdym odświeżeniu
+            # pytalibyśmy o te same, nieopisane jeszcze podatności.
             db.merge(CveScore(cve=cve, found=False,
                               summary=(ocena or {}).get("summary") or None,
                               cwe=(ocena or {}).get("cwe") or ""))
@@ -1350,7 +1350,7 @@ def pobierz_oceny(db: Session, cves: list[str], klucz_api: str = "",
             pobrane += 1
         if postep:
             postep(numer + 1, len(do_pobrania))
-        # Zapis co kilkanascie ocen - przerwany przebieg nie traci wszystkiego.
+        # Zapis co kilkanaście ocen - przerwany przebieg nie traci wszystkiego.
         if numer % 20 == 19:
             db.commit()
     db.commit()
@@ -1363,11 +1363,11 @@ def pobierz_oceny(db: Session, cves: list[str], klucz_api: str = "",
     }
 
 
-# --- oceny CVSS z plikow NVD -------------------------------------------------
+# --- oceny CVSS z plików NVD -------------------------------------------------
 
 # NVD publikuje komplet danych jako pliki: jeden na rok numeru CVE i jeden
-# ze zmianami z ostatnich osmiu dni. Pliki nie podlegaja limitowi zapytan API
-# (5 na 30 s), wiec zamiast setek zapytan po jednym CVE pobieramy kilka plikow.
+# ze zmianami z ostatnich ośmiu dni. Pliki nie podlegają limitowi zapytań API
+# (5 na 30 s), więc zamiast setek zapytań po jednym CVE pobieramy kilka plików.
 ADRES_NVD_PLIK = "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{nazwa}.json.gz"
 ZRODLO_NVD = "nvd"
 PLIK_ZMIAN_NVD = "modified"
@@ -1376,10 +1376,10 @@ _PORCJA_ODCZYTU = 1024 * 1024
 
 
 def podatnosci_z_pliku_nvd(surowe: bytes):
-    """Kolejne pozycje "vulnerabilities" z pliku NVD (gzip), bez wczytywania calosci.
+    """Kolejne pozycje "vulnerabilities" z pliku NVD (gzip), bez wczytywania całości.
 
-    Rozpakowany plik roczny ma kilkaset megabajtow - json.loads zajalby
-    kilka gigabajtow pamieci. Czytamy go porcjami i dekodujemy po jednej
+    Rozpakowany plik roczny ma kilkaset megabajtów - json.loads zająłby
+    kilka gigabajtów pamięci. Czytamy go porcjami i dekodujemy po jednej
     pozycji tablicy.
     """
     try:
@@ -1414,7 +1414,7 @@ def podatnosci_z_pliku_nvd(surowe: bytes):
             try:
                 obiekt, pozycja = dekoder.raw_decode(bufor, pozycja)
             except ValueError:
-                # Pozycja przecieta granica porcji - dolewamy i probujemy znowu.
+                # Pozycja przecięta granica porcji - dolewamy i próbujemy znowu.
                 bufor, pozycja = bufor[pozycja:], 0
                 if not dolej():
                     raise BladKanalu("niepoprawny JSON w pliku NVD") from None
@@ -1427,16 +1427,16 @@ def podatnosci_z_pliku_nvd(surowe: bytes):
 
 
 def oceny_z_plikow_nvd(db: Session, cves: list[str], postep=None) -> dict:
-    """Oceny CVSS dla podatnosci we flocie - z plikow NVD zamiast z API.
+    """Oceny CVSS dla podatności we flocie - z plików NVD zamiast z API.
 
-    * Brakujace oceny bierzemy z plikow lat, z ktorych sa te CVE - tylko tych.
-      CVE, ktorego w pliku nie ma, zapisujemy jako "bez oceny", zeby nie
-      pobierac tego samego roku przy kazdym obiegu.
+    * Brakujące oceny bierzemy z plików lat, z których są te CVE - tylko tych.
+      CVE, którego w pliku nie ma, zapisujemy jako "bez oceny", żeby nie
+      pobierać tego samego roku przy każdym obiegu.
     * Plik zmian z ostatnich 8 dni aktualizuje oceny wszystkich CVE we
-      flocie - NVD dopisuje oceny swiezym lukom po kilku dniach.
+      flocie - NVD dopisuje oceny świeżym lukom po kilku dniach.
 
-    Kazdy plik pobieramy tylko wtedy, gdy zmienil sie od poprzedniego razu
-    (ETag), wiec obieg bez zmian u NVD to kilka krotkich zapytan.
+    Każdy plik pobieramy tylko wtedy, gdy zmienił się od poprzedniego razu
+    (ETag), więc obieg bez zmian u NVD to kilka krótkich zapytań.
     """
     from ..models import CveScore
 
@@ -1464,7 +1464,7 @@ def oceny_z_plikow_nvd(db: Session, cves: list[str], postep=None) -> dict:
                 _zapisz_stan(db, ZRODLO_NVD, nazwa, STATUS_OK, None, walidator=walidator)
                 db.commit()
                 continue
-            # Plik zmian odswieza wszystko we flocie, roczny - tylko brakujace.
+            # Plik zmian odświeża wszystko we flocie, roczny - tylko brakujące.
             szukane = we_flocie if nazwa == PLIK_ZMIAN_NVD else {
                 c for c in brakujace if c.startswith(f"CVE-{nazwa}-")}
             znalezione: set[str] = set()
@@ -1485,7 +1485,7 @@ def oceny_z_plikow_nvd(db: Session, cves: list[str], postep=None) -> dict:
                 if len(znalezione) % 500 == 0:
                     db.commit()
             if nazwa != PLIK_ZMIAN_NVD:
-                # Brak w pliku swojego roku = NVD tego CVE jeszcze nie opisal.
+                # Brak w pliku swojego roku = NVD tego CVE jeszcze nie opisał.
                 for numer_cve in szukane - znalezione:
                     db.merge(CveScore(cve=numer_cve, found=False, summary="", cwe=""))
                     puste += 1
@@ -1506,26 +1506,26 @@ def oceny_z_plikow_nvd(db: Session, cves: list[str], postep=None) -> dict:
 
 
 def oceny_nvd(db: Session, cves: list[str], klucz_api: str = "", postep=None) -> dict:
-    """Oceny NVD: z plikow, a gdy NVD ich nie wyda - dotychczasowo, z API."""
+    """Oceny NVD: z plików, a gdy NVD ich nie wyda - dotychczasowo, z API."""
     try:
         return oceny_z_plikow_nvd(db, cves, postep=postep)
     except BladKanalu as exc:
-        log.warning("pliki NVD niedostepne (%s) - oceny z API, porcja", exc)
+        log.warning("pliki NVD niedostępne (%s) - oceny z API, porcja", exc)
         return pobierz_oceny(db, cves, klucz_api=klucz_api, postep=postep)
 
 
 def cve_we_flocie(db: Session, source: str | None = None) -> list[str]:
-    """Podatnosci faktycznie dopasowane do maszyn - i tylko dla nich pobieramy
-    oceny. Kanal Debiana ma 45 tysiecy wpisow, maszyny dotyczy kilkaset.
+    """Podatności faktycznie dopasowane do maszyn - i tylko dla nich pobieramy
+    oceny. Kanał Debiana ma 45 tysięcy wpisów, maszyny dotyczy kilkaset.
 
-    source zaweza do maszyn jednej dystrybucji ("ubuntu").
+    source zawęża do maszyn jednej dystrybucji ("ubuntu").
     """
     from ..models import Asset, InventorySnapshot
 
     znalezione: list[str] = []
     widziane: set[str] = set()
-    # DISTINCT ON: baza oddaje od razu tylko najnowszy raport kazdej maszyny.
-    # Wczesniej czytalismy wszystkie zachowane raporty (do 50 na maszyne)
+    # DISTINCT ON: baza oddaje od razu tylko najnowszy raport każdej maszyny.
+    # Wcześniej czytaliśmy wszystkie zachowane raporty (do 50 na maszynę)
     # i odrzucali starsze dopiero tutaj.
     podzapytanie = (
         select(InventorySnapshot.payload, InventorySnapshot.asset_id)
@@ -1537,7 +1537,7 @@ def cve_we_flocie(db: Session, source: str | None = None) -> list[str]:
     obsluzone: set[str] = set()
     for payload, asset_id in db.execute(podzapytanie):
         if asset_id in obsluzone:
-            continue        # tylko najnowszy raport kazdej maszyny
+            continue        # tylko najnowszy raport każdej maszyny
         obsluzone.add(asset_id)
         wynik = dopasuj(db, payload or {})
         if wynik["status"] != STATUS_OK:
@@ -1572,11 +1572,11 @@ def _ocena_ubuntu(dane: dict) -> dict:
 
 def pobierz_oceny_ubuntu(db: Session, cves: list[str], limit: int = 300,
                          postep=None) -> dict:
-    """Priorytet i CVSS z ubuntu.com dla podatnosci znalezionych na Ubuntu.
+    """Priorytet i CVSS z ubuntu.com dla podatności znalezionych na Ubuntu.
 
-    Swieze oceny sie zmieniaja (priorytet "needs-triage" dostaje wartosc po
-    kilku dniach), wiec wpisy starsze niz tydzien albo bez priorytetu
-    pobieramy ponownie - najpierw jednak te, ktorych nie ma wcale.
+    Świeże oceny się zmieniają (priorytet "needs-triage" dostaje wartość po
+    kilku dniach), więc wpisy starsze niż tydzień albo bez priorytetu
+    pobieramy ponownie - najpierw jednak te, których nie ma wcale.
     """
     from ..models import CveUbuntu
 
@@ -1606,7 +1606,7 @@ def pobierz_oceny_ubuntu(db: Session, cves: list[str], limit: int = 300,
                 continue
             bledy += 1
         except (urllib.error.URLError, OSError, ValueError, TimeoutError) as exc:
-            log.warning("nie udalo sie pobrac oceny Ubuntu %s: %s", cve, exc)
+            log.warning("nie udało się pobrać oceny Ubuntu %s: %s", cve, exc)
             bledy += 1
         else:
             db.merge(CveUbuntu(cve=cve, fetched_at=utcnow(), **_ocena_ubuntu(dane)))
@@ -1617,25 +1617,25 @@ def pobierz_oceny_ubuntu(db: Session, cves: list[str], limit: int = 300,
                 db.commit()
             continue
         if bledy >= 5:
-            log.warning("przerywam pobieranie ocen Ubuntu po %d bledach", bledy)
+            log.warning("przerywam pobieranie ocen Ubuntu po %d błędach", bledy)
             break
     db.commit()
     return {"pobrane": pobrane, "bledy": bledy,
             "pozostalo": max(0, len(brakujace) + len(do_odswiezenia) - len(kolejka))}
 
 
-# --- katalog slabosci MITRE CWE -------------------------------------------------
+# --- katalog słabości MITRE CWE -------------------------------------------------
 
 ADRES_CWE = "https://cwe.mitre.org/data/xml/cwec_latest.xml.zip"
-# Katalog zmienia sie kilka razy w roku - miesiac to az nadto czesto.
+# Katalog zmienia się kilka razy w roku - miesiąc to aż nadto często.
 CWE_CO_ILE_DNI = 30
 
 
 def wpisy_cwe(surowe: bytes) -> list[dict]:
-    """Slabosci z katalogu MITRE: nazwa, opis i skutki (Common_Consequences).
+    """Słabości z katalogu MITRE: nazwa, opis i skutki (Common_Consequences).
 
-    Czytamy strumieniowo - rozpakowany katalog ma kilkanascie megabajtow,
-    a z kazdej slabosci potrzebujemy kilku pol.
+    Czytamy strumieniowo - rozpakowany katalog ma kilkanaście megabajtów,
+    a z każdej słabości potrzebujemy kilku pól.
     """
     import zipfile
 
@@ -1675,7 +1675,7 @@ def wpisy_cwe(surowe: bytes) -> list[dict]:
 
 
 def odswiez_cwe(db: Session) -> str | None:
-    """Pobiera katalog CWE, gdy go nie ma albo ma ponad miesiac. Zwraca opis."""
+    """Pobiera katalog CWE, gdy go nie ma albo ma ponad miesiąc. Zwraca opis."""
     from ..models import CweEntry
 
     stan = db.execute(
@@ -1698,16 +1698,16 @@ def odswiez_cwe(db: Session) -> str | None:
     return f"{len(wpisy)} slabosci"
 
 
-# --- szczegoly jednej podatnosci ------------------------------------------------
+# --- szczegóły jednej podatności ------------------------------------------------
 
 _NUMER_CVE = re.compile(r"^CVE-\d{4}-\d{4,}$")
 
 
 def szczegoly_cve(db: Session, numer: str, zrodlo: str | None = None) -> dict | None:
-    """Wszystko, co wiemy o jednym CVE - do okna szczegolow.
+    """Wszystko, co wiemy o jednym CVE - do okna szczegółów.
 
-    zrodlo ("ubuntu/noble", "rhel/9") dobiera dane dystrybucji maszyny, z ktorej
-    otwarto okno: jej wage, ocene i odnosnik.
+    źródło ("ubuntu/noble", "rhel/9") dobiera dane dystrybucji maszyny, z której
+    otwarto okno: jej wagę, ocenę i odnośnik.
     """
     from ..models import CveScore, CveUbuntu, CweEntry
 

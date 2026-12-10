@@ -1,14 +1,14 @@
-"""Publikowanie stanu agenta dla interfejsu uzytkownika.
+"""Publikowanie stanu agenta dla interfejsu użytkownika.
 
-Rozdzial odpowiedzialnosci:
+Rozdział odpowiedzialności:
 
-  agent-state.json  - zawiera poswiadczenie maszyny, dostep tylko SYSTEM
+  agent-state.json  - zawiera poświadczenie maszyny, dostęp tylko SYSTEM
                       i administratorzy,
-  public/status.json - nie zawiera zadnych sekretow, czytelny dla kazdego
-                      zalogowanego uzytkownika.
+  public/status.json - nie zawiera żadnych sekretów, czytelny dla każdego
+                      zalogowanego użytkownika.
 
-Agent chodzi jako SYSTEM (inaczej nie zbierze czesci danych), a ikona
-w zasobniku jako zalogowany uzytkownik. Zamiast rozluzniac dostep do pliku
+Agent chodzi jako SYSTEM (inaczej nie zbierze części danych), a ikona
+w zasobniku jako zalogowany użytkownik. Zamiast rozluźniać dostęp do pliku
 z tokenem, publikujemy osobny plik statusu.
 """
 from __future__ import annotations
@@ -28,17 +28,17 @@ from .state import AgentState, harden_public_directory
 log = logging.getLogger(__name__)
 
 STATUS_FILENAME = "status.json"
-# Monitorowanie uslug pisze wlasny plik, bo chodzi we WLASNYM procesie
-# (cmdb-agent monitor) rownolegle do inwentaryzacji. Oba procesy zapisuja caly
-# dokument, wiec wspolny plik znaczylby, ze kazdy zapis kasuje wpisy drugiego.
+# Monitorowanie usług pisze własny plik, bo chodzi we WŁASNYM procesie
+# (cmdb-agent monitor) równolegle do inwentaryzacji. Oba procesy zapisują cały
+# dokument, więc wspólny plik znaczyłby, że każdy zapis kasuje wpisy drugiego.
 MONITORING_FILENAME = "monitoring.json"
 
-# Po ilu odstepach petli monitorowania uznajemy plik za nieaktualny. Petla
-# publikuje status co obrot (kilka sekund), wiec minuta ciszy to juz nie
-# "chwila zwloki", tylko zatrzymany proces.
+# Po ilu odstępach pętli monitorowania uznajemy plik za nieaktualny. Pętla
+# publikuje status co obrót (kilka sekund), więc minuta ciszy to już nie
+# "chwila zwłoki", tylko zatrzymany proces.
 MONITORING_STALE_SECONDS = 120
 
-# Opisy stanow pokazywane w oknie - jedno zrodlo prawdy dla GUI i wiersza polecen.
+# Opisy stanów pokazywane w oknie - jedno źródło prawdy dla GUI i wiersza poleceń.
 STATUS_LABELS = {
     "never": "jeszcze nie synchronizowano",
     "ok": "synchronizacja poprawna",
@@ -107,11 +107,11 @@ def build_status(config, state: AgentState, spooled: int = 0) -> AgentStatus:
     warnings = []
     if spooled:
         warnings.append(f"raporty oczekujące na wysłanie: {spooled}")
-    # Cisza monitorowania wyglada dokladnie tak samo jak sprawna usluga, wiec
-    # sama musi byc widoczna - inaczej nikt sie nie dowie, ze nic nie jest
-    # sprawdzane. Pytamy o to tylko agenta zarejestrowanego: na maszynie, ktora
-    # nie zglosila sie jeszcze do CMDB, brak monitorowania jest oczywisty i
-    # doniesienie o nim tylko zaglusza to, czego naprawde brakuje.
+    # Cisza monitorowania wygląda dokładnie tak samo jak sprawna usługa, więc
+    # sama musi być widoczna - inaczej nikt się nie dowie, że nic nie jest
+    # sprawdzane. Pytamy o to tylko agenta zarejestrowanego: na maszynie, która
+    # nie zgłosiła się jeszcze do CMDB, brak monitorowania jest oczywisty i
+    # doniesienie o nim tylko zagłusza to, czego naprawdę brakuje.
     if state.is_enrolled and monitoring.get("stan") == "brak":
         warnings.append(
             "monitorowanie usług nie było na tej maszynie uruchomione "
@@ -158,11 +158,11 @@ def monitoring_path(config) -> Path:
 
 
 def read_monitoring(config) -> dict:
-    """Status monitorowania uslug zapisany przez proces "cmdb-agent monitor".
+    """Status monitorowania usług zapisany przez proces "cmdb-agent monitor".
 
-    Brak pliku nie jest bledem odczytu tylko odpowiedzia: ten proces nigdy na
-    tej maszynie nie wystartowal. Rozroznienie jest wazne, bo "nie ma celow"
-    i "nie ma monitorowania" naprawia sie w dwoch zupelnie roznych miejscach.
+    Brak pliku nie jest błędem odczytu tylko odpowiedzią: ten proces nigdy na
+    tej maszynie nie wystartował. Rozróżnienie jest ważne, bo "nie ma celów"
+    i "nie ma monitorowania" naprawia się w dwóch zupełnie różnych miejscach.
     """
     path = monitoring_path(config)
     if not path.is_file():
@@ -170,7 +170,7 @@ def read_monitoring(config) -> dict:
     try:
         raw = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError) as exc:
-        log.warning("nie moge odczytac statusu monitorowania (%s)", exc)
+        log.warning("nie mogę odczytać statusu monitorowania (%s)", exc)
         return {"stan": "brak"}
     if not isinstance(raw, dict):
         return {"stan": "brak"}
@@ -199,7 +199,7 @@ MONITORING_LABELS = {
 
 
 def sprawdzone_cele(monitoring: dict) -> int:
-    """Ile celow ma za soba CHOC JEDNA sonde - a nie ile ich przydzielono."""
+    """Ile celów ma za sobą CHOĆ JEDNĄ sondę - a nie ile ich przydzielono."""
     lista = monitoring.get("lista") if isinstance(monitoring, dict) else None
     if not isinstance(lista, list):
         return 0
@@ -208,13 +208,13 @@ def sprawdzone_cele(monitoring: dict) -> int:
 
 
 def monitoring_label(monitoring: dict) -> str:
-    """Napis mowi o wykonanych sondach, a nie o dlugosci listy z polityki.
+    """Napis mówi o wykonanych sondach, a nie o długości listy z polityki.
 
-    "Sprawdza 2 uslugi" bylo twierdzeniem o pomiarze, a liczylo cele przydzielone
-    przez panel - wiec agent, ktory pobral polityke i nie zdazyl (albo nie umial)
-    wykonac ani jednej sondy, mowil dokladnie to samo, co agent pracujacy
-    poprawnie. Taki status przecenia to, co wiadomo, i wlasnie na nim mozna sie
-    przejechac przy szukaniu przyczyny ciszy w panelu.
+    "Sprawdza 2 usługi" było twierdzeniem o pomiarze, a liczyło cele przydzielone
+    przez panel - więc agent, który pobrał politykę i nie zdążył (albo nie umiał)
+    wykonać ani jednej sondy, mówił dokładnie to samo, co agent pracujący
+    poprawnie. Taki status przecenia to, co wiadomo, i właśnie na nim można się
+    przejechać przy szukaniu przyczyny ciszy w panelu.
     """
     data = monitoring if isinstance(monitoring, dict) else {}
     etykieta = MONITORING_LABELS.get(data.get("stan"), MONITORING_LABELS["brak"])
@@ -226,8 +226,8 @@ def monitoring_label(monitoring: dict) -> str:
     if not cele:
         return etykieta
     if not sprawdzone:
-        # Petla zyje i zna cele, ale zadnego jeszcze nie dotknela. Zaraz po
-        # starcie to normalne i mija w sekundy; utrzymujace sie znaczy klopot.
+        # Pętla żyje i zna cele, ale żadnego jeszcze nie dotknęła. Zaraz po
+        # starcie to normalne i mija w sekundy; utrzymujące się znaczy kłopot.
         return f"{etykieta} · przydzielono {cele} usł., jeszcze bez sondy"
     if sprawdzone < cele:
         return f"{etykieta} · sprawdza {sprawdzone} z {cele} usł."
@@ -235,7 +235,7 @@ def monitoring_label(monitoring: dict) -> str:
 
 
 def publish(config, state: AgentState, spooled: int = 0) -> AgentStatus:
-    """Zapisuje status atomowo. Blad zapisu nie moze przerwac pracy agenta."""
+    """Zapisuje status atomowo. Błąd zapisu nie może przerwać pracy agenta."""
     status = build_status(config, state, spooled)
     target = status_path(config)
     try:
@@ -252,27 +252,27 @@ def publish(config, state: AgentState, spooled: int = 0) -> AgentStatus:
             tmp_path.unlink(missing_ok=True)
             raise
     except OSError as exc:
-        log.warning("nie udalo sie opublikowac statusu w %s: %s", target, exc)
+        log.warning("nie udało się opublikować statusu w %s: %s", target, exc)
     return status
 
 
 def read(config) -> AgentStatus:
-    """Odczyt po stronie GUI. Brak pliku = agent jeszcze nie wystartowal."""
+    """Odczyt po stronie GUI. Brak pliku = agent jeszcze nie wystartował."""
     path = status_path(config)
     if not path.is_file():
         return AgentStatus(hostname=platform.node(), last_status="not_configured")
     try:
         raw = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError) as exc:
-        log.warning("nie moge odczytac statusu (%s)", exc)
+        log.warning("nie mogę odczytać statusu (%s)", exc)
         return AgentStatus(hostname=platform.node(), last_status="not_configured")
     known = {name: raw[name] for name in AgentStatus.__dataclass_fields__ if name in raw}
     try:
         snapshot = AgentStatus(**known)
-        # Monitorowanie chodzi w innym procesie i publikuje sie co kilka sekund,
-        # a ten plik zapisuje inwentaryzacja raz na godzine. Zapisana tu migawka
-        # jest wiec z zalozenia przeterminowana - czytamy zywy plik monitora,
-        # inaczej ikona pokazywalaby "dziala" godzine po jego smierci.
+        # Monitorowanie chodzi w innym procesie i publikuje się co kilka sekund,
+        # a ten plik zapisuje inwentaryzacja raz na godzinę. Zapisana tu migawka
+        # jest więc z założenia przeterminowana - czytamy żywy plik monitora,
+        # inaczej ikona pokazywałaby "dziala" godzinę po jego śmierci.
         snapshot.monitoring = read_monitoring(config)
         # Stored success is historical. Re-evaluate freshness in every GUI read.
         if is_stale(snapshot) and "Status jest nieaktualny — brak świeżej synchronizacji." not in snapshot.warnings:
@@ -304,7 +304,7 @@ def discovery_label(snapshot) -> str:
 
 
 def format_local(value: str) -> str:
-    """Czas w strefie lokalnej - operator nie chce przeliczac UTC w pamieci."""
+    """Czas w strefie lokalnej - operator nie chce przeliczać UTC w pamięci."""
     parsed = _parse_iso(value)
     if parsed is None:
         return "brak"

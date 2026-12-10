@@ -79,7 +79,7 @@ def test_adres_keystone_moze_miec_sciezke():
         except ValueError:
             continue
         raise AssertionError(zly)
-    # Inni dostawcy dalej bez sciezki.
+    # Inni dostawcy dalej bez ścieżki.
     try:
         nutanix.normalizuj_adres("https://prism.firma.pl/api", 9440)
     except ValueError:
@@ -97,7 +97,7 @@ def test_konfiguracja_openstack_z_domena_i_projektem(client, tenant_a, make_user
     p = polityka(client, enrolled)["policy"]
     assert p["enabled"] is True and p["adres"] == "https://chmura.firma.pl/identity"
     assert (p["uzytkownik"], p["domena"], p["projekt"], p["haslo"]) == ("cmdb-ro", "Firma", "admin", "tajne-haslo-1")
-    # Inne platformy na tej samej maszynie nie dostaja pol OpenStacka i zostaja wylaczone.
+    # Inne platformy na tej samej maszynie nie dostają pól OpenStacka i zostają wyłączone.
     assert polityka_nutanix(client, enrolled)["policy"] == {"enabled": False, "test": False}
     with SessionLocal() as db:
         wpis = db.scalars(select(AuditLog).where(AuditLog.action == "openstack.config_changed")).one()
@@ -107,7 +107,7 @@ def test_konfiguracja_openstack_z_domena_i_projektem(client, tenant_a, make_user
     strona = client.get(f"/assets/{enrolled['asset_id']}?funkcja=openstack").text
     assert "Odczytuj OpenStack z tej maszyny" in strona and "ID application credential" in strona
     assert 'name="projekt"' in strona and 'value="admin"' in strona
-    # Formularz Prism nie ma pol domeny i projektu.
+    # Formularz Prism nie ma pól domeny i projektu.
     assert 'name="projekt"' not in client.get(f"/assets/{enrolled['asset_id']}?funkcja=nutanix").text
 
     blad = client.post(f"/assets/{enrolled['asset_id']}/openstack",
@@ -120,7 +120,7 @@ def test_konfiguracja_openstack_z_domena_i_projektem(client, tenant_a, make_user
 def test_application_credential_bez_projektu(client, tenant_a, make_user):
     enrolled, _, _ = _wlaczony(client, tenant_a, make_user)
     p = polityka(client, enrolled)["policy"]
-    # Bez dopisanego portu: 5000 albo 443 (RHOSO, load balancer) zalezy od wdrozenia.
+    # Bez dopisanego portu: 5000 albo 443 (RHOSO, load balancer) zależy od wdrożenia.
     assert p["adres"] == "https://keystone.cloud.firma.pl"
     assert (p["domena"], p["projekt"]) == ("", "")
 
@@ -132,7 +132,7 @@ def test_adres_keystone_bez_portu_i_z_portem(client, tenant_a, make_user):
     wlacz(client, csrf, enrolled["asset_id"], adres="keystone.dc1.firma.pl:5000")
     adresy = sorted(p["adres"] for p in polityka(client, enrolled)["polaczenia"])
     assert adresy == ["https://keystone-public-openstack.apps.rhoso-pod1.firma.pl", "https://keystone.dc1.firma.pl:5000"]
-    # Adres Compute bez portu (RHOSO) tez zostaje bez portu.
+    # Adres Compute bez portu (RHOSO) też zostaje bez portu.
     rhoso = next(p for p in polityka(client, enrolled)["polaczenia"] if "rhoso" in p["adres"])
     wlacz(client, csrf, enrolled["asset_id"], polaczenie_id=rhoso["id"], revision=rhoso["revision"],
           adres="keystone-public-openstack.apps.rhoso-pod1.firma.pl",
@@ -149,12 +149,12 @@ def test_odczyt_openstack_zaklada_drzewo_i_laczy_vm_z_agentem(client, tenant_a, 
     with SessionLocal() as db:
         obiekty = db.scalars(select(NutanixObiekt)).all()
         assert {o.dostawca for o in obiekty} == {"openstack"}
-        assert all("/" in o.ext_id for o in obiekty)  # przestrzen adresu Keystone
+        assert all("/" in o.ext_id for o in obiekty)  # przestrzeń adresu Keystone
         agent = db.get(Asset, enrolled["asset_id"])
         web = db.scalars(select(Asset).where(Asset.hostname == "web-01")).one()
         assert web.zrodlo == "openstack" and web.manufacturer == "OpenStack" and web.model == "Nova"
         region = db.scalars(select(Asset).where(Asset.typ == "klaster")).one()
-        # Jeden region w chmurze - klaster nazywa sie jak polaczenie, nie "RegionOne".
+        # Jeden region w chmurze - klaster nazywa się jak połączenie, nie "RegionOne".
         assert region.zrodlo == "openstack" and region.hostname == "Openstack G1 DC1"
         relacje = {(r.source.hostname, r.kind, r.target.hostname, r.created_by)
                    for r in db.scalars(select(AssetRelation))}
@@ -176,7 +176,7 @@ def test_odczyt_openstack_zaklada_drzewo_i_laczy_vm_z_agentem(client, tenant_a, 
 
 
 def test_hypervisor_z_agentem_nie_dostaje_drugiej_karty(client, tenant_a, make_user):
-    """Compute z agentem CMDB: host z odczytu dopisuje sie do jego karty."""
+    """Compute z agentem CMDB: host z odczytu dopisuje się do jego karty."""
     enrolled, _, rev = _wlaczony(client, tenant_a, make_user)
     compute, report = enroll(client, tenant_a, machine="compute-cmp01")
     report["identity"]["hostname"] = "cmp01"
@@ -190,9 +190,9 @@ def test_hypervisor_z_agentem_nie_dostaje_drugiej_karty(client, tenant_a, make_u
         assert not db.scalars(select(Asset).where(Asset.machine_id == f"openstack:host:{karta.id}")).all()
         relacje = {(r.source_id, r.kind, r.target.hostname) for r in db.scalars(select(AssetRelation))}
         assert (karta.id, "host_cluster", "Openstack G1 DC1") in relacje
-        # VM na tym hypervisorze wskazuje karte agenta compute.
+        # VM na tym hypervisorze wskazuje kartę agenta compute.
         assert (enrolled["asset_id"], "vm_host", karta.hostname) in relacje
-        # Drugi hypervisor (bez agenta) dostal zwykly wpis z odczytu.
+        # Drugi hypervisor (bez agenta) dostał zwykły wpis z odczytu.
         assert db.scalars(select(Asset).where(Asset.hostname == "cmp02.cloud.firma.pl")).one().zrodlo == "openstack"
     assert "połączono z raportem agenta po nazwie hosta" in client.get(f"/assets/{compute['asset_id']}").text
 
@@ -258,7 +258,7 @@ def test_openstack_i_vmware_nie_wycofuja_sobie_obiektow(client, tenant_a, make_u
 
 
 def test_http_i_reczne_adresy_jak_w_dc1(client, tenant_a, make_user):
-    """Konfiguracja jak w DC1: Keystone po http pod IP, adresy uslug podane recznie."""
+    """Konfiguracja jak w DC1: Keystone po http pod IP, adresy usług podane ręcznie."""
     enrolled = zarejestruj(client, tenant_a)
     _, csrf = zaloguj(client, tenant_a, make_user)
     dc1 = {"adres": "http://172.17.30.199:5000/v3", "uzytkownik": "admin", "projekt": "admin",
@@ -304,14 +304,14 @@ def test_wirtualizacja_zwinieta_i_filtrowana_po_zrodle(client, tenant_a, make_us
 
     strona = client.get("/wirtualizacja").text
     assert "web-01" in strona and "db-01" in strona
-    # Domyslnie wszystko zwiniete: klastry i hosty bez atrybutu open.
+    # Domyślnie wszystko zwinięte: klastry i hosty bez atrybutu open.
     assert 'class="panel wirt-klaster"' in strona and '<details class="wirt-host" data-szukaj=' in strona
-    # Wyszukiwarka: VM po IP, MAC, projekcie; host po adresie i strefie (male litery).
+    # Wyszukiwarka: VM po IP, MAC, projekcie; host po adresie i strefie (małe litery).
     assert "data-wirt-szukaj" in strona
     assert 'data-szukaj="web-01' in strona and "192.168.10.2" in strona and "fa:16:3e:00:00:02" in strona
     assert "10.50.0.11" in strona.split('data-szukaj="cmp01.cloud.firma.pl', 1)[1].split('"', 1)[0]
     assert 'value="esx"' in client.get("/wirtualizacja?q=esx").text
-    assert "<details class=\"panel wirt-klaster wirt-zrodla-panel\">" in strona  # zrodla tez zwiniete
+    assert "<details class=\"panel wirt-klaster wirt-zrodla-panel\">" in strona  # źródła też zwinięte
     assert " open" not in strona.split("wirt-klaster", 1)[1]
     assert f'data-href="/wirtualizacja?zrodlo={os_id}"' in strona
 
@@ -321,5 +321,5 @@ def test_wirtualizacja_zwinieta_i_filtrowana_po_zrodle(client, tenant_a, make_us
     assert "wirt-zrodlo-wybrane" in tylko_os and "pokaż wszystkie źródła" in tylko_os
     tylko_vc = client.get(f"/wirtualizacja?zrodlo={vc_id}").text
     assert "db-01" in tylko_vc and "web-01" not in tylko_vc
-    # Nieznane zrodlo (np. innej firmy) = bez filtra.
+    # Nieznane źródło (np. innej firmy) = bez filtra.
     assert "web-01" in client.get("/wirtualizacja?zrodlo=00000000-0000-0000-0000-000000000000").text

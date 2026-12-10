@@ -1,8 +1,8 @@
-"""Helpdesk: domena wskazuje firme, firma nadaje numer.
+"""Helpdesk: domena wskazuje firmę, firma nadaje numer.
 
-Te dwie reguly decyduja o wszystkim, co dzieje sie pozniej: zla firma to zle
-zafakturowany czas, a powtorzony numer to odpowiedz klienta doklejona do
-cudzego zgloszenia. Dlatego sprawdzamy je tutaj, na czystych funkcjach, a nie
+Te dwie reguły decydują o wszystkim, co dzieje się później: zła firma to źle
+zafakturowany czas, a powtórzony numer to odpowiedź klienta doklejona do
+cudzego zgłoszenia. Dlatego sprawdzamy je tutaj, na czystych funkcjach, a nie
 dopiero przez ekran.
 """
 from __future__ import annotations
@@ -64,7 +64,7 @@ def test_domena_nieznana_nie_wskazuje_niczego(tenant_a):
 
 
 def test_firma_moze_miec_kilka_domen(tenant_a):
-    """Po konsolidacji poczta przychodzi z dwoch domen i obie sa tej firmy."""
+    """Po konsolidacji poczta przychodzi z dwóch domen i obie są tej firmy."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "KLE", ["klepsydra.pl", "klepsydra.com.pl"])
         db.commit()
@@ -75,7 +75,7 @@ def test_firma_moze_miec_kilka_domen(tenant_a):
 
 
 def test_domena_nie_moze_nalezec_do_dwoch_firm(tenant_a, tenant_b):
-    """Blad musi nazwac firme, ktora domene juz ma - inaczej trzeba jej szukac."""
+    """Błąd musi nazwać firmę, którą domenę już ma - inaczej trzeba jej szukać."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         _firma(db, tenant_b["id"], "KLE")
@@ -103,14 +103,14 @@ def test_numeracja_idzie_osobno_dla_kazdej_firmy(tenant_a, tenant_b):
 
         assert helpdesk.nadaj_numer(db, tenant_a["id"]) == (1, "BON-1")
         assert helpdesk.nadaj_numer(db, tenant_a["id"]) == (2, "BON-2")
-        # Druga firma zaczyna od jedynki - liczniki sie nie widza.
+        # Druga firma zaczyna od jedynki - liczniki się nie widzą.
         assert helpdesk.nadaj_numer(db, tenant_b["id"]) == (1, "KLE-1")
         db.commit()
 
 
 def test_numer_nie_wraca_po_skasowaniu_zgloszenia(tenant_a):
-    """Licznik jest ostatnim nadanym numerem, nie liczba zgloszen: numer, ktory
-    poszedl juz w mailu do klienta, nie moze trafic do drugiej sprawy."""
+    """Licznik jest ostatnim nadanym numerem, nie liczba zgłoszeń: numer, który
+    poszedł już w mailu do klienta, nie może trafić do drugiej sprawy."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         zgloszenie = helpdesk.utworz_zgloszenie(
@@ -151,7 +151,7 @@ def test_rozpoznanie_numeru_z_tematu():
     assert helpdesk.rozpoznaj_numer(None) is None
 
 
-# --- zgloszenia i watek -----------------------------------------------------
+# --- zgłoszenia i wątek -----------------------------------------------------
 
 def test_zgloszenie_zaczyna_sie_wiadomoscia_klienta(tenant_a):
     with SessionLocal() as db:
@@ -251,8 +251,8 @@ def test_komentarz_wewnetrzny_to_ten_sam_watek_innego_rodzaju(tenant_a):
 
 
 def test_nieznany_rodzaj_wpisu_jest_bledem(tenant_a):
-    """Rodzaj decyduje, czy tresc wyjdzie do klienta - literowka nie moze
-    przejsc jako 'cos posredniego'."""
+    """Rodzaj decyduje, czy treść wyjdzie do klienta - literówka nie może
+    przejść jako 'cos pośredniego'."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         zgloszenie = helpdesk.utworz_zgloszenie(
@@ -266,7 +266,7 @@ def test_nieznany_rodzaj_wpisu_jest_bledem(tenant_a):
 # --- czas pracy -------------------------------------------------------------
 
 def test_czas_sumuje_sie_i_rozbija_na_technikow(tenant_a):
-    """Sedno modulu: jedno zgloszenie, kilku technikow, kazdy ze swoimi minutami."""
+    """Sedno modułu: jedno zgłoszenie, kilku techników, każdy ze swoimi minutami."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         wladek = _technik(db, tenant_a["id"], "wladek@mojadomena.pl", "Wladek Nowak")
@@ -308,7 +308,7 @@ def test_formatowanie_czasu():
     assert helpdesk.formatuj_czas(95) == "1 h 35 min"
 
 
-# --- dostep -----------------------------------------------------------------
+# --- dostęp -----------------------------------------------------------------
 
 def test_technik_widzi_tylko_przypisane_firmy(tenant_a, tenant_b):
     with SessionLocal() as db:
@@ -338,7 +338,7 @@ def test_superadmin_widzi_wszystkie_firmy(tenant_a, tenant_b, make_user):
 
 
 def test_nie_da_sie_przypisac_zgloszenia_technikowi_bez_dostepu(tenant_a, tenant_b):
-    """Przypisanie jest tez nadaniem wgladu w dane firmy - musi je sprawdzac."""
+    """Przypisanie jest też nadaniem wglądu w dane firmy - musi je sprawdzać."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         _firma(db, tenant_b["id"], "KLE")
@@ -370,7 +370,7 @@ def test_odebranie_dostepu_nie_kasuje_historii(tenant_a):
         assert db.get(Zgloszenie, zgloszenie.id) is not None
 
 
-# --- sprzet zgloszenia i karta napraw ---------------------------------------
+# --- sprzęt zgłoszenia i karta napraw ---------------------------------------
 
 def _osoba(db, tenant_id, imie, email):
     from cmdb_server.models import WpisSlownika
@@ -397,13 +397,13 @@ def _sprzet(db, tenant_id, hostname, uzytkownik_id=None, typ="komputer"):
 
 
 def test_sprzet_zglaszajacego_podpina_sie_sam(tenant_a):
-    """Domyslne powiazanie idzie po uzytkowniku sprzetu, nie po opiekunie:
-    laptop prezesa ma opiekuna w IT, a awarie zglasza prezes."""
+    """Domyślne powiązanie idzie po użytkowniku sprzętu, nie po opiekunie:
+    laptop prezesa ma opiekuna w IT, a awarie zgłasza prezes."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         jan = _osoba(db, tenant_a["id"], "Jan Kowalski", "jan@bongo.pl")
         _sprzet(db, tenant_a["id"], "LAPTOP-023", jan.id)
-        # Sprzet innej osoby nie moze sie doczepic.
+        # Sprzęt innej osoby nie może się doczepić.
         _sprzet(db, tenant_a["id"], "LAPTOP-999", _osoba(db, tenant_a["id"], "Ewa Nowak", "ewa@bongo.pl").id)
 
         zgloszenie = helpdesk.utworz_zgloszenie(
@@ -417,8 +417,8 @@ def test_sprzet_zglaszajacego_podpina_sie_sam(tenant_a):
 
 
 def test_kilka_sprzetow_uzytkownika_zostaje_do_decyzji_technika(tenant_a):
-    """Dopisanie monitora i telefonu do zgloszenia o VPN zasmiecilo by ich karty
-    napraw - przy kilku kandydatach wybiera czlowiek."""
+    """Dopisanie monitora i telefonu do zgłoszenia o VPN zaśmieciłoby ich karty
+    napraw - przy kilku kandydatach wybiera człowiek."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         jan = _osoba(db, tenant_a["id"], "Jan Kowalski", "jan@bongo.pl")
@@ -488,8 +488,8 @@ def test_sprzet_innej_firmy_nie_da_sie_podpiac(tenant_a, tenant_b):
 
 
 def test_karta_napraw_sprzetu_zbiera_jego_zgloszenia_i_czas(tenant_a):
-    """Pytanie, ktorego dzis w CMDB nie da sie zadac: ile razy ta drukarka
-    sie psula i ile czasu na nia poszlo."""
+    """Pytanie, którego dziś w CMDB nie da się zadać: ile razy ta drukarka
+    się psuła i ile czasu na nią poszło."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         wladek = _technik(db, tenant_a["id"], "wladek@mojadomena.pl", "Wladek Nowak")

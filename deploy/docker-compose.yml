@@ -1,4 +1,4 @@
-# Uruchomienie: skopiuj .env.example do .env, uzupelnij, potem `docker compose up -d`.
+# Uruchomienie: skopiuj .env.example do .env, uzupełnij, potem `docker compose up -d`.
 services:
   db:
     image: postgres:16-alpine
@@ -15,7 +15,7 @@ services:
       timeout: 5s
       retries: 5
     networks: [backend]
-    # Baza nie jest wystawiona na zewnatrz - dostep tylko z sieci kontenerow.
+    # Baza nie jest wystawiona na zewnątrz - dostęp tylko z sieci kontenerów.
     expose:
       - "5432"
 
@@ -58,7 +58,7 @@ services:
       CMDB_LOGIN_MAX_FAILURES: ${CMDB_LOGIN_MAX_FAILURES:-3}
       CMDB_LOGIN_LOCKOUT_HOURS: ${CMDB_LOGIN_LOCKOUT_HOURS:-24}
       # Logowanie: weryfikacja dwuetapowa superadmina, linki jednorazowe
-      # i konta zewnetrzne (docs/autoryzacja.md).
+      # i konta zewnętrzne (docs/autoryzacja.md).
       CMDB_MFA_SUPERADMIN: ${CMDB_MFA_SUPERADMIN:-false}
       CMDB_ZAPROSZENIE_DNI: ${CMDB_ZAPROSZENIE_DNI:-7}
       CMDB_RESET_HASLA_MINUT: ${CMDB_RESET_HASLA_MINUT:-60}
@@ -68,43 +68,43 @@ services:
       CMDB_MICROSOFT_CLIENT_SECRET: ${CMDB_MICROSOFT_CLIENT_SECRET:-}
       CMDB_GITHUB_CLIENT_ID: ${CMDB_GITHUB_CLIENT_ID:-}
       CMDB_GITHUB_CLIENT_SECRET: ${CMDB_GITHUB_CLIENT_SECRET:-}
-      # Bez klucza pobieranie ocen CVSS dziala, tylko wolniej (5 zapytan / 30 s).
+      # Bez klucza pobieranie ocen CVSS działa, tylko wolniej (5 zapytań / 30 s).
       CMDB_NVD_API_KEY: ${CMDB_NVD_API_KEY:-}
       CMDB_CVE_REFRESH_HOURS: ${CMDB_CVE_REFRESH_HOURS:-24}
-      # Monitorowanie uslug: sonduje AGENT na maszynie klienta, nie ten
-      # kontener. Serwer wydaje polityke, przyjmuje wyniki i powiadamia, wiec
-      # nie musi widziec monitorowanych adresow. Wylaczenie zostawia
-      # konfiguracje w bazie i przestaje wydawac polityke - agenci przestaja
-      # dostawac cele. Przydaje sie na instalacji zapasowej.
+      # Monitorowanie usług: sonduje AGENT na maszynie klienta, nie ten
+      # kontener. Serwer wydaje politykę, przyjmuje wyniki i powiadamia, więc
+      # nie musi widzieć monitorowanych adresów. Wyłączenie zostawia
+      # konfiguracje w bazie i przestaje wydawać politykę - agenci przestają
+      # dostawać cele. Przydaje się na instalacji zapasowej.
       CMDB_MONITORING_ENABLED: ${CMDB_MONITORING_ENABLED:-true}
-      # Co ile agent ma przysylac podsumowanie. Awarie ida osobno i od razu,
-      # wiec to odstep wylacznie dla potwierdzen, ze wszystko dziala.
+      # Co ile agent ma przysyłać podsumowanie. Awarie idą osobno i od razu,
+      # więc to odstęp wyłącznie dla potwierdzeń, że wszystko działa.
       CMDB_MONITORING_REPORT_SECONDS: ${CMDB_MONITORING_REPORT_SECONDS:-900}
       CMDB_MONITORING_MAX_TARGETS: ${CMDB_MONITORING_MAX_TARGETS:-200}
       CMDB_MONITORING_MAX_PER_AGENT: ${CMDB_MONITORING_MAX_PER_AGENT:-50}
       CMDB_MONITORING_HISTORY_DAYS: ${CMDB_MONITORING_HISTORY_DAYS:-90}
-      # Cel pod adresem petli zwrotnej znaczy "maszyna agenta". Bywa to
-      # sensowne (usluga na tej samej maszynie), ale nie domyslnie.
+      # Cel pod adresem pętli zwrotnej znaczy "maszyna agenta". Bywa to
+      # sensowne (usługa na tej samej maszynie), ale nie domyślnie.
       CMDB_MONITORING_ALLOW_LOOPBACK: ${CMDB_MONITORING_ALLOW_LOOPBACK:-false}
-      # Adres, pod ktorym klienci widza serwer - trafia do wydawanego skryptu
-      # instalacyjnego. Za proxy nie da sie go wiarygodnie odgadnac z zadania.
+      # Adres, pod którym klienci widzą serwer - trafia do wydawanego skryptu
+      # instalacyjnego. Za proxy nie da się go wiarygodnie odgadnąć z żądania.
       CMDB_PUBLIC_URL: ${CMDB_PUBLIC_URL:?ustaw CMDB_PUBLIC_URL, np. https://cmdb.firma.pl}
       CMDB_RELEASE_DIR: /app/releases
       CMDB_HELPDESK_DIR: /app/helpdesk
       CMDB_WIEDZA_DIR: /app/wiedza
       CMDB_KOPIE_DIR: /app/kopie
     volumes:
-      # Wgrane wersje agenta musza przezyc odtworzenie kontenera - bez tego
-      # znikaja, a wskazania wersji oficjalnej zostaja bez plikow.
+      # Wgrane wersje agenta muszą przeżyć odtworzenie kontenera - bez tego
+      # znikają, a wskazania wersji oficjalnej zostają bez plików.
       - releases:/app/releases
-      # To samo dotyczy zalacznikow zgloszen. Bez tego wolumenu zrzuty ekranu
-      # od klientow gina przy kazdym wdrozeniu: wiersz w bazie zostaje, plik
-      # nie, a watek pokazuje "pliku nie ma juz na dysku".
+      # To samo dotyczy załączników zgłoszeń. Bez tego wolumenu zrzuty ekranu
+      # od klientów giną przy każdym wdrożeniu: wiersz w bazie zostaje, plik
+      # nie, a wątek pokazuje "pliku nie ma już na dysku".
       - helpdesk:/app/helpdesk
-      # Zalaczniki artykulow bazy wiedzy - z tego samego powodu.
+      # Załączniki artykułów bazy wiedzy - z tego samego powodu.
       - wiedza:/app/wiedza
-      # Kopie zapasowe. Wspolny wolumen dla crona i panelu, zeby lista w panelu
-      # pokazywala te same pliki, ktore zaklada nocne zadanie.
+      # Kopie zapasowe. Wspólny wolumen dla crona i panelu, żeby lista w panelu
+      # pokazywała te same pliki, które zakłada nocne zadanie.
       - kopie:/app/kopie
     expose:
       - "8000"
@@ -113,13 +113,13 @@ services:
       backend:
       ingress:
         aliases:
-          # Pod ta nazwa nginx kieruje ruch. Stala i niezalezna od nazwy
-          # projektu, wiec konfiguracja nginx nie zmienia sie razem z nia.
+          # Pod tą nazwą nginx kieruje ruch. Stała i niezależna od nazwy
+          # projektu, więc konfiguracja nginx nie zmienia się razem z nią.
           - ${CMDB_ALIAS:-cmdb-prod}
 
-  # Ten nginx trzyma porty 80 i 443 i jest jedynym wejsciem z zewnatrz -
-  # takze dla instancji testowej, ktora dolacza sie do jego sieci i nie
-  # publikuje wlasnych portow. Patrz deploy/docker-compose.dev.yml.
+  # Ten nginx trzyma porty 80 i 443 i jest jedynym wejściem z zewnątrz -
+  # także dla instancji testowej, która dołącza się do jego sieci i nie
+  # publikuje własnych portów. Patrz deploy/docker-compose.dev.yml.
   proxy:
     image: nginx:1.27-alpine
     restart: unless-stopped
@@ -130,7 +130,7 @@ services:
       - "443:443"
     volumes:
       - ./nginx/cmdb.conf:/etc/nginx/conf.d/default.conf:ro
-      # Umiesc tu fullchain.pem i privkey.pem (Let's Encrypt albo wewnetrzne PKI).
+      # Umieść tu fullchain.pem i privkey.pem (Let's Encrypt albo wewnętrzne PKI).
       - ./certs:/etc/nginx/certs:ro
     networks:
       ingress:
@@ -140,9 +140,9 @@ networks:
   backend:
     internal: true
   ingress:
-    # Nazwa jest stala i jawna, bo dolacza sie do niej drugi stos
-    # (docker-compose.dev.yml). Domyslna nazwa zawiera nazwe projektu, wiec
-    # zmienialaby sie razem z katalogiem, w ktorym stoi produkcja.
+    # Nazwa jest stała i jawna, bo dołącza się do niej drugi stos
+    # (docker-compose.dev.yml). Domyślna nazwa zawiera nazwę projektu, więc
+    # zmieniałaby się razem z katalogiem, w którym stoi produkcja.
     name: ${CMDB_SIEC_WEJSCIOWA:-cmdb-ingress}
     ipam:
       config:

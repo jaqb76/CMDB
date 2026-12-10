@@ -1,14 +1,14 @@
 {#
-  Tresc raportu w panelu.
+  Treść raportu w panelu.
 
-  Osobno od raport.html, bo wiadomosc i strona maja rozne ograniczenia.
-  Klient poczty wycina sekcje <style> i nie renderuje SVG, wiec tam zostaja
-  tabele ze stylem wpisanym w atrybuty. Przegladarka nie ma zadnego z tych
-  ograniczen, wiec dostaje prawdziwe wykresy kolowe i wspolny arkusz stylow -
-  ten sam, ktory zna motyw ciemny.
+  Osobno od raport.html, bo wiadomość i strona mają różne ograniczenia.
+  Klient poczty wycina sekcje <style> i nie renderuje SVG, więc tam zostają
+  tabele ze stylem wpisanym w atrybuty. Przeglądarka nie ma żadnego z tych
+  ograniczeń, więc dostaje prawdziwe wykresy kołowe i wspólny arkusz stylów -
+  ten sam, który zna motyw ciemny.
 
-  Liczby pochodza z tego samego zrodla co w wiadomosci; rozni sie wylacznie
-  sposob narysowania.
+  Liczby pochodzą z tego samego źródła co w wiadomości; różni się wyłącznie
+  sposób narysowania.
 #}
 
 {% macro pierscien(dane, tytul, jednostka) %}
@@ -63,7 +63,7 @@
 
 {% set d = raport.dane %}
 
-{# --- podatnosci --- #}
+{# --- podatności --- #}
 {% if raport.rodzaj == 'podatnosci' %}
   <div class="kafelki">
     {{ kafelek(d.powazne, 'poważne (CVSS >= 7) z gotową poprawką', true) }}
@@ -105,7 +105,7 @@
   </p>
   {% endif %}
 
-{# --- sprzet --- #}
+{# --- sprzęt --- #}
 {% elif raport.rodzaj == 'sprzet' %}
   <div class="kafelki">
     {{ kafelek(d.liczba, 'maszyn w ewidencji') }}
@@ -171,7 +171,7 @@
   </p>
   {% endif %}
 
-{# --- dostepnosc uslug i certyfikaty --- #}
+{# --- dostępność usług i certyfikaty --- #}
 {% elif raport.rodzaj == 'uslugi' %}
   <div class="kafelki">
     {{ kafelek(d.niedostepne | length, 'usług nie odpowiada', true) }}
@@ -306,7 +306,7 @@
   </p>
   {% endif %}
 
-{# --- wykorzystanie zasobow --- #}
+{# --- wykorzystanie zasobów --- #}
 {% elif raport.rodzaj == 'wykorzystanie' %}
   {% macro dziesiatka(pozycje, tytul, podpis) %}
     {% if pozycje %}
@@ -380,7 +380,7 @@
   </section>
   {% endif %}
 
-{# --- brakujace aktualizacje --- #}
+{# --- brakujące aktualizacje --- #}
 {% elif raport.rodzaj == 'aktualizacje' %}
   <div class="kafelki">
     {{ kafelek(d.bezpieczenstwa, 'poprawek bezpieczeństwa czeka', true) }}

@@ -1,4 +1,4 @@
-"""Relacje kierunkowe zasobow, zawsze w granicach jednej firmy."""
+"""Relacje kierunkowe zasobów, zawsze w granicach jednej firmy."""
 from fastapi import HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session, joinedload
@@ -20,7 +20,7 @@ def add_relation(db: Session, ctx: TenantContext, source_id: str, target_id: str
         raise HTTPException(403, "konto ma uprawnienia tylko do odczytu")
     if kind not in RELATION_KINDS or source_id == target_id:
         raise HTTPException(422, "nieprawidłowy rodzaj relacji lub relacja do samego siebie")
-    # Chroni kontrole cykli i kardynalnosci przed rownoleglymi zapisami.
+    # Chroni kontrole cykli i kardynalności przed równoległymi zapisami.
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
                {"key": "relations:" + ctx.tenant_id})
     source, target = get_asset(db, ctx, source_id), get_asset(db, ctx, target_id)

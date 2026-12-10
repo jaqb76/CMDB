@@ -10,8 +10,8 @@ import subprocess
 
 SYSTEMS = ("windows", "linux")
 
-# Co nalezy wylacznie do jednego systemu. Reszta wejsc agenta jest wspolna:
-# kod pakietu dziala na obu, wiec jego zmiana dotyczy obu wydan.
+# Co należy wyłącznie do jednego systemu. Reszta wejść agenta jest wspólna:
+# kod pakietu działa na obu, więc jego zmiana dotyczy obu wydań.
 SYSTEM_ONLY = {
     "linux": (
         "agent/packaging/install-agent.sh",
@@ -46,8 +46,8 @@ CATEGORIES = {"added", "fixed", "security"}
 def changed_files(base: str, head: str) -> list[str]:
     if not re.fullmatch(r"[0-9a-f]{40}", base) or not re.fullmatch(r"[0-9a-f]{40}", head):
         raise ValueError("Release comparison requires full commit identifiers")
-    # Pierwszy push nowej galezi ma event.before zlozony z samych zer.
-    # Porownujemy wtedy z rodzicem, zamiast wywracac caly workflow.
+    # Pierwszy push nowej gałęzi ma event.before złożony z samych zer.
+    # Porównujemy wtedy z rodzicem, zamiast wywracać cały workflow.
     if base == "0" * 40:
         parent = subprocess.run(["git", "rev-parse", head + "^"], check=False,
                                 capture_output=True, text=True)
@@ -67,7 +67,7 @@ def is_agent_input(path: str) -> bool:
 
 
 def system_of(path: str) -> str | None:
-    """System, do ktorego nalezy plik. None znaczy: wspolny dla obu."""
+    """System, do którego należy plik. None znaczy: wspólny dla obu."""
     for system, paths in SYSTEM_ONLY.items():
         if path in paths:
             return system
@@ -75,11 +75,11 @@ def system_of(path: str) -> str | None:
 
 
 def touched_systems(files: list[str]) -> set[str]:
-    """Ktorych wydan dotyka ta zmiana.
+    """Których wydań dotyka ta zmiana.
 
-    Zmiana wylacznie w skryptach jednego systemu nie ma prawa wypchnac wydania
-    dla drugiego: plik dla Windows bylby bajt w bajt taki sam jak poprzedni,
-    a jego opis zmian mowilby o Linuksie.
+    Zmiana wyłącznie w skryptach jednego systemu nie ma prawa wypchnąć wydania
+    dla drugiego: plik dla Windows byłby bajt w bajt taki sam jak poprzedni,
+    a jego opis zmian mówiłby o Linuksie.
     """
     dotkniete: set[str] = set()
     for path in files:
@@ -87,13 +87,13 @@ def touched_systems(files: list[str]) -> set[str]:
             continue
         system = system_of(path)
         if system is None:
-            return set(SYSTEMS)          # wejscie wspolne - oba wydania
+            return set(SYSTEMS)          # wejście wspólne - oba wydania
         dotkniete.add(system)
     return dotkniete
 
 
 def notes_for(notes: list[dict], system: str) -> list[dict]:
-    """Opis zmian jednego wydania: wpisy tego systemu oraz wspolne."""
+    """Opis zmian jednego wydania: wpisy tego systemu oraz wspólne."""
     return [{k: v for k, v in wpis.items() if k != "systemy"}
             for wpis in notes if system in wpis.get("systemy", SYSTEMS)]
 
@@ -110,8 +110,8 @@ def read_changelog(root: Path, files: list[str]) -> list[dict[str, str]]:
         if not 10 <= len(text) <= 300:
             raise ValueError(f"Invalid agent changelog text: {name}")
         wpis = {"category": row["category"], "text": text}
-        # Wpis moze dotyczyc jednego systemu. Bez tego pola dotyczy obu -
-        # tak jak wiekszosc zmian, bo kod agenta jest wspolny.
+        # Wpis może dotyczyć jednego systemu. Bez tego pola dotyczy obu -
+        # tak jak większość zmian, bo kod agenta jest wspólny.
         systemy = row.get("systemy")
         if systemy is not None:
             if not isinstance(systemy, list) or not systemy or set(systemy) - set(SYSTEMS):

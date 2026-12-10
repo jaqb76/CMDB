@@ -1,8 +1,8 @@
-"""Panel helpdesku: tablica, karta zgloszenia, poczta operatora i raporty.
+"""Panel helpdesku: tablica, karta zgłoszenia, poczta operatora i raporty.
 
 Sprawdzamy tu dwie rzeczy naraz: czy ekran robi to, co obiecuje, i czy granica
-firm trzyma sie takze przez formularze - bo identyfikator zgloszenia w adresie
-jest najlatwiejsza droga do cudzych danych.
+firm trzyma się także przez formularze - bo identyfikator zgłoszenia w adresie
+jest najłatwiejsza droga do cudzych danych.
 """
 from __future__ import annotations
 
@@ -91,10 +91,10 @@ def _csrf(client, sciezka: str) -> str:
     return _extract_csrf(client.get(sciezka).text)
 
 
-# --- zgloszenie zakladane recznie -------------------------------------------
+# --- zgłoszenie zakładane ręcznie -------------------------------------------
 
 def _zaloz(client, dane: dict):
-    """Wysyla formularz recznego zgloszenia z domyslnie poprawnymi polami."""
+    """Wysyła formularz ręcznego zgłoszenia z domyślnie poprawnymi polami."""
     pola = {
         "csrf_token": _csrf(client, "/helpdesk/nowe"),
         "zglaszajacy_email": "jan@bongo.pl",
@@ -108,7 +108,7 @@ def _zaloz(client, dane: dict):
 
 
 def test_technik_zaklada_zgloszenie_z_telefonu(client, tenant_a, smtp):
-    """Zgloszenie z telefonu ma przejsc te sama droge co mail: numer i watek."""
+    """Zgłoszenie z telefonu ma przejść tę samą drogę co mail: numer i wątek."""
     _firma(tenant_a["id"])
     _skrzynka()
     technik_id = _technik("technik@mojadomena.pl", [tenant_a["id"]])
@@ -122,7 +122,7 @@ def test_technik_zaklada_zgloszenie_z_telefonu(client, tenant_a, smtp):
         assert zgloszenie.numer_pelny == "BON-1"
         assert zgloszenie.zglaszajacy_email == "jan@bongo.pl"
         assert zgloszenie.zglaszajacy_nazwa == "Jan Kowalski"
-        # Technik wlasnie rozmawia z klientem, wiec sprawa jest jego i w toku.
+        # Technik właśnie rozmawia z klientem, więc sprawa jest jego i w toku.
         assert zgloszenie.technik_id == technik_id
         assert zgloszenie.status == STATUS_W_TRAKCIE
 
@@ -133,16 +133,16 @@ def test_technik_zaklada_zgloszenie_z_telefonu(client, tenant_a, smtp):
         pierwszy = wpisy[0]
         assert pierwszy.rodzaj == "od_klienta"
         assert "drukarka miga" in pierwszy.tresc
-        # Slad w historii mowi, skad wzielo sie zgloszenie.
+        # Ślad w historii mówi, skąd wzięło się zgłoszenie.
         assert any("(telefon)" in w.tresc for w in wpisy if w.rodzaj == "system")
 
-    # Klient dostal numer, wiec ma na co odpisac.
+    # Klient dostał numer, więc ma na co odpisać.
     assert len(smtp.wyslane) == 1
     assert "BON-1" in smtp.wyslane[0].get_content()
 
 
 def test_zgloszenie_reczne_bez_przypisania_zostaje_nowe(client, tenant_a, smtp):
-    """Gdy telefony odbiera kto inny niz naprawia, sprawa czeka w pierwszej kolumnie."""
+    """Gdy telefony odbiera kto inny niż naprawia, sprawa czeka w pierwszej kolumnie."""
     _firma(tenant_a["id"])
     _skrzynka()
     _technik("technik@mojadomena.pl", [tenant_a["id"]])
@@ -158,10 +158,10 @@ def test_zgloszenie_reczne_bez_przypisania_zostaje_nowe(client, tenant_a, smtp):
 
 
 def test_reczne_zgloszenie_odrzuca_adres_innej_firmy(client, tenant_a, tenant_b, smtp):
-    """Pomylka w adresie nie zostaje w jednym zgloszeniu.
+    """Pomyłka w adresie nie zostaje w jednym zgłoszeniu.
 
-    Odpowiedz z takiego adresu wrocilaby poczta i po domenie zalozylaby sprawe
-    TEJ DRUGIEJ firmie - czyli jedna rozmowa rozjechalaby sie na dwie kartoteki.
+    Odpowiedź z takiego adresu wróciłaby poczta i po domenie założyłaby sprawę
+    TEJ DRUGIEJ firmie - czyli jedna rozmowa rozjechałaby się na dwie kartoteki.
     """
     _firma(tenant_a["id"], "BON", ["bongo.pl"])
     _firma(tenant_b["id"], "KLE", ["klepsydra.pl"])
@@ -173,15 +173,15 @@ def test_reczne_zgloszenie_odrzuca_adres_innej_firmy(client, tenant_a, tenant_b,
     })
 
     assert "należy do firmy Firma B" in odpowiedz.text
-    # Wpisana tresc wraca w formularzu - literowka w adresie nie kasuje
-    # opisu rozmowy, ktora technik wlasnie skonczyl.
+    # Wpisana treść wraca w formularzu - literówka w adresie nie kasuje
+    # opisu rozmowy, która technik właśnie skończył.
     assert "drukarka miga na czerwono" in odpowiedz.text
     with SessionLocal() as db:
         assert db.execute(select(Zgloszenie)).scalars().all() == []
 
 
 def test_reczne_zgloszenie_przyjmuje_adres_spoza_domen(client, tenant_a, smtp):
-    """Prywatna skrzynka pracownika to nie pomylka - nikt tej domeny nie zglosil."""
+    """Prywatna skrzynka pracownika to nie pomyłka - nikt tej domeny nie zgłosił."""
     _firma(tenant_a["id"])
     _technik("technik@mojadomena.pl", [tenant_a["id"]])
     _login(client, "technik@mojadomena.pl", HASLO)
@@ -206,7 +206,7 @@ def test_reczne_zgloszenie_wymaga_kompletu_pol(client, tenant_a, smtp):
 
 
 def test_technik_nie_zaklada_zgloszenia_obcej_firmie(client, tenant_a, tenant_b, smtp):
-    """Granica firm trzyma sie takze przez formularz zakladania."""
+    """Granica firm trzyma się także przez formularz zakładania."""
     _firma(tenant_a["id"], "BON", ["bongo.pl"])
     _firma(tenant_b["id"], "KLE", ["klepsydra.pl"])
     _technik("technik@mojadomena.pl", [tenant_a["id"]])
@@ -248,7 +248,7 @@ def test_cudze_zgloszenie_odpowiada_tak_samo_jak_nieistniejace(client, tenant_a,
 
 
 def test_konto_bez_dostepow_nie_wchodzi_do_helpdesku(client, tenant_a, make_user):
-    """Administrator firmy nie jest technikiem helpdesku - to narzedzie operatora."""
+    """Administrator firmy nie jest technikiem helpdesku - to narzędzie operatora."""
     make_user(tenant_a["id"], "admin@firma-a.pl", HASLO, role="admin")
     _login(client, "admin@firma-a.pl", HASLO)
 
@@ -277,7 +277,7 @@ def test_filtr_po_statusie_i_szukanie_po_numerze(client, tenant_a):
     assert "Drukarka" not in client.get("/helpdesk?widok=lista&stan=zamkniete").text
 
 
-# --- karta zgloszenia -------------------------------------------------------
+# --- karta zgłoszenia -------------------------------------------------------
 
 def test_komentarz_wewnetrzny_zostaje_w_zgloszeniu(client, tenant_a, smtp):
     _firma(tenant_a["id"])
@@ -299,7 +299,7 @@ def test_komentarz_wewnetrzny_zostaje_w_zgloszeniu(client, tenant_a, smtp):
 
 
 def test_odpowiedz_do_klienta_wychodzi_i_czeka_na_niego(client, tenant_a, smtp):
-    """Napisalismy do klienta, wiec pilka jest po jego stronie."""
+    """Napisaliśmy do klienta, więc piłka jest po jego stronie."""
     _firma(tenant_a["id"])
     _skrzynka()
     zgloszenie_id = _zgloszenie(tenant_a["id"])
@@ -320,7 +320,7 @@ def test_odpowiedz_do_klienta_wychodzi_i_czeka_na_niego(client, tenant_a, smtp):
 
 
 def test_odpowiedz_informacyjna_zostaje_w_trakcie(client, tenant_a, smtp):
-    """"Pracujemy nad tym" to nie jest pytanie - nie ma na co czekac."""
+    """"Pracujemy nad tym" to nie jest pytanie - nie ma na co czekać."""
     _firma(tenant_a["id"])
     _skrzynka()
     zgloszenie_id = _zgloszenie(tenant_a["id"])
@@ -339,7 +339,7 @@ def test_odpowiedz_informacyjna_zostaje_w_trakcie(client, tenant_a, smtp):
 
 
 def test_komentarz_wewnetrzny_nie_ustawia_oczekiwania(client, tenant_a, smtp):
-    """Notatka dla siebie nie jest wiadomoscia do klienta - nie czekamy na nic."""
+    """Notatka dla siebie nie jest wiadomością do klienta - nie czekamy na nic."""
     _firma(tenant_a["id"])
     zgloszenie_id = _zgloszenie(tenant_a["id"])
     _technik("technik@mojadomena.pl", [tenant_a["id"]])
@@ -357,7 +357,7 @@ def test_komentarz_wewnetrzny_nie_ustawia_oczekiwania(client, tenant_a, smtp):
 
 
 def test_niewyslana_odpowiedz_nie_ustawia_oczekiwania(client, tenant_a, monkeypatch):
-    """Nie czekamy na klienta, ktory niczego nie dostal."""
+    """Nie czekamy na klienta, który niczego nie dostał."""
     import smtplib
 
     monkeypatch.setattr(
@@ -381,7 +381,7 @@ def test_niewyslana_odpowiedz_nie_ustawia_oczekiwania(client, tenant_a, monkeypa
 
 
 def test_zamkniecie_wysyla_mail_z_podsumowaniem(client, tenant_a, smtp):
-    """Zamkniete zgloszenie znika z tablicy - klient ma sie o tym dowiedziec."""
+    """Zamknięte zgłoszenie znika z tablicy - klient ma się o tym dowiedzieć."""
     _firma(tenant_a["id"])
     _skrzynka()
     zgloszenie_id = _zgloszenie(tenant_a["id"])
@@ -400,12 +400,12 @@ def test_zamkniecie_wysyla_mail_z_podsumowaniem(client, tenant_a, smtp):
     assert "BON-1" in tresc
     assert "Wymieniony beben w drukarce." in tresc
     with SessionLocal() as db:
-        # Mail o zamknieciu nie odwraca zamkniecia - status zostaje.
+        # Mail o zamknięciu nie odwraca zamknięcia - status zostaje.
         assert db.get(Zgloszenie, zgloszenie_id).status == "zamkniete"
 
 
 def test_powtorne_zamkniecie_nie_wysyla_drugiego_maila(client, tenant_a, smtp):
-    """Klient nie ma dostac dwoch zawiadomien o koncu tej samej sprawy."""
+    """Klient nie ma dostać dwóch zawiadomień o końcu tej samej sprawy."""
     _firma(tenant_a["id"])
     _skrzynka()
     zgloszenie_id = _zgloszenie(tenant_a["id"])
@@ -659,7 +659,7 @@ def test_superadmin_tworzy_zgloszenie_z_nierozpoznanej(client, tenant_a, make_us
         wiadomosc = db.get(NierozpoznanaWiadomosc, wiadomosc_id)
         assert wiadomosc.stan == "przypisana" and wiadomosc.zgloszenie_id == zgloszenie.id
         # Domena NIE zostaje dodana do firmy - jednorazowa decyzja nie otwiera
-        # helpdesku dla calego gmail.com.
+        # helpdesku dla całego gmail.com.
         assert helpdesk.wlasciciel_domeny(db, "gmail.com") is None
 
 
@@ -677,7 +677,7 @@ def test_superadmin_ignoruje_domene_i_ja_przywraca(client, tenant_a, make_user):
         regula = db.execute(select(IgnorowanaDomena)).scalar_one()
         assert regula.domena == "sklep-online.pl"
         regula_id = regula.id
-        # Wiadomosc nie znika - zmienia stan.
+        # Wiadomość nie znika - zmienia stan.
         assert db.get(NierozpoznanaWiadomosc, wiadomosc_id).stan == "zignorowana"
 
     client.post(f"/helpdesk/domeny/{regula_id}/przywroc", data={
@@ -735,8 +735,8 @@ def test_zajeta_domena_konczy_sie_bledem_z_nazwa_firmy(client, tenant_a, tenant_
 
 
 def test_zapis_skrzynki_nie_kasuje_zapisanego_hasla(client, tenant_a, make_user):
-    """Pola hasel wracaja z formularza puste - gdyby puste znaczylo "skasuj",
-    kazdy zapis ustawien odlaczalby skrzynke."""
+    """Pola haseł wracają z formularza puste - gdyby puste znaczyło "skasuj",
+    każdy zapis ustawień odłączałby skrzynkę."""
     _skrzynka()
     make_user(None, "operator@mojadomena.pl", HASLO)
     _login(client, "operator@mojadomena.pl", HASLO)
@@ -776,7 +776,7 @@ def test_raport_firmy_rozbija_czas_na_technikow(client, tenant_a, smtp):
     strona = client.get(f"/helpdesk/raporty/firma?firma={tenant_a['id']}").text
     assert "1 h 35 min" in strona
     assert "Wladek Nowak" in strona and "Lukasz Mazur" in strona
-    # Jedno zgloszenie u dwoch technikow liczy sie raz.
+    # Jedno zgłoszenie u dwóch techników liczy się raz.
     assert ">1<" in strona.split("zgłoszenia z czasem pracy")[0][-200:]
 
 
@@ -796,11 +796,11 @@ def test_raport_technika_pokazuje_jego_firmy(client, tenant_a, tenant_b, smtp):
 
 
 def test_raport_technika_wybiera_osobe_z_raportu(client, tenant_a, make_user):
-    """Lista wyboru ma pokazywac tego, kogo pokazuje raport pod nia.
+    """Lista wyboru ma pokazywać tego, kogo pokazuje raport pod nią.
 
-    Superadmin nie ma przydzielonych firm, wiec nie ma go wsrod technikow -
-    a raport domyslnie jest wlasnie jego. Bez dopisania go do listy przegladarka
-    zaznaczala pierwsza pozycje i ekran mowil "Wladek Nowak" nad raportem Marty.
+    Superadmin nie ma przydzielonych firm, więc nie ma go wśród techników -
+    a raport domyślnie jest właśnie jego. Bez dopisania go do listy przeglądarka
+    zaznaczała pierwszą pozycję i ekran mówił "Wladek Nowak" nad raportem Marty.
     """
     _firma(tenant_a["id"])
     _technik("wladek@mojadomena.pl", [tenant_a["id"]], "Wladek Nowak")
@@ -815,7 +815,7 @@ def test_raport_technika_wybiera_osobe_z_raportu(client, tenant_a, make_user):
 
 
 def test_korekta_na_minus_odejmuje_czas(client, tenant_a, smtp):
-    """Wpisu nie da sie poprawic, wiec pomylke prostuje wpis ujemny."""
+    """Wpisu nie da się poprawić, więc pomyłkę prostuje wpis ujemny."""
     _firma(tenant_a["id"])
     zgloszenie_id = _zgloszenie(tenant_a["id"])
     _technik("technik@mojadomena.pl", [tenant_a["id"]])
@@ -833,7 +833,7 @@ def test_korekta_na_minus_odejmuje_czas(client, tenant_a, smtp):
     with SessionLocal() as db:
         suma, udzialy = helpdesk.czas_zgloszenia(db, zgloszenie_id)
         assert suma == 30
-        # Oba wpisy zostaja - rejestr pokazuje i blad, i korekte.
+        # Oba wpisy zostają - rejestr pokazuje i błąd, i korektę.
         assert len(db.execute(select(CzasPracy)).scalars().all()) == 2
         slady = [w.tresc for w in db.execute(
             select(WpisZgloszenia).where(WpisZgloszenia.rodzaj == "system")
@@ -842,7 +842,7 @@ def test_korekta_na_minus_odejmuje_czas(client, tenant_a, smtp):
 
 
 def test_korekta_na_minus_wymaga_opisu(client, tenant_a, smtp):
-    """Na fakturze ma byc widac, skad wziela sie korekta."""
+    """Na fakturze ma być widać, skąd wzięła się korekta."""
     _firma(tenant_a["id"])
     zgloszenie_id = _zgloszenie(tenant_a["id"])
     _technik("technik@mojadomena.pl", [tenant_a["id"]])
@@ -862,7 +862,7 @@ def test_korekta_na_minus_wymaga_opisu(client, tenant_a, smtp):
 
 
 def test_korekta_nie_schodzi_ponizej_zera(client, tenant_a, smtp):
-    """Ujemny czas pracy nic nie znaczy - i nie da sie go wpisac."""
+    """Ujemny czas pracy nic nie znaczy - i nie da się go wpisać."""
     _firma(tenant_a["id"])
     zgloszenie_id = _zgloszenie(tenant_a["id"])
     _technik("technik@mojadomena.pl", [tenant_a["id"]])
@@ -882,7 +882,7 @@ def test_korekta_nie_schodzi_ponizej_zera(client, tenant_a, smtp):
 
 
 def test_karta_pokazuje_dane_zglaszajacego_z_kartoteki(client, tenant_a, smtp):
-    """Adres zglaszajacego ma od razu prowadzic do jego telefonu i lokalizacji."""
+    """Adres zgłaszającego ma od razu prowadzić do jego telefonu i lokalizacji."""
     _firma(tenant_a["id"])
     with SessionLocal() as db:
         db.add(WpisSlownika(
@@ -912,11 +912,11 @@ def test_karta_mowi_wprost_ze_zglaszajacego_nie_ma_w_kartotece(client, tenant_a,
 
 
 def test_karta_pokazuje_przypisanego_spoza_listy_technikow(client, tenant_a, smtp, make_user):
-    """Select ma pokazywac tego, kto zgloszenie ma - takze superadmina.
+    """Select ma pokazywać tego, kto zgłoszenie ma - także superadmina.
 
-    Superadmin nie ma przydzielonych firm, wiec nie ma go wsrod technikow
-    firmy, a zgloszenie z telefonu zaklada zwykle wlasnie on. Bez dopisania go
-    ekran mowilby "nieprzypisany" przy sprawie, ktora ma wlasciciela.
+    Superadmin nie ma przydzielonych firm, więc nie ma go wśród techników
+    firmy, a zgłoszenie z telefonu zakłada zwykle właśnie on. Bez dopisania go
+    ekran mówiłby "nieprzypisany" przy sprawie, która ma właściciela.
     """
     _firma(tenant_a["id"])
     zgloszenie_id = _zgloszenie(tenant_a["id"])
@@ -993,8 +993,8 @@ def test_eksport_csv_i_xlsx(client, tenant_a, smtp):
 
 
 def test_raport_nie_pokazuje_firm_spoza_dostepu(client, tenant_a, tenant_b, smtp):
-    """Technik oglada wlasny czas, ale nazwy firm, do ktorych nie ma dostepu,
-    nie moga pojawic sie w jego raporcie."""
+    """Technik ogląda własny czas, ale nazwy firm, do których nie ma dostępu,
+    nie mogą pojawić się w jego raporcie."""
     _firma(tenant_a["id"], "BON", ["bongo.pl"])
     _firma(tenant_b["id"], "KLE", ["klepsydra.pl"])
     pierwsze = _zgloszenie(tenant_a["id"], "Drukarka")
@@ -1017,7 +1017,7 @@ def test_raport_nie_pokazuje_firm_spoza_dostepu(client, tenant_a, tenant_b, smtp
 
 
 def test_zgloszenie_zamkniete_liczy_sie_w_raporcie(client, tenant_a, smtp):
-    """Czas nie znika razem z zamknieciem sprawy - faktura obejmuje wlasnie te."""
+    """Czas nie znika razem z zamknięciem sprawy - faktura obejmuje właśnie te."""
     _firma(tenant_a["id"])
     zgloszenie_id = _zgloszenie(tenant_a["id"])
     _technik("wladek@mojadomena.pl", [tenant_a["id"]], "Wladek Nowak")
@@ -1058,8 +1058,8 @@ def test_watek_pokazuje_wpisy_w_kolejnosci(client, tenant_a, smtp):
 
 
 def test_zapis_skrzynki_bez_wypelnionych_wyborow_nie_wywala_zapisu(client, tenant_a, make_user):
-    """Pola wymagane przez baze musza dostac wartosc domyslna, a nie pustke -
-    inaczej zapis konczy sie bledem zamiast zapisanymi ustawieniami."""
+    """Pola wymagane przez bazę muszą dostać wartość domyślna, a nie pustkę -
+    inaczej zapis kończy się błędem zamiast zapisanymi ustawieniami."""
     make_user(None, "operator@mojadomena.pl", HASLO)
     _login(client, "operator@mojadomena.pl", HASLO)
 

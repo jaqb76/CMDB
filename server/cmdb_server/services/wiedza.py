@@ -1,11 +1,11 @@
-"""Baza wiedzy: przestrzenie, artykuly, wersje, slowniki, zalaczniki.
+"""Baza wiedzy: przestrzenie, artykuły, wersje, słowniki, załączniki.
 
-Kazda funkcja dostaje kontekst firmy i filtruje po ``tenant_id`` - nie ma
-tu sciezki, ktora siegnelaby po artykul z cudzej firmy.
+Każda funkcja dostaje kontekst firmy i filtruje po ``tenant_id`` - nie ma
+tu ścieżki, która sięgnęłaby po artykuł z cudzej firmy.
 
-Historia jest liczona pole po polu. Zapis, ktory niczego nie zmienia, nie
-tworzy wersji; zmiana jednego pola tworzy wersje z tym jednym polem. Tresc
-jest wyjatkiem tylko w sposobie przechowywania: zamiast pary old/new calego
+Historia jest liczona pole po polu. Zapis, który niczego nie zmienia, nie
+tworzy wersji; zmiana jednego pola tworzy wersje z tym jednym polem. Treść
+jest wyjątkiem tylko w sposobie przechowywania: zamiast pary old/new całego
 tekstu (jak w poprzednim systemie) zapisujemy raz tekst sprzed zmiany.
 """
 from __future__ import annotations
@@ -46,8 +46,8 @@ from .scoping import TenantContext
 
 log = logging.getLogger(__name__)
 
-# Limity pol. Poprzedni system nie mial zadnych - kategoria, priorytet czy
-# tytul mogly byc czymkolwiek.
+# Limity pól. Poprzedni system nie miał żadnych - kategoria, priorytet czy
+# tytuł mogły być czymkolwiek.
 MAKS_TYTUL = 200
 MAKS_STRESZCZENIE = 500
 MAKS_TRESC = 200_000
@@ -57,7 +57,7 @@ MAKS_SYSTEM = 100
 MAKS_ELEMENTOW = 30
 PRZEGLADY = (0, 3, 6, 12)
 
-# Etykiety pol w historii, w kolejnosci wyswietlania.
+# Etykiety pól w historii, w kolejności wyświetlania.
 ETYKIETY_POL: dict[str, str] = {
     "tytul": "tytuł",
     "streszczenie": "streszczenie",
@@ -79,7 +79,7 @@ ETYKIETY_POL: dict[str, str] = {
 
 
 def klucz(wartosc: str) -> str:
-    """Postac do porownan: male litery, pojedyncze spacje."""
+    """Postać do porównań: małe litery, pojedyncze spacje."""
     return " ".join((wartosc or "").split()).lower()
 
 
@@ -130,12 +130,12 @@ def lista_nazw(surowe: str | list[str] | None, maks_dlugosc: int, opis: str) -> 
 
 
 def sprawdz_dane(pola: dict) -> DaneArtykulu:
-    """Walidacja formularza artykulu. Rzuca ValueError z opisem dla czlowieka.
+    """Walidacja formularza artykułu. Rzuca ValueError z opisem dla człowieka.
 
-    Tworzenie i edycja przechodza przez te sama funkcje - pole, ktorego nie da
-    sie zapisac przy tworzeniu, nie wejdzie tylnymi drzwiami przy edycji
-    (i odwrotnie: w poprzednim systemie srodowisko gubilo sie wlasnie przy
-    tworzeniu, bo obie sciezki czytaly formularz inaczej).
+    Tworzenie i edycja przechodzą przez tę samą funkcję - pole, którego nie da
+    się zapisać przy tworzeniu, nie wejdzie tylnymi drzwiami przy edycji
+    (i odwrotnie: w poprzednim systemie środowisko gubiło się właśnie przy
+    tworzeniu, bo obie ścieżki czytały formularz inaczej).
     """
     tytul = " ".join(str(pola.get("tytul") or "").split())
     if not tytul:
@@ -229,7 +229,7 @@ def zapisz_przestrzen(db: Session, ctx: TenantContext, nazwa: str, opis: str = "
 
 
 def usun_przestrzen(db: Session, ctx: TenantContext, cel: WiedzaPrzestrzen) -> None:
-    """Pusta przestrzen znika. Z artykulami - nie, takze z usunietymi w koszu."""
+    """Pusta przestrzeń znika. Z artykułami - nie, także z usuniętymi w koszu."""
     liczba = db.execute(select(func.count(WiedzaArtykul.id)).where(
         WiedzaArtykul.przestrzen_id == cel.id)).scalar_one()
     if liczba:
@@ -238,12 +238,12 @@ def usun_przestrzen(db: Session, ctx: TenantContext, cel: WiedzaPrzestrzen) -> N
 
 
 def zapewnij_przestrzen(db: Session, ctx: TenantContext) -> WiedzaPrzestrzen:
-    """Pierwsza przestrzen firmy - zeby pierwszy artykul nie wymagal konfiguracji."""
+    """Pierwsza przestrzeń firmy - żeby pierwszy artykuł nie wymagał konfiguracji."""
     istniejace = przestrzenie(db, ctx)
     return istniejace[0] if istniejace else zapisz_przestrzen(db, ctx, "Ogólna", "Artykuły bez własnej przestrzeni")
 
 
-# --- odczyt artykulow ------------------------------------------------------------
+# --- odczyt artykułów ------------------------------------------------------------
 
 def _zapytanie(ctx: TenantContext, usuniete: bool = False):
     zapytanie = (select(WiedzaArtykul)
@@ -303,8 +303,8 @@ class Wezel:
 
 
 def drzewo(lista: list[WiedzaArtykul]) -> list[Wezel]:
-    """Drzewo stron przestrzeni. Strona, ktorej rodzic zniknal (kosz, inna
-    przestrzen), staje sie korzeniem - nie moze przepasc z nawigacji."""
+    """Drzewo stron przestrzeni. Strona, której rodzic zniknął (kosz, inna
+    przestrzeń), staje się korzeniem - nie może przepaść z nawigacji."""
     wezly = {a.id: Wezel(a) for a in lista}
     korzenie: list[Wezel] = []
     for a in lista:
@@ -324,7 +324,7 @@ def potomkowie(db: Session, ctx: TenantContext, artykul_id: str) -> set[str]:
 
 
 def sciezka(db: Session, ctx: TenantContext, art: WiedzaArtykul) -> list[WiedzaArtykul]:
-    """Przodkowie artykulu od korzenia - do okruszkow."""
+    """Przodkowie artykułu od korzenia - do okruszków."""
     wynik: list[WiedzaArtykul] = []
     widziane = {art.id}
     biezacy = art.rodzic_id
@@ -338,10 +338,10 @@ def sciezka(db: Session, ctx: TenantContext, art: WiedzaArtykul) -> list[WiedzaA
     return wynik
 
 
-# --- slownik tagow i systemow ------------------------------------------------------
+# --- słownik tagów i systemów ------------------------------------------------------
 
 def _wpisy_slownika(db: Session, ctx: TenantContext, rodzaj: str, wartosci: list[str]) -> list[WiedzaSlownik]:
-    """Wpisy dla podanych nazw; brakujace dopisuje (slownik tylko rosnie)."""
+    """Wpisy dla podanych nazw; brakujące dopisuje (słownik tylko rośnie)."""
     if not wartosci:
         return []
     db.execute(
@@ -359,7 +359,7 @@ def _wpisy_slownika(db: Session, ctx: TenantContext, rodzaj: str, wartosci: list
 
 
 def podpowiedzi(db: Session, ctx: TenantContext, rodzaj: str, fraza: str = "", limit: int = 15) -> list[str]:
-    """Podpowiedzi tagow/systemow: fragment nazwy, alfabetycznie, najwyzej 15."""
+    """Podpowiedzi tagow/systemow: fragment nazwy, alfabetycznie, najwyżej 15."""
     zapytanie = select(WiedzaSlownik.wartosc).where(
         WiedzaSlownik.tenant_id == ctx.tenant_id, WiedzaSlownik.rodzaj == rodzaj)
     fraza = klucz(fraza)
@@ -372,8 +372,8 @@ def podpowiedzi(db: Session, ctx: TenantContext, rodzaj: str, fraza: str = "", l
 # --- zapis ------------------------------------------------------------------------------
 
 def _stan(art: WiedzaArtykul, nazwy_przestrzeni: dict[str, str], tytuly: dict[str, str]) -> dict:
-    """Stan pol porownywanych przy zapisie. Wartosci czytelne dla czlowieka,
-    bo trafiaja wprost do historii."""
+    """Stan pól porównywanych przy zapisie. Wartości czytelne dla człowieka,
+    bo trafiają wprost do historii."""
     return {
         "tytul": art.tytul,
         "streszczenie": art.streszczenie,
@@ -407,8 +407,8 @@ def _sprawdz_polozenie(db: Session, ctx: TenantContext, dane: DaneArtykulu,
 
 
 def _indeksuj(db: Session, art: WiedzaArtykul) -> None:
-    """Przelicza wektor wyszukiwania: tytul najwazniejszy, potem streszczenie,
-    tagi i systemy, na koncu tresc."""
+    """Przelicza wektor wyszukiwania: tytuł najważniejszy, potem streszczenie,
+    tagi i systemy, na końcu treść."""
     db.execute(
         update(WiedzaArtykul).where(WiedzaArtykul.id == art.id).values(szukaj=text(
             "setweight(to_tsvector('simple', :a), 'A') || "
@@ -436,10 +436,10 @@ def _dopisz_wersje(db: Session, ctx: TenantContext, art: WiedzaArtykul, operacja
 
 def zapisz(db: Session, ctx: TenantContext, dane: DaneArtykulu,
            art: WiedzaArtykul | None = None, opis_zmiany: str = "") -> tuple[WiedzaArtykul, WiedzaWersja | None]:
-    """Tworzy artykul albo zapisuje zmiany. Zwraca (artykul, nowa wersja albo None).
+    """Tworzy artykuł albo zapisuje zmiany. Zwraca (artykuł, nowa wersja albo None).
 
-    None znaczy "nic sie nie zmienilo" - wtedy nie powstaje wersja i nie
-    zmienia sie data modyfikacji.
+    None znaczy "nic się nie zmieniło" - wtedy nie powstaje wersja i nie
+    zmienia się data modyfikacji.
     """
     _sprawdz_polozenie(db, ctx, dane, art)
     nazwy = {p.id: p.nazwa for p in przestrzenie(db, ctx)}
@@ -483,12 +483,12 @@ def zapisz(db: Session, ctx: TenantContext, dane: DaneArtykulu,
         if stary != art.przeglad_do:
             zmiany["przeglad_do"] = {"old": _data(stary), "new": _data(art.przeglad_do)}
     if not zmiany:
-        # Autoflush jest wylaczony, a obiekty nie roznia sie od bazy -
+        # Autoflush jest wyłączony, a obiekty nie różnią się od bazy -
         # nic nie trafia do zapisu.
         return art, None
 
     if przenosiny:
-        # Podstrony jada razem ze strona - inaczej zostalyby w starej
+        # Podstrony jadą razem ze stroną - inaczej zostałyby w starej
         # przestrzeni ze wskazaniem na rodzica w nowej.
         dzieci = potomkowie(db, ctx, art.id)
         if dzieci:
@@ -509,7 +509,7 @@ def _data(dzien: date | None) -> str | None:
 
 
 def oznacz_przejrzany(db: Session, ctx: TenantContext, art: WiedzaArtykul) -> WiedzaWersja | None:
-    """Potwierdzenie, ze artykul jest aktualny - przesuwa termin przegladu."""
+    """Potwierdzenie, że artykuł jest aktualny - przesuwa termin przeglądu."""
     if not art.przeglad_co_mies:
         return None
     nowy_termin = _plus_miesiace(date.today(), art.przeglad_co_mies)
@@ -524,7 +524,7 @@ def oznacz_przejrzany(db: Session, ctx: TenantContext, art: WiedzaArtykul) -> Wi
 
 
 def usun(db: Session, ctx: TenantContext, art: WiedzaArtykul) -> WiedzaWersja:
-    """Usuniecie miekkie: artykul trafia do kosza razem z historia i plikami."""
+    """Usunięcie miękkie: artykuł trafia do kosza razem z historią i plikami."""
     art.usuniety_o, art.usunal = utcnow(), ctx.actor
     art.wersja += 1
     db.flush()
@@ -548,12 +548,12 @@ def wersje(db: Session, art: WiedzaArtykul) -> list[WiedzaWersja]:
 
 
 def tresc_w_wersji(db: Session, art: WiedzaArtykul, numer: int) -> str:
-    """Tresc artykulu po zapisaniu wersji ``numer``.
+    """Treść artykułu po zapisaniu wersji ``numer``.
 
-    Kazda zmiana tresci zapisuje tekst SPRZED zmiany, wiec tresc wersji N to
-    ``tresc_przed`` najblizszej pozniejszej wersji, ktora zmienila tresc -
-    albo biezaca tresc, gdy takiej nie ma. Jedno zapytanie, bez odtwarzania
-    artykulu krok po kroku.
+    Każda zmiana treści zapisuje tekst SPRZED zmiany, więc treść wersji N to
+    ``tresc_przed`` najbliższej późniejszej wersji, która zmieniła treść -
+    albo bieżąca treść, gdy takiej nie ma. Jedno zapytanie, bez odtwarzania
+    artykułu krok po kroku.
     """
     if numer >= art.wersja:
         return art.tresc
@@ -569,7 +569,7 @@ def tresc_w_wersji(db: Session, art: WiedzaArtykul, numer: int) -> str:
 
 def przywroc_tresc(db: Session, ctx: TenantContext, art: WiedzaArtykul,
                    numer: int) -> WiedzaWersja | None:
-    """Przywraca tresc z wersji ``numer`` jako NOWA wersje - historii nie nadpisujemy."""
+    """Przywraca treść z wersji ``numer`` jako NOWĄ wersję - historii nie nadpisujemy."""
     dane = dane_z_artykulu(art)
     dane.tresc = tresc_w_wersji(db, art, numer)
     _, wersja = zapisz(db, ctx, dane, art, f"Przywrócono treść wersji {numer}")
@@ -586,7 +586,7 @@ def dane_z_artykulu(art: WiedzaArtykul) -> DaneArtykulu:
     )
 
 
-# --- zalaczniki --------------------------------------------------------------------------
+# --- załączniki --------------------------------------------------------------------------
 
 def katalog_zalacznikow() -> Path:
     return Path(get_settings().wiedza_dir) / "zalaczniki"
@@ -600,8 +600,8 @@ _DOZWOLONE_ROZSZERZENIE = re.compile(r"^[a-z0-9]{1,8}$")
 
 
 def _rozszerzenie(nazwa: str, typ_mime: str | None) -> str:
-    """Rozszerzenie pliku na dysku - tylko litery i cyfry, nazwa od uzytkownika
-    nie dotyka systemu plikow."""
+    """Rozszerzenie pliku na dysku - tylko litery i cyfry, nazwa od użytkownika
+    nie dotyka systemu plików."""
     kandydat = Path(nazwa).suffix.lstrip(".").lower() or (
         (mimetypes.guess_extension(typ_mime or "") or "").lstrip("."))
     return f".{kandydat}" if _DOZWOLONE_ROZSZERZENIE.fullmatch(kandydat) else ".bin"
@@ -620,7 +620,7 @@ def zalacznik(db: Session, ctx: TenantContext, zalacznik_id: str) -> WiedzaZalac
 
 
 def plik_zalacznika(zal: WiedzaZalacznik) -> Path | None:
-    """Sciezka na dysku - pilnujemy, zeby nie wyszla poza katalog zalacznikow."""
+    """Ścieżka na dysku - pilnujemy, żeby nie wyszła poza katalog załączników."""
     korzen = katalog_zalacznikow().resolve()
     sciezka_pliku = (korzen / zal.sciezka).resolve()
     if korzen not in sciezka_pliku.parents:
@@ -633,13 +633,13 @@ class Plik:
     nazwa: str
     typ_mime: str | None
     dane: bytes
-    # Nadany z gory - obraz wklejony w edytorze ma adres w tresci, zanim
-    # powstanie wiersz zalacznika.
+    # Nadany z góry - obraz wklejony w edytorze ma adres w treści, zanim
+    # powstanie wiersz załącznika.
     id: str | None = None
 
 
-# Obraz wklejony w edytorze, ktory jeszcze nie jest zalacznikiem: edytor
-# wysyla go razem z formularzem, a w tresci zostawia ![opis](kb-obraz:N),
+# Obraz wklejony w edytorze, który jeszcze nie jest załącznikiem: edytor
+# wysyła go razem z formularzem, a w treści zostawia ![opis](kb-obraz:N),
 # gdzie N to numer pliku w polu "obrazy".
 _WKLEJONY_OBRAZ = re.compile(r"!\[([^\]\n]*)\]\(kb-obraz:(\d{1,3})\)")
 MAKS_OBRAZOW = 20
@@ -650,12 +650,12 @@ def adres_obrazu(zalacznik_id: str) -> str:
 
 
 def wklejone_obrazy(tresc: str, pliki: list[Plik]) -> tuple[str, list[Plik]]:
-    """Podmienia znaczniki ``kb-obraz:N`` na adresy przyszlych zalacznikow.
+    """Podmienia znaczniki ``kb-obraz:N`` na adresy przyszłych załączników.
 
-    Zwraca tresc i pliki do zapisania jako zalaczniki (z nadanym ``id``) -
-    tylko te, do ktorych tresc sie odwoluje. Znacznik bez pliku znika.
-    Plik musi byc obrazem, ktory portal umie pokazac (typ zgodny z poczatkiem
-    pliku) - inaczej w tresci bylby obrazek, ktorego nikt nie zobaczy.
+    Zwraca treść i pliki do zapisania jako załączniki (z nadanym ``id``) -
+    tylko te, do których treść się odwołuje. Znacznik bez pliku znika.
+    Plik musi być obrazem, który portal umie pokazać (typ zgodny z początkiem
+    pliku) - inaczej w treści byłby obrazek, którego nikt nie zobaczy.
     """
     uzyte: dict[int, Plik] = {}
 
@@ -679,10 +679,10 @@ def wklejone_obrazy(tresc: str, pliki: list[Plik]) -> tuple[str, list[Plik]]:
 
 
 def bez_wklejonych_obrazow(tresc: str) -> tuple[str, bool]:
-    """Tresc bez znacznikow ``kb-obraz:N`` i informacja, czy jakis byl.
+    """Treść bez znaczników ``kb-obraz:N`` i informacja, czy jakiś był.
 
-    Formularz pokazany ponownie po bledzie nie ma juz plikow - znacznik
-    wskazywalby na nic.
+    Formularz pokazany ponownie po błędzie nie ma już plików - znacznik
+    wskazywałby na nic.
     """
     wynik, ile = _WKLEJONY_OBRAZ.subn("", tresc or "")
     return wynik, bool(ile)
@@ -690,10 +690,10 @@ def bez_wklejonych_obrazow(tresc: str) -> tuple[str, bool]:
 
 def dodaj_zalaczniki(db: Session, ctx: TenantContext, art: WiedzaArtykul,
                      pliki: list[Plik], wersja: WiedzaWersja | None = None) -> WiedzaWersja | None:
-    """Zapisuje pliki na dysk i opisuje je w bazie - jedna wersja na wysylke.
+    """Zapisuje pliki na dysk i opisuje je w bazie - jedna wersja na wysyłkę.
 
-    ``wersja`` - wersja powstala przy tym samym zapisie (obrazy wklejone
-    w edytorze): zalaczniki dopisujemy do niej zamiast tworzyc kolejna.
+    ``wersja`` - wersja powstała przy tym samym zapisie (obrazy wklejone
+    w edytorze): załączniki dopisujemy do niej zamiast tworzyć kolejna.
     """
     pliki = [p for p in pliki if p.nazwa and p.dane]
     if not pliki:
@@ -717,7 +717,7 @@ def dodaj_zalaczniki(db: Session, ctx: TenantContext, art: WiedzaArtykul,
     db.flush()
     po = [z.nazwa for z in zalaczniki(db, art)]
     if wersja is not None:
-        # Nowy slownik, nie zmiana w miejscu - inaczej SQLAlchemy nie zauwazy
+        # Nowy słownik, nie zmiana w miejscu - inaczej SQLAlchemy nie zauważy
         # zmiany w kolumnie JSON.
         wersja.zmiany = {**(wersja.zmiany or {}), "zalaczniki": {"old": przed, "new": po}}
         return wersja
@@ -729,11 +729,11 @@ def dodaj_zalaczniki(db: Session, ctx: TenantContext, art: WiedzaArtykul,
 
 def usun_zalacznik(db: Session, ctx: TenantContext, art: WiedzaArtykul,
                    zal: WiedzaZalacznik) -> Path | None:
-    """Usuwa zalacznik z bazy i dopisuje wersje. Zwraca plik do skasowania.
+    """Usuwa załącznik z bazy i dopisuje wersje. Zwraca plik do skasowania.
 
-    Plik kasuje wywolujacy DOPIERO po zatwierdzeniu transakcji: skasowany
-    przed commitem, ktory sie nie powiodl, zostawilby wiersz bez pliku.
-    Odwrotna kolejnosc zostawia w najgorszym razie sierote na dysku.
+    Plik kasuje wywołujący DOPIERO po zatwierdzeniu transakcji: skasowany
+    przed commitem, który się nie powiódł, zostawiłby wiersz bez pliku.
+    Odwrotna kolejność zostawia w najgorszym razie sierotę na dysku.
     """
     przed = [z.nazwa for z in zalaczniki(db, art)]
     plik = plik_zalacznika(zal)
@@ -760,8 +760,8 @@ class Filtr:
 
 
 def szukaj(db: Session, ctx: TenantContext, filtr: Filtr, limit: int = 300) -> list[WiedzaArtykul]:
-    """Lista artykulow z filtrami. Tekst szuka w tytule, streszczeniu,
-    tagach, systemach i tresci - bez wzgledu na polskie znaki."""
+    """Lista artykułów z filtrami. Tekst szuka w tytule, streszczeniu,
+    tagach, systemach i treści - bez względu na polskie znaki."""
     zapytanie = _zapytanie(ctx)
     zapytanie_ts = tresc_mod.tsquery(filtr.q)
     if filtr.q and zapytanie_ts is None:
@@ -779,8 +779,8 @@ def szukaj(db: Session, ctx: TenantContext, filtr: Filtr, limit: int = 300) -> l
     if filtr.tag:
         zapytanie = zapytanie.where(WiedzaArtykul.id.in_(_z_wpisem(SLOWNIK_WIEDZY_TAG, filtr.tag)))
     if filtr.system:
-        # System jak w poprzednim systemie: artykuly z ta nazwa na liscie
-        # systemow ORAZ artykuly, ktorych warunki obejmuja maszyne o tej nazwie.
+        # System jak w poprzednim systemie: artykuły z tą nazwą na liście
+        # systemów ORAZ artykuły, których warunki obejmują maszynę o tej nazwie.
         z_regul = [t.artykul_id for t in dopasowanie.trafienia(
             db, ctx.tenant_id, asset_ids=_maszyny_o_nazwie(db, ctx, filtr.system))]
         zapytanie = zapytanie.where(or_(
@@ -810,7 +810,7 @@ def _maszyny_o_nazwie(db: Session, ctx: TenantContext, nazwa: str) -> list[str]:
 
 
 def wlasciciele(db: Session, ctx: TenantContext) -> list[str]:
-    """Konta, ktore moga byc wlascicielem artykulu: konta firmy piszace."""
+    """Konta, które mogą być właścicielem artykułu: konta firmy piszące."""
     return list(db.execute(select(PortalUser.email).where(
         PortalUser.tenant_id == ctx.tenant_id, PortalUser.is_active.is_(True),
     ).order_by(PortalUser.email)).scalars())

@@ -1,4 +1,4 @@
-{# Wspolne klocki bazy wiedzy. #}
+{# Wspólne klocki bazy wiedzy. #}
 
 {% macro kategoria(a) -%}
 <span class="kb-kategoria kb-kat-{{ a.kategoria }}" title="{{ a.etykieta_kategorii }}">{{ a.krotka_kategoria }}</span>
@@ -11,8 +11,8 @@
 {%- endmacro %}
 
 {#
-  Drzewo stron przestrzeni. Rekurencja w makrze: Jinja nie ma petli po
-  drzewie, a glebokosc jest ograniczona tym, jak ludzie ukladaja strony.
+  Drzewo stron przestrzeni. Rekurencja w makrze: Jinja nie ma pętli po
+  drzewie, a głębokość jest ograniczona tym, jak ludzie układają strony.
 #}
 {% macro drzewo(wezly, aktywny='') -%}
 <ul>

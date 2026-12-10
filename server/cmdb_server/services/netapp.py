@@ -1,13 +1,13 @@
 """NetApp ONTAP: zapis odczytu klastra do ewidencji.
 
-Konfiguracja polaczenia, polityka dla agenta, test i "Odczytaj teraz" ida
+Konfiguracja połączenia, polityka dla agenta, test i "Odczytaj teraz" idą
 ta sama droga co wirtualizacja (services/nutanix.py, dostawca "netapp").
-Jak przy Cephie (services/ceph.py): klaster to jeden zasob rodzaju "magazyn"
-(pamiec masowa), a wezly, agregaty, SVM, wolumeny, LUN-y, dyski, polki,
-interfejsy i SnapMirror sa jego szczegolami w obiekcie odczytu.
+Jak przy Cephie (services/ceph.py): klaster to jeden zasób rodzaju "magazyn"
+(pamięć masowa), a węzły, agregaty, SVM, wolumeny, LUN-y, dyski, półki,
+interfejsy i SnapMirror są jego szczegółami w obiekcie odczytu.
 
 Klaster identyfikuje UUID ONTAP. Nazwa w ewidencji to nazwa klastra z ONTAP
-(np. "pod01-netapp01"), a gdy jej brak - nazwa polaczenia.
+(np. "pod01-netapp01"), a gdy jej brak - nazwa połączenia.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ TYP = "magazyn"     # Asset.typ
 
 def synchronizuj(db: Session, czytnik: Asset, wynik, dostawca: str = NETAPP, przestrzen: str = "",
                  pol: WirtualizacjaPolaczenie | None = None) -> dict:
-    """Przeklada udany odczyt ONTAP na zasob klastra."""
+    """Przekłada udany odczyt ONTAP na zasób klastra."""
     tenant_id = czytnik.tenant_id
     rodzaje.zapewnij_rodzaj(db, tenant_id, TYP)
     teraz = utcnow()
@@ -87,7 +87,7 @@ def synchronizuj(db: Session, czytnik: Asset, wynik, dostawca: str = NETAPP, prz
 
 
 def klastry(db: Session, tenant_id: str, zrodlo: WirtualizacjaPolaczenie | None = None) -> list[dict]:
-    """Klastry NetApp dla strony Wirtualizacja (sekcja Pamiec masowa)."""
+    """Klastry NetApp dla strony Wirtualizacja (sekcja Pamięć masowa)."""
     warunki = [NutanixObiekt.tenant_id == tenant_id, NutanixObiekt.zniknal_o.is_(None),
                NutanixObiekt.dostawca == NETAPP, NutanixObiekt.rodzaj == RODZAJ]
     if zrodlo is not None:

@@ -1,19 +1,19 @@
-"""Co helpdesk robi z przychodzaca wiadomoscia.
+"""Co helpdesk robi z przychodzącą wiadomością.
 
-Skrzynka jest jedna i wspolna dla wszystkich klientow, wiec kazdy mail trzeba
-najpierw zakwalifikowac. Kolejnosc pytan nie jest dowolna:
+Skrzynka jest jedna i wspólna dla wszystkich klientów, więc każdy mail trzeba
+najpierw zakwalifikować. Kolejność pytań nie jest dowolna:
 
-1. Czy to odpowiedz w istniejacym watku? Wtedy firma i numer sa juz znane
-   i nie ma czego rozpoznawac - nawet gdy klient napisze z innego adresu.
-2. Czy domena nadawcy wskazuje firme? Wtedy powstaje nowe zgloszenie.
-3. Nie wskazuje - wiadomosc czeka w nierozpoznanych i nikt nie dostaje
+1. Czy to odpowiedź w istniejącym wątku? Wtedy firma i numer są już znane
+   i nie ma czego rozpoznawać - nawet gdy klient napisze z innego adresu.
+2. Czy domena nadawcy wskazuje firmę? Wtedy powstaje nowe zgłoszenie.
+3. Nie wskazuje - wiadomość czeka w nierozpoznanych i nikt nie dostaje
    odpowiedzi.
 
-Rozpoznawanie jest tu oddzielone od IMAP-a i od bazy w tym sensie, ze
-``przeczytaj`` przerabia surowa wiadomosc na fakty, a ``zakwalifikuj``
-podejmuje decyzje. Dzieki temu obie da sie sprawdzic testem na zwyklym
-napisie, bez serwera pocztowego - a to jest jedyny sposob, zeby test
-odpowiedzi klienta w ogole byl mozliwy.
+Rozpoznawanie jest tu oddzielone od IMAP-a i od bazy w tym sensie, że
+``przeczytaj`` przerabia surowa wiadomość na fakty, a ``zakwalifikuj``
+podejmuje decyzje. Dzięki temu obie da się sprawdzić testem na zwykłym
+napisie, bez serwera pocztowego - a to jest jedyny sposób, żeby test
+odpowiedzi klienta w ogóle był możliwy.
 """
 from __future__ import annotations
 
@@ -49,9 +49,9 @@ from . import helpdesk
 
 log = logging.getLogger(__name__)
 
-# Naglowki, po ktorych poznaje sie wiadomosc wysylana przez automat.
-# Odpowiadanie na nie konczy sie petla dwoch systemow piszacych do siebie
-# w kolko, a takiej korespondencji nikt nie przerwie w nocy.
+# Nagłówki, po których poznaje się wiadomość wysyłana przez automat.
+# Odpowiadanie na nie kończy się pętla dwóch systemów piszących do siebie
+# w kółko, a takiej korespondencji nikt nie przerwie w nocy.
 NAGLOWKI_AUTOMATU = (
     "auto-submitted",       # RFC 3834 - wszystko poza "no" znaczy automat
     "x-autoreply",
@@ -60,20 +60,20 @@ NAGLOWKI_AUTOMATU = (
 )
 NADAWCY_AUTOMATU = ("mailer-daemon@", "postmaster@", "noreply@", "no-reply@")
 
-# Ile dni wstecz szukamy zgloszenia po samym nadawcy i temacie. Klient bywa
+# Ile dni wstecz szukamy zgłoszenia po samym nadawcy i temacie. Klient bywa
 # uprzejmy i pisze "jeszcze raz w tej samej sprawie" bez cytowania numeru;
-# po tygodniu ta sama fraza znaczy juz zwykle nowa sprawe.
+# po tygodniu ta sama fraza znaczy już zwykle nową sprawę.
 DNI_DOPASOWANIA_TEMATU = 7
 
 _PREFIKSY_ODPOWIEDZI = re.compile(r"^(?:\s*(?:re|odp|fw|fwd|pd)\s*:\s*)+", re.IGNORECASE)
 
 
 def _tekst_naglowka(wartosc) -> str:
-    """Naglowek rozkodowany do zwyklego napisu.
+    """Nagłówek rozkodowany do zwykłego napisu.
 
     Temat po polsku przychodzi zakodowany (=?UTF-8?B?...?=) i bez rozkodowania
-    trafialby w takiej postaci na liste zgloszen - a numer w temacie schowany
-    w base64 nie dopasowalby sie do niczego.
+    trafiałby w takiej postaci na listę zgłoszeń - a numer w temacie schowany
+    w base64 nie dopasowałby się do niczego.
     """
     if wartosc is None:
         return ""
@@ -84,11 +84,11 @@ def _tekst_naglowka(wartosc) -> str:
 
 
 def _tresc(wiadomosc: EmailMessage) -> str:
-    """Tresc jako czysty tekst.
+    """Treść jako czysty tekst.
 
-    Bierzemy czesc text/plain, a gdy jej nie ma - html odarty ze znacznikow.
-    Zalaczniki zbiera osobna funkcja; tu chodzi o to, zeby ich obecnosc nie
-    przeszkodzila w odczytaniu tresci.
+    Bierzemy część text/plain, a gdy jej nie ma - html odarty ze znaczników.
+    Załączniki zbiera osobna funkcja; tu chodzi o to, żeby ich obecność nie
+    przeszkodziła w odczytaniu treści.
     """
     czesc = None
     if wiadomosc.is_multipart():
@@ -111,13 +111,13 @@ def _tresc(wiadomosc: EmailMessage) -> str:
 
 
 def _bez_prefiksow(temat: str) -> str:
-    """Temat bez "Re:", "Odp:" i "Fwd:" - do porownywania watkow."""
+    """Temat bez "Re:", "Odp:" i "Fwd:" - do porównywania wątków."""
     return _PREFIKSY_ODPOWIEDZI.sub("", temat or "").strip()
 
 
 @dataclass(frozen=True)
 class Zalacznik:
-    """Plik z wiadomosci. Nazwa pochodzi od klienta, wiec jest tylko opisem."""
+    """Plik z wiadomości. Nazwa pochodzi od klienta, więc jest tylko opisem."""
 
     nazwa: str
     typ_mime: str | None
@@ -130,7 +130,7 @@ class Zalacznik:
 
 @dataclass(frozen=True)
 class Wiadomosc:
-    """Fakty wyjete z surowego maila. Bez ocen i bez decyzji."""
+    """Fakty wyjęte z surowego maila. Bez ocen i bez decyzji."""
 
     nadawca: str
     nadawca_nazwa: str | None
@@ -196,20 +196,20 @@ def przeczytaj(surowa: bytes) -> Wiadomosc:
 
 
 def _zalaczniki(wiadomosc: EmailMessage) -> tuple[Zalacznik, ...]:
-    """Pliki z wiadomosci, bez czesci tekstowych skladajacych sie na tresc.
+    """Pliki z wiadomości, bez części tekstowych składających się na treść.
 
-    Zbyt duzy plik pomijamy z ostrzezeniem w dzienniku, ale reszty wiadomosci
-    nie odrzucamy: zgloszenie z trescia i bez jednego zalacznika jest lepsze
-    niz brak zgloszenia.
+    Zbyt duży plik pomijamy z ostrzeżeniem w dzienniku, ale reszty wiadomości
+    nie odrzucamy: zgłoszenie z treścią i bez jednego załącznika jest lepsze
+    niż brak zgłoszenia.
     """
     if not wiadomosc.is_multipart():
         return ()
 
     limit = get_settings().helpdesk_zalacznik_mb * 1024 * 1024
     zebrane: list[Zalacznik] = []
-    # Obraz wklejony w HTML lezy zwykle w multipart/related wewnatrz
+    # Obraz wklejony w HTML leży zwykle w multipart/related wewnątrz
     # multipart/alternative. iter_attachments() widzi tylko jeden poziom
-    # i pomija te galezie jako tresc wiadomosci, razem z ich obrazami.
+    # i pomija te gałęzie jako treść wiadomości, razem z ich obrazami.
     pozostale = list(reversed(list(wiadomosc.iter_parts())))
     while pozostale:
         czesc = pozostale.pop()
@@ -225,7 +225,7 @@ def _zalaczniki(wiadomosc: EmailMessage) -> tuple[Zalacznik, ...]:
             continue
         if len(dane) > limit:
             log.warning(
-                "pomijam zalacznik %s (%d B) - powyzej limitu %d B",
+                "pomijam załącznik %s (%d B) - powyżej limitu %d B",
                 czesc.get_filename(), len(dane), limit,
             )
             continue
@@ -242,7 +242,7 @@ def _czy_automat(wiadomosc, nadawca: str) -> bool:
         wartosc = wiadomosc.get(naglowek)
         if wartosc is None:
             continue
-        # RFC 3834: "no" znaczy, ze wiadomosc napisal czlowiek.
+        # RFC 3834: "no" znaczy, że wiadomość napisał człowiek.
         if naglowek == "auto-submitted" and str(wartosc).strip().lower() == "no":
             continue
         return True
@@ -261,10 +261,10 @@ DECYZJA_ZIGNORUJ = "zignoruj"
 
 @dataclass(frozen=True)
 class Kwalifikacja:
-    """Co zrobic z wiadomoscia i dlaczego.
+    """Co zrobić z wiadomością i dlaczego.
 
-    Powod nie jest ozdoba: przy pytaniu "czemu ten mail nie zalozyl
-    zgloszenia" jest jedyna odpowiedzia, ktora nie wymaga zgadywania.
+    Powód nie jest ozdoba: przy pytaniu "czemu ten mail nie założył
+    zgłoszenia" jest jedyną odpowiedzią, która nie wymaga zgadywania.
     """
 
     decyzja: str
@@ -274,7 +274,7 @@ class Kwalifikacja:
 
 
 def zakwalifikuj(db: Session, wiadomosc: Wiadomosc) -> Kwalifikacja:
-    """Decyzja o jednej wiadomosci. Niczego nie zapisuje."""
+    """Decyzja o jednej wiadomości. Niczego nie zapisuje."""
     if not wiadomosc.nadawca or "@" not in wiadomosc.nadawca:
         return Kwalifikacja(DECYZJA_ZIGNORUJ, "wiadomość bez czytelnego nadawcy")
 
@@ -295,9 +295,9 @@ def zakwalifikuj(db: Session, wiadomosc: Wiadomosc) -> Kwalifikacja:
     firma = helpdesk.firma_dla_adresu(db, wiadomosc.nadawca)
     if firma is not None:
         if wiadomosc.automat:
-            # Autoodpowiedz z domeny klienta nie jest zgloszeniem. Zakladanie
-            # zgloszen z "Jestem na urlopie do 15 wrzesnia" konczy sie tablica
-            # pelna spraw, ktorych nikt nie zglaszal.
+            # Autoodpowiedź z domeny klienta nie jest zgłoszeniem. Zakładanie
+            # zgłoszeń z "Jestem na urlopie do 15 września" kończy się tablica
+            # pełna spraw, których nikt nie zgłaszał.
             return Kwalifikacja(
                 DECYZJA_NIEROZPOZNANA,
                 "wiadomość automatyczna z domeny klienta - nie zakłada zgłoszenia",
@@ -314,12 +314,12 @@ def zakwalifikuj(db: Session, wiadomosc: Wiadomosc) -> Kwalifikacja:
 
 
 def dopasuj_watek(db: Session, wiadomosc: Wiadomosc) -> Zgloszenie | None:
-    """Zgloszenie, do ktorego nalezy ta wiadomosc.
+    """Zgłoszenie, do którego należy ta wiadomość.
 
-    Trzy proby, od najpewniejszej: naglowki watku, numer w temacie, wreszcie
+    Trzy próby, od najpewniejszej: nagłówki wątku, numer w temacie, wreszcie
     ten sam nadawca z tym samym tematem w otwartej sprawie sprzed tygodnia.
-    Ostatnia jest najslabsza i dlatego jest ostatnia - ale bez niej klient,
-    ktory skasuje numer z tematu i odpowie z telefonu, zaklada duplikat.
+    Ostatnia jest najsłabsza i dlatego jest ostatnia - ale bez niej klient,
+    który skasuje numer z tematu i odpowie z telefonu, zakłada duplikat.
     """
     znaczniki = [z for z in (wiadomosc.in_reply_to, *wiadomosc.references) if z]
     if znaczniki:
@@ -373,9 +373,9 @@ def domena_ignorowana(db: Session, domena: str) -> IgnorowanaDomena | None:
 
 
 def ignoruj_domene(db: Session, domena: str, zalozyl: str | None = None) -> IgnorowanaDomena:
-    """Zaklada regule. Domeny nalezacej do firmy nie da sie zignorowac.
+    """Zakłada regule. Domeny należącej do firmy nie da się zignorować.
 
-    Bez tego zastrzezenia jedno klikniecie zamykaloby droge zgloszeniom
+    Bez tego zastrzeżenia jedno kliknięcie zamykałoby drogę zgłoszeniom
     klienta - po cichu, bo nikt nie dostaje odpowiedzi o odrzuceniu.
     """
     czysta = helpdesk.normalizuj_domene(domena)
@@ -401,7 +401,7 @@ def ignoruj_domene(db: Session, domena: str, zalozyl: str | None = None) -> Igno
 
 
 def przywroc_domene(db: Session, domena: str) -> bool:
-    """Zdejmuje regule. Wiadomosci juz przechwycone zostaja tam, gdzie sa."""
+    """Zdejmuje regule. Wiadomości już przechwycone zostają tam, gdzie są."""
     regula = domena_ignorowana(db, domena)
     if regula is None:
         return False
@@ -410,10 +410,10 @@ def przywroc_domene(db: Session, domena: str) -> bool:
 
 
 def odnotuj_przechwycenie(db: Session, regula: IgnorowanaDomena) -> None:
-    """Licznik przy regule - po nim widac pomylke.
+    """Licznik przy regule - po nim widać pomyłkę.
 
-    Regula, ktora przechwycila 200 wiadomosci w tydzien, albo trafia idealnie,
-    albo zjada czyjas poczte. Bez licznika nie widac ani jednego, ani drugiego.
+    Reguła, która przechwyciła 200 wiadomości w tydzień, albo trafia idealnie,
+    albo zjada czyjaś pocztę. Bez licznika nie widać ani jednego, ani drugiego.
     """
     regula.przechwycone += 1
     regula.ostatnia_wiadomosc = utcnow()
@@ -424,10 +424,10 @@ def odnotuj_przechwycenie(db: Session, regula: IgnorowanaDomena) -> None:
 def zapisz_nierozpoznana(
     db: Session, wiadomosc: Wiadomosc, *, stan: str = NIEROZPOZNANA_CZEKA
 ):
-    """Odklada wiadomosc na liste do przejrzenia (albo od razu do zignorowanych).
+    """Odkłada wiadomość na listę do przejrzenia (albo od razu do zignorowanych).
 
-    Duplikatow nie zakladamy: ten sam Message-ID moze przyjsc drugi raz, gdy
-    pobieranie przerwie sie po odczycie, a przed oznaczeniem wiadomosci.
+    Duplikatów nie zakładamy: ten sam Message-ID może przyjść drugi raz, gdy
+    pobieranie przerwie się po odczycie, a przed oznaczeniem wiadomości.
     """
     from ..models import NierozpoznanaWiadomosc
 
@@ -457,19 +457,19 @@ def zapisz_nierozpoznana(
 
 
 def _po_odpowiedzi_klienta(db: Session, zgloszenie: Zgloszenie) -> None:
-    """Odpowiedz klienta wraca pilka na strone technika.
+    """Odpowiedź klienta wraca piłka na stronę technika.
 
-    Zamkniete: sprawa otwiera sie z powrotem. Zamkniete zgloszenia sa poza
-    tablica, wiec wiadomosc doklejona do takiego watku nie trafilaby nikomu
-    na oczy - sprawa wygladalaby na zalatwiona, a klient czekalby na
-    odpowiedz, ktorej nikt nie pisze.
+    Zamknięte: sprawa otwiera się z powrotem. Zamknięte zgłoszenia są poza
+    tablicą, więc wiadomość doklejona do takiego wątku nie trafiłaby nikomu
+    na oczy - sprawa wyglądałaby na załatwiona, a klient czekałby na
+    odpowiedź, której nikt nie pisze.
 
-    Oczekuje: czekalismy wlasnie na te wiadomosc, wiec zgloszenie wraca do
-    realizacji. Bez tego "Oczekuje" zbieralo by sprawy, na ktore klient juz
-    odpisal, i technik musialby przegladac te kolumne recznie.
+    Oczekuje: czekaliśmy właśnie na te wiadomość, więc zgłoszenie wraca do
+    realizacji. Bez tego "Oczekuje" zbierałoby sprawy, na które klient już
+    odpisał, i technik musiałby przeglądać te kolumnę ręcznie.
 
-    Nowe i W trakcie zostawiamy: dopisek klienta do sprawy, ktorej nikt
-    jeszcze nie wzial, nie robi z niej sprawy w toku.
+    Nowe i W trakcie zostawiamy: dopisek klienta do sprawy, której nikt
+    jeszcze nie wziął, nie robi z niej sprawy w toku.
     """
     if zgloszenie.status == STATUS_ZAMKNIETE:
         helpdesk.zdarzenie(
@@ -484,11 +484,11 @@ def _po_odpowiedzi_klienta(db: Session, zgloszenie: Zgloszenie) -> None:
         helpdesk.zmien_status(db, zgloszenie, STATUS_W_TRAKCIE, autor="system")
 
 
-# --- zalaczniki na dysku ----------------------------------------------------
+# --- załączniki na dysku ----------------------------------------------------
 
-# Typy, ktore pokazujemy w watku jako obrazek. Swiadomie waskie: PNG/JPEG/GIF
-# i WEBP nie potrafia niczego wykonac w przegladarce. SVG POTRAFI (nosi skrypty),
-# wiec zostaje plikiem do pobrania, mimo ze jest obrazkiem.
+# Typy, które pokazujemy w wątku jako obrazek. Świadomie wąskie: PNG/JPEG/GIF
+# i WEBP nie potrafią niczego wykonać w przeglądarce. SVG POTRAFI (nosi skrypty),
+# więc zostaje plikiem do pobrania, mimo że jest obrazkiem.
 TYPY_PODGLADU: dict[str, bytes] = {
     "image/png": b"\x89PNG\r\n\x1a\n",
     "image/jpeg": b"\xff\xd8\xff",
@@ -498,12 +498,12 @@ TYPY_PODGLADU: dict[str, bytes] = {
 
 
 def do_podgladu(typ_mime: str | None, poczatek: bytes) -> str | None:
-    """Typ, ktorym wolno podac ten plik przegladarce - albo None.
+    """Typ, którym wolno podać ten plik przeglądarce - albo None.
 
-    Nie wierzymy samemu naglowkowi z maila: typ deklaruje nadawca, a plik
-    nazwany "image/png" moze byc czymkolwiek. Zgodny musi byc TAKZE poczatek
-    pliku. Przy niezgodnosci zostaje pobranie - nic nie ginie, a nic obcego
-    nie wyswietli sie w przegladarce technika.
+    Nie wierzymy samemu nagłówkowi z maila: typ deklaruje nadawca, a plik
+    nazwany "image/png" może być czymkolwiek. Zgodny musi być TAKŻE początek
+    pliku. Przy niezgodności zostaje pobranie - nic nie ginie, a nic obcego
+    nie wyświetli się w przeglądarce technika.
     """
     znacznik = TYPY_PODGLADU.get((typ_mime or "").split(";")[0].strip().lower())
     if znacznik is None or not poczatek.startswith(znacznik):
@@ -521,9 +521,9 @@ _DOZWOLONE_ROZSZERZENIE = re.compile(r"^[a-z0-9]{1,8}$")
 def _rozszerzenie(zalacznik: Zalacznik) -> str:
     """Rozszerzenie pliku na dysku. Bierzemy je z typu MIME albo z nazwy.
 
-    Nazwa od klienta nie dotyka systemu plikow - moze zawierac sciezke,
-    dwukropek albo sto znakow. Rozszerzenie przepuszczamy tylko wtedy, gdy
-    sklada sie z liter i cyfr.
+    Nazwa od klienta nie dotyka systemu plików - może zawierać ścieżkę,
+    dwukropek albo sto znaków. Rozszerzenie przepuszczamy tylko wtedy, gdy
+    składa się z liter i cyfr.
     """
     z_typu = mimetypes.guess_extension(zalacznik.typ_mime or "") or ""
     kandydat = (z_typu or Path(zalacznik.nazwa).suffix).lstrip(".").lower()
@@ -536,9 +536,9 @@ def zapisz_zalaczniki(
     """Zapisuje pliki na dysk i opisuje je w bazie.
 
     Nazwa pliku na dysku powstaje z identyfikatora wpisu i licznika - nazwa
-    z maila zostaje wylacznie jako opis. Blad zapisu jednego pliku nie moze
-    przewrocic calego odbioru poczty: wiadomosc jest juz w bazie i wazniejsza
-    od zalacznika.
+    z maila zostaje wyłącznie jako opis. Błąd zapisu jednego pliku nie może
+    przewrócić całego odbioru poczty: wiadomość jest już w bazie i ważniejsza
+    od załącznika.
     """
     if not zalaczniki:
         return []
@@ -551,7 +551,7 @@ def zapisz_zalaczniki(
             katalog.mkdir(parents=True, exist_ok=True)
             (katalog_zalacznikow() / wzgledna).write_bytes(zalacznik.dane)
         except OSError as blad:
-            log.error("nie zapisalem zalacznika %s: %s", zalacznik.nazwa, blad)
+            log.error("nie zapisałem załącznika %s: %s", zalacznik.nazwa, blad)
             continue
 
         wpis_zalacznika = ZalacznikWpisu(
@@ -570,15 +570,15 @@ def zapisz_zalaczniki(
 
 
 def przyjmij(db: Session, wiadomosc: Wiadomosc) -> Kwalifikacja:
-    """Kwalifikuje wiadomosc i zapisuje jej skutek. Nic nie wysyla.
+    """Kwalifikuje wiadomość i zapisuje jej skutek. Nic nie wysyła.
 
-    Wysylka potwierdzenia jest osobnym krokiem, bo zapis do bazy musi sie udac
-    niezaleznie od tego, czy serwer SMTP akurat odpowiada.
+    Wysyłka potwierdzenia jest osobnym krokiem, bo zapis do bazy musi się udać
+    niezależnie od tego, czy serwer SMTP akurat odpowiada.
     """
     wynik = zakwalifikuj(db, wiadomosc)
 
     if wynik.zgloszenie is not None:
-        # Transfer i odbior tej samej sprawy nie moga przeplatac swoich zapisow.
+        # Transfer i odbiór tej samej sprawy nie mogą przeplatać swoich zapisów.
         db.flush()
         db.execute(select(Zgloszenie).where(Zgloszenie.id == wynik.zgloszenie.id)
                    .with_for_update().execution_options(populate_existing=True)).scalar_one()

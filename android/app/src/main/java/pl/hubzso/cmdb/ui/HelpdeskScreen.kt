@@ -100,16 +100,16 @@ import pl.hubzso.cmdb.data.opisPliku
 import pl.hubzso.cmdb.data.opisRozmiaru
 
 /**
- * Ekrany helpdesku: lista zgloszen, karta, rozmowa i formularz nowego
- * zgloszenia.
+ * Ekrany helpdesku: lista zgłoszeń, karta, rozmowa i formularz nowego
+ * zgłoszenia.
  *
- * Dwie rzeczy z projektu graficznego nie maja odpowiednika w danych i nie
- * udajemy, ze maja: priorytet zgloszenia i termin SLA. CMDB ich nie zna -
- * zgloszenie ma status, rodzaj i historie wiadomosci. W miejscu priorytetu
- * pokazujemy rodzaj sprawy, a w miejscu licznika SLA to, co system naprawde
- * wie: od kiedy sprawa czeka na NASZA odpowiedz (ostatnie slowo nalezy do
- * klienta). Wymyslony licznik wygladalby jak zobowiazanie, ktorego nikt nie
- * podjal.
+ * Dwie rzeczy z projektu graficznego nie mają odpowiednika w danych i nie
+ * udajemy, że mają: priorytet zgłoszenia i termin SLA. CMDB ich nie zna -
+ * zgłoszenie ma status, rodzaj i historie wiadomości. W miejscu priorytetu
+ * pokazujemy rodzaj sprawy, a w miejscu licznika SLA to, co system naprawdę
+ * wie: od kiedy sprawa czeka na NASZA odpowiedź (ostatnie słowo należy do
+ * klienta). Wymyślony licznik wyglądałby jak zobowiązanie, którego nikt nie
+ * podjął.
  */
 internal enum class HelpdeskView { LIST, TICKET, THREAD, NEW }
 
@@ -132,7 +132,7 @@ private val ZAKRESY = listOf(
     }
 }
 
-// --- lista zgloszen ---------------------------------------------------------
+// --- lista zgłoszeń ---------------------------------------------------------
 
 @Composable internal fun HelpdeskListScreen(
     state: HelpdeskState,
@@ -154,8 +154,8 @@ private val ZAKRESY = listOf(
             runCatching { fokus.requestFocus() }
         }
     }
-    // Nazwa firmy przy zgloszeniu ma sens tylko wtedy, gdy konto obsluguje
-    // ich kilka - przy jednej byloby to to samo slowo w kazdym wierszu.
+    // Nazwa firmy przy zgłoszeniu ma sens tylko wtedy, gdy konto obsługuje
+    // ich kilka - przy jednej byłoby to to samo słowo w każdym wierszu.
     val wieleFirm = (state.catalog?.tenants?.size ?: 0) > 1
 
     LazyColumn(
@@ -321,7 +321,7 @@ private val ZAKRESY = listOf(
     }
 }
 
-// --- karta zgloszenia -------------------------------------------------------
+// --- karta zgłoszenia -------------------------------------------------------
 
 @Composable internal fun HelpdeskTicketScreen(
     detail: TicketDetail,
@@ -380,8 +380,8 @@ private val ZAKRESY = listOf(
             }
         }
         item {
-            // Miejsce, w ktorym projekt pokazuje licznik SLA. System go nie ma,
-            // wiec stoi tu jedyna prawdziwa pilnosc: od kiedy klient czeka.
+            // Miejsce, w którym projekt pokazuje licznik SLA. System go nie ma,
+            // więc stoi tu jedyna prawdziwa pilność: od kiedy klient czeka.
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 PasekCzekania(detail)
                 if (opis.isNotBlank()) {
@@ -665,8 +665,8 @@ private val ZAKRESY = listOf(
         onSearchAssets(szukaj)
     }
     val podpiety = detail.ticket.assets.map { it.id }.toSet()
-    // Sprzet zglaszajacego na gorze listy: to on jest szukany w wiekszosci
-    // zgloszen, a wpisywanie nazwy hosta na telefonie jest karą.
+    // Sprzęt zgłaszającego na górze listy: to on jest szukany w większości
+    // zgłoszeń, a wpisywanie nazwy hosta na telefonie jest karą.
     val propozycje = (detail.candidates + assetPicker).distinctBy { it.id }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -737,8 +737,8 @@ private val ZAKRESY = listOf(
     val pliki = remember { mutableStateListOf<WybranyPlik>() }
     val lista = rememberLazyListState()
     LaunchedEffect(mutationVersion) { tresc = ""; pliki.clear() }
-    // Nad wpisami jest jeszcze naglowek watku, wiec ostatnia wiadomosc ma
-    // indeks rowny ich liczbie.
+    // Nad wpisami jest jeszcze nagłówek wątku, więc ostatnia wiadomość ma
+    // indeks równy ich liczbie.
     LaunchedEffect(detail.entries.size) {
         if (detail.entries.isNotEmpty()) lista.scrollToItem(detail.entries.size)
     }
@@ -899,8 +899,8 @@ private val ZAKRESY = listOf(
                     }
                 }
             }
-            // Odpowiedz, ktora nie wyszla, wyglada w watku tak samo jak wyslana -
-            // i to jest najgorszy moment, zeby technik sie pomylil.
+            // Odpowiedź, która nie wyszła, wygląda w wątku tak samo jak wysłana -
+            // i to jest najgorszy moment, żeby technik się pomylił.
             val blad = wpis.error
             if (!blad.isNullOrBlank()) Text(
                 "Nie wyszło: $blad",
@@ -917,7 +917,7 @@ private val ZAKRESY = listOf(
     }
 }
 
-// --- zalaczniki w formularzach ---------------------------------------------
+// --- załączniki w formularzach ---------------------------------------------
 
 @Composable private fun PrzyciskiZalacznikow(enabled: Boolean, onPick: (WybranyPlik) -> Unit) {
     val context = LocalContext.current
@@ -967,7 +967,7 @@ private val ZAKRESY = listOf(
     }
 }
 
-// --- nowe zgloszenie --------------------------------------------------------
+// --- nowe zgłoszenie --------------------------------------------------------
 
 @Composable internal fun HelpdeskNewTicketScreen(
     catalog: HelpdeskCatalog?,
@@ -978,9 +978,9 @@ private val ZAKRESY = listOf(
     onCreate: (NewTicket, List<WybranyPlik>) -> Unit,
 ) {
     val firmy = catalog?.tenants.orEmpty()
-    // Firma ustawia sie sama tylko wtedy, gdy konto obsluguje dokladnie jedna.
-    // Odswiezenie katalogu w tle nie moze skasowac wyboru technika, ktory
-    // wlasnie wypelnia formularz - stad warunek na pusta wartosc.
+    // Firma ustawia się sama tylko wtedy, gdy konto obsługuje dokładnie jedna.
+    // Odświeżenie katalogu w tle nie może skasować wyboru technika, który
+    // właśnie wypełnia formularz - stąd warunek na pusta wartość.
     var firma by remember { mutableStateOf("") }
     LaunchedEffect(firmy) { if (firma.isBlank()) firma = firmy.singleOrNull()?.id.orEmpty() }
     var email by remember { mutableStateOf("") }
@@ -1056,7 +1056,7 @@ private val ZAKRESY = listOf(
         item {
             // W projekcie jest tu "Kategoria". System zna rodzaj sprawy
             // (incydent / prośba / inne) i to jego pokazujemy - kategorii
-            // zgloszen CMDB nie ma.
+            // zgłoszeń CMDB nie ma.
             PoleFormularza("Rodzaj sprawy") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { CmdbFilterChip("Nie określam", rodzaj.isBlank()) { rodzaj = "" } }

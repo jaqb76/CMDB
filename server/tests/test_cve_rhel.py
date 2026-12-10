@@ -1,8 +1,8 @@
-"""Podatnosci na RHEL i pochodnych oraz samodzielne odswiezanie kanalow.
+"""Podatności na RHEL i pochodnych oraz samodzielne odświeżanie kanałów.
 
-Fragment OVAL odwzorowuje strukture plikow OVAL v2 Red Hata: definicje RHSA
+Fragment OVAL odwzorowuje strukturę plików OVAL v2 Red Hata: definicje RHSA
 z kryteriami "pakiet is earlier than epoka:wersja-wydanie", testy podpisu
-i warunki modulow.
+i warunki modułów.
 """
 from __future__ import annotations
 
@@ -123,7 +123,7 @@ def _raport(pakiety, distro_id="rhel", version="9.4", kernel=""):
             "software": {"packages": pakiety}}
 
 
-# --- porownywanie wersji RPM -------------------------------------------------
+# --- porównywanie wersji RPM -------------------------------------------------
 
 @pytest.mark.parametrize(
     "mniejsza, wieksza",
@@ -133,7 +133,7 @@ def _raport(pakiety, distro_id="rhel", version="9.4", kernel=""):
         ("1.0~rc1", "1.0"),
         ("1.0", "1.0^git1"),
         ("1.0^git1", "1.0.1"),
-        ("1.0a", "1.0.1"),          # segment liczbowy nowszy niz literowy
+        ("1.0a", "1.0.1"),          # segment liczbowy nowszy niż literowy
         ("3.0.7-24.el9", "3.0.7-27.el9"),
         ("3.0.7-27.el9", "3.0.7-27.el9_4"),
         ("0:9.9-1", "1:1.0-1"),
@@ -154,7 +154,7 @@ def test_nieznana_epoka_nie_robi_falszywego_alarmu():
     """Stary agent nie podaje epoki - "3.0.7-27.el9" to NIE "0:3.0.7-27.el9"."""
     assert not starsza_niz_rpm("3.0.7-27.el9", "1:3.0.7-27.el9")
     assert starsza_niz_rpm("3.0.7-24.el9", "1:3.0.7-27.el9")
-    # Znana epoka jest porownywana normalnie.
+    # Znana epoka jest porównywana normalnie.
     assert starsza_niz_rpm("0:3.0.7-27.el9", "1:3.0.7-27.el9")
 
 
@@ -231,7 +231,7 @@ def test_rhel_starsza_wersja_jest_podatna(kanal_rhel):
         ]))
     assert wynik["status"] == "ok"
     assert wynik["source"] == "rhel/9"
-    # Dwa binaria z jednego zrodla - jedna pozycja na CVE.
+    # Dwa binaria z jednego źródła - jedna pozycja na CVE.
     assert {e["cve"] for e in wynik["entries"]} == {"CVE-2023-5678", "CVE-2024-0727"}
     pozycja = wynik["entries"][0]
     assert pozycja["packages"] == ["openssl", "openssl-libs"]
@@ -280,7 +280,7 @@ def test_poprawka_modulu_nie_dotyczy_innego_strumienia(kanal_rhel):
 
 
 def test_rhel_stare_jadro_na_dysku_nie_jest_podatne(kanal_rhel):
-    """dnf trzyma trzy jadra - stare kernel-core lezy na dysku, ale nie dziala."""
+    """dnf trzyma trzy jądra - stare kernel-core leży na dysku, ale nie działa."""
     with SessionLocal() as db:
         wynik = cve.dopasuj(db, _raport(
             [
@@ -384,7 +384,7 @@ def test_harmonogram_sam_pobiera_nieaktualne_kanaly(monkeypatch):
     assert wywolania == [{"rhel": {"9"}}]
     assert wynik["oceny"] is None
 
-    # Swieze dane - drugi obieg niczego nie pobiera.
+    # Świeże dane - drugi obieg niczego nie pobiera.
     with SessionLocal() as db:
         cve.zapisz_kanal(db, "rhel", "9", [])
     wywolania.clear()
@@ -409,12 +409,12 @@ def test_zapis_rhel_trafia_do_bazy(kanal_rhel):
     with SessionLocal() as db:
         liczba = len(db.execute(
             select(CveEntry).where(CveEntry.source == "rhel")).scalars().all())
-    # 10 wpisow glownych i 2 wpisy linii 9.4 (kernel-core, kernel-tools).
+    # 10 wpisów głównych i 2 wpisy linii 9.4 (kernel-core, kernel-tools).
     assert liczba == 12
 
 
 def test_ocena_red_hat_gdy_nvd_nie_ocenil(kanal_rhel):
-    """Red Hat podaje CVSS w OVAL - nie trzeba czekac na NVD."""
+    """Red Hat podaje CVSS w OVAL - nie trzeba czekać na NVD."""
     with SessionLocal() as db:
         wynik = cve.dopasuj(db, _raport([
             _pakiet("openssl-libs", "3.0.7-24.el9", evr="1:3.0.7-24.el9", source_package="openssl")]))
@@ -426,7 +426,7 @@ def test_ocena_red_hat_gdy_nvd_nie_ocenil(kanal_rhel):
 
 
 def test_poprawka_dla_php_83_nie_dotyczy_php_82(kanal_rhel):
-    """Zgloszony przypadek: php 8.2 z modulu porownywany z poprawka dla 8.3."""
+    """Zgłoszony przypadek: php 8.2 z modułu porównywany z poprawką dla 8.3."""
     pakiety = [
         _pakiet("php", "8.2.30-1.module+el9.7.0+23849+7b831f17",
                 evr="0:8.2.30-1.module+el9.7.0+23849+7b831f17"),
@@ -474,7 +474,7 @@ def test_przebieg_zapisuje_stan_dla_panelu(monkeypatch):
 
 
 def test_przycisk_ocen_nie_czeka_na_nvd(client, make_user, monkeypatch):
-    """Pobieranie ocen trwa do kilkudziesieciu minut - nginx przerywal je 504."""
+    """Pobieranie ocen trwa do kilkudziesięciu minut - nginx przerywał je 504."""
     from .test_admin import _superadmin
 
     uruchomione = []
@@ -576,7 +576,7 @@ def test_okno_szczegolow_cve(client, make_user, kanal_rhel, monkeypatch):
     assert client.get("/podatnosci/cve/nie-cve").status_code == 404
 
 
-# --- poprawki w liniach wydan pomniejszych (9.6, 9.7, 9.8) -------------------
+# --- poprawki w liniach wydań pomniejszych (9.6, 9.7, 9.8) -------------------
 
 def _definicja_jadra(numer: str, cves: list[str], wersja: str) -> str:
     lista = "".join(f"<cve>{c}</cve>" for c in cves)
@@ -590,9 +590,9 @@ def _definicja_jadra(numer: str, cves: list[str], wersja: str) -> str:
   </definition>"""
 
 
-# CVE-A: poprawka w 9.7 i powtorzona w biuletynie 9.8.
+# CVE-A: poprawka w 9.7 i powtórzona w biuletynie 9.8.
 # CVE-B: tylko w 9.8 - na 9.7 jej nie ma.
-# CVE-C: poprawka w 9.6 (przed wydaniem 9.7) i powtorzona w 9.8.
+# CVE-C: poprawka w 9.6 (przed wydaniem 9.7) i powtórzona w 9.8.
 OVAL_LINIE = f"""<?xml version="1.0" encoding="UTF-8"?>
 <oval_definitions xmlns="http://oval.mitre.org/XMLSchema/oval-definitions-5">
  <definitions>
@@ -619,7 +619,7 @@ def _jadro_97(version="9.7", wersja="5.14.0-611.55.1.el9_7"):
 def test_oval_zapamietuje_poprawke_kazdej_linii():
     wpisy = {(w["package"], w["cve"]): w
              for w in cve.wpisy_rhel(bz2.compress(OVAL_LINIE.encode()), "9")}
-    # Wpis glowny niesie najnowsza poprawke - jak dotad.
+    # Wpis główny niesie najnowszą poprawkę - jak dotąd.
     assert wpisy[("kernel-core", "CVE-2025-0001")]["fixed_version"] == "0:5.14.0-687.5.1.el9_8"
     assert wpisy[("kernel-core~el9_7", "CVE-2025-0001")]["fixed_version"] == "0:5.14.0-611.30.1.el9_7"
     assert wpisy[("kernel-core~el9_8", "CVE-2025-0001")]["fixed_version"] == "0:5.14.0-687.5.1.el9_8"
@@ -627,14 +627,14 @@ def test_oval_zapamietuje_poprawke_kazdej_linii():
 
 
 def test_maszyna_97_z_poprawka_swojej_linii_nie_jest_podatna(kanal_linii):
-    """Zgloszenie: 9.7 z aktualnym jadrem 611.x, pusta lista aktualizacji,
-    a setki luk "z gotowa poprawka" w 687.x.el9_8."""
+    """Zgłoszenie: 9.7 z aktualnym jądrem 611.x, pusta lista aktualizacji,
+    a setki luk "z gotową poprawką" w 687.x.el9_8."""
     with SessionLocal() as db:
         wynik = cve.dopasuj(db, _jadro_97())
     pozycje = {e["cve"]: e for e in wynik["entries"]}
     assert "CVE-2025-0001" not in pozycje, "naprawiona w 9.7"
     assert "CVE-2025-0003" not in pozycje, "naprawiona w 9.6, przed wydaniem 9.7"
-    # Tej luki 9.7 nie naprawilo - zostaje, z wersja, ktora ja zamyka.
+    # Tej luki 9.7 nie naprawiło - zostaje, z wersją, która ją zamyka.
     assert pozycje["CVE-2025-0002"]["fixed_version"] == "0:5.14.0-687.5.1.el9_8"
 
 
@@ -658,9 +658,9 @@ def test_wersja_systemu_bez_numeru_linii_zachowuje_dotychczasowe_porownanie(kana
 
 
 def test_changelog_pakietu_zamyka_luke_brakujaca_w_danych_linii(kanal_linii):
-    """Zgloszenie: CVE-2026-23060 jest w changelogu jadra 611.55.1.el9_7,
-    a Red Hat podaje poprawke tylko dla 9.8. Changelog pochodzi z samego
-    pakietu, wiec rozstrzyga - dla tego zrodla i tej wersji."""
+    """Zgłoszenie: CVE-2026-23060 jest w changelogu jądra 611.55.1.el9_7,
+    a Red Hat podaje poprawkę tylko dla 9.8. Changelog pochodzi z samego
+    pakietu, więc rozstrzyga - dla tego źródła i tej wersji."""
     wersja = "5.14.0-611.55.1.el9_7"
     rdzen = _pakiet("kernel-core", wersja, evr=f"0:{wersja}", source_package="kernel")
     rdzen["patched_cves"] = ["CVE-2025-0002"]
@@ -671,7 +671,7 @@ def test_changelog_pakietu_zamyka_luke_brakujaca_w_danych_linii(kanal_linii):
 
 
 def test_changelog_nie_dziala_na_inna_wersje_ani_inne_zrodlo(kanal_linii):
-    """Stare jadro, ktore jeszcze dziala, nie korzysta z changelogu nowego."""
+    """Stare jądro, które jeszcze działa, nie korzysta z changelogu nowego."""
     nowe = _pakiet("kernel-core", "5.14.0-611.55.1.el9_7",
                    evr="0:5.14.0-611.55.1.el9_7", source_package="kernel")
     nowe["patched_cves"] = ["CVE-2025-0002"]
@@ -685,15 +685,15 @@ def test_changelog_nie_dziala_na_inna_wersje_ani_inne_zrodlo(kanal_linii):
 
 
 def test_luka_z_poprawka_tylko_w_nowszym_wydaniu_liczona_osobno(kanal_linii):
-    """Zgloszenie: 434 luki jadra 9.7 z poprawka wylacznie w 9.8 liczyly sie
-    jako "z gotowa poprawka", choc lista aktualizacji byla pusta."""
+    """Zgłoszenie: 434 luki jądra 9.7 z poprawką wyłącznie w 9.8 liczyły się
+    jako "z gotową poprawką", choć lista aktualizacji była pusta."""
     with SessionLocal() as db:
         wynik = cve.dopasuj(db, _jadro_97())
     pozycja = next(e for e in wynik["entries"] if e["cve"] == "CVE-2025-0002")
     assert pozycja["newer_release"] == "9.8"
-    assert wynik["fixable_count"] == 0, "zwykla aktualizacja niczego nie zamknie"
+    assert wynik["fixable_count"] == 0, "zwykła aktualizacja niczego nie zamknie"
     assert wynik["upgrade_count"] == 1 and wynik["upgrade_release"] == "9.8"
-    assert wynik["packages_summary"] == [], "nie trafia do 'Co zaktualizowac'"
+    assert wynik["packages_summary"] == [], "nie trafia do 'Co zaktualizować'"
 
 
 def test_poprawka_we_wlasnym_wydaniu_dalej_do_zrobienia(kanal_linii):

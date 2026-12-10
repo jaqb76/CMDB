@@ -1,4 +1,4 @@
-"""Historyczny punkt wejscia; nowe buildy uzywaja jednego agent_entry.py."""
+"""Historyczny punkt wejścia; nowe buildy używają jednego agent_entry.py."""
 import sys
 from pathlib import Path
 

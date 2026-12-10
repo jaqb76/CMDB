@@ -1,4 +1,4 @@
-/* Opcje sa pobierane po sprawdzeniu dostepu przez serwer, bez danych innych firm. */
+/* Opcje są pobierane po sprawdzeniu dostępu przez serwer, bez danych innych firm. */
 (() => {
   const form = document.querySelector('[data-transfer-form]');
   if (!form) return;

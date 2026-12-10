@@ -1,8 +1,8 @@
 """Wersja portalu w stopce.
 
-Pytanie "na czym pracujemy" pada przy kazdym zgloszeniu bledu, a strona przed
-wdrozeniem i po nim wyglada tak samo. Wazniejsze od samego pokazania numeru
-jest to, ZEBY NIE ZMYSLAC: falszywy numer kazalby uznac poprawke za wdrozona.
+Pytanie "na czym pracujemy" pada przy każdym zgłoszeniu błędu, a strona przed
+wdrożeniem i po nim wygląda tak samo. Ważniejsze od samego pokazania numeru
+jest to, ŻEBY NIE ZMYŚLAĆ: fałszywy numer kazałby uznać poprawkę za wdrożona.
 """
 from __future__ import annotations
 
@@ -25,8 +25,8 @@ def test_stopka_pokazuje_wersje(client, tenant_a, make_user):
 
 
 def test_wersja_ze_srodowiska_ma_pierwszenstwo(monkeypatch):
-    """Obraz produkcyjny nie ma katalogu .git - numer wpisuje sie przy
-    budowaniu i to on opisuje dzialajacy obraz."""
+    """Obraz produkcyjny nie ma katalogu .git - numer wpisuje się przy
+    budowaniu i to on opisuje działający obraz."""
     wersja.opis.cache_clear()
     monkeypatch.setenv("CMDB_WERSJA", "2026.09.01-abc1234")
     try:
@@ -37,7 +37,7 @@ def test_wersja_ze_srodowiska_ma_pierwszenstwo(monkeypatch):
 
 def test_pusta_zmienna_nie_daje_pustej_stopki(monkeypatch):
     """Zmienna ustawiona na pusto to brak informacji, a nie wersja o pustej
-    nazwie - stopka ma wtedy siegnac po nastepne zrodlo."""
+    nazwie - stopka ma wtedy sięgnąć po następne źródło."""
     wersja.opis.cache_clear()
     monkeypatch.setenv("CMDB_WERSJA", "   ")
     try:
@@ -47,10 +47,10 @@ def test_pusta_zmienna_nie_daje_pustej_stopki(monkeypatch):
 
 
 def test_nieznana_zamiast_zgadywania(monkeypatch):
-    """Gdy nie ma ani zmiennej, ani repozytorium, mowimy o tym wprost.
+    """Gdy nie ma ani zmiennej, ani repozytorium, mówimy o tym wprost.
 
-    Wersja pakietu nie jest tu ratunkiem: "0.1.0" nie zmienilo sie od poczatku
-    projektu, wiec wygladaloby jak numer wydania, nie mowiac o niczym."""
+    Wersja pakietu nie jest tu ratunkiem: "0.1.0" nie zmieniło się od początku
+    projektu, więc wyglądałoby jak numer wydania, nie mówiąc o niczym."""
     wersja.opis.cache_clear()
     monkeypatch.delenv("CMDB_WERSJA", raising=False)
     monkeypatch.setattr(wersja, "_z_repozytorium", lambda: None)
@@ -61,7 +61,7 @@ def test_nieznana_zamiast_zgadywania(monkeypatch):
 
 
 def test_health_podaje_wersje(client):
-    """Czy wdrozenie doszlo, musi dac sie sprawdzic bez logowania do panelu
-    i bez dostepu do serwera - inaczej jedynym dowodem jest 'chyba widac'."""
+    """Czy wdrożenie doszło, musi dać się sprawdzić bez logowania do panelu
+    i bez dostępu do serwera - inaczej jedynym dowodem jest 'chyba widać'."""
     dane = client.get("/api/v1/health").json()
     assert dane["wersja"] == wersja.opis()

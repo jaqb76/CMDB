@@ -1,8 +1,8 @@
-"""Dane dla pulpitu: udzialy do pierscieni, wersje agentow, statusy wierszy.
+"""Dane dla pulpitu: udziały do pierścieni, wersje agentów, statusy wierszy.
 
-Wszystkie wykresy rysuje serwer jako SVG - polityka bezpieczenstwa nie
-dopuszcza skryptow wpisanych w strone ani atrybutu style="", wiec szerokosci
-i wysokosci slupkow ida w atrybutach SVG, nie w CSS.
+Wszystkie wykresy rysuje serwer jako SVG - polityka bezpieczeństwa nie
+dopuszcza skryptów wpisanych w stronę ani atrybutu style="", więc szerokości
+i wysokości słupków idą w atrybutach SVG, nie w CSS.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from ..models import LIFECYCLE_AKTYWNY, ZRODLO_AGENT, Asset, AssetCurrentReport, utcnow
 from . import cve, wykresy
 
-# Rodziny systemow, ktore agent zglasza, w zapisie znanym ludziom.
+# Rodziny systemów, które agent zgłasza, w zapisie znanym ludziom.
 NAZWY_SYSTEMOW = {
     "windows": "Windows",
     "linux": "Linux",
@@ -26,21 +26,21 @@ NAZWY_SYSTEMOW = {
 
 # Ile pozycji pokazuje legenda, zanim reszta trafi do "Inne".
 POZYCJI_W_LEGENDZIE = 4
-# Ile najnowszych wersji agenta ma wlasny wiersz; starsze sa razem.
+# Ile najnowszych wersji agenta ma własny wiersz; starsze są razem.
 WERSJI_AGENTA = 4
 # Ile maszyn pokazuje lista najbardziej podatnych.
 NAJBARDZIEJ_PODATNYCH = 10
-# Jak dlugo pulpit pokazuje policzone juz podatnosci. Zestawienie pakietow
-# z kanalem kazdej maszyny to najciezsza rzecz na tej stronie, a kanaly
-# odswiezaja sie co kilka godzin - liczenie przy kazdym wejsciu nic nie daje.
+# Jak długo pulpit pokazuje policzone już podatności. Zestawienie pakietów
+# z kanałem każdej maszyny to najcięższa rzecz na tej stronie, a kanały
+# odświeżają się co kilka godzin - liczenie przy każdym wejściu nic nie daje.
 WAZNOSC_PODATNOSCI = timedelta(minutes=10)
 
 
 def _udzialy(pozycje: list[tuple[str | None, str, int]], inne: str) -> dict:
-    """Pierscien z legenda. Pozycja to (klucz filtra, etykieta, liczba).
+    """Pierścień z legendą. Pozycja to (klucz filtra, etykieta, liczba).
 
-    Nadmiar laczymy w "Inne" sami, a nie w wykresy.pierscien, bo legenda
-    pulpitu prowadzi do filtra listy - a laczona pozycja filtra nie ma.
+    Nadmiar łączymy w "Inne" sami, a nie w wykresy.pierscien, bo legenda
+    pulpitu prowadzi do filtra listy - a łączona pozycja filtra nie ma.
     """
     pozycje = sorted((p for p in pozycje if p[2]), key=lambda p: p[2], reverse=True)
     if len(pozycje) > POZYCJI_W_LEGENDZIE + 1:
@@ -71,12 +71,12 @@ def systemy(by_os) -> dict:
 
 
 def _klucz_wersji(wersja: str) -> tuple:
-    """11.10.0 jest nowsze od 11.9.2 - porownanie tekstu twierdzi inaczej."""
+    """11.10.0 jest nowsze od 11.9.2 - porównanie tekstu twierdzi inaczej."""
     return tuple(int(czesc) for czesc in re.findall(r"\d+", wersja))
 
 
 def _firma(tenant_id: str | None) -> list:
-    """Warunek zawezajacy do firmy; None znaczy wszystkie (panel administratora)."""
+    """Warunek zawężający do firmy; None znaczy wszystkie (panel administratora)."""
     return [Asset.tenant_id == tenant_id] if tenant_id is not None else []
 
 
@@ -96,9 +96,9 @@ def wersje_agentow(db: Session, tenant_id: str | None) -> dict:
     for numer, p in enumerate(pozycje):
         p["procent"] = round(p["ile"] * 100 / suma) if suma else 0
         p["barwa"] = wykresy.PALETA[numer % len(wykresy.PALETA)]
-        # Pasek w poziomie: dlugosc w jednostkach viewBox 0..100.
+        # Pasek w poziomie: długość w jednostkach viewBox 0..100.
         p["szerokosc"] = round(p["ile"] * 100 / najwiecej, 2) if najwiecej else 0
-        # Slupek w pionie: wysokosc w jednostkach obszaru wykresu 0..80.
+        # Słupek w pionie: wysokość w jednostkach obszaru wykresu 0..80.
         p["wysokosc"] = round(p["ile"] * 80 / najwiecej, 2) if najwiecej else 0
     return {"pozycje": pozycje, "suma": suma, "najwiecej": najwiecej}
 
@@ -112,12 +112,12 @@ _blokada = threading.Lock()
 
 
 def najbardziej_podatne(db: Session, tenant_id: str | None, odswiez: bool = False) -> dict:
-    """Maszyny z najwieksza liczba podatnosci do naprawienia.
+    """Maszyny z największą liczbą podatności do naprawienia.
 
-    Kolejnosc: najpierw powazne (CVSS >= 7) z dostepna poprawka, potem
+    Kolejność: najpierw poważne (CVSS >= 7) z dostępną poprawką, potem
     wszystkie do naprawienia, potem otwarte bez poprawki. Liczymy maszyny
-    z agentem na Linuksie (kanaly dystrybucji) i Windows (biuletyny MSRC).
-    tenant_id=None liczy cala instalacje - dla panelu administratora.
+    z agentem na Linuksie (kanały dystrybucji) i Windows (biuletyny MSRC).
+    tenant_id=None liczy całą instalację - dla panelu administratora.
     """
     teraz = utcnow()
     klucz = tenant_id or "*"
@@ -141,8 +141,8 @@ def najbardziej_podatne(db: Session, tenant_id: str | None, odswiez: bool = Fals
             bez_danych += 1
             continue
         zbadanych += 1
-        # Maszyna z lukami, ktore zamyka dopiero nowsze wydanie, nie moze
-        # zniknac z listy tylko dlatego, ze nic jej sie nie aktualizuje.
+        # Maszyna z lukami, które zamyka dopiero nowsze wydanie, nie może
+        # zniknąć z listy tylko dlatego, że nic jej się nie aktualizuje.
         if not (wynik["fixable_count"] or wynik["open_count"] or wynik.get("upgrade_count")):
             continue
         oceny = [p.get("base_score") for p in wynik["entries"] if p.get("base_score") is not None]
@@ -164,7 +164,7 @@ def najbardziej_podatne(db: Session, tenant_id: str | None, odswiez: bool = Fals
     pozycje.sort(key=lambda p: (p["powazne"] + p["podniesienie_powazne"],
                                 p["do_naprawy"] + p["do_podniesienia"], p["bez_poprawki"]),
                  reverse=True)
-    # Dla panelu administratora: ile podatnych maszyn ma kazda firma.
+    # Dla panelu administratora: ile podatnych maszyn ma każda firma.
     wedlug_firmy: dict[str, dict] = {}
     for p in pozycje:
         firma = wedlug_firmy.setdefault(p["tenant_id"], {"maszyn": 0, "powazne": 0})

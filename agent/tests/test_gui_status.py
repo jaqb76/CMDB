@@ -13,7 +13,7 @@ def test_gui_version_independent_of_old_status(monkeypatch):
     window = status_window.StatusWindow(Mock(), AgentConfig(), Mock(), Mock(), Mock())
     window.window, window.state_var, window.state_label, window.problem_var = Mock(), Mock(), Mock(), Mock()
     # Zestaw kluczy odwzorowuje wiersze budowane w _build(). Gdy dochodzi tam
-    # nowy wiersz, musi dojsc i tu - inaczej refresh() konczy sie KeyError.
+    # nowy wiersz, musi dojść i tu - inaczej refresh() kończy się KeyError.
     window.values = {key: Mock() for key in ("last_sync", "last_attempt", "next_sync", "machine", "tenant",
                                             "server", "monitoring")}
     window.refresh()

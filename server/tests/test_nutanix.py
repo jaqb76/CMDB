@@ -1,4 +1,4 @@
-"""Nutanix Prism Central: konfiguracja, polityka dla agenta i wlaczanie odczytu do ewidencji."""
+"""Nutanix Prism Central: konfiguracja, polityka dla agenta i włączanie odczytu do ewidencji."""
 from sqlalchemy import select
 
 from cmdb_server.db import SessionLocal
@@ -17,7 +17,7 @@ HOST_B = "bbbbbbbb-0000-0000-0000-00000000000b"
 
 
 def ustawienia_agenta(db, asset_id, dostawca="nutanix"):
-    """Jedyne polaczenie agenta z platforma (None, gdy nie ma)."""
+    """Jedyne połączenie agenta z platformą (None, gdy nie ma)."""
     return db.scalar(select(WirtualizacjaPolaczenie).where(
         WirtualizacjaPolaczenie.asset_id == asset_id, WirtualizacjaPolaczenie.dostawca == dostawca))
 
@@ -113,7 +113,7 @@ def test_zapis_konfiguracji_szyfruje_haslo_i_trafia_do_audytu(client, tenant_a, 
     assert p["policy"]["adres"] == "https://prism.firma.pl:9440"
     assert p["policy"]["interwal_sekund"] == 3600
 
-    # Puste haslo przy kolejnym zapisie zostawia poprzednie.
+    # Puste hasło przy kolejnym zapisie zostawia poprzednie.
     wlacz(client, csrf, enrolled["asset_id"], revision=p["revision"], haslo="", interwal_minut="15")
     p2 = polityka(client, enrolled, nonce="b" * 32)
     assert p2["policy"]["haslo"] == "tajne-haslo-1" and p2["policy"]["interwal_sekund"] == 900
@@ -127,13 +127,13 @@ def test_bledny_adres_i_konflikt_rewizji(client, tenant_a, make_user):
                       data=formularz(csrf, adres="http://prism.firma.pl"), follow_redirects=False)
     assert odp.headers["location"].endswith("?funkcja=nutanix&nutanix_komunikat=adres#agent")
     assert "Niepoprawny adres Prism Central" in client.get(odp.headers["location"]).text
-    # Dowolny tekst w adresie nie trafia na strone - tylko znane kody.
+    # Dowolny tekst w adresie nie trafia na stronę - tylko znane kody.
     obcy = client.get(f"/assets/{enrolled['asset_id']}?funkcja=nutanix&nutanix_komunikat=zadzwon").text
     assert "zadzwon" not in obcy.split('data-panel="agent"')[1]
     with SessionLocal() as db:
         assert ustawienia_agenta(db, enrolled["asset_id"]) is None
     wlacz(client, csrf, enrolled["asset_id"])
-    # Nieaktualna rewizja (ktos zapisal w miedzyczasie) - odmowa zamiast nadpisania.
+    # Nieaktualna rewizja (ktoś zapisał w międzyczasie) - odmowa zamiast nadpisania.
     assert client.post(f"/assets/{enrolled['asset_id']}/nutanix",
                        data=formularz(csrf, revision="00000000-0000-0000-0000-000000000000")).status_code == 409
     assert client.post(f"/assets/{enrolled['asset_id']}/nutanix",
@@ -156,7 +156,7 @@ def test_widz_i_obca_firma_nie_zmieniaja_konfiguracji(client, tenant_a, tenant_b
 def test_test_polaczenia_jedzie_do_agenta_i_wraca_z_wynikiem(client, tenant_a, make_user):
     enrolled = zarejestruj(client, tenant_a)
     _, csrf = zaloguj(client, tenant_a, make_user)
-    # Konfiguracja zapisana, ale odczyt wylaczony - test i tak ma przejsc.
+    # Konfiguracja zapisana, ale odczyt wyłączony - test i tak ma przejść.
     wlacz(client, csrf, enrolled["asset_id"], wlaczona="false")
     assert polityka(client, enrolled)["policy"]["enabled"] is False
     assert client.post(f"/assets/{enrolled['asset_id']}/nutanix/test",
@@ -188,7 +188,7 @@ def test_odczyt_zaklada_klaster_hosty_i_vm_oraz_laczy_z_agentem(client, tenant_a
     assert wyslij(client, enrolled, odczyt(rewizja)) == "przyjeto"
     with SessionLocal() as db:
         zasoby = {a.hostname: a for a in db.scalars(select(Asset))}
-        # Maszyna z agentem nie dostala drugiego wpisu.
+        # Maszyna z agentem nie dostała drugiego wpisu.
         assert [a.zrodlo for a in zasoby.values() if a.hostname == "bastionjps"] == ["agent"]
         assert zasoby["sql01"].zrodlo == "nutanix" and zasoby["sql01"].typ == "vm"
         assert zasoby["sql01"].primary_ip == "10.20.0.50"
@@ -270,7 +270,7 @@ def test_odczyt_ze_starej_konfiguracji_jest_pomijany(client, tenant_a, make_user
 def test_vm_bez_agenta_po_instalacji_agenta_laczy_sie_z_jego_karta(client, tenant_a, make_user):
     enrolled, rewizja = _wlaczony(client, tenant_a, make_user)
     wyslij(client, enrolled, odczyt(rewizja))
-    # Na sql01 instalujemy agenta - jego UUID rowna sie ext_id VM.
+    # Na sql01 instalujemy agenta - jego UUID równa się ext_id VM.
     sql_agent = zarejestruj(client, tenant_a, machine="maszyna-sql-1", uuid=VM_BEZ_AGENTA, hostname="sql01")
     wyslij(client, enrolled, odczyt(rewizja))
     with SessionLocal() as db:
@@ -282,7 +282,7 @@ def test_vm_bez_agenta_po_instalacji_agenta_laczy_sie_z_jego_karta(client, tenan
 
 
 def test_odczyt_innej_firmy_nie_dotyka_cudzych_maszyn(client, tenant_a, tenant_b, make_user):
-    # Maszyna z tym samym UUID w firmie B nie moze zostac polaczona z odczytem firmy A.
+    # Maszyna z tym samym UUID w firmie B nie może zostać połączona z odczytem firmy A.
     zarejestruj(client, tenant_b, machine="maszyna-b-1", uuid=VM_BEZ_AGENTA, hostname="obca")
     enrolled, rewizja = _wlaczony(client, tenant_a, make_user)
     wyslij(client, enrolled, odczyt(rewizja))
@@ -308,7 +308,7 @@ def test_odczytaj_teraz_zleca_odczyt_az_do_wyniku(client, tenant_a, make_user):
     enrolled = zarejestruj(client, tenant_a)
     _, csrf = zaloguj(client, tenant_a, make_user)
     wlacz(client, csrf, enrolled["asset_id"], wlaczona="false")
-    # Przy wylaczonym odczycie nie ma czego zlecac.
+    # Przy wyłączonym odczycie nie ma czego zlecać.
     odp = client.post(f"/assets/{enrolled['asset_id']}/nutanix/odczyt",
                       data={"csrf_token": csrf}, follow_redirects=False)
     assert odp.headers["location"].endswith("nutanix_komunikat=wylaczona#agent")
@@ -365,13 +365,13 @@ def test_kilka_polaczen_jednego_agenta(client, tenant_a, make_user):
     assert strona.count('name="polaczenie_id" value="' + drugie["id"]) >= 3
     assert "Dodaj kolejne połączenie" in strona
 
-    # Zlecenia trafiaja do wskazanego polaczenia.
+    # Zlecenia trafiają do wskazanego połączenia.
     client.post(f"/assets/{enrolled['asset_id']}/nutanix/odczyt",
                 data={"csrf_token": csrf, "polaczenie_id": drugie["id"]})
     zlecone = {w["id"]: w["odczyt_teraz"] for w in polityka(client, enrolled, nonce="f" * 32)["polaczenia"]}
     assert zlecone == {pierwsze["id"]: False, drugie["id"]: True}
 
-    # Usuniecie polaczenia wycofuje tylko jego maszyny.
+    # Usunięcie połączenia wycofuje tylko jego maszyny.
     odp = client.post(f"/assets/{enrolled['asset_id']}/nutanix/usun",
                       data={"csrf_token": csrf, "polaczenie_id": drugie["id"]}, follow_redirects=False)
     assert odp.status_code == 303
@@ -392,13 +392,13 @@ def test_polaczenie_innego_agenta_nie_do_ruszenia(client, tenant_a, make_user):
     for koncowka in ("test", "odczyt", "usun"):
         assert client.post(f"/assets/{b['asset_id']}/nutanix/{koncowka}",
                            data={"csrf_token": csrf, "polaczenie_id": pid}).status_code == 404
-    # Wynik z cudzym polaczeniem jest pomijany.
+    # Wynik z cudzym połączeniem jest pomijany.
     assert wyslij(client, b, odczyt("x", polaczenie_id=pid)) == "pominieto"
 
 
 def test_dawna_konfiguracja_przechodzi_do_polaczen(client, tenant_a, make_user):
-    """Serwer sprzed wielu polaczen: wiersz nutanix_ustawienia/vmware_ustawienia
-    staje sie polaczeniem z ta sama rewizja, a obiekty dostaja jego wskazanie."""
+    """Serwer sprzed wielu połączeń: wiersz nutanix_ustawienia/vmware_ustawienia
+    staje się połączeniem z tą samą rewizją, a obiekty dostają jego wskazanie."""
     from cmdb_server import db as baza
     from cmdb_server.models import NutanixUstawienia, VmwareUstawienia
 

@@ -1,8 +1,8 @@
-"""Rodzaj sprzetu jako slownik i pola wlasciwe dla rodzaju.
+"""Rodzaj sprzętu jako słownik i pola właściwe dla rodzaju.
 
-Najwazniejszy jest tu przypadek zmiany rodzaju: wartosci maja ZOSTAC w bazie
-i wrocic po powrocie do poprzedniego rodzaju. Skasowanie ich byloby utrata
-danych ukryta pod zwykla zmiana pola w formularzu.
+Najważniejszy jest tu przypadek zmiany rodzaju: wartości mają ZOSTAĆ w bazie
+i wrócić po powrocie do poprzedniego rodzaju. Skasowanie ich byłoby utrata
+danych ukryta pod zwykłą zmianą pola w formularzu.
 """
 from __future__ import annotations
 
@@ -36,11 +36,11 @@ def _zapisz_dane(client, asset_id, **pola):
     return client.post(f"/assets/{asset_id}/dane", data=dane, follow_redirects=False)
 
 
-# --- rodzaje jako slownik ---------------------------------------------------
+# --- rodzaje jako słownik ---------------------------------------------------
 
 def test_rodzaje_startowe_powstaja_z_wzorca(client, tenant_a, make_user):
-    """Klucze musza zgadzac sie z tymi, ktore leza juz przy sprzecie -
-    inaczej istniejace maszyny zostalyby bez rozpoznawalnego rodzaju."""
+    """Klucze muszą zgadzać się z tymi, które leżą już przy sprzęcie -
+    inaczej istniejące maszyny zostałyby bez rozpoznawalnego rodzaju."""
     _admin_firmy(client, tenant_a, make_user)
     strona = client.get("/slowniki?kategoria=rodzaj")
     assert strona.status_code == 200
@@ -51,7 +51,7 @@ def test_rodzaje_startowe_powstaja_z_wzorca(client, tenant_a, make_user):
         klucze = {(w.atrybuty or {}).get("klucz_rodzaju") for w in wpisy}
     assert {k for k, _ in wzorzec.RODZAJE_STARTOWE} <= klucze
     for chroniony in wzorzec.KLUCZE_CHRONIONE:
-        assert chroniony in klucze, "relacje rozpoznaja sprzet po tych kluczach"
+        assert chroniony in klucze, "relacje rozpoznają sprzęt po tych kluczach"
 
 
 def test_firma_moze_dolozyc_wlasny_rodzaj(client, tenant_a, make_user):
@@ -65,7 +65,7 @@ def test_firma_moze_dolozyc_wlasny_rodzaj(client, tenant_a, make_user):
         assert db.get(WpisSlownika, wpis_id).atrybuty["klucz_rodzaju"] == "projektor"
 
 
-# --- pola wlasciwe dla rodzaju ----------------------------------------------
+# --- pola właściwe dla rodzaju ----------------------------------------------
 
 def test_kazdy_rodzaj_ma_wlasny_zestaw_pol(client, tenant_a, make_user):
     _admin_firmy(client, tenant_a, make_user)
@@ -80,7 +80,7 @@ def test_karta_sprzetu_pokazuje_pola_swojego_rodzaju(client, tenant_a, make_user
     asset_id = _sprzet(client, tenant_a)
     strona = client.get(f"/assets/{asset_id}").text
     assert "pole_przekatna_cale" in strona
-    assert "pole_liczba_portow" not in strona, "pola przelacznika nie dotycza monitora"
+    assert "pole_liczba_portow" not in strona, "pola przełącznika nie dotyczą monitora"
 
 
 def test_wartosci_pol_zapisuja_sie_i_sa_sprawdzane(client, tenant_a, make_user):
@@ -93,7 +93,7 @@ def test_wartosci_pol_zapisuja_sie_i_sa_sprawdzane(client, tenant_a, make_user):
     with SessionLocal() as db:
         assert db.get(Asset, asset_id).atrybuty["przekatna_cale"] == 27
 
-    # Zakres z wzorca obowiazuje.
+    # Zakres z wzorca obowiązuje.
     odpowiedz = _zapisz_dane(client, asset_id, pole_przekatna_cale="500")
     assert "blad=" in odpowiedz.headers["location"]
 
@@ -108,34 +108,34 @@ def test_pole_spoza_listy_wyboru_odrzucone(client, tenant_a, make_user):
 # --- zmiana rodzaju ---------------------------------------------------------
 
 def test_zmiana_rodzaju_ukrywa_ale_nie_kasuje(client, tenant_a, make_user):
-    """Rozstrzygniecie z projektu: wartosci zostaja w bazie, znikaja z widoku,
-    a przy zapisie pada ostrzezenie ile pol przestalo byc widocznych."""
+    """Rozstrzygniecie z projektu: wartości zostają w bazie, znikają z widoku,
+    a przy zapisie pada ostrzeżenie ile pól przestało być widocznych."""
     _admin_firmy(client, tenant_a, make_user)
     asset_id = _sprzet(client, tenant_a)
     _zapisz_dane(client, asset_id, pole_przekatna_cale="27", pole_rozdzielczosc="2560x1440")
 
     odpowiedz = _zapisz_dane(client, asset_id, typ="drukarka")
     assert odpowiedz.status_code == 303
-    assert "ukryte=" in odpowiedz.headers["location"], "ostrzezenie o ukrytych polach"
+    assert "ukryte=" in odpowiedz.headers["location"], "ostrzeżenie o ukrytych polach"
     import urllib.parse
 
     adres = urllib.parse.unquote(odpowiedz.headers["location"])
-    assert "Przekątna" in adres, "ostrzezenie wymienia pola"
+    assert "Przekątna" in adres, "ostrzeżenie wymienia pola"
 
     with SessionLocal() as db:
         sprzet = db.get(Asset, asset_id)
         assert sprzet.typ == "drukarka"
-        assert sprzet.atrybuty["przekatna_cale"] == 27, "wartosc zostaje w bazie"
+        assert sprzet.atrybuty["przekatna_cale"] == 27, "wartość zostaje w bazie"
 
     strona = client.get(f"/assets/{asset_id}").text
     assert "pole_przekatna_cale" not in strona, "znika z widoku"
-    assert "pole_licznik_wydrukow" in strona, "pojawiaja sie pola drukarki"
+    assert "pole_licznik_wydrukow" in strona, "pojawiają się pola drukarki"
 
 
 def test_zmiana_rodzaju_nie_zapisuje_pol_z_formularza(client, tenant_a, make_user):
-    """Formularz opisuje rodzaj, ktory wlasnie przestaje obowiazywac. Zapisanie
-    jego pol pod nowym rodzajem byloby przypisaniem wartosci nie tam, gdzie
-    czlowiek je wpisal."""
+    """Formularz opisuje rodzaj, który właśnie przestaje obowiązywać. Zapisanie
+    jego pól pod nowym rodzajem byłoby przypisaniem wartości nie tam, gdzie
+    człowiek je wpisał."""
     _admin_firmy(client, tenant_a, make_user)
     asset_id = _sprzet(client, tenant_a)
     _zapisz_dane(client, asset_id, pole_przekatna_cale="27")
@@ -153,13 +153,13 @@ def test_powrot_do_rodzaju_odzyskuje_wartosci(client, tenant_a, make_user):
     _zapisz_dane(client, asset_id, typ="monitor")
 
     strona = client.get(f"/assets/{asset_id}").text
-    assert 'value="27"' in strona, "wartosc wrocila na karte"
+    assert 'value="27"' in strona, "wartość wróciła na kartę"
 
 
-# --- edycja zestawu pol -----------------------------------------------------
+# --- edycja zestawu pól -----------------------------------------------------
 
 def test_pole_z_wartosciami_nie_daje_sie_usunac(client, tenant_a, make_user):
-    """Ta sama zasada co przy slownikach - kasowanie danych i kasowanie pola
+    """Ta sama zasada co przy słownikach - kasowanie danych i kasowanie pola
     to dwie osobne decyzje."""
     _admin_firmy(client, tenant_a, make_user)
     asset_id = _sprzet(client, tenant_a)
@@ -190,7 +190,7 @@ def test_pola_rodzaju_zmienia_tylko_administrator(client, tenant_a, make_user):
 
 
 def test_pola_rodzaju_nie_dotykaja_maszyny_z_agentem(client, tenant_a, make_user):
-    """Rozstrzygniecie z projektu: maszyna z agentem opisuje sie raportem."""
+    """Rozstrzygniecie z projektu: maszyna z agentem opisuje się raportem."""
     from .factories import build_report
     from .test_agent_api import enroll
 
@@ -217,13 +217,13 @@ def test_schematy_rodzajow_nie_wychodza_poza_firme(client, tenant_a, tenant_b, m
 # --- formularz dodawania ----------------------------------------------------
 
 def test_formularz_dodawania_zna_pola_wszystkich_rodzajow(client, tenant_a, make_user):
-    """Zestawy ida do strony naraz, zeby zmiana rodzaju przestawiala formularz
-    bez przeladowania - to skasowaloby wpisane juz wartosci."""
+    """Zestawy idą do strony naraz, żeby zmiana rodzaju przestawiała formularz
+    bez przeładowania - to skasowałoby wpisane już wartości."""
     _admin_firmy(client, tenant_a, make_user)
     strona = client.get("/assets/nowy").text
     assert "data-rodzaj-sprzetu" in strona
     assert "przekatna_cale" in strona, "pola monitora"
-    assert "liczba_portow" in strona, "pola przelacznika"
+    assert "liczba_portow" in strona, "pola przełącznika"
     assert "data-pola-rodzaju-lista" in strona
 
 
@@ -245,7 +245,7 @@ def test_dodany_sprzet_zapisuje_pola_swojego_rodzaju(client, tenant_a, make_user
 
 
 def test_skrypt_przestawia_pola_bez_przeladowania():
-    """Przeladowanie skasowaloby to, co czlowiek zdazyl juz wpisac wyzej."""
+    """Przeładowanie skasowałoby to, co człowiek zdążył już wpisać wyżej."""
     from pathlib import Path
 
     skrypt = (Path(__file__).resolve().parent.parent
@@ -255,16 +255,16 @@ def test_skrypt_przestawia_pola_bez_przeladowania():
 
 
 def test_formularz_dodawania_jest_zwiezly(client, tenant_a, make_user):
-    """Nazwa, rola i uwagi opisywaly to samo trzy razy, a uzytkownik przy
-    monitorze nie znaczy nic. Zostaje niezbedne minimum."""
+    """Nazwa, rola i uwagi opisywały to samo trzy razy, a użytkownik przy
+    monitorze nie znaczy nic. Zostaje niezbędne minimum."""
     _admin_firmy(client, tenant_a, make_user)
     strona = client.get("/assets/nowy").text
 
-    assert 'name="rola"' not in strona, "role ustawia sie na karcie"
-    assert 'name="uzytkownik_id"' not in strona, "uzytkownika ustawia sie na karcie"
+    assert 'name="rola"' not in strona, "role ustawia się na karcie"
+    assert 'name="uzytkownik_id"' not in strona, "użytkownika ustawia się na karcie"
     assert strona.count('name="uwagi"') == 1, "jedno pole opisowe wystarczy"
 
-    # Ten sam uklad co na karcie: pola tozsamosci w jednym zawijanym wierszu.
+    # Ten sam układ co na karcie: pola tożsamości w jednym zawijanym wierszu.
     assert strona.count('class="row-form"') >= 2
     for pole in ('name="nazwa"', 'name="numer_seryjny"', 'name="ip"',
                  'name="lokalizacja_id"', 'name="dostawca_id"', 'name="owner_id"'):
@@ -272,8 +272,8 @@ def test_formularz_dodawania_jest_zwiezly(client, tenant_a, make_user):
 
 
 def test_adres_ip_i_numer_seryjny_maja_wyjasnienie(client, tenant_a, make_user):
-    """Oba wygladaja na zbedne przy monitorze, a maja funkcje: po numerze wpis
-    laczy sie z agentem, po adresie rozpoznaje go wykrywanie sieci."""
+    """Oba wyglądają na zbędne przy monitorze, a mają funkcje: po numerze wpis
+    łączy się z agentem, po adresie rozpoznaje go wykrywanie sieci."""
     _admin_firmy(client, tenant_a, make_user)
     strona = client.get("/assets/nowy").text
     assert "połączy ten wpis z agentem" in strona
@@ -281,8 +281,8 @@ def test_adres_ip_i_numer_seryjny_maja_wyjasnienie(client, tenant_a, make_user):
 
 
 def test_rola_jest_tylko_w_jednym_formularzu(client, tenant_a, make_user):
-    """Rola byla i w przypisaniach, i w danych sprzetu - dwa pola opisujace
-    te sama wartosc rozjezdzaja sie przy pierwszym zapisie jednego z nich."""
+    """Rola była i w przypisaniach, i w danych sprzętu - dwa pola opisujące
+    te sama wartość rozjeżdżają się przy pierwszym zapisie jednego z nich."""
     _admin_firmy(client, tenant_a, make_user)
     asset_id = _sprzet(client, tenant_a)
     strona = client.get(f"/assets/{asset_id}").text
@@ -291,7 +291,7 @@ def test_rola_jest_tylko_w_jednym_formularzu(client, tenant_a, make_user):
 
 
 def test_zapis_danych_nie_kasuje_roli(client, tenant_a, make_user):
-    """Panel danych sprzetu nie wysyla juz roli, wiec nie moze jej tez zerowac."""
+    """Panel danych sprzętu nie wysyła już roli, więc nie może jej też zerować."""
     _admin_firmy(client, tenant_a, make_user)
     asset_id = _sprzet(client, tenant_a)
 
@@ -303,13 +303,13 @@ def test_zapis_danych_nie_kasuje_roli(client, tenant_a, make_user):
     _zapisz_dane(client, asset_id, producent="AOC")
     with SessionLocal() as db:
         sprzet = db.get(Asset, asset_id)
-        assert sprzet.role_label == "glowny monitor", "rola przetrwala zapis danych"
+        assert sprzet.role_label == "glowny monitor", "rola przetrwała zapis danych"
         assert sprzet.manufacturer == "AOC"
 
 
 def test_sprzet_sieciowy_nie_ma_drugiego_adresu(client, tenant_a, make_user):
-    """Pole "adres zarzadzania" powtarzalo Adres IP, ktory ma juz kolumne
-    i po ktorym dopasowuje sie wykrywanie sieci."""
+    """Pole "adres zarządzania" powtarzało Adres IP, który ma już kolumnę
+    i po którym dopasowuje się wykrywanie sieci."""
     _admin_firmy(client, tenant_a, make_user)
     strona = client.get("/rodzaje/siec/pola").text
     assert "adres_zarzadzania" not in strona
@@ -317,8 +317,8 @@ def test_sprzet_sieciowy_nie_ma_drugiego_adresu(client, tenant_a, make_user):
 
 
 def test_uwagi_maja_wlasna_zakladke_i_jedno_pole(client, tenant_a, make_user):
-    """To samo pole stalo w danych sprzetu i w zakupie - dwa miejsca na jedna
-    wartosc rozjezdzaja sie przy zapisie tego, ktore akurat bylo puste."""
+    """To samo pole stało w danych sprzętu i w zakupie - dwa miejsca na jedną
+    wartość rozjeżdżają się przy zapisie tego, które akurat było puste."""
     _admin_firmy(client, tenant_a, make_user)
     asset_id = _sprzet(client, tenant_a)
     strona = client.get(f"/assets/{asset_id}").text
@@ -329,24 +329,24 @@ def test_uwagi_maja_wlasna_zakladke_i_jedno_pole(client, tenant_a, make_user):
 
 
 def test_wycofanie_ma_wlasna_zakladke_i_skrot_w_naglowku(client, tenant_a, make_user):
-    """Wycofanie stalo w zakladce "Zmiany" - w miejscu, ktorego nikt nie szuka,
-    gdy chce zdjac sprzet ze stanu. Osoba testujaca nie znalazla tego wcale."""
+    """Wycofanie stało w zakładce "Zmiany" - w miejscu, którego nikt nie szuka,
+    gdy chce zdjąć sprzęt ze stanu. Osoba testująca nie znalazła tego wcale."""
     _admin_firmy(client, tenant_a, make_user)
     asset_id = _sprzet(client, tenant_a)
     strona = client.get(f"/assets/{asset_id}").text
 
     assert 'data-tab="cykl"' in strona
     assert 'data-panel="cykl"' in strona
-    assert 'href="#cykl"' in strona, "skrot z naglowka karty"
-    assert strona.count("Cykl życia") >= 2, "przycisk zakladki i naglowek panelu"
-    # Panel zmian nie ma juz przy sobie decyzji o wycofaniu.
+    assert 'href="#cykl"' in strona, "skrót z nagłówka karty"
+    assert strona.count("Cykl życia") >= 2, "przycisk zakładki i nagłówek panelu"
+    # Panel zmian nie ma już przy sobie decyzji o wycofaniu.
     zmiany = strona.split('data-panel="zmiany"')[1].split('data-panel=')[0]
     assert "Wycofaj z użytku" not in zmiany
 
 
 def test_uwagi_widac_w_podsumowaniu(client, tenant_a, make_user):
-    """Podsumowanie siegalo po asset.notes - pole, ktorego w modelu nie ma,
-    wiec wartosc byla ZAWSZE nieznana, niezaleznie od tego, co wpisano."""
+    """Podsumowanie sięgało po asset.notes - pole, którego w modelu nie ma,
+    więc wartość była ZAWSZE nieznana, niezależnie od tego, co wpisano."""
     _admin_firmy(client, tenant_a, make_user)
     asset_id = _sprzet(client, tenant_a)
 
@@ -356,12 +356,12 @@ def test_uwagi_widac_w_podsumowaniu(client, tenant_a, make_user):
                        follow_redirects=False).status_code == 303
 
     strona = client.get(f"/assets/{asset_id}").text
-    assert strona.count("stoi w szafie R3") >= 2, "w podsumowaniu i w zakladce"
+    assert strona.count("stoi w szafie R3") >= 2, "w podsumowaniu i w zakładce"
 
 
 def test_zapis_danych_nie_kasuje_uwag(client, tenant_a, make_user):
-    """Mapper przepisuje wylacznie to, co formularz przyslal - inaczej
-    usuniecie pola z jednego formularza zerowaloby wartosc z innego."""
+    """Mapper przepisuje wyłącznie to, co formularz przysłał - inaczej
+    usunięcie pola z jednego formularza zerowałoby wartość z innego."""
     _admin_firmy(client, tenant_a, make_user)
     asset_id = _sprzet(client, tenant_a)
     csrf = _extract_csrf(client.get(f"/assets/{asset_id}").text)
@@ -375,22 +375,22 @@ def test_zapis_danych_nie_kasuje_uwag(client, tenant_a, make_user):
 
 
 def test_pasek_akcji_rozdziela_zapis_od_usuwania(client, tenant_a, make_user):
-    """Dwie akcje o roznych skutkach nie stoja obok siebie: zapis po lewej,
-    usuwanie przy prawej krawedzi."""
+    """Dwie akcje o różnych skutkach nie stoją obok siebie: zapis po lewej,
+    usuwanie przy prawej krawędzi."""
     _admin_firmy(client, tenant_a, make_user)
     asset_id = _sprzet(client, tenant_a)
     strona = client.get(f"/assets/{asset_id}").text
 
     assert 'class="pasek-akcji"' in strona
     # Przycisk zapisu stoi poza formularzem i wskazuje go atrybutem "form" -
-    # formularzy nie wolno zagniezdzac, a usuwanie jest osobnym.
+    # formularzy nie wolno zagnieżdżać, a usuwanie jest osobnym.
     assert 'form="dane-sprzetu"' in strona
     assert 'id="dane-sprzetu"' in strona
 
 
 def test_maszyna_wirtualna_bez_agenta_widzi_wyszarzone_zakladki(client, tenant_a, make_user):
-    """VM bez agenta pokazuje zakladki, ktore wypelnilby agent - wyszarzone
-    i nieklikalne, zeby bylo widac, co da instalacja, bez klikania po pustych."""
+    """VM bez agenta pokazuje zakładki, które wypełniłby agent - wyszarzone
+    i nieklikalne, żeby było widać, co da instalacja, bez klikania po pustych."""
     _admin_firmy(client, tenant_a, make_user)
     vm_id = _sprzet(client, tenant_a, nazwa="VM-1", typ="vm")
     strona = client.get(f"/assets/{vm_id}").text
@@ -400,9 +400,9 @@ def test_maszyna_wirtualna_bez_agenta_widzi_wyszarzone_zakladki(client, tenant_a
                      "Podatności", "Użytkownicy", "Historia", "JSON"):
         assert f"disabled title=\"Dostępne po zainstalowaniu agenta Nexassert na tej maszynie\">{etykieta}<" \
             in przyciski.replace(' aria-disabled="true"', ""), etykieta
-    assert 'data-tab="software"' not in przyciski, "wyszarzona zakladka nie przelacza panelu"
+    assert 'data-tab="software"' not in przyciski, "wyszarzona zakładka nie przełącza panelu"
 
-    # Monitor agenta nigdy nie dostanie - tam tych zakladek nadal nie ma.
+    # Monitor agenta nigdy nie dostanie - tam tych zakładek nadal nie ma.
     monitor_id = _sprzet(client, tenant_a)
     strona = client.get(f"/assets/{monitor_id}").text
     przyciski = strona.split('class="tab-buttons"')[1].split("</div>")[0]

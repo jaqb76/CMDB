@@ -1,21 +1,21 @@
-"""Schemat slownika firmowego: jakie pola ma wpis i jak sprawdzac wartosci.
+"""Schemat słownika firmowego: jakie pola ma wpis i jak sprawdzać wartości.
 
-Schemat jest DANYMI, nie kolumnami. Kazda firma ma wlasny i moze go zmieniac
-bez migracji bazy - inaczej dodanie jednego atrybutu wymagaloby wydania serwera,
-a firmy roznia sie dokladnie tym, co chca sledzic.
+Schemat jest DANYMI, nie kolumnami. Każda firma ma własny i może go zmieniać
+bez migracji bazy - inaczej dodanie jednego atrybutu wymagałoby wydania serwera,
+a firmy różnią się dokładnie tym, co chcą śledzić.
 
-Rozdzielamy dwie rzeczy, ktore latwo pomylic:
+Rozdzielamy dwie rzeczy, które łatwo pomylić:
 
-* **typ** mowi, czym wartosc JEST - decyduje o przechowywaniu, sortowaniu
-  i porownywaniu; liczba da sie posortowac, data porownac,
-* **format** mowi, jak wartosc WYGLADA - decyduje o sprawdzaniu, podpowiedzi
+* **typ** mówi, czym wartość JEST - decyduje o przechowywaniu, sortowaniu
+  i porównywaniu; liczba da się posortować, data porównać,
+* **format** mówi, jak wartość WYGLĄDA - decyduje o sprawdzaniu, podpowiedzi
   i kontrolce w formularzu.
 
-Kod pocztowy nie jest osobnym typem, tylko tekstem o formacie. Gdyby kazdy taki
-przypadek robic typem, skonczyloby sie na kilkudziesieciu typach roznacych sie
-wylacznie wzorcem.
+Kod pocztowy nie jest osobnym typem, tylko tekstem o formacie. Gdyby każdy taki
+przypadek robić typem, skończyłoby się na kilkudziesięciu typach różniących się
+wyłącznie wzorcem.
 
-Sprawdzanie MUSI dzialac po stronie serwera; formularz w przegladarce jest
+Sprawdzanie MUSI działać po stronie serwera; formularz w przeglądarce jest
 wygoda, a nie zabezpieczeniem. Ten sam schemat jedzie do formularza i wraca
 tutaj przy zapisie.
 """
@@ -29,8 +29,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 # --- limity -----------------------------------------------------------------
 #
-# Bez gornej granicy pierwsze wklejenie kolumn z arkusza zamienia formularz
-# w cos, czego nikt nie otworzy. Wartosci z zapasem: wzorzec ma kilkanascie pol.
+# Bez górnej granicy pierwsze wklejenie kolumn z arkusza zamienia formularz
+# w coś, czego nikt nie otworzy. Wartości z zapasem: wzorzec ma kilkanaście pól.
 MAKS_POL = 40
 MAKS_OPCJI = 50
 MAKS_ETYKIETY = 60
@@ -39,14 +39,14 @@ MAKS_NOTATKI = 2000
 
 TYPY = ("tekst", "notatka", "liczba", "data", "logiczna", "wybor", "odwolanie")
 
-# Schemat pol wlasciwych dla rodzaju sprzetu - odrozniamy go od schematow
-# slownikowych, bo rzadza nim inne reguly.
+# Schemat pól właściwych dla rodzaju sprzętu - odróżniamy go od schematów
+# słownikowych, bo rządzą nim inne reguły.
 KATEGORIA_SPRZETU = "sprzet"
 
-# Role wiaza funkcje systemu ze schematem. Funkcja pyta o role, nie o nazwe
-# pola - dzieki temu zmiana etykiety na "E-mail serwisu" niczego nie psuje.
-# Jedno pole na role: dwa adresy zgloszen to pytanie, na ktore system nie
-# umialby odpowiedziec.
+# Role wiążą funkcje systemu ze schematem. Funkcja pyta o role, nie o nazwę
+# pola - dzięki temu zmiana etykiety na "E-mail serwisu" niczego nie psuje.
+# Jedno pole na role: dwa adresy zgłoszeń to pytanie, na które system nie
+# umiałby odpowiedzieć.
 ROLE: dict[str, str] = {
     "email_zgloszen": "adres, na który idą zgłoszenia serwisowe",
     "kanal_zgloszen": "sposób kontaktu z dostawcą",
@@ -70,7 +70,7 @@ def _norm_email(wartosc: str) -> str:
 
 
 def _norm_telefon(wartosc: str) -> str:
-    """Numer w jednej postaci, zeby dwa zapisy tego samego byly tym samym."""
+    """Numer w jednej postaci, żeby dwa zapisy tego samego były tym samym."""
     czysty = re.sub(r"[^\d+]", "", wartosc)
     if czysty.startswith("00"):
         czysty = "+" + czysty[2:]
@@ -94,10 +94,10 @@ def _norm_nip(wartosc: str) -> str:
 
 
 def _suma_nip(cyfry: str) -> bool:
-    """Suma kontrolna NIP - sprawdza wiecej niz dlugosc.
+    """Suma kontrolna NIP - sprawdza więcej niż długość.
 
-    Bez niej "1111111111" przechodzi jako poprawny numer, a to jest wlasnie
-    ten rodzaj danych, ktory wpisuje sie, zeby formularz przestal marudzic.
+    Bez niej "1111111111" przechodzi jako poprawny numer, a to jest właśnie
+    ten rodzaj danych, który wpisuje się, żeby formularz przestał marudzić.
     """
     if len(cyfry) != 10 or not cyfry.isdigit():
         return False
@@ -158,9 +158,9 @@ FORMATY: dict[str, dict] = {
 class Pole(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=False)
 
-    # Klucz jest tozsamoscia pola: po nim leza wartosci w istniejacych wpisach.
-    # Etykiete zmienia sie dowolnie, klucza nigdy - zmiana klucza to w istocie
-    # usuniecie pola i dodanie nowego.
+    # Klucz jest tożsamością pola: po nim leżą wartości w istniejących wpisach.
+    # Etykietę zmienia się dowolnie, klucza nigdy - zmiana klucza to w istocie
+    # usunięcie pola i dodanie nowego.
     klucz: str = Field(pattern=r"^[a-z][a-z0-9_]{0,39}$")
     etykieta: str = Field(min_length=1, max_length=MAKS_ETYKIETY)
     typ: Literal[TYPY] = "tekst"  # type: ignore[valid-type]
@@ -215,9 +215,9 @@ class Schemat(BaseModel):
 
     @model_validator(mode="after")
     def ma_etykiete(self):
-        # Zestaw pol sprzetu etykiety nie buduje: nazwa maszyny jest jej wlasna
-        # kolumna, a nie skladanka z atrybutow. Wymog dotyczy wiec wylacznie
-        # wpisow slownikowych, ktore poza polami nie maja czym sie przedstawic.
+        # Zestaw pól sprzętu etykiety nie buduje: nazwa maszyny jest jej własna
+        # kolumna, a nie składanka z atrybutów. Wymóg dotyczy więc wyłącznie
+        # wpisów słownikowych, które poza polami nie mają czym się przedstawić.
         if self.kategoria == KATEGORIA_SPRZETU:
             return self
         if self.pola and not any(p.w_etykiecie for p in self.pola):
@@ -231,10 +231,10 @@ class Schemat(BaseModel):
         return next((p for p in self.pola if p.rola == rola), None)
 
     def pola_etykiety(self) -> list[Pole]:
-        """Pola budujace czytelny identyfikator wpisu na listach i selectach."""
+        """Pola budujące czytelny identyfikator wpisu na listach i selectach."""
         wybrane = [p for p in self.pola if p.w_etykiecie]
-        # Zgodnosc z pustymi/starszymi schematami: pierwsze wymagane pole jest
-        # lepszym identyfikatorem niz techniczne "Nowy wpis".
+        # Zgodność z pustymi/starszymi schematami: pierwsze wymagane pole jest
+        # lepszym identyfikatorem niż techniczne "Nowy wpis".
         return wybrane or [p for p in self.pola if p.wymagane][:1] or self.pola[:1]
 
     def grupy(self) -> dict[str, list[Pole]]:
@@ -244,7 +244,7 @@ class Schemat(BaseModel):
         return wynik
 
 
-# --- sprawdzanie wartosci ---------------------------------------------------
+# --- sprawdzanie wartości ---------------------------------------------------
 
 class BladPola(Exception):
     def __init__(self, bledy: dict[str, str]):
@@ -253,7 +253,7 @@ class BladPola(Exception):
 
 
 def _sprawdz_pole(pole: Pole, surowa: Any) -> Any:
-    """Zwraca wartosc gotowa do zapisu albo podnosi ValueError z powodem."""
+    """Zwraca wartość gotowa do zapisu albo podnosi ValueError z powodem."""
     if isinstance(surowa, str):
         surowa = surowa.strip()
     if surowa in (None, "", []):
@@ -309,14 +309,14 @@ def _sprawdz_pole(pole: Pole, surowa: Any) -> Any:
 
 
 def sprawdz(schemat: Schemat, dane: dict, *, egzekwuj_wymagane: bool) -> dict:
-    """Sprawdza i normalizuje wartosci wpisu.
+    """Sprawdza i normalizuje wartości wpisu.
 
-    ``egzekwuj_wymagane`` rozstrzyga napiecie miedzy polami obowiazkowymi
-    a slownikiem, ktory zapelnia sie sam. Wpis powstajacy mimochodem - przy
+    ``egzekwuj_wymagane`` rozstrzyga napięcie między polami obowiązkowymi
+    a słownikiem, który zapełnia się sam. Wpis powstający mimochodem - przy
     zapisie maszyny - pomija te kontrole i zostaje szkicem; wpis edytowany
-    swiadomie w karcie slownika bez wymaganych pol sie nie zapisze. Inaczej
-    dodanie maszyny od nieznanego dostawcy zaczynaloby sie od wypelniania
-    jego metryczki, a wtedy nikt nie wpisalby niczego.
+    świadomie w karcie słownika bez wymaganych pól się nie zapisze. Inaczej
+    dodanie maszyny od nieznanego dostawcy zaczynałoby się od wypełniania
+    jego metryczki, a wtedy nikt nie wpisałby niczego.
     """
     wynik: dict[str, Any] = {}
     bledy: dict[str, str] = {}
@@ -337,10 +337,10 @@ def sprawdz(schemat: Schemat, dane: dict, *, egzekwuj_wymagane: bool) -> dict:
 
 
 def braki(schemat: Schemat, atrybuty: dict | None) -> list[str]:
-    """Etykiety wymaganych pol, ktorych wpis jeszcze nie ma.
+    """Etykiety wymaganych pól, których wpis jeszcze nie ma.
 
-    Kompletnosc pokazujemy, a nie wymuszamy - lista slownika ma odpowiadac na
-    pytanie "co jeszcze zostalo do uzupelnienia", zamiast blokowac prace.
+    Kompletność pokazujemy, a nie wymuszamy - lista słownika ma odpowiadać na
+    pytanie "co jeszcze zostało do uzupełnienia", zamiast blokować prace.
     """
     dane = atrybuty or {}
     return [pole.etykieta for pole in schemat.pola

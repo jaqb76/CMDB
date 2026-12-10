@@ -3,8 +3,8 @@ name = "cmdb-agent"
 dynamic = ["version"]
 description = "Agent inwentaryzacyjny CMDB - zbiera dane o sprzecie, oprogramowaniu i uzytkownikach"
 requires-python = ">=3.9"
-# Swiadomie zero zaleznosci: agent ma dzialac na kazdej maszynie klienta
-# i pakowac sie do jednego pliku .exe bez ciagniecia bibliotek.
+# Świadomie zero zależności: agent ma działać na każdej maszynie klienta
+# i pakować się do jednego pliku .exe bez ciągnięcia bibliotek.
 dependencies = []
 
 [project.optional-dependencies]

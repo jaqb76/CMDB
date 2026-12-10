@@ -20,13 +20,13 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
     {#
-      Ten sam uklad co na karcie sprzetu: pola tozsamosci w jednym wierszu,
-      ktory zawija sie sam. Dwa rozne uklady dla tych samych pol zmuszalyby
-      do szukania ich za kazdym razem od nowa.
+      Ten sam układ co na karcie sprzętu: pola tożsamości w jednym wierszu,
+      który zawija się sam. Dwa różne układy dla tych samych pól zmuszałyby
+      do szukania ich za każdym razem od nowa.
 
-      Rodzaj jest pierwszym pytaniem, bo buduje reszte formularza. Zestawy pol
-      wszystkich rodzajow ida do strony naraz, wiec zmiana rodzaju przestawia
-      go od razu - przeladowanie skasowaloby to, co juz wpisano.
+      Rodzaj jest pierwszym pytaniem, bo buduje resztę formularza. Zestawy pól
+      wszystkich rodzajów idą do strony naraz, więc zmiana rodzaju przestawia
+      go od razu - przeładowanie skasowałoby to, co już wpisano.
     #}
     <div class="row-form">
       <div>

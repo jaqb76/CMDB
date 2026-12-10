@@ -1,7 +1,7 @@
-"""Izolacja tenantow.
+"""Izolacja tenantów.
 
-Jedyne miejsce, w ktorym powstaje zapytanie o dane firmy. Kazda funkcja
-wymaga TenantContext - nie da sie przypadkiem pobrac danych bez filtra,
+Jedyne miejsce, w którym powstaje zapytanie o dane firmy. Każda funkcja
+wymaga TenantContext - nie da się przypadkiem pobrać danych bez filtra,
 bo nie ma wersji zapytania bez tenant_id.
 """
 from __future__ import annotations
@@ -28,8 +28,8 @@ class TenantContext:
 
 
 def scoped(stmt: Select, model, ctx: TenantContext) -> Select:
-    """Dokleja filtr tenant_id. Superadmin oglada dane wskazanej firmy,
-    nie wszystkich naraz - podglad "wszystkiego" wymaga jawnej petli po firmach."""
+    """Dokleja filtr tenant_id. Superadmin ogląda dane wskazanej firmy,
+    nie wszystkich naraz - podgląd "wszystkiego" wymaga jawnej pętli po firmach."""
     return stmt.where(model.tenant_id == ctx.tenant_id)
 
 
@@ -38,7 +38,7 @@ def assets_query(ctx: TenantContext) -> Select:
 
 
 def owners_query(ctx: TenantContext) -> Select:
-    # Osoby sa kategoria slownika, wiec pytamy o nia tak jak o kazda inna.
+    # Osoby są kategorią słownika, więc pytamy o nią tak jak o każdą inną.
     return (scoped(select(WpisSlownika), WpisSlownika, ctx)
             .where(WpisSlownika.kategoria == "osoba")
             .order_by(WpisSlownika.wartosc))

@@ -1,18 +1,18 @@
 """Kolektor danych dla Windows (PowerShell + CIM/WMI).
 
-Decyzje, ktore warto znac przy modyfikacji:
+Decyzje, które warto znać przy modyfikacji:
 
 * Lista oprogramowania czytana jest z kluczy rejestru "Uninstall", a NIE przez
-  Win32_Product. Zapytanie do Win32_Product uruchamia na kazdym zainstalowanym
-  pakiecie MSI operacje reconfigure - potrafi to trwac minutami, zasmieca dziennik
-  zdarzen i realnie psuje instalacje. To najczestszy blad w skryptach inwentarzowych.
-* Grupa administratorow wyszukiwana jest po znanym SID S-1-5-32-544, a nie po
-  nazwie. Na polskim Windows grupa nazywa sie "Administratorzy" i skrypty
-  szukajace "Administrators" zwracaja pusta liste.
-* Zapytania PowerShell sa jawne (-Command), bez Base64 i zmiany ExecutionPolicy.
-  Skrypt jest jednym argumentem procesu, bez posredniej powloki.
-* Wszystkie daty formatujemy jawnie do ISO 8601 UTC - domyslna serializacja
-  DateTime przez ConvertTo-Json rozni sie miedzy PowerShell 5.1 a 7.
+  Win32_Product. Zapytanie do Win32_Product uruchamia na każdym zainstalowanym
+  pakiecie MSI operacje reconfigure - potrafi to trwać minutami, zaśmieca dziennik
+  zdarzeń i realnie psuje instalacje. To najczęstszy błąd w skryptach inwentarzowych.
+* Grupa administratorów wyszukiwana jest po znanym SID S-1-5-32-544, a nie po
+  nazwie. Na polskim Windows grupa nazywa się "Administratorzy" i skrypty
+  szukające "Administrators" zwracają pustą listę.
+* Zapytania PowerShell są jawne (-Command), bez Base64 i zmiany ExecutionPolicy.
+  Skrypt jest jednym argumentem procesu, bez pośredniej powłoki.
+* Wszystkie daty formatujemy jawnie do ISO 8601 UTC - domyślna serializacja
+  DateTime przez ConvertTo-Json różni się między PowerShell 5.1 a 7.
 """
 from __future__ import annotations
 
@@ -28,8 +28,8 @@ from .common import CommandError, clean, percent, run_command, to_bool, to_int
 
 log = logging.getLogger(__name__)
 
-# Wartosci UUID z SMBIOS, ktore niektorzy producenci wpisuja seryjnie wszystkim
-# maszynom - nie nadaja sie na identyfikator.
+# Wartości UUID z SMBIOS, które niektórzy producenci wpisują seryjnie wszystkim
+# maszynom - nie nadają się na identyfikator.
 BAD_UUIDS = {
     "00000000-0000-0000-0000-000000000000",
     "ffffffff-ffff-ffff-ffff-ffffffffffff",
@@ -49,17 +49,17 @@ MEMORY_TYPES = {
     20: "DDR", 21: "DDR2", 22: "DDR2 FB-DIMM", 24: "DDR3", 26: "DDR4", 34: "DDR5",
 }
 
-# Grupy, ktorych sklad ma znaczenie dla bezpieczenstwa - po SID, nie po nazwie.
+# Grupy, których skład ma znaczenie dla bezpieczeństwa - po SID, nie po nazwie.
 SECURITY_GROUPS = {
     "S-1-5-32-544": "Administratorzy",
     "S-1-5-32-555": "Użytkownicy pulpitu zdalnego",
     "S-1-5-32-551": "Operatorzy kopii zapasowych",
 }
 
-# Preambula wspolna dla kazdego skryptu.
-# Wyszukiwanie brakujacych aktualizacji odpytuje Windows Update albo WSUS
-# i bywa dlugie - kilkanascie sekund na maszynie po swiezej aktualizacji,
-# kilka minut na zaniedbanej. Limit pozostalych krokow (180 s) ucinalby ten
+# Preambula wspólna dla każdego skryptu.
+# Wyszukiwanie brakujących aktualizacji odpytuje Windows Update albo WSUS
+# i bywa długie - kilkanaście sekund na maszynie po świeżej aktualizacji,
+# kilka minut na zaniedbanej. Limit pozostałych kroków (180 s) ucinałby ten
 # krok tam, gdzie jego wynik jest najbardziej potrzebny.
 WINDOWS_UPDATE_TIMEOUT = 420
 
@@ -73,7 +73,7 @@ _PS_PREAMBLE = (
 
 
 def powershell_executable() -> str:
-    """PowerShell 5.1 jest na kazdym Windows; pwsh tylko jesli ktos go doinstalowal."""
+    """PowerShell 5.1 jest na każdym Windows; pwsh tylko jeśli ktoś go doinstalował."""
     system_root = os.environ.get("SystemRoot", r"C:\Windows")
     candidate = os.path.join(system_root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
     return candidate if os.path.isfile(candidate) else "powershell.exe"
@@ -83,8 +83,8 @@ def run_powershell(script: str, timeout: int = 180):
     """Uruchamia skrypt i zwraca sparsowany JSON (dict albo lista).
 
     Wynik dekodujemy jako UTF-8. Preambula ustawia [Console]::OutputEncoding,
-    co sprawdzono na Windows 11 z polska strona kodowa: nazwy kont z polskimi
-    znakami ("Gosc", "Konto domyslne") wracaja nietkniete takze przy
+    co sprawdzono na Windows 11 z polską stroną kodową: nazwy kont z polskimi
+    znakami ("Gosc", "Konto domyślne") wracają nietknięte także przy
     przekierowaniu stdout do potoku.
     """
     stdout = run_command(
@@ -107,8 +107,8 @@ def run_powershell(script: str, timeout: int = 180):
 
 
 def items_of(result) -> list:
-    """Skrypty zwracaja listy opakowane w @{items=...} - ConvertTo-Json w PS 5.1
-    zamienia jednoelementowa tablice w pojedynczy obiekt, wiec normalizujemy."""
+    """Skrypty zwracają listy opakowane w @{items=...} - ConvertTo-Json w PS 5.1
+    zamienia jednoelementową tablicę w pojedynczy obiekt, więc normalizujemy."""
     if isinstance(result, dict):
         value = result.get("items", [])
     else:
@@ -179,8 +179,8 @@ class WindowsCollector(BaseCollector):
         return self._base_info
 
     def machine_id(self) -> str:
-        """UUID z SMBIOS identyfikuje sprzet i przezywa reinstalacje systemu.
-        Gdy producent nie wpisal sensownej wartosci, spadamy na MachineGuid."""
+        """UUID z SMBIOS identyfikuje sprzęt i przezywa reinstalacje systemu.
+        Gdy producent nie wpisał sensownej wartości, spadamy na MachineGuid."""
         try:
             info = self._base()
         except Exception as exc:
@@ -195,7 +195,7 @@ class WindowsCollector(BaseCollector):
         if guid:
             return f"win-guid-{guid.lower()}"
 
-        # Ostatecznosc: nazwa maszyny. Sygnalizujemy to jawnie w raporcie.
+        # Ostateczność: nazwa maszyny. Sygnalizujemy to jawnie w raporcie.
         self.record_error(
             "identity.machine_id",
             "brak wiarygodnego UUID/MachineGuid - użyto nazwy maszyny jako identyfikatora",
@@ -222,8 +222,8 @@ class WindowsCollector(BaseCollector):
             "fqdn": fqdn,
             "domain": domain,
             "os_family": self.os_family,
-            # Agent dla x86-64 nie uruchomi sie na ARM i odwrotnie - serwer
-            # musi wiedziec, ktory plik wolno tej maszynie zaproponowac.
+            # Agent dla x86-64 nie uruchomi się na ARM i odwrotnie - serwer
+            # musi wiedzieć, który plik wolno tej maszynie zaproponować.
             "arch": platform.machine().lower(),
         }
 
@@ -291,8 +291,8 @@ class WindowsCollector(BaseCollector):
             "version": clean(info.get("os_version")),
             "build": clean(info.get("os_build")),
             # Numer poprawki kompilacji (UBR): 20348.2700 zamiast samego 20348.
-            # Tylko z nim da sie porownac maszyne z kompilacja, w ktorej
-            # Microsoft naprawil podatnosc - sam BuildNumber jest staly od
+            # Tylko z nim da się porównać maszynę z kompilacją, w której
+            # Microsoft naprawił podatność - sam BuildNumber jest stały od
             # instalacji wydania.
             "build_revision": clean(info.get("os_ubr")),
             # "23H2", "24H2" - wydanie w nazewnictwie Microsoftu.
@@ -356,12 +356,12 @@ class WindowsCollector(BaseCollector):
         total = to_int(self._base().get("total_memory"))
         if total is None and modules:
             total = sum(m["capacity_bytes"] or 0 for m in modules) or None
-        # Pamiec dostepna byla dotad wylacznie w sekcji systemu, przez co
-        # wyliczenie zajetosci wymagalo siegania w dwa rozne miejsca zaleznie
-        # od systemu. Podajemy ja tam, gdzie jej szukac naturalnie.
-        # Win32_OperatingSystem podaje wolna pamiec w KILOBAJTACH - bez
-        # przeliczenia zajetosc wychodzilaby bliska stu procent na kazdej
-        # maszynie, co wygladaloby na awarie, a bylo by bledem jednostki.
+        # Pamięć dostępna była dotąd wyłącznie w sekcji systemu, przez co
+        # wyliczenie zajętości wymagało sięgania w dwa różne miejsca zależnie
+        # od systemu. Podajemy ją tam, gdzie jej szukać naturalnie.
+        # Win32_OperatingSystem podaje wolna pamięć w KILOBAJTACH - bez
+        # przeliczenia zajętość wychodziłaby bliska stu procent na każdej
+        # maszynie, co wyglądałoby na awarię, a byłoby błędem jednostki.
         wolne_kb = to_int(self._base().get("os_free_mem"))
         dostepna = wolne_kb * 1024 if wolne_kb else None
         return {
@@ -371,19 +371,19 @@ class WindowsCollector(BaseCollector):
         }
 
     def collect_load(self) -> dict:
-        """Obciazenie procesora w chwili raportu.
+        """Obciążenie procesora w chwili raportu.
 
-        Windows nie prowadzi odpowiednika sredniej obciazenia z Linuksa, wiec
-        bierzemy trzy probki licznika wydajnosci. Jeden odczyt bywa
-        przypadkowy, a dluzsze mierzenie opoznialoby kazdy raport.
+        Windows nie prowadzi odpowiednika średniej obciążenia z Linuksa, więc
+        bierzemy trzy próbki licznika wydajności. Jeden odczyt bywa
+        przypadkowy, a dłuższe mierzenie opóźniałoby każdy raport.
 
-        Czytamy licznik przez CIM, a nie przez Get-Counter ze sciezka
-        opisana po angielsku. Nazwy licznikow wydajnosci sa TLUMACZONE,
-        wiec angielska sciezka zawodzi na kazdym systemie
-        w innym jezyku - na polskim Windows za kazdym razem.
+        Czytamy licznik przez CIM, a nie przez Get-Counter ze ścieżką
+        opisaną po angielsku. Nazwy liczników wydajności są TŁUMACZONE,
+        więc angielska ścieżka zawodzi na każdym systemie
+        w innym języku - na polskim Windows za każdym razem.
 
-        To nadal chwila, a nie srednia - i tak jest opisana w polu "source",
-        zeby zestawienia nie sugerowaly wiecej, niz wiadomo.
+        To nadal chwila, a nie średnia - i tak jest opisana w polu "source",
+        żeby zestawienia nie sugerowały więcej, niż wiadomo.
         """
         wynik = run_powershell(
             """
@@ -404,8 +404,8 @@ class WindowsCollector(BaseCollector):
         return {
             "percent": round(sum(probki) / len(probki), 1),
             "samples": len(probki),
-            # Licznik zwraca juz procent calego procesora, wiec nie ma czego
-            # dzielic przez rdzenie - inaczej niz przy sredniej z Linuksa.
+            # Licznik zwraca już procent całego procesora, więc nie ma czego
+            # dzielić przez rdzenie - inaczej niż przy średniej z Linuksa.
             "source": "licznik-3s",
         }
 
@@ -517,7 +517,7 @@ class WindowsCollector(BaseCollector):
         return self.limit(interfaces)
 
     def collect_packages(self) -> list:
-        """Lista z rejestru - swiadomie zamiast Win32_Product (patrz naglowek modulu)."""
+        """Lista z rejestru - świadomie zamiast Win32_Product (patrz nagłówek modułu)."""
         result = run_powershell(
             r"""
             $roots = @(
@@ -623,21 +623,21 @@ class WindowsCollector(BaseCollector):
         return self.limit(updates)
 
     def collect_pending_updates(self) -> dict:
-        """Aktualizacje czekajace na instalacje, wedlug uslugi Windows Update.
+        """Aktualizacje czekające na instalacje, według usługi Windows Update.
 
-        Win32_QuickFixEngineering mowi tylko, co JEST zainstalowane. Do oceny
-        bezpieczenstwa potrzebne jest to, czego BRAKUJE, a to wie wylacznie
-        agent Windows Update - ten sam, ktorego uzywa panel sterowania.
+        Win32_QuickFixEngineering mówi tylko, co JEST zainstalowane. Do oceny
+        bezpieczeństwa potrzebne jest to, czego BRAKUJE, a to wie wyłącznie
+        agent Windows Update - ten sam, którego używa panel sterowania.
 
         Wyszukiwanie jest kosztowne: odpytuje Windows Update albo WSUS i
-        potrafi trwac od kilkunastu sekund do kilku minut. Dlatego limit czasu
-        jest tu znacznie wyzszy niz przy pozostalych krokach, a niepowodzenie
-        nie psuje calego raportu - konczy sie stanem "nieznany".
+        potrafi trwać od kilkunastu sekund do kilku minut. Dlatego limit czasu
+        jest tu znacznie wyższy niż przy pozostałych krokach, a niepowodzenie
+        nie psuje całego raportu - kończy się stanem "nieznany".
 
-        Rozroznienie miedzy pusta lista a stanem "nieznany" jest istotne:
-        pierwsze znaczy "sprawdzone, nic nie brakuje", drugie "nie udalo sie
-        sprawdzic". W narzedziu do oceny bezpieczenstwa zlanie ich w jedno
-        uspokajaloby zamiast ostrzegac.
+        Rozróżnienie między pustą listą a stanem "nieznany" jest istotne:
+        pierwsze znaczy "sprawdzone, nic nie brakuje", drugie "nie udało się
+        sprawdzić". W narzędziu do oceny bezpieczeństwa zlanie ich w jedno
+        uspokajałoby zamiast ostrzegać.
         """
         skrypt = """
             $wynik = @{ status = 'nieznany'; detail = $null; items = @() };
@@ -674,9 +674,9 @@ class WindowsCollector(BaseCollector):
             )
 
         braki = []
-        # items_of, a nie .get("items"): przy JEDNEJ brakujacej aktualizacji
-        # ConvertTo-Json oddaje obiekt zamiast tablicy, a petla po slowniku
-        # chodzi po kluczach - czyli po napisach - i wywraca sie na .get().
+        # items_of, a nie .get("items"): przy JEDNEJ brakującej aktualizacji
+        # ConvertTo-Json oddaje obiekt zamiast tablicy, a pętla po słowniku
+        # chodzi po kluczach - czyli po napisach - i wywraca się na .get().
         for pozycja in items_of(odpowiedz):
             tytul = clean(pozycja.get("title"))
             if not tytul:
@@ -686,8 +686,8 @@ class WindowsCollector(BaseCollector):
             identyfikator = clean(pozycja.get("id"))
             braki.append(
                 {
-                    # MsrcSeverity wypelnia sie wylacznie dla biuletynow
-                    # bezpieczenstwa, wiec sama jego obecnosc juz o tym mowi.
+                    # MsrcSeverity wypełnia się wyłącznie dla biuletynów
+                    # bezpieczeństwa, więc sama jego obecność już o tym mówi.
                     "id": f"KB{identyfikator}" if identyfikator else tytul,
                     "title": tytul,
                     "current_version": None,
@@ -761,7 +761,7 @@ class WindowsCollector(BaseCollector):
         return self.limit(accounts)
 
     def collect_administrators(self) -> list:
-        """Grupa wskazana po SID S-1-5-32-544 - nazwa jest zalezna od jezyka systemu."""
+        """Grupa wskazana po SID S-1-5-32-544 - nazwa jest zależna od języka systemu."""
         members = self._group_members("S-1-5-32-544")
         return self.limit(members or [])
 
@@ -769,32 +769,32 @@ class WindowsCollector(BaseCollector):
         groups = []
         for sid, label in SECURITY_GROUPS.items():
             if sid == "S-1-5-32-544":
-                continue  # administratorzy maja wlasna sekcje
+                continue  # administratorzy mają własna sekcje
             try:
                 members = self._group_members(sid)
             except Exception as exc:
                 self.record_error(f"users.groups[{label}]", f"{type(exc).__name__}: {exc}")
                 continue
             # None znaczy "grupy nie ma w tej edycji Windows" - to nie jest
-            # blad, tylko opis maszyny. Pusta lista znaczy "grupa jest, ale
-            # nikogo w niej nie ma" i tez nie ma czego pokazywac.
+            # błąd, tylko opis maszyny. Pusta lista znaczy "grupa jest, ale
+            # nikogo w niej nie ma" i też nie ma czego pokazywać.
             if members:
                 groups.append({"name": label, "sid": sid, "members": [m["name"] for m in members]})
         return groups
 
     def _group_members(self, group_sid: str) -> list | None:
-        """Czlonkowie grupy wskazanej przez SID albo None, gdy grupy nie ma.
+        """Członkowie grupy wskazanej przez SID albo None, gdy grupy nie ma.
 
-        Nazwa grupy zalezy od jezyka systemu, wiec wskazujemy ja przez SID
-        i dopiero na maszynie tlumaczymy na nazwe. Czesc grup wbudowanych nie
-        istnieje w kazdej edycji Windows - "Uzytkownicy pulpitu zdalnego"
-        i "Operatorzy kopii zapasowych" sa nieobecne w wydaniu Home. Tlumaczenie
-        ich SID-u konczy sie wtedy wyjatkiem, ktory trafial do raportu jako blad
-        kolektora, choc opisuje wylacznie to, czego na tej maszynie nie ma.
+        Nazwa grupy zależy od języka systemu, więc wskazujemy ją przez SID
+        i dopiero na maszynie tłumaczymy na nazwę. Część grup wbudowanych nie
+        istnieje w każdej edycji Windows - "Użytkownicy pulpitu zdalnego"
+        i "Operatorzy kopii zapasowych" są nieobecne w wydaniu Home. Tłumaczenie
+        ich SID-u kończy się wtedy wyjątkiem, który trafiał do raportu jako błąd
+        kolektora, choć opisuje wyłącznie to, czego na tej maszynie nie ma.
 
-        Rozroznienie jest istotne: brak grupy to fakt, a nieudany odczyt grupy
-        istniejacej to blad wart zgloszenia. Zwracamy None w pierwszym
-        przypadku, a wyjatek przepuszczamy w drugim.
+        Rozróżnienie jest istotne: brak grupy to fakt, a nieudany odczyt grupy
+        istniejącej to błąd wart zgłoszenia. Zwracamy None w pierwszym
+        przypadku, a wyjątek przepuszczamy w drugim.
         """
         skrypt = """
             $wynik = @{ istnieje = $false; group = $null; items = @() };
@@ -827,7 +827,7 @@ class WindowsCollector(BaseCollector):
         local_name = (clean(self._base().get("computer_name")) or "").upper()
         members = []
         for member in items_of(result):
-            # AdsPath ma postac WinNT://DOMENA/konto albo WinNT://KOMPUTER/konto.
+            # AdsPath ma postać WinNT://DOMENA/konto albo WinNT://KOMPUTER/konto.
             parts = [p for p in clean(member.get("path")).replace("WinNT://", "").split("/") if p] \
                 if clean(member.get("path")) else []
             scope = parts[-2].upper() if len(parts) >= 2 else ""
@@ -856,9 +856,9 @@ class WindowsCollector(BaseCollector):
         console_user = clean(result.get("console")) if isinstance(result, dict) else None
         console_key = console_user.lower() if console_user else None
 
-        # Windows zwraca te sama nazwe rozna wielkoscia liter (NEWNODE\jaqb7
-        # kontra NewNode\jaqb7) - bez porownania bez wzgledu na wielkosc
-        # ten sam uzytkownik trafial na liste dwa razy.
+        # Windows zwraca tę samą nazwę różną wielkością liter (NEWNODE\jaqb7
+        # kontra NewNode\jaqb7) - bez porównania bez względu na wielkość
+        # ten sam użytkownik trafiał na listę dwa razy.
         sessions = []
         seen = set()
         for user in items_of(result):

@@ -7,8 +7,8 @@ from .test_monitoring import zaloguj
 from .test_nutanix import formularz, naglowki, odczyt as odczyt_nutanix, polityka as polityka_nutanix
 from .test_nutanix import ustawienia_agenta, wlacz as wlacz_nutanix, wyslij as wyslij_nutanix, zarejestruj
 
-# vCenter UUID z BIOS-u raportuje w kolejnosci bajtow SMBIOS - agent w
-# maszynie widzi te same bajty, czasem odwrocone.
+# vCenter UUID z BIOS-u raportuje w kolejności bajtów SMBIOS - agent w
+# maszynie widzi te same bajty, czasem odwrócone.
 BIOS_Z_AGENTEM = "4231a8f2-1c2d-3e4f-5a6b-7c8d9e0f1a2b"
 
 
@@ -69,7 +69,7 @@ def test_konfiguracja_vmware_jest_osobna_od_nutanix(client, tenant_a, make_user)
     p = polityka(client, enrolled)
     assert p["policy"]["enabled"] is True and p["policy"]["adres"] == "https://vcenter.firma.pl:443"
     assert p["policy"]["uzytkownik"] == "cmdb-ro@vsphere.local"
-    # Nutanix na tej samej maszynie dalej wylaczony.
+    # Nutanix na tej samej maszynie dalej wyłączony.
     assert polityka_nutanix(client, enrolled)["policy"] == {"enabled": False, "test": False}
     with SessionLocal() as db:
         assert ustawienia_agenta(db, enrolled["asset_id"], "vmware").haslo
@@ -78,7 +78,7 @@ def test_konfiguracja_vmware_jest_osobna_od_nutanix(client, tenant_a, make_user)
     strona = client.get(f"/assets/{enrolled['asset_id']}?funkcja=vmware").text
     assert "Odczytuj vCenter z tej maszyny" in strona and 'action="/assets/' in strona
     assert f'/assets/{enrolled["asset_id"]}/vmware/test' in strona
-    assert f'/assets/{enrolled["asset_id"]}/vmware/odczyt' in strona  # takze przy wlaczonym odczycie
+    assert f'/assets/{enrolled["asset_id"]}/vmware/odczyt' in strona  # także przy włączonym odczycie
 
     blad = client.post(f"/assets/{enrolled['asset_id']}/vmware",
                        data=formularz(csrf, revision=p["revision"], adres="http://vc"),
@@ -93,7 +93,7 @@ def test_odczyt_vcenter_zaklada_drzewo_i_laczy_vm_z_agentem(client, tenant_a, ma
     with SessionLocal() as db:
         obiekty = db.scalars(select(NutanixObiekt)).all()
         assert {o.dostawca for o in obiekty} == {"vmware"}
-        assert all("/" in o.ext_id for o in obiekty)  # przestrzen adresu vCenter
+        assert all("/" in o.ext_id for o in obiekty)  # przestrzeń adresu vCenter
         agent = db.get(Asset, enrolled["asset_id"])
         db01 = db.scalars(select(Asset).where(Asset.hostname == "db-01")).one()
         assert db01.zrodlo == "vmware" and db01.manufacturer == "VMware" and db01.model == "vSphere"
@@ -116,7 +116,7 @@ def test_odczyt_vcenter_zaklada_drzewo_i_laczy_vm_z_agentem(client, tenant_a, ma
 
 
 def test_nutanix_i_vmware_nie_wycofuja_sobie_obiektow(client, tenant_a, make_user):
-    """Odczyt jednej platformy nie widzi obiektow drugiej - nie moze ich "zgubic"."""
+    """Odczyt jednej platformy nie widzi obiektów drugiej - nie może ich „zgubić”."""
     enrolled, csrf, rev = _wlaczony(client, tenant_a, make_user)
     wlacz_nutanix(client, csrf, enrolled["asset_id"])
     rev_nx = polityka_nutanix(client, enrolled)["revision"]
@@ -129,7 +129,7 @@ def test_nutanix_i_vmware_nie_wycofuja_sobie_obiektow(client, tenant_a, make_use
         assert db01.lifecycle == "aktywny"
         assert {o.dostawca for o in db.scalars(select(NutanixObiekt))} == {"nutanix", "vmware"}
 
-    # A znikniecie z vCenter wycofuje - z wlasnym powodem.
+    # A zniknięcie z vCenter wycofuje - z własnym powodem.
     assert wyslij(client, enrolled, odczyt(rev, vm=[odczyt(rev)["vm"][0]])) == "przyjeto"
     with SessionLocal() as db:
         db01 = db.scalars(select(Asset).where(Asset.hostname == "db-01")).one()
@@ -151,7 +151,7 @@ def test_szczegoly_hosta_esxi_trafiaja_do_ewidencji(client, tenant_a, make_user)
         esx = db.scalars(select(Asset).where(Asset.hostname == "esx01.firma.pl")).one()
         assert (esx.manufacturer, esx.model, esx.serial_number) == ("Dell Inc.", "PowerEdge R760", "ABC1234")
         assert esx.primary_ip == "10.30.0.11" and esx.os_name == "VMware ESXi 8.0.3 build-24280767"
-        # Host bez szczegolow (starszy vCenter) dostaje producenta platformy.
+        # Host bez szczegółów (starszy vCenter) dostaje producenta platformy.
         assert db.scalars(select(Asset).where(Asset.hostname == "esx02.firma.pl")).one().manufacturer == "VMware"
     karta = client.get(f"/assets/{esx.id}").text
     assert "PowerEdge R760" in karta and "128 wątków" in karta and "tryb serwisowy" in karta

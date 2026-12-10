@@ -1,4 +1,4 @@
-"""Transfer firmy: realne transakcje PostgreSQL, granice dostepu i poczta."""
+"""Transfer firmy: realne transakcje PostgreSQL, granice dostępu i poczta."""
 from __future__ import annotations
 
 import re
@@ -111,7 +111,7 @@ def test_transfer_przenosi_calosc_bez_kopii_i_kolizji_numeru(sprawa):
         z = db.get(Zgloszenie, s["id"])
         assert z.tenant_id == s["b"]
         assert s["numer"] == "ALF-1"
-        assert (z.numer, z.numer_pelny) == (2, "BET-2")  # BET-1 juz istnialo.
+        assert (z.numer, z.numer_pelny) == (2, "BET-2")  # BET-1 już istniało.
         assert helpdesk.numery_poprzednie(db, z.id) == ["ALF-1"]
         assert helpdesk.znajdz_po_numerze(db, "alf-1").id == z.id
         assert z.utworzono == s["utworzono"] and z.status == STATUS_W_TRAKCIE
@@ -142,7 +142,7 @@ def test_www_podglad_potwierdzenie_i_historia(client, sprawa, make_user, email):
         make_user(None, email, HASLO)
     _login(client, email, HASLO)
     url, csrf, token = _ui_podglad(client, sprawa)
-    # Sam podglad nie zapisuje transferu.
+    # Sam podgląd nie zapisuje transferu.
     with SessionLocal() as db:
         assert db.get(Zgloszenie, sprawa["id"]).tenant_id == sprawa["a"]
     response = client.post(url, data={"csrf_token": csrf, "potwierdzenie": token,
@@ -435,7 +435,7 @@ def test_powiadomienie_zglaszajacego_domyslnie_wlaczone(sprawa, smtp):
             WpisZgloszenia.zgloszenie_id == s["id"], WpisZgloszenia.message_id == mail["Message-ID"]))
         assert wpis is not None and "jan@alfa.pl" in wpis.tresc
         assert helpdesk_wysylka.niewyslane(db, s["id"]) == []
-        # Odpowiedz na powiadomienie wraca do sprawy, ale spoza obecnej firmy - do weryfikacji.
+        # Odpowiedź na powiadomienie wraca do sprawy, ale spoza obecnej firmy - do weryfikacji.
         wynik = poczta.przyjmij(db, poczta.przeczytaj(_mail(nadawca="jan@alfa.pl",
             temat=mail["Subject"], in_reply_to=mail["Message-ID"], message_id="<po-powiadomieniu@alfa.pl>")))
         assert wynik.decyzja == poczta.DECYZJA_NIEROZPOZNANA

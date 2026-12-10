@@ -1,9 +1,9 @@
-"""Agent CMDB - interfejs wiersza polecen.
+"""Agent CMDB - interfejs wiersza poleceń.
 
   cmdb-agent enroll --server https://cmdb.firma.pl --token cmdb_ent_...
-  cmdb-agent run              jednorazowe zebranie i wyslanie raportu
-  cmdb-agent loop             praca ciagla (dla uslugi / zadania harmonogramu)
-  cmdb-agent show             tylko zbierz i wypisz JSON (diagnostyka, bez wysylki)
+  cmdb-agent run              jednorazowe zebranie i wysłanie raportu
+  cmdb-agent loop             praca ciągła (dla usługi / zadania harmonogramu)
+  cmdb-agent show             tylko zbierz i wypisz JSON (diagnostyka, bez wysyłki)
   cmdb-agent status           co agent wie o sobie
 """
 from __future__ import annotations
@@ -52,7 +52,7 @@ def setup_logging(config: AgentConfig) -> None:
         file_handler.setFormatter(formatter)
         root.addHandler(file_handler)
     except OSError as exc:
-        log.warning("nie moge pisac do dziennika w %s: %s", config.data_dir, exc)
+        log.warning("nie mogę pisać do dziennika w %s: %s", config.data_dir, exc)
 
 
 def make_client(config: AgentConfig) -> CmdbClient:
@@ -66,7 +66,7 @@ def make_client(config: AgentConfig) -> CmdbClient:
 
 
 def do_enroll(config: AgentConfig, state: AgentState, client: CmdbClient) -> AgentState:
-    """Wymienia firmowy token rejestracyjny na wlasne poswiadczenie maszyny."""
+    """Wymienia firmowy token rejestracyjny na własne poświadczenie maszyny."""
     if not config.enrollment_token:
         raise SystemExit(
             "brak tokenu rejestracyjnego - podaj --token albo wpisz go do pliku konfiguracyjnego"
@@ -74,15 +74,15 @@ def do_enroll(config: AgentConfig, state: AgentState, client: CmdbClient) -> Age
 
     collector = get_collector(config)
 
-    # Mierzymy etapy osobno - gdy rejestracja sie przeciaga, z dziennika ma
-    # wynikac CO trwa: odczyt danych maszyny czy polaczenie z serwerem.
+    # Mierzymy etapy osobno - gdy rejestracja się przeciąga, z dziennika ma
+    # wynikać CO trwa: odczyt danych maszyny czy połączenie z serwerem.
     started = time.monotonic()
     machine_id = collector.machine_id()
     identity = collector.identity()
     collect_ms = int((time.monotonic() - started) * 1000)
-    log.info("odczyt identyfikacji maszyny zajal %d ms", collect_ms)
+    log.info("odczyt identyfikacji maszyny zajął %d ms", collect_ms)
 
-    log.info("rejestruje maszyne %s (%s) w %s", identity["hostname"], machine_id, config.server_url)
+    log.info("rejestruje maszynę %s (%s) w %s", identity["hostname"], machine_id, config.server_url)
     started = time.monotonic()
     response = client.post(
         "/api/v1/agents/enroll",
@@ -94,7 +94,7 @@ def do_enroll(config: AgentConfig, state: AgentState, client: CmdbClient) -> Age
         },
     )
 
-    log.info("odpowiedz serwera po %d ms", int((time.monotonic() - started) * 1000))
+    log.info("odpowiedź serwera po %d ms", int((time.monotonic() - started) * 1000))
 
     state.agent_token = response["agent_token"]
     state.asset_id = response["asset_id"]
@@ -108,7 +108,7 @@ def do_enroll(config: AgentConfig, state: AgentState, client: CmdbClient) -> Age
 
     status.publish(config, state)
     log.info(
-        "zarejestrowano w firmie '%s' jako zasob %s; poswiadczenie zapisane w %s",
+        "zarejestrowano w firmie '%s' jako zasób %s; poświadczenie zapisane w %s",
         state.tenant_slug, state.asset_id, config.state_path,
     )
     return state
@@ -125,10 +125,10 @@ def record_attempt(
     error: str = "",
     changed: bool = False,
 ) -> None:
-    """Zapisuje wynik proby i publikuje status dla ikony w zasobniku.
+    """Zapisuje wynik próby i publikuje status dla ikony w zasobniku.
 
-    last_sync_at przesuwamy WYLACZNIE przy powodzeniu - to data, ktora
-    operator czyta jako "kiedy dane w CMDB byly ostatnio aktualne".
+    last_sync_at przesuwamy WYŁĄCZNIE przy powodzeniu - to data, która
+    operator czyta jako "kiedy dane w CMDB były ostatnio aktualne".
     """
     state.last_attempt_at = utc_now_iso()
     state.last_status = outcome
@@ -141,7 +141,7 @@ def record_attempt(
 
 
 def flush_spool(config: AgentConfig, state: AgentState, client: CmdbClient) -> None:
-    """Probuje wyslac raporty zebrane w czasie braku lacznosci."""
+    """Próbuje wysłać raporty zebrane w czasie braku łączności."""
     for path in pending_reports(config.spool_dir):
         report = load_report(path)
         if report is None:
@@ -149,10 +149,10 @@ def flush_spool(config: AgentConfig, state: AgentState, client: CmdbClient) -> N
         try:
             send_report(config, state, client, report)
         except (TransportError, ApiError) as exc:
-            log.warning("bufor: nadal nie moge wyslac %s (%s)", path.name, exc)
+            log.warning("bufor: nadal nie mogę wysłać %s (%s)", path.name, exc)
             return
         path.unlink(missing_ok=True)
-        log.info("bufor: wyslano zalegly raport %s", path.name)
+        log.info("bufor: wysłano zaległy raport %s", path.name)
 
 
 def do_run(config: AgentConfig, state: AgentState, client: CmdbClient) -> int:
@@ -160,11 +160,11 @@ def do_run(config: AgentConfig, state: AgentState, client: CmdbClient) -> int:
         log.info("agent nie jest jeszcze zarejestrowany - rejestruje automatycznie")
         state = do_enroll(config, state, client)
 
-    # Aktualizacja agenta podmienia plik programu i nie zaklada jednostek
-    # systemowych, wiec maszyna, ktora dostala monitorowanie przez
-    # samoaktualizacje, nigdy nie dostala jego uslugi. Domykamy to tutaj:
-    # raz na przebieg inwentaryzacji, czyli maszyna naprawia sie sama w ciagu
-    # godziny, bez czekania na kolejna aktualizacje i bez wizyty administratora.
+    # Aktualizacja agenta podmienia plik programu i nie zakłada jednostek
+    # systemowych, więc maszyna, która dostała monitorowanie przez
+    # samoaktualizacje, nigdy nie dostała jego usługi. Domykamy to tutaj:
+    # raz na przebieg inwentaryzacji, czyli maszyna naprawia się sama w ciągu
+    # godziny, bez czekania na kolejną aktualizację i bez wizyty administratora.
     from . import uslugi
     uslugi.zapewnij_usluge_monitora(config, default_config_path())
 
@@ -173,7 +173,7 @@ def do_run(config: AgentConfig, state: AgentState, client: CmdbClient) -> int:
 
     if report["machine_id"] != state.machine_id:
         log.warning(
-            "identyfikator maszyny zmienil sie (%s -> %s) - wymagana ponowna rejestracja",
+            "identyfikator maszyny zmienił się (%s -> %s) - wymagana ponowna rejestracja",
             state.machine_id, report["machine_id"],
         )
         state = do_enroll(config, state, client)
@@ -186,12 +186,12 @@ def do_run(config: AgentConfig, state: AgentState, client: CmdbClient) -> int:
     try:
         response = send_report(config, state, client, report)
     except ApiError as exc:
-        # Cofniety klucz nie jest zgoda na ponowna rejestracje.
-        log.error("serwer odrzucil raport: %s; rejestracja wymaga dzialania administratora", exc)
+        # Cofnięty klucz nie jest zgoda na ponowną rejestrację.
+        log.error("serwer odrzucił raport: %s; rejestracja wymaga działania administratora", exc)
         record_attempt(config, state, "error", str(exc))
         return 2
     except TransportError as exc:
-        log.error("brak lacznosci z serwerem: %s - raport trafia do bufora", exc)
+        log.error("brak łączności z serwerem: %s - raport trafia do bufora", exc)
         spool_report(config.spool_dir, report)
         record_attempt(config, state, "offline", str(exc))
         return 3
@@ -200,7 +200,7 @@ def do_run(config: AgentConfig, state: AgentState, client: CmdbClient) -> int:
     record_attempt(config, state, "ok", changed=bool(response.get("changed")))
 
     log.info(
-        "raport wyslany (%d B, zmiana: %s), nastepny za ~%d s",
+        "raport wysłany (%d B, zmiana: %s), następny za ~%d s",
         report_size(report),
         "tak" if response.get("changed") else "nie",
         response.get("report_interval_seconds", config.report_interval_seconds),
@@ -211,32 +211,32 @@ def do_run(config: AgentConfig, state: AgentState, client: CmdbClient) -> int:
 
 
 def do_loop(config: AgentConfig, state: AgentState, client: CmdbClient) -> int:
-    log.info("start w trybie ciaglym, interwal %d s", config.report_interval_seconds)
+    log.info("start w trybie ciągłym, interwał %d s", config.report_interval_seconds)
     while True:
         try:
             do_run(config, load_state(config.state_path), client)
         except CertificatePinError as exc:
-            # Niezgodny odcisk to potencjalny atak MITM - nie ponawiamy w petli szybko.
+            # Niezgodny odcisk to potencjalny atak MITM - nie ponawiamy w pętli szybko.
             log.error("PRZERWANO: %s", exc)
             return 4
-        except Exception as exc:  # agent nie moze umrzec z powodu jednego cyklu
-            log.exception("nieoczekiwany blad cyklu: %s", exc)
+        except Exception as exc:  # agent nie może umrzeć z powodu jednego cyklu
+            log.exception("nieoczekiwany błąd cyklu: %s", exc)
 
-        # Rozproszenie, zeby cala flota nie uderzala w serwer w tej samej sekundzie.
+        # Rozproszenie, żeby cała flota nie uderzała w serwer w tej samej sekundzie.
         delay = config.report_interval_seconds + random.uniform(0, config.jitter_seconds)
         log.debug("spie %.0f s", delay)
         time.sleep(delay)
 
 
 def do_monitor(config: AgentConfig, state: AgentState, client: CmdbClient) -> int:
-    """Ciagle monitorowanie uslug przypisanych tej maszynie.
+    """Ciągle monitorowanie usług przypisanych tej maszynie.
 
-    Osobny, dlugo zyjacy proces - i musi taki byc. Inwentaryzacja odpala sie
-    z harmonogramu raz na kilka godzin i konczy, a sonda dostepnosci ma
-    chodzic co minute; jedno w drugim zmiescic sie nie da.
+    Osobny, długo żyjący proces - i musi taki być. Inwentaryzacja odpala się
+    z harmonogramu raz na kilka godzin i kończy, a sonda dostępności ma
+    chodzić co minutę; jedno w drugim zmieścić się nie da.
 
-    Cele i ich odstepy przychodza z serwera przy kazdym pobraniu polityki,
-    wiec zmiana w panelu dziala tu bez ruszania czegokolwiek na maszynie.
+    Cele i ich odstępy przychodzą z serwera przy każdym pobraniu polityki,
+    więc zmiana w panelu działa tu bez ruszania czegokolwiek na maszynie.
     """
     from .monitoring import Monitor
 
@@ -251,19 +251,19 @@ def do_monitor(config: AgentConfig, state: AgentState, client: CmdbClient) -> in
     )
 
     def zatrzymaj(_sygnal, _ramka):
-        log.info("otrzymano sygnal zatrzymania - wysylam ostatnie podsumowanie")
+        log.info("otrzymano sygnał zatrzymania - wysyłam ostatnie podsumowanie")
         monitor.zatrzymaj.set()
 
-    # Zatrzymanie uslugi ma dokonczyc raport, a nie uciac go w polowie:
-    # inaczej kwadrans pomiarow przepadalby przy kazdym restarcie, a otwarta
-    # awaria wygladalaby na trwajaca dalej.
+    # Zatrzymanie usługi ma dokończyć raport, a nie uciąć go w połowie:
+    # inaczej kwadrans pomiarów przepadałby przy każdym restarcie, a otwarta
+    # awaria wyglądałaby na trwająca dalej.
     for nazwa in ("SIGTERM", "SIGINT"):
         numer = getattr(signal, nazwa, None)
         if numer is not None:
             try:
                 signal.signal(numer, zatrzymaj)
             except (ValueError, OSError):
-                pass  # np. uruchomienie poza glownym watkiem
+                pass  # np. uruchomienie poza głównym wątkiem
 
     monitor.petla()
     return 0
@@ -323,19 +323,19 @@ def do_status(config: AgentConfig, state: AgentState, as_json: bool = False) -> 
 
 
 def _wypisz_monitorowanie(monitoring: dict) -> None:
-    """Co ta maszyna sprawdza i czy w ogole sprawdza.
+    """Co ta maszyna sprawdza i czy w ogóle sprawdza.
 
-    Wypisujemy to takze wtedy, gdy nie ma czego wypisywac. Pusta sekcja jest
-    tu odpowiedzia - bez niej "nic nie widac" znaczy naraz "nie przypisano
-    celow", "usluga nie wstala" i "funkcja nie istnieje", a to sa trzy rozne
-    awarie z trzema roznymi naprawami.
+    Wypisujemy to także wtedy, gdy nie ma czego wypisywać. Pusta sekcja jest
+    tu odpowiedzią - bez niej "nic nie widać" znaczy naraz "nie przypisano
+    celów", "usługa nie wstała" i "funkcja nie istnieje", a to są trzy różne
+    awarie z trzema różnymi naprawami.
     """
     print()
     print(f"monitorowanie usług  : {status.monitoring_label(monitoring)}")
     stan = monitoring.get("stan")
     if stan in ("brak", "zatrzymane"):
-        # Petla milczy. Pytamy system, CZEMU - bo "nie zainstalowano" i
-        # "zainstalowano, ale nie chodzi" naprawia sie zupelnie inaczej.
+        # Pętla milczy. Pytamy system, CZEMU - bo "nie zainstalowano" i
+        # "zainstalowano, ale nie chodzi" naprawia się zupełnie inaczej.
         from . import uslugi
 
         usluga = uslugi.stan_uslugi_monitora()
@@ -365,7 +365,7 @@ def _wypisz_monitorowanie(monitoring: dict) -> None:
                           ("proxmox", "Proxmox"), ("ceph", "Ceph"), ("ome", "OME"),
                           ("netapp", "NetApp")):
         czytnik = monitoring.get(klucz) or {}
-        # Kilka polaczen - wiersz na kazde; jedno (albo starszy status) - jak dotad.
+        # Kilka połączeń - wiersz na każde; jedno (albo starszy status) - jak dotąd.
         wpisy = czytnik.get("polaczenia") or [czytnik]
         for wpis in wpisy:
             if not (wpis.get("wlaczony") or wpis.get("ostatni_blad")):
@@ -391,9 +391,9 @@ def _wypisz_monitorowanie(monitoring: dict) -> None:
                 opis += f" (HTTP {sonda['kod']})"
         else:
             # Przerwa potwierdzona i pojedyncza nieudana sonda to nie to samo:
-            # ta druga zdarza sie w kazdej sieci i nie jest jeszcze awaria.
+            # ta druga zdarza się w każdej sieci i nie jest jeszcze awaria.
             # Rozstrzyga potwierdzenie, a nie sam fakt otwarcia przerwy - ta
-            # otwiera sie juz przy pierwszym bledzie, zeby nie zgubic poczatku.
+            # otwiera się już przy pierwszym błędzie, żeby nie zgubić początku.
             opis = ("NIE ODPOWIADA" if sonda.get("potwierdzona_awaria")
                     else "nieudana sonda (czeka na potwierdzenie)")
             if sonda.get("blad"):
@@ -405,8 +405,8 @@ def _wypisz_monitorowanie(monitoring: dict) -> None:
         print(f"      {opis}")
         if sonda.get("kiedy"):
             wiersz = f"      sprawdzona {status.format_relative(sonda['kiedy'])}"
-            # Liczniki zeruje kazda wysylka raportu, wiec zaraz po niej "0/0"
-            # nie znaczy "nic nie sprawdzono" - lepiej nie pokazywac nic.
+            # Liczniki zeruje każda wysyłka raportu, więc zaraz po niej "0/0"
+            # nie znaczy "nic nie sprawdzono" - lepiej nie pokazywać nic.
             if wpis.get("sond_w_okresie"):
                 wiersz += (f", udanych {wpis.get('udanych_w_okresie', 0)}"
                            f"/{wpis['sond_w_okresie']} w bieżącym okresie")
@@ -416,14 +416,14 @@ def _wypisz_monitorowanie(monitoring: dict) -> None:
 
 
 def do_gui(config: AgentConfig) -> int:
-    """Uruchamia ikone w zasobniku. Import lokalny - wiersz polecen ma dzialac
-    takze tam, gdzie nie ma bibliotek graficznych."""
+    """Uruchamia ikonę w zasobniku. Import lokalny - wiersz poleceń ma działać
+    także tam, gdzie nie ma bibliotek graficznych."""
     try:
         from .gui.tray_app import run_tray
     except ImportError as exc:
         log.error(
-            "interfejs graficzny jest niedostepny (%s). "
-            "Zainstaluj zaleznosci: pip install -r requirements-gui.txt",
+            "interfejs graficzny jest niedostępny (%s). "
+            "Zainstaluj zależności: pip install -r requirements-gui.txt",
             exc,
         )
         return 1
@@ -431,7 +431,7 @@ def do_gui(config: AgentConfig) -> int:
 
 
 def do_doctor(config: AgentConfig) -> int:
-    """Rozklada polaczenie na etapy i pokazuje, ktory zawodzi."""
+    """Rozkłada połączenie na etapy i pokazuje, który zawodzi."""
     from .diagnose import render_report
 
     if not config.server_url:
@@ -443,14 +443,14 @@ def do_doctor(config: AgentConfig) -> int:
 
 
 def do_configure(config: AgentConfig, config_path: Path | None) -> int:
-    """Okno konfiguracji: adres serwera i token. Wymaga uprawnien administratora,
+    """Okno konfiguracji: adres serwera i token. Wymaga uprawnień administratora,
     bo zapisuje konfiguracje w katalogu programu."""
     try:
         from .gui.settings_window import open_settings
     except ImportError as exc:
-        log.error("interfejs graficzny jest niedostepny (%s)", exc)
+        log.error("interfejs graficzny jest niedostępny (%s)", exc)
         log.error(
-            "skonfiguruj agenta z wiersza polecen: "
+            "skonfiguruj agenta z wiersza poleceń: "
             "cmdb-agent --server https://... --token cmdb_ent_... enroll"
         )
         return 1
@@ -466,8 +466,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--pin-sha256", help="przypięty odcisk SHA-256 certyfikatu serwera")
     parser.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     parser.add_argument("--version", action="version", version=f"cmdb-agent {__version__}")
-    # Ustawiany przez agenta, ktory sam siebie uruchomil po podmianie pliku -
-    # zapobiega petli sprawdzania wersji.
+    # Ustawiany przez agenta, który sam siebie uruchomił po podmianie pliku -
+    # zapobiega pętli sprawdzania wersji.
     parser.add_argument("--po-aktualizacji", dest="po_aktualizacji",
                         action="store_true", help=argparse.SUPPRESS)
 
@@ -489,11 +489,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _argumenty_cyklu(args) -> list[str]:
-    """Argumenty, ktore nowa wersja ma powtorzyc przy tym samym cyklu.
+    """Argumenty, które nowa wersja ma powtórzyć przy tym samym cyklu.
 
-    Kolejnosc ma znaczenie: --po-aktualizacji jest opcja globalna, wiec musi
-    poprzedzac nazwe polecenia. Doklejona na koncu trafia do podparsera
-    polecenia "run", ktory jej nie zna, i proces konczy sie bledem
+    Kolejność ma znaczenie: --po-aktualizacji jest opcja globalna, więc musi
+    poprzedzać nazwę polecenia. Doklejona na końcu trafia do podparsera
+    polecenia "run", który jej nie zna, i proces kończy się błędem
     "unrecognized arguments" - aktualizacja wychodzi wtedy poprawnie,
     ale obiecany cykl na nowej wersji cicho nie dochodzi do skutku.
     """
@@ -513,13 +513,13 @@ def main(argv: list[str] | None = None) -> int:
         import re
         if not re.fullmatch(r"[0-9a-f]{32}", args.nonce):
             return 2
-        # Odpowiedz sondy workera jest UZGODNIENIEM Z POPRZEDNIA wersja agenta:
-        # to zainstalowany agent sprawdza nia kandydata przed podmiana pliku
-        # (upgrade._czy_dziala). Dolozenie tu pola sprawia, ze KAZDY juz
-        # wdrozony agent odmawia aktualizacji do tej wersji - czyli psuje
-        # dokladnie ten mechanizm, ktorym zmiana mialaby dojechac na maszyny.
-        # Nowe mozliwosci oglaszamy wiec gdzie indziej: monitorowanie widac po
-        # tym, ze agent siega po swoja polityke, a usluge zaklada instalator.
+        # Odpowiedź sondy workera jest UZGODNIENIEM Z POPRZEDNIĄ wersją agenta:
+        # to zainstalowany agent sprawdza nią kandydata przed podmianą pliku
+        # (upgrade._czy_dziala). Dołożenie tu pola sprawia, że KAŻDY już
+        # wdrożony agent odmawia aktualizacji do tej wersji - czyli psuje
+        # dokładnie ten mechanizm, którym zmiana miałaby dojechać na maszyny.
+        # Nowe możliwości ogłaszamy więc gdzie indziej: monitorowanie widać po
+        # tym, że agent sięga po swoją politykę, a usługę zakłada instalator.
         print(json.dumps({"protocol": 1, "version": __version__, "nonce": args.nonce,
                           "commands": ["run", "enroll", "status"],
                           "discovery_control": "cmdb-policy-v1"}))
@@ -535,13 +535,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         config = load_config(args.config, overrides)
     except ValueError as exc:
-        # Uszkodzony plik konfiguracyjny nie moze konczyc sie sladem stosu -
+        # Uszkodzony plik konfiguracyjny nie może kończyć się śladem stosu -
         # w wersji spakowanej PyInstaller dokleja do niego jeszcze "Failed to
-        # execute script", z czego nie wynika nic uzytecznego.
+        # execute script", z czego nie wynika nic użytecznego.
         logging.basicConfig(level=logging.INFO, format="%(levelname)-7s %(message)s")
         log.error("%s", exc)
         log.error(
-            "popraw plik konfiguracyjny albo usun go i skonfiguruj agenta na nowo: "
+            "popraw plik konfiguracyjny albo usuń go i skonfiguruj agenta na nowo: "
             "cmdb-agent --server https://... --token cmdb_ent_... enroll"
         )
         return 1
@@ -550,13 +550,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if config.config_access_denied is not None:
         log.warning(
-            "brak dostepu do %s - plik zawiera token firmowy i jest zastrzezony "
-            "dla SYSTEM i administratorow",
+            "brak dostępu do %s - plik zawiera token firmowy i jest zastrzeżony "
+            "dla SYSTEM i administratorów",
             config.config_access_denied,
         )
         log.warning(
-            "dziala na ustawieniach domyslnych; aby uzyc zapisanej konfiguracji, "
-            "uruchom wiersz polecen jako administrator"
+            "działa na ustawieniach domyślnych; aby użyć zapisanej konfiguracji, "
+            "uruchom wiersz poleceń jako administrator"
         )
 
     if args.command == "show":
@@ -575,7 +575,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         config.validate()
     except ValueError as exc:
-        log.error("bledna konfiguracja: %s", exc)
+        log.error("błędna konfiguracja: %s", exc)
         return 1
 
     try:
@@ -584,15 +584,15 @@ def main(argv: list[str] | None = None) -> int:
             do_enroll(config, state, client)
             return 0
         if args.command == "run":
-            # Wersje sprawdzamy PRZED zebraniem danych, zeby raport powstal
-            # juz z tej wersji, ktora ma byc na maszynie - a nie dopiero
+            # Wersje sprawdzamy PRZED zebraniem danych, żeby raport powstał
+            # już z tej wersji, która ma być na maszynie - a nie dopiero
             # w kolejnym cyklu.
             if state.is_enrolled and not args.po_aktualizacji:
                 nowa = upgrade.zastosuj(config, state, client)
                 if nowa:
-                    # Ten proces zaraz sie przeladuje, ale monitorowanie chodzi
-                    # osobno i ciagle - zostaloby na starym pliku do restartu
-                    # maszyny, a przy okazji trzymaloby go przed skasowaniem.
+                    # Ten proces zaraz się przeładuje, ale monitorowanie chodzi
+                    # osobno i ciągle - zostałoby na starym pliku do restartu
+                    # maszyny, a przy okazji trzymałoby go przed skasowaniem.
                     from . import uslugi
 
                     uslugi.zrestartuj_monitor()
@@ -606,22 +606,22 @@ def main(argv: list[str] | None = None) -> int:
         log.error("PRZERWANO: %s", exc)
         return 4
     except ApiError as exc:
-        log.error("serwer odrzucil zadanie: %s", exc)
+        log.error("serwer odrzucił żądanie: %s", exc)
         return 2
     except TransportError as exc:
-        log.error("brak lacznosci z serwerem: %s", exc)
+        log.error("brak łączności z serwerem: %s", exc)
         return 3
     except StateWriteError as exc:
         log.error("%s", exc)
         return 1
-    except Exception as exc:  # w dzienniku agenta lepszy komunikat niz goly traceback
-        log.exception("nieoczekiwany blad agenta: %s", exc)
+    except Exception as exc:  # w dzienniku agenta lepszy komunikat niż goły traceback
+        log.exception("nieoczekiwany błąd agenta: %s", exc)
         return 1
     return 0
 
 
 def main_tray(argv: list[str] | None = None) -> int:
-    """Punkt wejscia dla cmdb-agent-tray: to samo co 'cmdb-agent gui'."""
+    """Punkt wejścia dla cmdb-agent-tray: to samo co 'cmdb-agent gui'."""
     return main([*(argv or []), "gui"])
 
 

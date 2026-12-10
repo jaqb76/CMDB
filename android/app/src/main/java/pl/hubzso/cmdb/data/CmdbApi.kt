@@ -82,8 +82,8 @@ interface CmdbApi {
     @DELETE("api/v1/mobile/reports/{id}") suspend fun deleteReport(@Path("id") id: String)
 
     // --- helpdesk ---
-    // Pola formularza jada jednym kawalkiem JSON ("dane"), a pliki osobnymi.
-    // Rozpisanie kazdego pola na wlasny kawalek formularza rozjezdzaloby sie
+    // Pola formularza jadą jednym kawałkiem JSON ("dane"), a pliki osobnymi.
+    // Rozpisanie każdego pola na własny kawałek formularza rozjeżdżałoby się
     // z modelem przy pierwszej zmianie po stronie serwera.
 
     @GET("api/v1/mobile/helpdesk/catalog") suspend fun helpdeskCatalog(): HelpdeskCatalog
@@ -142,9 +142,9 @@ class ApiFactory(private val session: SessionStore) {
     var tenantSlug: String? = null
 
     /**
-     * Wolane, gdy serwer odrzuci token aplikacji (401) przy zwyklym zapytaniu.
-     * Przy wlaczonej biometrii oznacza to zwykle, ze godzinny token wygasl -
-     * aplikacja prosi wtedy o palec zamiast wylogowywac.
+     * Wołane, gdy serwer odrzuci token aplikacji (401) przy zwykłym zapytaniu.
+     * Przy włączonej biometrii oznacza to zwykle, że godzinny token wygasł -
+     * aplikacja prosi wtedy o palec zamiast wylogowywać.
      */
     var onUnauthorized: (() -> Unit)? = null
 
@@ -164,7 +164,7 @@ class ApiFactory(private val session: SessionStore) {
                 }.build()
                 val response = chain.proceed(request)
                 val logowanie = request.url.encodedPath.contains("/api/v1/mobile/auth/")
-                // Prosba o swieze potwierdzenie operacji obsluguje sam wywolujacy.
+                // Prośba o świeże potwierdzenie operacji obsługuje sam wywołujący.
                 if (response.code == 401 && !logowanie && response.header("X-CMDB-Potwierdz") == null) {
                     onUnauthorized?.invoke()
                 }
@@ -182,7 +182,7 @@ class ApiFactory(private val session: SessionStore) {
     }
 }
 
-/** Szczegol bledu z serwera (pole "detail"), jesli jest tekstem. */
+/** Szczegół błędu z serwera (pole "detail"), jeśli jest tekstem. */
 fun HttpException.detail(): String? = runCatching {
     val body = response()?.errorBody()?.string().orEmpty()
     (Json.parseToJsonElement(body) as? kotlinx.serialization.json.JsonObject)

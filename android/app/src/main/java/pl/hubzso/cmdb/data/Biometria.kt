@@ -25,10 +25,10 @@ import kotlin.coroutines.resumeWithException
 /**
  * Logowanie odciskiem palca.
  *
- * Klucz prywatny powstaje w sprzetowym sejfie telefonu (Android Keystore,
- * StrongBox gdy jest) i nigdy go nie opuszcza. Kazde uzycie wymaga silnej
- * biometrii, a dodanie nowego odcisku w telefonie uniewaznia klucz - ktos,
- * kto dopisal swoj palec, nie zaloguje sie nim na cudze konto.
+ * Klucz prywatny powstaje w sprzętowym sejfie telefonu (Android Keystore,
+ * StrongBox gdy jest) i nigdy go nie opuszcza. Każde użycie wymaga silnej
+ * biometrii, a dodanie nowego odcisku w telefonie unieważnia klucz - ktoś,
+ * kto dopisał swój palec, nie zaloguje się nim na cudze konto.
  *
  * Serwer zna tylko klucz publiczny i sprawdza nim podpis jednorazowego
  * wyzwania. Sam odcisk palca nie trafia nigdzie - ani do aplikacji, ani na
@@ -38,7 +38,7 @@ object Biometria {
     private const val ALIAS = "cmdb_biometria"
     private const val KEYSTORE = "AndroidKeyStore"
 
-    /** Klucz uniewazniony (nowy odcisk w telefonie) - potrzebne pelne logowanie. */
+    /** Klucz unieważniony (nowy odcisk w telefonie) - potrzebne pełne logowanie. */
     class KluczUniewazniony : Exception(
         "Dodano nowy odcisk palca w telefonie. Zaloguj się hasłem, żeby ponownie włączyć biometrię."
     )
@@ -49,10 +49,10 @@ object Biometria {
         if (pin) BIOMETRIC_STRONG or DEVICE_CREDENTIAL else BIOMETRIC_STRONG
 
     /**
-     * Biometria dziala od Androida 11. Dopiero tam klucz moze wymagac
-     * potwierdzenia przy kazdym uzyciu z wyborem rodzaju potwierdzenia,
-     * a okno biometrii jest zawsze systemowe - starsze wersje korzystaja
-     * z zastepczego okna biblioteki, ktore wymaga innego motywu aplikacji.
+     * Biometria działa od Androida 11. Dopiero tam klucz może wymagać
+     * potwierdzenia przy każdym użyciu z wyborem rodzaju potwierdzenia,
+     * a okno biometrii jest zawsze systemowe - starsze wersje korzystają
+     * z zastępczego okna biblioteki, które wymaga innego motywu aplikacji.
      */
     fun dostepna(context: Context, pin: Boolean): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
@@ -66,7 +66,7 @@ object Biometria {
 
     private fun keyStore(): KeyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
 
-    /** Tworzy nowa pare kluczy i zwraca klucz publiczny (DER SPKI, base64). */
+    /** Tworzy nową parę kluczy i zwraca klucz publiczny (DER SPKI, base64). */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
     fun nowyKlucz(pin: Boolean): String {
         usunKlucz()
@@ -76,7 +76,7 @@ object Biometria {
                 .setDigests(KeyProperties.DIGEST_SHA256)
                 .setUserAuthenticationRequired(true)
                 .setInvalidatedByBiometricEnrollment(true)
-            // 0 sekund = potwierdzenie przy KAZDYM uzyciu klucza.
+            // 0 sekund = potwierdzenie przy KAŻDYM użyciu klucza.
             builder.setUserAuthenticationParameters(
                 0,
                 if (pin) KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL
@@ -90,7 +90,7 @@ object Biometria {
             generator.initialize(specyfikacja(strongBox = true))
             generator.generateKeyPair()
         } catch (e: StrongBoxUnavailableException) {
-            // Telefon bez osobnego ukladu StrongBox - klucz w TEE, tez sprzetowy.
+            // Telefon bez osobnego układu StrongBox - klucz w TEE, też sprzętowy.
             generator.initialize(specyfikacja(strongBox = false))
             generator.generateKeyPair()
         }

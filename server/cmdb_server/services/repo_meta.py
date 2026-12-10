@@ -4,14 +4,14 @@ Wspiera dwa warianty danych:
 
 * repo metadata w payloadzie jako lista repo z polami ``updateinfo`` /
   ``advisories`` / ``metadata.updateinfo``
-* bezposrednio lista ``patched_cves`` na poziomie pakietu, ktora jest
+* bezpośrednio lista ``patched_cves`` na poziomie pakietu, która jest
   wygenerowana przez agenta z changelogu RPM lub z repo metadata.
 
 Gdy updateinfo repo zawiera CVE dla tego pakietu w danym release / repo,
-CMDB traktuje to jako poprawke pochodzaca z repo, a nie z ogolnego kanału
-OVAL. To eliminuje falszywe alarmy przy backportach do starszych podwersji
-RHEL, kiedy OVAL pokazuje fix w nowszym podwydaniu el9_8, a repo 9.7 ma juz
-poprawe w backportach.
+CMDB traktuje to jako poprawkę pochodząca z repo, a nie z ogólnego kanału
+OVAL. To eliminuje fałszywe alarmy przy backportach do starszych podwersji
+RHEL, kiedy OVAL pokazuje fix w nowszym podwydaniu el9_8, a repo 9.7 ma już
+poprawę w backportach.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ import xml.etree.ElementTree as ET
 
 
 def _rob_dane(data: bytes | str | None) -> bytes | None:
-    """Dekoduje przychodzace dane z updateinfo.
+    """Dekoduje przychodzące dane z updateinfo.
 
     Wspierane formy:
     * raw XML
@@ -59,7 +59,7 @@ def _nazwa(element: ET.Element) -> str:
 
 
 def parse_updateinfo_bytes(data: bytes | str | None) -> dict[str, set[str]]:
-    """Zwraca mapowanie CVE -> set(pakietow), zczytana z updateinfo.xml*."""
+    """Zwraca mapowanie CVE -> set(pakietów), odczytane z updateinfo.xml*."""
     dane = _rob_dane(data)
     if not dane:
         return {}
@@ -104,7 +104,7 @@ def _package_names_from_scan(payload: dict | None) -> set[str]:
 
 
 def repo_resolved_cves(payload: dict | None) -> set[str]:
-    """Szukaj CVE rozstrzygnietych przez metadane repo w payloadzie hosta.
+    """Szukaj CVE rozstrzygniętych przez metadane repo w payloadzie hosta.
 
     Oczekiwany kształt payloadu:
 
@@ -117,8 +117,8 @@ def repo_resolved_cves(payload: dict | None) -> set[str]:
       }
     }
 
-    Pole `patched_cves` pakietu (changelog RPM) obsluguje cve.dopasuj -
-    osobno dla pakietu zrodlowego i wersji, nie dla calej maszyny.
+    Pole `patched_cves` pakietu (changelog RPM) obsługuje cve.dopasuj -
+    osobno dla pakietu źródłowego i wersji, nie dla całej maszyny.
     """
     if not payload:
         return set()
@@ -127,10 +127,10 @@ def repo_resolved_cves(payload: dict | None) -> set[str]:
     pakiety = (payload.get("software") or {}).get("packages") or []
     pakieti = {((p.get("name") or "").strip()): p for p in pakiety if (p.get("name") or "").strip()}
 
-    # patched_cves z changelogu pakietu NIE trafia tutaj: ten zbior dziala na
-    # wszystkie pakiety maszyny, a CVE z changelogu jadra nie mowi nic
-    # o innych pakietach. Obsluguje je cve.dopasuj osobno dla kazdego
-    # pakietu zrodlowego i wersji.
+    # patched_cves z changelogu pakietu NIE trafia tutaj: ten zbiór działa na
+    # wszystkie pakiety maszyny, a CVE z changelogu jądra nie mówi nic
+    # o innych pakietach. Obsługuje je cve.dopasuj osobno dla każdego
+    # pakietu źródłowego i wersji.
 
     repozytoria = ((payload.get("os") or {}).get("repos") or [])
     if not repozytoria and (payload.get("software") or {}).get("repositories"):
@@ -167,7 +167,7 @@ def repo_resolved_cves(payload: dict | None) -> set[str]:
 
 
 def updateinfo_for_repo(repo: dict | None) -> dict[str, set[str]]:
-    """Wersja bardziej szczegolowa do przyszlego uzycia z repo metadata."""
+    """Wersja bardziej szczegółowa do przyszłego użycia z repo metadata."""
     if not repo:
         return {}
     updateinfo = repo.get("updateinfo") or repo.get("metadata", {}).get("updateinfo")

@@ -1,53 +1,53 @@
-"""Porownywanie wersji pakietow wedlug regul dpkg.
+"""Porównywanie wersji pakietów według reguł dpkg.
 
-Serce dopasowywania podatnosci. Pytanie brzmi zawsze tak samo: czy wersja
-zainstalowana jest starsza niz ta, w ktorej luke naprawiono. Zwykle
-porownanie tekstowe daje tu zle odpowiedzi, i to w obie strony:
+Serce dopasowywania podatności. Pytanie brzmi zawsze tak samo: czy wersja
+zainstalowana jest starsza niż ta, w której lukę naprawiono. Zwykle
+porównanie tekstowe daje tu źle odpowiedzi, i to w obie strony:
 
-    "1.10" < "1.9"        tekstowo, choc 1.10 jest nowsze
-    "1.0~rc1" > "1.0"     tekstowo, choc wersja przedwydawnicza jest starsza
+    "1.10" < "1.9"        tekstowo, choć 1.10 jest nowsze
+    "1.0~rc1" > "1.0"     tekstowo, choć wersja przedwydawnicza jest starsza
 
-Blad w te strone jest grozniejszy: podatnosc uznana za naprawiona nie pojawi
-sie w zadnym raporcie i nikt sie o niej nie dowie.
+Błąd w te stronę jest groźniejszy: podatność uznana za naprawiona nie pojawi
+się w żadnym raporcie i nikt się o niej nie dowie.
 
-Reguly sa opisane w Debian Policy 5.6.12. Wersja ma postac:
+Reguły są opisane w Debian Policy 5.6.12. Wersja ma postać:
 
     [epoka:]wersja-gorna[-rewizja]
 
-Porownuje sie kolejno epoke, wersje gorna i rewizje. W kazdej czesci idziemy
-naprzemiennie: fragment nieliczbowy porownywany znak po znaku wedlug
-zmodyfikowanego porzadku ASCII, potem fragment liczbowy porownywany jako
-liczba. W porzadku znakow tylda jest PRZED wszystkim, takze przed koncem
-lancucha - dzieki temu "1.0~rc1" wypada przed "1.0". Litery ida przed
-pozostalymi znakami.
+Porównuje się kolejno epokę, wersje górna i rewizje. W każdej części idziemy
+naprzemiennie: fragment nieliczbowy porównywany znak po znaku według
+zmodyfikowanego porządku ASCII, potem fragment liczbowy porównywany jako
+liczba. W porządku znaków tylda jest PRZED wszystkim, także przed końcem
+łańcucha - dzięki temu "1.0~rc1" wypada przed "1.0". Litery idą przed
+pozostałymi znakami.
 """
 from __future__ import annotations
 
 import re
 
-# Wersja Debiana: opcjonalna epoka, wersja gorna, opcjonalna rewizja.
+# Wersja Debiana: opcjonalna epoka, wersja górna, opcjonalna rewizja.
 _WZORZEC = re.compile(r"^(?:(\d+):)?([^:]*?)(?:-([^:-]*))?$")
 
 
 def _ranga(znak: str) -> int:
-    """Pozycja znaku w porzadku dpkg.
+    """Pozycja znaku w porządku dpkg.
 
-    Tylda jest przed pusta pozycja, litery przed reszta znakow. Wartosci sa
-    dobrane tak, zeby zwykle porownanie liczb dawalo wlasciwa kolejnosc.
+    Tylda jest przed pustą pozycją, litery przed resztą znaków. Wartości są
+    dobrane tak, żeby zwykle porównanie liczb dawało właściwa kolejność.
     """
     if znak == "~":
         return -1
     if znak.isalpha():
         return ord(znak)
-    # Znaki niebedace literami maja byc PO literach.
+    # Znaki niebędące literami mają być PO literach.
     return ord(znak) + 256
 
 
 def _porownaj_czesc(a: str, b: str) -> int:
-    """Porownuje jedna czesc wersji (gorna albo rewizje)."""
+    """Porównuje jedną część wersji (górną albo rewizję)."""
     i = j = 0
     while i < len(a) or j < len(b):
-        # Fragment nieliczbowy - znak po znaku wedlug porzadku dpkg.
+        # Fragment nieliczbowy - znak po znaku według porządku dpkg.
         while (i < len(a) and not a[i].isdigit()) or (j < len(b) and not b[j].isdigit()):
             ranga_a = _ranga(a[i]) if i < len(a) and not a[i].isdigit() else 0
             ranga_b = _ranga(b[j]) if j < len(b) and not b[j].isdigit() else 0
@@ -58,7 +58,7 @@ def _porownaj_czesc(a: str, b: str) -> int:
             if j < len(b) and not b[j].isdigit():
                 j += 1
 
-        # Fragment liczbowy - jako liczba, wiec wiodace zera nie maja znaczenia.
+        # Fragment liczbowy - jako liczba, więc wiodące zera nie mają znaczenia.
         poczatek_a, poczatek_b = i, j
         while i < len(a) and a[i].isdigit():
             i += 1
@@ -73,7 +73,7 @@ def _porownaj_czesc(a: str, b: str) -> int:
 
 
 def rozbierz(wersja: str) -> tuple[int, str, str]:
-    """Rozklada wersje na epoke, wersje gorna i rewizje."""
+    """Rozkłada wersje na epokę, wersje górna i rewizje."""
     dopasowanie = _WZORZEC.match((wersja or "").strip())
     if dopasowanie is None:
         return (0, (wersja or "").strip(), "")
@@ -82,7 +82,7 @@ def rozbierz(wersja: str) -> tuple[int, str, str]:
 
 
 def porownaj(a: str, b: str) -> int:
-    """-1 gdy a < b, 0 gdy rowne, 1 gdy a > b."""
+    """-1 gdy a < b, 0 gdy równe, 1 gdy a > b."""
     epoka_a, gorna_a, rewizja_a = rozbierz(a)
     epoka_b, gorna_b, rewizja_b = rozbierz(b)
 
@@ -95,34 +95,34 @@ def porownaj(a: str, b: str) -> int:
 
 
 def starsza_niz(zainstalowana: str, naprawiona: str) -> bool:
-    """Czy zainstalowana wersja jest starsza niz ta z poprawka.
+    """Czy zainstalowana wersja jest starsza niż ta z poprawką.
 
-    To jedyne pytanie, ktore zadajemy przy dopasowywaniu podatnosci: pakiet
-    jest podatny dokladnie wtedy, gdy ma wersje starsza niz naprawiona.
+    To jedyne pytanie, które zadajemy przy dopasowywaniu podatności: pakiet
+    jest podatny dokładnie wtedy, gdy ma wersje starsza niż naprawiona.
     """
     if not zainstalowana or not naprawiona:
         return False
     return porownaj(zainstalowana, naprawiona) < 0
 
 
-# --- jadro ------------------------------------------------------------------
+# --- jądro ------------------------------------------------------------------
 
-# Nazwa wydania jadra z uname: "7.0.0-1011-aws" albo "6.8.0-51-generic".
-# Interesuje nas czlon ABI, czyli "7.0.0-1011" - to on rosnie z kazda
-# aktualizacja jadra i to jego podaja wersje pakietow.
+# Nazwa wydania jądra z uname: "7.0.0-1011-aws" albo "6.8.0-51-generic".
+# Interesuje nas człon ABI, czyli "7.0.0-1011" - to on rośnie z każdą
+# aktualizacja jądra i to jego podają wersje pakietów.
 _ABI_JADRA = re.compile(r"^(\d+\.\d+\.\d+-\d+)")
 
 
 def abi_jadra(wydanie: str | None) -> str | None:
-    """Czlon ABI z nazwy wydania jadra albo z wersji pakietu.
+    """Człon ABI z nazwy wydania jądra albo z wersji pakietu.
 
     "7.0.0-1011-aws"  -> "7.0.0-1011"
     "7.0.0-1008.8"    -> "7.0.0-1008"
 
-    Wersja pakietu jadra ma na koncu numer kompilacji ("-1008.8"), ktorego
-    uname nie podaje. Porownanie pelnych wersji byloby wiec porownywaniem
-    dwoch roznych rzeczy - do rozstrzygniecia, czy dziala nowsze jadro,
-    wystarczy i musi wystarczyc sam czlon ABI.
+    Wersja pakietu jądra ma na końcu numer kompilacji ("-1008.8"), którego
+    uname nie podaje. Porównanie pełnych wersji byłoby więc porównywaniem
+    dwóch różnych rzeczy - do rozstrzygnięcia, czy działa nowsze jądro,
+    wystarczy i musi wystarczyć sam człon ABI.
     """
     if not wydanie:
         return None
@@ -131,10 +131,10 @@ def abi_jadra(wydanie: str | None) -> str | None:
 
 
 def dzialajace_jadro_starsze(uruchomione: str | None, naprawione: str | None) -> bool | None:
-    """Czy DZIALAJACE jadro jest starsze niz to z poprawka.
+    """Czy DZIAŁAJĄCE jądro jest starsze niż to z poprawką.
 
-    Zwraca None, gdy nie da sie tego ustalic - wtedy zostaje zwykle
-    porownanie wersji pakietu, bo lepiej zglosic za duzo niz przemilczec.
+    Zwraca None, gdy nie da się tego ustalić - wtedy zostaje zwykle
+    porównanie wersji pakietu, bo lepiej zgłosić za dużo niż przemilczeć.
     """
     a, b = abi_jadra(uruchomione), abi_jadra(naprawione)
     if a is None or b is None:
@@ -144,16 +144,16 @@ def dzialajace_jadro_starsze(uruchomione: str | None, naprawione: str | None) ->
 
 # --- RPM (Red Hat i pochodne) -----------------------------------------------
 #
-# RPM porownuje wersje inaczej niz dpkg i pomylenie jednych regul z drugimi
-# daje zle odpowiedzi na granicach: w RPM znaki nie bedace litera ani cyfra
-# sa tylko separatorami ("1.0_1" == "1.0.1"), segment liczbowy jest zawsze
-# nowszy niz literowy, a po tyldzie jest daszek ("1.0^git1" jest PO "1.0",
+# RPM porównuje wersje inaczej niż dpkg i pomylenie jednych reguł z drugimi
+# daje źle odpowiedzi na granicach: w RPM znaki nie będące litera ani cyfra
+# są tylko separatorami ("1.0_1" == "1.0.1"), segment liczbowy jest zawsze
+# nowszy niż literowy, a po tyldzie jest daszek ("1.0^git1" jest PO "1.0",
 # ale przed "1.0.1"). Implementacja odwzorowuje rpmvercmp() z rpm 4.x.
 #
-# Wersja RPM ma postac [epoka:]wersja-wydanie ("1:3.0.7-27.el9_4").
+# Wersja RPM ma postać [epoka:]wersja-wydanie ("1:3.0.7-27.el9_4").
 
 def _segmenty_rpm(a: str, b: str) -> int:
-    """rpmvercmp: porownanie jednej czesci (wersji albo wydania)."""
+    """rpmvercmp: porównanie jednej części (wersji albo wydania)."""
     if a == b:
         return 0
     i = j = 0
@@ -163,7 +163,7 @@ def _segmenty_rpm(a: str, b: str) -> int:
         while j < len(b) and not b[j].isalnum() and b[j] not in "~^":
             j += 1
 
-        # Tylda sortuje przed wszystkim, takze przed koncem napisu.
+        # Tylda sortuje przed wszystkim, także przed końcem napisu.
         if (i < len(a) and a[i] == "~") or (j < len(b) and b[j] == "~"):
             if not (i < len(a) and a[i] == "~"):
                 return 1
@@ -173,7 +173,7 @@ def _segmenty_rpm(a: str, b: str) -> int:
             j += 1
             continue
 
-        # Daszek sortuje przed wszystkim OPROCZ konca napisu.
+        # Daszek sortuje przed wszystkim OPRÓCZ końca napisu.
         if (i < len(a) and a[i] == "^") or (j < len(b) and b[j] == "^"):
             if i >= len(a):
                 return -1
@@ -206,7 +206,7 @@ def _segmenty_rpm(a: str, b: str) -> int:
 
         seg_a, seg_b = a[poczatek_a:i], b[poczatek_b:j]
         if not seg_b:
-            # Rozne rodzaje segmentow: liczbowy jest zawsze nowszy.
+            # Różne rodzaje segmentów: liczbowy jest zawsze nowszy.
             return 1 if liczbowy else -1
         if liczbowy:
             seg_a, seg_b = seg_a.lstrip("0"), seg_b.lstrip("0")
@@ -221,9 +221,9 @@ def _segmenty_rpm(a: str, b: str) -> int:
 
 
 def rozbierz_rpm(wersja: str) -> tuple[int | None, str, str]:
-    """Rozklada wersje RPM na epoke, wersje i wydanie.
+    """Rozkłada wersje RPM na epokę, wersje i wydanie.
 
-    Epoka None znaczy "nie podano" - to cos innego niz 0, patrz starsza_niz_rpm.
+    Epoka None znaczy "nie podano" - to coś innego niż 0, patrz starsza_niz_rpm.
     """
     tekst = (wersja or "").strip()
     epoka: int | None = None
@@ -237,7 +237,7 @@ def rozbierz_rpm(wersja: str) -> tuple[int | None, str, str]:
 
 
 def porownaj_rpm(a: str, b: str, *, pomin_epoke: bool = False) -> int:
-    """-1 gdy a < b, 0 gdy rowne, 1 gdy a > b - wedlug regul RPM."""
+    """-1 gdy a < b, 0 gdy równe, 1 gdy a > b - według reguł RPM."""
     epoka_a, wersja_a, wydanie_a = rozbierz_rpm(a)
     epoka_b, wersja_b, wydanie_b = rozbierz_rpm(b)
     if not pomin_epoke:
@@ -251,14 +251,14 @@ def porownaj_rpm(a: str, b: str, *, pomin_epoke: bool = False) -> int:
 
 
 def starsza_niz_rpm(zainstalowana: str, naprawiona: str) -> bool:
-    """Czy zainstalowany pakiet RPM jest starszy niz ten z poprawka.
+    """Czy zainstalowany pakiet RPM jest starszy niż ten z poprawką.
 
-    Nowy agent podaje epoke zawsze ("0:1.2-3") w polu "evr", starsze - nigdy. Brak
-    dwukropka znaczy wiec "epoka nieznana", a nie "epoka 0". Porownanie
-    nieznanej epoki z "1:..." z danych Red Hata uznaloby kazdy pakiet z epoka
-    za podatny - to setki falszywych alarmow. Epoka w obrebie jednego wydania
-    RHEL praktycznie sie nie zmienia, wiec gdy jej nie znamy, porownujemy
-    sama wersje i wydanie.
+    Nowy agent podaje epokę zawsze ("0:1.2-3") w polu "evr", starsze - nigdy. Brak
+    dwukropka znaczy więc "epoka nieznana", a nie "epoka 0". Porównanie
+    nieznanej epoki z "1:..." z danych Red Hata uznałoby każdy pakiet z epoką
+    za podatny - to setki fałszywych alarmów. Epoka w obrębie jednego wydania
+    RHEL praktycznie się nie zmienia, więc gdy jej nie znamy, porównujemy
+    samą wersję i wydanie.
     """
     if not zainstalowana or not naprawiona:
         return False
@@ -266,7 +266,7 @@ def starsza_niz_rpm(zainstalowana: str, naprawiona: str) -> bool:
     return porownaj_rpm(zainstalowana, naprawiona, pomin_epoke=nieznana_epoka) < 0
 
 
-# Architektura na koncu nazwy wydania jadra RHEL: "5.14.0-427.13.1.el9_4.x86_64".
+# Architektura na końcu nazwy wydania jądra RHEL: "5.14.0-427.13.1.el9_4.x86_64".
 _ARCH_JADRA_RPM = re.compile(r"\.(x86_64|aarch64|ppc64le|s390x|i686|noarch)$")
 
 
@@ -274,13 +274,13 @@ def dzialajace_jadro_starsze_rpm(uruchomione: str | None, naprawione: str | None
     """Odpowiednik dzialajace_jadro_starsze() dla RHEL.
 
     uname podaje "5.14.0-427.13.1.el9_4.x86_64", czyli wersje i wydanie
-    pakietu jadra z doklejona architektura - po jej odcieciu da sie porownac
-    wprost z wersja z poprawka.
+    pakietu jądra z doklejoną architekturą - po jej odcięciu da się porównać
+    wprost z wersją z poprawką.
     """
     if not uruchomione or not naprawione:
         return None
     bez_arch = _ARCH_JADRA_RPM.sub("", uruchomione.strip())
-    # Warianty jadra: "...el9_4.x86_64+debug", "...el9_4.x86_64+rt".
+    # Warianty jądra: "...el9_4.x86_64+debug", "...el9_4.x86_64+rt".
     bez_arch = _ARCH_JADRA_RPM.sub("", bez_arch.split("+", 1)[0])
     if "-" not in bez_arch:
         return None

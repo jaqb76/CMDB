@@ -1,4 +1,4 @@
-"""Narzedzie administracyjne CMDB.
+"""Narzędzie administracyjne CMDB.
 
     python -m cmdb_server.cli init-db
     python -m cmdb_server.cli tenant-create --name "Firma ABC" --slug abc
@@ -77,7 +77,7 @@ def cmd_user_create(args: argparse.Namespace) -> None:
         try:
             konta_lokalne.sprawdz_adres(db, email)
         except ValueError as blad:
-            # Takie konto i tak by sie nie zalogowalo: haslo dla tej domeny
+            # Takie konto i tak by się nie zalogowało: hasło dla tej domeny
             # sprawdza AD, nie CMDB.
             sys.exit(f"błąd: {blad}")
 
@@ -99,7 +99,7 @@ def cmd_user_create(args: argparse.Namespace) -> None:
                 email=email,
                 full_name=args.full_name,
                 password_hash=hash_password(password),
-                # Audytor ma role "viewer" dla porzadku, ale to nie ona decyduje
+                # Audytor ma role "viewer" dla porządku, ale to nie ona decyduje
                 # o braku zapisu - robi to flaga is_global_viewer.
                 role="admin" if args.superadmin else ("viewer" if args.audytor else args.role),
                 is_superadmin=args.superadmin,
@@ -116,12 +116,12 @@ def cmd_user_create(args: argparse.Namespace) -> None:
 
 
 def cmd_user_password(args: argparse.Namespace) -> None:
-    """Ostatnia droga wyjscia, gdy nikt nie moze sie zalogowac.
+    """Ostatnia droga wyjścia, gdy nikt nie może się zalogować.
 
-    Panel pozwala superadminowi ustawic haslo dowolnemu kontu, ale gdy to
-    wlasnie konto superadmina jest niedostepne, nie ma sie czym zalogowac,
-    zeby z tej mozliwosci skorzystac. Dostep do serwera jest tu jedynym
-    uwierzytelnieniem - i wystarczajacym, bo kto ma serwer, ma i baze.
+    Panel pozwala superadminowi ustawić hasło dowolnemu kontu, ale gdy to
+    właśnie konto superadmina jest niedostępne, nie ma się czym zalogować,
+    żeby z tej możliwości skorzystać. Dostęp do serwera jest tu jedynym
+    uwierzytelnieniem - i wystarczającym, bo kto ma serwer, ma i bazę.
     """
     email = args.email.strip().lower()
     password = args.password or getpass.getpass("nowe hasło: ")
@@ -139,7 +139,7 @@ def cmd_user_password(args: argparse.Namespace) -> None:
         konto.password_hash = hash_password(password)
         konto.session_version = PortalUser.session_version + 1
         if args.bez_2fa:
-            # Zgubiony telefon jedynego superadmina - bez tego nie ma wyjscia.
+            # Zgubiony telefon jedynego superadmina - bez tego nie ma wyjścia.
             konto.totp_wlaczone = False
             konto.totp_szyfr = None
             konto.totp_ostatni_krok = None
@@ -193,13 +193,13 @@ def cmd_owner_add(args: argparse.Namespace) -> None:
 
 
 def cmd_odtworz_zmiany(args: argparse.Namespace) -> None:
-    """Odtwarza historie zmian z raportow juz zapisanych w bazie.
+    """Odtwarza historie zmian z raportów już zapisanych w bazie.
 
-    Wykrywanie zmian dziala od momentu jego wdrozenia, wiec instalacja, ktora
-    zbierala raporty wczesniej, miala by historie pusta mimo posiadanych
-    danych. Przechodzimy wiec po zapisanych raportach i liczymy roznice
-    wstecz. Operacja jest idempotentna - istniejace wpisy sa najpierw
-    kasowane, wiec ponowne uruchomienie nie zdubluje historii.
+    Wykrywanie zmian działa od momentu jego wdrożenia, więc instalacja, która
+    zbierała raporty wcześniej, miałaby historię pustą mimo posiadanych
+    danych. Przechodzimy więc po zapisanych raportach i liczymy różnice
+    wstecz. Operacja jest idempotentna - istniejące wpisy są najpierw
+    kasowane, więc ponowne uruchomienie nie zdubluje historii.
     """
     from .models import AssetChange, InventorySnapshot
     from .services.changes import wykryj_zmiany
@@ -243,11 +243,11 @@ def cmd_odtworz_zmiany(args: argparse.Namespace) -> None:
 
 
 def cmd_odblokuj(args: argparse.Namespace) -> None:
-    """Zdejmuje blokade logowania z konta.
+    """Zdejmuje blokadę logowania z konta.
 
-    Blokada konta ma nieprzyjemna wlasciwosc: kto zna adres administratora,
-    moze go zablokowac trzema bledymi haslami. Bez tego polecenia zostawaloby
-    czekanie do konca blokady.
+    Blokada konta ma nieprzyjemna właściwość: kto zna adres administratora,
+    może go zablokować trzema błędami hasłami. Bez tego polecenia zostawałoby
+    czekanie do końca blokady.
     """
     from .services import logowanie
 
@@ -303,7 +303,7 @@ def cmd_kopie_lista(_args: argparse.Namespace) -> None:
 
 
 def cmd_przywroc(args: argparse.Namespace) -> None:
-    """Przywracanie z wiersza polecen - bez limitu rozmiaru i bez przegladarki.
+    """Przywracanie z wiersza poleceń - bez limitu rozmiaru i bez przeglądarki.
 
     To jest droga do przenosin na inny serwer: kopiujesz archiwum przez scp
     i odtwarzasz tutaj. Panel robi to samo, ale przez formularz i z sufitem
@@ -335,7 +335,7 @@ def cmd_przywroc(args: argparse.Namespace) -> None:
     try:
         if args.teraz:
             # Odtworzenie tu i teraz wolno tylko wtedy, gdy serwer nie chodzi -
-            # inaczej pg_restore zderzy sie z polaczeniami wlasnych workerow.
+            # inaczej pg_restore zderzy się z połączeniami własnych workerów.
             kopie.odtworz(sciezka)
             print("odtworzone")
         else:

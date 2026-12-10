@@ -1,10 +1,10 @@
 {#
-  Zakladka "Agent": co ten agent robi ponad inwentaryzacje i czy o tym wie.
+  Zakładka "Agent": co ten agent robi ponad inwentaryzacje i czy o tym wie.
 
-  Dodatkowe funkcjonalnosci maja wlasne podzakladki zamiast wlasnych zakladek
-  karty: funkcji bedzie przybywac, a rzad zakladek karty i tak juz sie lamie.
-  Podzakladka to zwykly odnosnik (?funkcja=...#agent) - dziala bez skryptu
-  i da sie ja podac komus jako adres.
+  Dodatkowe funkcjonalności mają własne podzakładki zamiast własnych zakładek
+  karty: funkcji będzie przybywać, a rząd zakładek karty i tak już się łamie.
+  Podzakładka to zwykły odnośnik (?funkcja=...#agent) - działa bez skryptu
+  i da się ją podać komuś jako adres.
 #}
 {% import "_monitoring_stan.html" as stany_mon %}
 <section class="tab-panel" data-panel="agent" id="agent">
@@ -283,7 +283,7 @@
               <input type="hidden" name="polaczenie_id" value="{{ nx.id }}">
               <button class="btn btn-small" type="submit">Testuj połączenie</button>
             </form>
-            {# Widoczny zawsze: przy wylaczonym odczycie serwer odpowie, co zaznaczyc. #}
+            {# Widoczny zawsze: przy wyłączonym odczycie serwer odpowie, co zaznaczyć. #}
             <form method="post" action="/assets/{{ asset.id }}/{{ wirt.dostawca }}/odczyt" class="inline-form">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <input type="hidden" name="polaczenie_id" value="{{ nx.id }}">

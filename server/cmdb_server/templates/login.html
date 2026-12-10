@@ -13,7 +13,7 @@
 {#
   Oznaczenie instancji. Pusta etykieta znaczy produkcje i wtedy nie ma tu nic.
   Barwa jest KLASA, nie stylem: Content-Security-Policy ma style-src 'self',
-  wiec atrybut style="" przegladarka odrzuca.
+  więc atrybut style="" przeglądarka odrzuca.
 #}
 <div class="pasek-instancji pasek-{{ instancja_barwa }}">{{ instancja }}</div>
 {% endif %}
@@ -27,8 +27,8 @@
     <input id="email" type="text" name="email" required autocomplete="username" autofocus
            placeholder="jan.kowalski@firma.pl" value="{{ login or '' }}"
            autocapitalize="none" spellcheck="false" data-login-pole>
-    {# Podpowiedz, jak nastapi logowanie. Uzytkownik niczego nie wybiera -
-       sposob wynika z domeny loginu. Tresc uzupelnia login.js. #}
+    {# Podpowiedź, jak nastąpi logowanie. Użytkownik niczego nie wybiera -
+       sposób wynika z domeny loginu. Treść uzupełnia login.js. #}
     <div class="login-sposob" data-login-sposob aria-live="polite" hidden></div>
     <label for="password">Hasło</label>
     <input id="password" type="password" name="password" required autocomplete="current-password">

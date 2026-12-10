@@ -1,8 +1,8 @@
 """Oznaczenie instancji: pasek, etykieta i prefiks w tytule karty.
 
-Rzecz wyglada na kosmetyke, a nie jest: instancja testowa trzymajaca kopie
-produkcji wyglada dokladnie tak samo jak produkcja. Pomylka kosztuje wtedy
-tyle, ile kosztuje zmiana zrobiona nie tam, gdzie sie mysli.
+Rzecz wygląda na kosmetykę, a nie jest: instancja testowa trzymająca kopię
+produkcji wygląda dokładnie tak samo jak produkcja. Pomyłka kosztuje wtedy
+tyle, ile kosztuje zmiana zrobiona nie tam, gdzie się myśli.
 """
 from __future__ import annotations
 
@@ -18,10 +18,10 @@ HASLO = "haslo-instancji-2026"
 
 @pytest.fixture
 def oznacz(monkeypatch):
-    """Ustawia oznaczenie tak, jak zrobilby to plik .env.
+    """Ustawia oznaczenie tak, jak zrobiłby to plik .env.
 
-    Wartosc trafia do szablonow przez globalne pole srodowiska Jinja, liczone
-    raz przy imporcie - w tescie podmieniamy je wprost.
+    Wartość trafia do szablonów przez globalne pole środowiska Jinja, liczone
+    raz przy imporcie - w teście podmieniamy je wprost.
     """
     def ustaw(etykieta: str, barwa: str = "bursztyn"):
         monkeypatch.setitem(ui.templates.env.globals, "instancja", etykieta)
@@ -49,12 +49,12 @@ def test_dev_ma_pasek_i_prefiks_w_tytule(client, tenant_a, make_user, oznacz):
     strona = client.get("/").text
     assert 'class="pasek-instancji pasek-czerwony"' in strona
     assert "DEVELOPMENT" in strona
-    # Wlasciwa karte w przegladarce znajduje sie po tytule, nie po kolorze.
+    # Właściwą kartę w przeglądarce znajduje się po tytule, nie po kolorze.
     assert strona.split("<title>")[1].startswith("[DEVELOPMENT] ")
 
 
 def test_oznaczenie_jest_takze_na_logowaniu(client, oznacz):
-    """Najwazniejsze miejsce: czlowiek loguje sie "do CMDB", nie patrzac, do ktorego."""
+    """Najważniejsze miejsce: człowiek loguje się "do CMDB", nie patrząc, do którego."""
     oznacz("DEVELOPMENT")
     strona = client.get("/login").text
 
@@ -63,7 +63,7 @@ def test_oznaczenie_jest_takze_na_logowaniu(client, oznacz):
 
 
 def test_oznaczenie_jest_takze_w_administracji(client, make_user, oznacz):
-    """Ekrany administracji maja wlasny szablon bazowy - latwo je pominac."""
+    """Ekrany administracji mają własny szablon bazowy - łatwo je pominąć."""
     oznacz("DEVELOPMENT")
     make_user(None, "szef@mojadomena.pl", HASLO)
     _login(client, "szef@mojadomena.pl", HASLO)
@@ -73,9 +73,9 @@ def test_oznaczenie_jest_takze_w_administracji(client, make_user, oznacz):
 
 
 def test_dev_wlacza_oznaczenie_bez_wpisywania_etykiety():
-    """Zapomniec mozna w obie strony, ale tylko jedna boli.
+    """Zapomnieć można w obie strony, ale tylko jedna boli.
 
-    Instancja testowa wygladajaca jak produkcja jest grozna; produkcja
+    Instancja testowa wyglądająca jak produkcja jest groźna; produkcja
     z paskiem "DEVELOPMENT" jest tylko brzydka. Dlatego CMDB_ENV=dev wystarcza.
     """
     ustawienia = get_settings()
@@ -95,8 +95,8 @@ def test_dev_wlacza_oznaczenie_bez_wpisywania_etykiety():
 
 
 def test_barwa_spoza_listy_nie_przechodzi():
-    """Literowka w .env ma wywalic serwer przy starcie, a nie dac instancje
-    bez oznaczenia - bo tej drugiej nikt nie zauwazy."""
+    """Literówka w .env ma wywalić serwer przy starcie, a nie dać instancje
+    bez oznaczenia - bo tej drugiej nikt nie zauważy."""
     from pydantic import ValidationError
 
     from cmdb_server.config import Settings

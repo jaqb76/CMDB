@@ -1,4 +1,4 @@
-"""Ceph Dashboard: konfiguracja polaczenia, zapis klastra i relacja z regionem OpenStacka."""
+"""Ceph Dashboard: konfiguracja połączenia, zapis klastra i relacja z regionem OpenStacka."""
 from sqlalchemy import select
 
 from cmdb_server.db import SessionLocal
@@ -72,7 +72,7 @@ def test_konfiguracja_ceph_i_http_po_zgodzie(client, tenant_a, make_user):
     wlacz(client, csrf, enrolled["asset_id"], adres="http://10.60.0.10:8080", bez_tls="true")
     p = polityka(client, enrolled)["policy"]
     assert p["adres"] == "http://10.60.0.10:8080" and p["bez_tls"] is True and p["uzytkownik"] == "cmdb-ro"
-    assert "projekt" not in p  # pola OpenStacka nie dotycza Cepha
+    assert "projekt" not in p  # pola OpenStacka nie dotyczą Cepha
     with SessionLocal() as db:
         assert db.scalars(select(AuditLog).where(AuditLog.action == "ceph.config_changed")).one()
     strona = client.get(f"/assets/{enrolled['asset_id']}?funkcja=ceph").text
@@ -100,16 +100,16 @@ def test_odczyt_zaklada_klaster_ceph(client, tenant_a, make_user):
     assert "Pamięć masowa" in karta and "HEALTH_WARN" in karta and "1 nearfull osd(s)" in karta
     assert "ceph-osd01" in karta and "mgr, mon, osd" in karta and "bez kopii" in karta and FSID in karta
     assert "down: 1" in karta and "odczytany z Ceph" in karta
-    # Zakladka Ceph: OSD (zle na gorze, zestawienie host x klasa), buckety, uzytkownicy, bramy, CephFS.
+    # Zakładka Ceph: OSD (źle na górze, zestawienie host x klasa), buckety, użytkownicy, bramy, CephFS.
     assert 'data-tab="ceph">Ceph <span class="badge badge-warn"' in karta
-    # Sekcje zwiniete, tabele sortowalne, rozmiary sortowane po bajtach.
+    # Sekcje zwinięte, tabele sortowalne, rozmiary sortowane po bajtach.
     zakladka = karta.split('data-panel="ceph"', 1)[1].split("</section>", 1)[0]
-    # OSD wedlug hosta i wszystkie OSD to dwie osobne sekcje, nie zagniezdzone.
+    # OSD według hosta i wszystkie OSD to dwie osobne sekcje, nie zagnieżdżone.
     assert zakladka.count('<details class="panel wirt-klaster sekcja-karty">') == 6 and "<details open" not in zakladka
     assert "OSD według hosta" in zakladka and "Wszystkie OSD (2)" in zakladka
-    assert "2 × 8.0 TB" in zakladka  # rozmiar dyskow w zestawieniu per host, nie tylko suma
+    assert "2 × 8.0 TB" in zakladka  # rozmiar dysków w zestawieniu per host, nie tylko suma
     przed_wszystkimi = zakladka.split("Wszystkie OSD (2)", 1)[0]
-    assert przed_wszystkimi.count("<details") == przed_wszystkimi.count("</details>") + 1  # osobna, nie w srodku
+    assert przed_wszystkimi.count("<details") == przed_wszystkimi.count("</details>") + 1  # osobna, nie w środku
     assert 'class="table sortowalna" id="ceph-osd"' in zakladka and f'data-sort="{8 * 2**40}"' in zakladka
     for tekst in ("OSD w złym stanie: 1", "osd.1 na ceph-osd01 (/dev/sdc) — autoout", "<code>/dev/sdc</code>", "s/n S5YTNE0R903389, SAMSUNG MZILT7T6HALA0D3",
                   "<code>S5YTNE0R903389</code>", "16.0 TB", "Wszystkie OSD",
@@ -123,7 +123,7 @@ def test_odczyt_zaklada_klaster_ceph(client, tenant_a, make_user):
     strona = client.get("/wirtualizacja").text
     assert "Pamięć masowa" in strona and "Ceph DC1" in strona and "zajęte 40.0%" in strona
     assert "scratch" in strona
-    # Globalna wyszukiwarka znajduje klaster po nazwie wezla, fsid i numerze seryjnym dysku OSD.
+    # Globalna wyszukiwarka znajduje klaster po nazwie węzła, fsid i numerze seryjnym dysku OSD.
     assert [w["nazwa"] for w in client.get("/szukaj.json", params={"q": "S5YTNE0R903389"}).json()["wyniki"]] == ["Ceph DC1"]
     assert [w["nazwa"] for w in client.get("/szukaj.json", params={"q": "ceph-osd02"}).json()["wyniki"]] == ["Ceph DC1"]
     assert [w["nazwa"] for w in client.get("/szukaj.json", params={"q": FSID[:13]}).json()["wyniki"]] == ["Ceph DC1"]
@@ -144,7 +144,7 @@ def test_znikniecie_klastra_wycofuje_a_powrot_przywraca(client, tenant_a, make_u
 
 
 def test_relacja_region_openstacka_do_klastra_ceph(client, tenant_a, make_user):
-    """Cinder podaje fsid Cepha - region laczy sie z klastrem, w dowolnej kolejnosci odczytow."""
+    """Cinder podaje fsid Cepha - region łączy się z klastrem, w dowolnej kolejności odczytów."""
     enrolled, csrf, rev_ceph = _wlaczony(client, tenant_a, make_user)
     wlacz_os(client, csrf, enrolled["asset_id"])
     rev_os = polityka_os(client, enrolled)["revision"]
@@ -160,7 +160,7 @@ def test_relacja_region_openstacka_do_klastra_ceph(client, tenant_a, make_user):
         assert (r.source.hostname, r.target.hostname, r.created_by) == ("Openstack G1 DC1", "Ceph DC1", "openstack")
     assert "korzysta: Openstack G1 DC1" in client.get("/wirtualizacja").text
 
-    # Cinder przestal korzystac z tego Cepha - wykryta relacja znika.
+    # Cinder przestał korzystać z tego Cepha - wykryta relacja znika.
     dane_os["klastry"][0]["magazyny"] = []
     wyslij_os(client, enrolled, dane_os)
     with SessionLocal() as db:
@@ -175,7 +175,7 @@ def test_reczna_relacja_do_cepha_zostaje(client, tenant_a, make_user):
     odp = client.post("/relacje", data={"csrf_token": csrf, "source_id": enrolled["asset_id"],
                                         "target_id": ceph_id, "kind": "cluster_storage"}, follow_redirects=False)
     assert odp.status_code in (200, 303), odp.text
-    wyslij(client, enrolled, odczyt(rev))  # kolejny odczyt nie rusza recznej relacji
+    wyslij(client, enrolled, odczyt(rev))  # kolejny odczyt nie rusza ręcznej relacji
     with SessionLocal() as db:
         [r] = db.scalars(select(AssetRelation).where(AssetRelation.kind == "cluster_storage")).all()
         assert r.source_id == enrolled["asset_id"] and r.created_by != "openstack"

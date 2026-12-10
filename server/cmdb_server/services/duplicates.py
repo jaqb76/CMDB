@@ -1,14 +1,14 @@
-"""Wykrywanie zasobow, ktore wygladaja na te sama maszyne.
+"""Wykrywanie zasobów, które wyglądają na tę samą maszynę.
 
-Najczestsza przyczyna to klonowanie maszyn wirtualnych: kopia dziedziczy
-UUID z SMBIOS, wiec zglasza sie pod tym samym identyfikatorem. Agent odrzuca
-znane wartosci smieciowe wpisywane seryjnie przez producentow, ale kopii
-zrobionej z dzialajacego systemu nie da sie odroznic po samym UUID.
+Najczęstsza przyczyna to klonowanie maszyn wirtualnych: kopia dziedziczy
+UUID z SMBIOS, więc zgłasza się pod tym samym identyfikatorem. Agent odrzuca
+znane wartości śmieciowe wpisywane seryjnie przez producentów, ale kopii
+zrobionej z działającego systemu nie da się odróżnić po samym UUID.
 
-Sygnalem sa wiec cechy, ktore w normalnej sytuacji sa niepowtarzalne:
-numer seryjny obudowy i adresy sprzetowe kart sieciowych. Nie kasujemy
-niczego automatycznie - to raport dla czlowieka, a rozwiazaniem jest
-wycofanie jednego z zasobow.
+Sygnałem są więc cechy, które w normalnej sytuacji są niepowtarzalne:
+numer seryjny obudowy i adresy sprzętowe kart sieciowych. Nie kasujemy
+niczego automatycznie - to raport dla człowieka, a rozwiązaniem jest
+wycofanie jednego z zasobów.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from ..models import LIFECYCLE_AKTYWNY, Asset
 
 
 def znajdz_duplikaty(db: Session, tenant_id: str) -> list[dict]:
-    """Grupy zasobow tej samej firmy o wspolnej cesze niepowtarzalnej."""
+    """Grupy zasobów tej samej firmy o wspólnej cesze niepowtarzalnej."""
     maszyny = db.execute(
         select(Asset).where(
             Asset.tenant_id == tenant_id, Asset.lifecycle == LIFECYCLE_AKTYWNY
@@ -42,8 +42,8 @@ def znajdz_duplikaty(db: Session, tenant_id: str) -> list[dict]:
     for (rodzaj, wartosc), zasoby in wedlug_cechy.items():
         if len(zasoby) < 2:
             continue
-        # Ta sama para maszyn moze miec wspolny i numer seryjny, i adres MAC -
-        # zglaszamy ja raz, z pierwsza znaleziona przyczyna.
+        # Ta sama para maszyn może mieć wspólny i numer seryjny, i adres MAC -
+        # zgłaszamy ją raz, z pierwszą znalezioną przyczyną.
         klucz = frozenset(z.id for z in zasoby)
         if klucz in juz_zgloszone:
             continue

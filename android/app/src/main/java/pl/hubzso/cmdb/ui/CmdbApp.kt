@@ -170,16 +170,16 @@ data class AppState(
     val helpdesk: HelpdeskState = HelpdeskState(),
     val error: String? = null,
     // Komunikat z serwera po udanym zapisie ("Odpowiedź poszła do ..."). Nie
-    // jest bledem, ale technik musi go zobaczyc - zwlaszcza wtedy, gdy mowi,
-    // ze mail NIE wyszedl mimo zapisanej odpowiedzi.
+    // jest błędem, ale technik musi go zobaczyć - zwłaszcza wtedy, gdy mówi,
+    // że mail NIE wyszedł mimo zapisanej odpowiedzi.
     val notice: String? = null,
     // --- logowanie ---
-    // Aplikacja czeka na odcisk palca (start, powrot z tla, wygasly token
-    // albo potwierdzenie operacji). Tresc jest wtedy zasloneta.
+    // Aplikacja czeka na odcisk palca (start, powrót z tła, wygasły token
+    // albo potwierdzenie operacji). Treść jest wtedy zasłonięta.
     val locked: Boolean = false,
     val lockReason: String? = null,
     val biometricsEnabled: Boolean = false,
-    // Po pelnym logowaniu: propozycja wlaczenia biometrii (zasady firmy).
+    // Po pełnym logowaniu: propozycja włączenia biometrii (zasady firmy).
     val biometricOffer: MobilePolicy? = null,
     // Konto ma weryfikacje dwuetapowa - formularz prosi o kod.
     val mfaRequired: Boolean = false,
@@ -187,8 +187,8 @@ data class AppState(
 )
 
 /**
- * Helpdesk chodzi po firmach, ktore obsluguje konto - nie po firmie wybranej
- * w aplikacji. Dlatego ma wlasny kawalek stanu i wlasne odswiezanie: zmiana
+ * Helpdesk chodzi po firmach, które obsługuje konto - nie po firmie wybranej
+ * w aplikacji. Dlatego ma własny kawałek stanu i własne odświeżanie: zmiana
  * firmy w reszcie aplikacji nie zmienia tu niczego.
  */
 data class HelpdeskState(
@@ -274,8 +274,8 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         factory.onUnauthorized = {
-            // Wolane z watku OkHttp. Przy biometrii 401 znaczy zwykle wygasly
-            // godzinny token - prosimy o palec zamiast wylogowywac.
+            // Wołane z wątku OkHttp. Przy biometrii 401 znaczy zwykle wygasły
+            // godzinny token - prosimy o palec zamiast wylogowywać.
             viewModelScope.launch(Dispatchers.Main) {
                 if (session.biometricsEnabled && _state.value.user != null && !_state.value.locked) {
                     _state.value = _state.value.copy(locked = true, lockReason = "Sesja wygasła – potwierdź odciskiem palca.")
@@ -286,7 +286,7 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
             session.restore()
             val server = session.serverUrl
             if (!server.isNullOrBlank() && session.biometricsEnabled) {
-                // Z biometria kazde uruchomienie zaczyna sie od odcisku palca -
+                // Z biometrią każde uruchomienie zaczyna się od odcisku palca -
                 // zapisany token nie wystarcza.
                 _state.value = AppState(
                     restoring = false,
@@ -318,7 +318,7 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Dane logowania czekajace na kod weryfikacji dwuetapowej. Tylko w pamieci.
+    // Dane logowania czekające na kod weryfikacji dwuetapowej. Tylko w pamięci.
     private var pendingLogin: Triple<String, String, String>? = null
 
     fun login(server: String, email: String, password: String) = viewModelScope.launch {
@@ -359,7 +359,7 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Pelne logowanie (haslo, AD, konto zewnetrzne) zakonczone sukcesem. */
+    /** Pełne logowanie (hasło, AD, konto zewnętrzne) zakończone sukcesem. */
     private suspend fun afterFullLogin(result: LoginResponse) {
         val server = session.serverUrl!!
         session.saveSession(result.accessToken)
@@ -370,8 +370,8 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
         if (policy.biometrics == "wylaczona" && session.deviceId != null) {
             session.forgetDevice()
         }
-        // Telefon z wlaczona biometria dostaje przy kazdym pelnym logowaniu nowy
-        // klucz - serwer liczy od tej chwili okres do nastepnego pelnego logowania.
+        // Telefon z włączoną biometrią dostaje przy każdym pełnym logowaniu nowy
+        // klucz - serwer liczy od tej chwili okres do następnego pełnego logowania.
         if (session.deviceId != null && policy.biometrics != "wylaczona" &&
             Biometria.dostepna(context, policy.allowDeviceCredential) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
         ) {
@@ -444,7 +444,7 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Co zrobic po odblokowaniu (np. ponowic zapis, ktory wymagal potwierdzenia).
+    // Co zrobić po odblokowaniu (np. ponowić zapis, który wymagał potwierdzenia).
     private var afterUnlock: (() -> Unit)? = null
 
     fun unlock(activity: FragmentActivity) = viewModelScope.launch {
@@ -467,7 +467,7 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
             val ponow = afterUnlock
             afterUnlock = null
             if (_state.value.user != null) {
-                // Aplikacja byla otwarta - zostawiamy ekran, na ktorym ktos byl.
+                // Aplikacja była otwarta - zostawiamy ekran, na którym ktoś był.
                 _state.value = _state.value.copy(loading = false, locked = false, lockReason = null)
                 if (ponow != null) ponow() else refreshAll()
             } else {
@@ -523,7 +523,7 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // --- logowanie kontem zewnetrznym ---------------------------------------
+    // --- logowanie kontem zewnętrznym ---------------------------------------
 
     fun loadExternalProviders(server: String) = viewModelScope.launch {
         runCatching {
@@ -551,7 +551,7 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(adres)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    /** Powrot z przegladarki: pl.hubzso.cmdb:/logowanie?kod=... */
+    /** Powrót z przeglądarki: pl.hubzso.cmdb:/logowanie?kod=... */
     fun finishExternal(code: String) = viewModelScope.launch {
         val weryfikator = session.pendingVerifier()
         val server = session.serverUrl
@@ -570,7 +570,7 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
         assetSearch?.cancel()
         helpdeskNaZywo?.cancel()
         PowiadomieniaHelpdesku.wylacz(getApplication<Application>())
-        // Wylogowanie jest swiadome - telefon przestaje tez logowac sie palcem.
+        // Wylogowanie jest świadome - telefon przestaje też logować się palcem.
         val id = session.deviceId
         if (id != null) runCatching { api?.removeDevice(id) }
         session.forgetDevice()
@@ -626,9 +626,9 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
                 reportCatalog = result.reportCatalog,
             )
         }.onFailure { _state.value = _state.value.copy(loading = false, error = it.userMessage()) }
-        // Zgloszenia sa osobnym zakresem danych i osobnym uprawnieniem, wiec
-        // ida osobnym torem: konto bez helpdesku ma zobaczyc pulpit, a nie
-        // blad dostepu do cudzej zakladki.
+        // Zgłoszenia są osobnym zakresem danych i osobnym uprawnieniem, więc
+        // idą osobnym torem: konto bez helpdesku ma zobaczyć pulpit, a nie
+        // błąd dostępu do cudzej zakładki.
         odswiezHelpdesk()
     }
 
@@ -696,7 +696,7 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
             service.updateAssignment(assetId, body)
         } catch (error: retrofit2.HttpException) {
             if (error.naglowek("X-CMDB-Potwierdz") != null) {
-                // Zapis po biometrii wymaga swiezego potwierdzenia: prosimy
+                // Zapis po biometrii wymaga świeżego potwierdzenia: prosimy
                 // o palec i po odblokowaniu ponawiamy ten sam zapis.
                 afterUnlock = { updateAssignment(assetId, body) }
                 _state.value = _state.value.copy(locked = true, lockReason = "Potwierdź zmianę odciskiem palca")
@@ -721,8 +721,8 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun odswiezHelpdesk() {
         val service = api ?: return
-        // Katalog odpowiada 200 takze kontu bez helpdesku (available = false),
-        // wiec jego blad znaczy naprawde blad - i tylko wtedy go pokazujemy.
+        // Katalog odpowiada 200 także kontu bez helpdesku (available = false),
+        // więc jego błąd znaczy naprawdę błąd - i tylko wtedy go pokazujemy.
         val katalog = runCatching { service.helpdeskCatalog() }.getOrNull() ?: return
         ustawHelpdesk { copy(available = katalog.available, catalog = katalog) }
         if (katalog.available) {
@@ -736,9 +736,9 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
     private var helpdeskNaZywo: Job? = null
 
     /**
-     * Przy otwartej aplikacji sprawdzamy helpdesk co minute - praca w tle
-     * chodzi najczesciej co 15 minut, a technik z aplikacja w reku oczekuje
-     * szybszej reakcji. Nowosc od razu odswieza tez liste zgloszen.
+     * Przy otwartej aplikacji sprawdzamy helpdesk co minutę - praca w tle
+     * chodzi najczęściej co 15 minut, a technik z aplikacją w reku oczekuje
+     * szybszej reakcji. Nowość od razu odświeża też listę zgłoszeń.
      */
     private fun sprawdzajHelpdesk() {
         if (helpdeskNaZywo?.isActive == true) return
@@ -753,7 +753,7 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Zgloszenie do otwarcia po stuknieciu w powiadomienie. Czeka na zalogowanie. */
+    /** Zgłoszenie do otwarcia po stuknięciu w powiadomienie. Czeka na zalogowanie. */
     private val _skokDoZgloszenia = MutableStateFlow<String?>(null)
     val skokDoZgloszenia: StateFlow<String?> = _skokDoZgloszenia.asStateFlow()
 
@@ -768,9 +768,9 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
         ustawHelpdesk { copy(loading = true) }
         runCatching { service.tickets(query = filtry.first, scope = filtry.second, page = page) }
             .onSuccess { wynik ->
-                // Odpowiedz na nieaktualny filtr nie ma prawa podmienic listy,
-                // ktora widzi technik - przy pisaniu w polu szukania zapytania
-                // wracaja nie po kolei.
+                // Odpowiedź na nieaktualny filtr nie ma prawa podmienić listy,
+                // która widzi technik - przy pisaniu w polu szukania zapytania
+                // wracają nie po kolei.
                 if (filtry != (helpdesk().query to helpdesk().scope)) return@onSuccess
                 ustawHelpdesk {
                     copy(
@@ -814,11 +814,11 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
     fun closeTicket() { ustawHelpdesk { copy(detail = null, assetPicker = emptyList()) } }
 
     /**
-     * Wspolna droga kazdego zapisu w helpdesku.
+     * Wspólna droga każdego zapisu w helpdesku.
      *
-     * Po udanym zapisie odswiezamy TYLKO helpdesk, a nie caly komplet danych
-     * aplikacji: odpowiedz w watku nie jest powodem, zeby telefon pobieral od
-     * nowa slowniki i raporty.
+     * Po udanym zapisie odświeżamy TYLKO helpdesk, a nie cały komplet danych
+     * aplikacji: odpowiedź w wątku nie jest powodem, żeby telefon pobierał od
+     * nowa słowniki i raporty.
      */
     private fun zapiszHelpdesk(
         ticketId: String?, block: suspend (CmdbApi) -> TicketSaved,
@@ -843,13 +843,13 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Wybrane pliki jako kawalki multipartu.
+     * Wybrane pliki jako kawałki multipartu.
      *
-     * Plik, ktorego nie da sie odczytac, PRZERYWA wysylke zamiast wypasc po
-     * cichu z listy: telefon traci prawo do pliku po zamknieciu wyboru, a
-     * wiadomosc "w zalaczeniu zdjecie" bez zdjecia wyglada w watku na wyslana.
-     * Ten sam powod ma przerwanie po stronie serwera, gdy nie da sie odczytac
-     * zapisanego zalacznika odpowiedzi.
+     * Plik, którego nie da się odczytać, PRZERYWA wysyłkę zamiast wypaść po
+     * cichu z listy: telefon traci prawo do pliku po zamknięciu wyboru, a
+     * wiadomość "w załączeniu zdjęcie" bez zdjęcia wygląda w wątku na wysłana.
+     * Ten sam powód ma przerwanie po stronie serwera, gdy nie da się odczytać
+     * zapisanego załącznika odpowiedzi.
      */
     private fun czesciPlikow(pliki: List<WybranyPlik>): List<MultipartBody.Part> {
         val context = getApplication<Application>()
@@ -898,11 +898,11 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Pobiera zalacznik i oddaje go aplikacji, ktora umie go otworzyc.
+     * Pobiera załącznik i oddaje go aplikacji, która umie go otworzyć.
      *
-     * Plik idzie przez API z tokenem sesji, wiec nie da sie go otworzyc samym
-     * adresem w przegladarce - telefon musi go najpierw pobrac do katalogu
-     * podrecznego.
+     * Plik idzie przez API z tokenem sesji, więc nie da się go otworzyć samym
+     * adresem w przeglądarce - telefon musi go najpierw pobrać do katalogu
+     * podręcznego.
      */
     fun openAttachment(attachment: TicketAttachment) = viewModelScope.launch {
         val service = api ?: return@launch
@@ -1008,7 +1008,7 @@ fun CmdbApp(vm: CmdbViewModel = viewModel()) {
     }
 }
 
-/** Aktywnosc potrzebna oknu biometrii - Compose daje kontekst, czasem opakowany. */
+/** Aktywność potrzebna oknu biometrii - Compose daje kontekst, czasem opakowany. */
 private fun Context.fragmentActivity(): FragmentActivity? {
     var kontekst: Context? = this
     while (kontekst is ContextWrapper) {

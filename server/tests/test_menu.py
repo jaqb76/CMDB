@@ -1,4 +1,4 @@
-"""Menu nowego ukladu: zwijane grupy, menu konta i audyt w panelu administratora."""
+"""Menu nowego układu: zwijane grupy, menu konta i audyt w panelu administratora."""
 from __future__ import annotations
 
 from cmdb_server.db import SessionLocal
@@ -48,7 +48,7 @@ def test_audyt_w_panelu_filtruje_po_firmie(client, tenant_a, tenant_b, make_user
     systemowe = client.get("/admin/audyt?firma=_systemowe").text
     assert "zdarzenie-systemowe" in systemowe and "zdarzenie-a" not in systemowe
 
-    # Literowka w adresie nie moze pokazac zdarzen wszystkich firm.
+    # Literówka w adresie nie może pokazać zdarzeń wszystkich firm.
     nieznana = client.get("/admin/audyt?firma=nie-ma-takiej").text
     assert "zdarzenie-a" not in nieznana and "zdarzenie-b" not in nieznana
 
@@ -74,7 +74,7 @@ def test_zwinieta_grupa_przychodzi_z_serwera_a_aktywna_zostaje_otwarta(client, t
     assert 'class="nav-group is-zwinieta" data-nav-group="zasoby"' in pulpit
     assert 'class="nav-group" data-nav-group="monitorowanie"' in pulpit
 
-    # Na liscie zasobow grupa "Zasoby" jest otwarta mimo zapisanego zwiniecia.
+    # Na liście zasobów grupa "Zasoby" jest otwarta mimo zapisanego zwinięcia.
     zasoby = client.get("/assets").text
     assert 'class="nav-group" data-nav-group="zasoby"' in zasoby
     assert 'class="nav-group is-zwinieta" data-nav-group="agenty"' in zasoby
@@ -87,10 +87,10 @@ def test_menu_konta_zawiera_konto_pomoc_uklad_i_wylogowanie(client, tenant_a, ma
     menu = strona.split("data-konto-menu")[1].split("</details>")[0]
     for fragment in ('href="/konto"', 'href="/pomoc"', 'data-layout-switch="classic"', 'action="/logout"'):
         assert fragment in menu, fragment
-    # Dolny pasek menu bocznego zostaje dla administratora glownego - zwykle
+    # Dolny pasek menu bocznego zostaje dla administratora głównego - zwykle
     # konto nie ma go wcale.
     assert "sidebar-bottom" not in strona
-    # Grupy "Analiza" juz nie ma - raporty sa w "Monitorowanie i raporty".
+    # Grupy "Analiza" już nie ma - raporty są w "Monitorowanie i raporty".
     assert "Monitorowanie i raporty" in strona and ">Analiza<" not in strona
 
 

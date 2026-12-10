@@ -1,8 +1,8 @@
 """Baza wiedzy: zapis z wersjami, dopasowanie maszyn, uprawnienia, izolacja.
 
-Czesc testow odpowiada wprost kryteriom akceptacji przeniesionym z poprzedniego
-systemu (hubzso) - ich nazwy zaczynaja sie od ``test_kryterium_``.
-Przyklady nazw hostow i systemow sa wylacznie generyczne (*.example.local).
+Część testów odpowiada wprost kryteriom akceptacji przeniesionym z poprzedniego
+systemu (hubzso) - ich nazwy zaczynają się od ``test_kryterium_``.
+Przykłady nazw hostów i systemów są wyłącznie generyczne (*.example.local).
 """
 from __future__ import annotations
 
@@ -87,7 +87,7 @@ def utworz(client, csrf, **pola) -> str:
 
 
 def pola_edycji(client, artykul_id) -> dict:
-    """Stan formularza tak, jak go wysyla przegladarka po otwarciu edycji."""
+    """Stan formularza tak, jak go wysyła przeglądarka po otwarciu edycji."""
     with SessionLocal() as db:
         a = db.get(WiedzaArtykul, artykul_id)
         tagi = ", ".join(w.wartosc for w in a.slownik if w.rodzaj == "tag")
@@ -141,7 +141,7 @@ def test_kryterium_utworzony_artykul_ma_wszystkie_pola(client, tenant_a, make_us
         assert a.przeglad_co_mies == 3 and a.przeglad_do is not None
         assert a.na_dyzur is True
         assert a.wlasciciel == "wiedza@example.local"
-        # Pierwszy artykul zaklada przestrzen - nie wymaga konfiguracji.
+        # Pierwszy artykuł zakłada przestrzeń - nie wymaga konfiguracji.
         assert db.get(WiedzaPrzestrzen, a.przestrzen_id).nazwa == "Ogólna"
     assert [w.operacja for w in wersje(artykul_id)] == ["utworzenie"]
 
@@ -163,7 +163,7 @@ def test_kryterium_edycja_bez_zmian_nie_dodaje_wersji_a_jedno_pole_dodaje_jedna(
         "old": "Co zrobić, gdy system-a przestaje odpowiadać.", "new": "Nowe streszczenie"}}
     assert lista[-1].kto == "wiedza@example.local"
 
-    # Zmiana samych tagow tez jest jedna wersja z jednym polem.
+    # Zmiana samych tagów też jest jedna wersja z jednym polem.
     assert zapisz(client, csrf, artykul_id, tagi="restart, nowy").status_code == 303
     assert list(wersje(artykul_id)[-1].zmiany) == ["tagi"]
 
@@ -181,7 +181,7 @@ def test_kryterium_usuniety_zalacznik_znika_z_dysku_i_metadanych(
         zal = db.execute(select(WiedzaZalacznik)).scalar_one()
     plik = katalog_wiedzy / "zalaczniki" / zal.sciezka
     assert plik.read_bytes() == b"%PDF-1.4 udawany"
-    # Nazwa od uzytkownika nie trafia na dysk.
+    # Nazwa od użytkownika nie trafia na dysk.
     assert "schemat" not in plik.name
 
     pobrany = client.get(f"/wiedza/zalacznik/{zal.id}")
@@ -230,7 +230,7 @@ def test_kryterium_tag_ze_skryptem_wyswietla_sie_jako_tekst(client, tenant_a, ma
 
 
 def test_kryterium_bez_prawa_zapisu_dostaje_403(client, tenant_a, make_user):
-    # Artykul zaklada administrator, a potem loguje sie konto tylko do odczytu.
+    # Artykuł zakłada administrator, a potem loguje się konto tylko do odczytu.
     csrf_admina = zaloguj(client, tenant_a, make_user, email="admin-wiedzy@example.local")
     artykul_id = utworz(client, csrf_admina)
     with SessionLocal() as db:
@@ -257,7 +257,7 @@ def test_kryterium_bez_prawa_zapisu_dostaje_403(client, tenant_a, make_user):
     assert client.get(f"/wiedza/a/{artykul_id}/edycja").status_code == 403
     with SessionLocal() as db:
         assert db.get(WiedzaArtykul, artykul_id).tytul == "Restart usługi system-a"
-    # Strona nie proponuje zapisu kontu, ktore go nie ma.
+    # Strona nie proponuje zapisu kontu, które go nie ma.
     assert f"/wiedza/a/{artykul_id}/edycja" not in client.get(f"/wiedza/a/{artykul_id}").text
 
 
@@ -288,7 +288,7 @@ def test_kryterium_linki_dla_listy_nazw_jednym_zapytaniem(client, tenant_a, make
     assert wynik == {"db01.example.local", "system-a"}
     assert len(zapytania) == 1
 
-    # Trasa zachowuje nazwy w postaci podanej przez wywolujacego.
+    # Trasa zachowuje nazwy w postaci podanej przez wywołującego.
     odpowiedz = client.get("/wiedza/linki", params=[("nazwa", "DB01.example.local"),
                                                      ("nazwa", "web01"), ("nazwa", "system-a")])
     assert set(odpowiedz.json()) == {"DB01.example.local", "system-a"}
@@ -319,7 +319,7 @@ def test_wystarczy_jeden_pasujacy_warunek(client, tenant_a, make_user):
                          "Drukarka / skaner", ""],
     )
     with SessionLocal() as db:
-        # Pusty warunek pominiety, etykieta rodzaju zamieniona na klucz.
+        # Pusty warunek pominięty, etykieta rodzaju zamieniona na klucz.
         assert [w["pole"] for w in db.get(WiedzaArtykul, artykul_id).dotyczy] == [
             "host", "os", "oprogramowanie", "lokalizacja", "etykieta", "rodzaj"]
         trafione = {tr.asset_id: tr.powody for tr in dopasowanie.trafienia(db, t, artykul_id=artykul_id)}
@@ -327,7 +327,7 @@ def test_wystarczy_jeden_pasujacy_warunek(client, tenant_a, make_user):
     assert trafione[ids["system"]] == [("nazwa", "Host01.Example.Local")]
     assert trafione[ids["rodzaj"]] == [("rodzaj", "drukarka")]
 
-    # Karta maszyny: zakladka "Wiedza" z powodem, lista zasobow z licznikiem.
+    # Karta maszyny: zakładka "Wiedza" z powodem, lista zasobów z licznikiem.
     karta = client.get(f"/assets/{ids['soft']}").text
     assert 'data-tab="wiedza"' in karta and "Restart usługi system-a" in karta
     assert "oprogramowanie <code>NGINX</code>" in karta
@@ -376,7 +376,7 @@ def test_artykul_nie_dopasowuje_maszyn_innej_firmy(client, tenant_a, tenant_b, m
     assert client.get("/wiedza/linki", params={"nazwa": "db01"}).json() == {}
 
 
-# --- tresc, historia, kosz ----------------------------------------------------------------
+# --- treść, historia, kosz ----------------------------------------------------------------
 
 def test_kontekst_maszyny_wypelnia_pola(client, tenant_a, make_user):
     csrf = zaloguj(client, tenant_a, make_user)
@@ -394,9 +394,9 @@ def test_renderowanie_paneli_blokow_kodu_i_pol():
         "[link](http://{hostname}/)", {"hostname": "db01<x>"}))
     assert 'class="kb-panel kb-panel-stop"' in html
     assert "Uwaga &lt;b&gt;" in html
-    # ":::" w bloku kodu zostaje tekstem, a pole w bloku kodu sie wypelnia.
+    # ":::" w bloku kodu zostaje tekstem, a pole w bloku kodu się wypełnia.
     assert ":::uwaga nie panel" in html and "db01&lt;x&gt;" in html
-    # Pole wewnatrz atrybutu nie jest podmieniane na znacznik.
+    # Pole wewnątrz atrybutu nie jest podmieniane na znacznik.
     assert 'href="http://%7Bhostname%7D/"' in html
 
 
@@ -420,7 +420,7 @@ def test_filtry_listy_tag_system_kategoria(client, tenant_a, make_user):
            kategoria="architecture")
     assert "Artykul A" in client.get("/wiedza/artykuly?tag=Klaster").text
     assert "Artykul B" not in client.get("/wiedza/artykuly?tag=klaster").text
-    # System: artykul, ktorego regula obejmuje maszyne o tej nazwie.
+    # System: artykuł, którego reguła obejmuje maszynę o tej nazwie.
     strona = client.get("/wiedza/artykuly?system=db01.example.local").text
     assert "Artykul B" in strona and "Artykul A" not in strona
     strona = client.get("/wiedza/artykuly?kategoria=architecture").text
@@ -472,7 +472,7 @@ def test_kosz_ukrywa_artykul_i_pozwala_przywrocic(client, tenant_a, make_user):
     assert "Restart usługi" not in client.get(f"/assets/{asset_id}").text
     assert "Restart usługi" in client.get("/wiedza/kosz").text
     assert wersje(artykul_id)[-1].operacja == "usuniecie"
-    # Edycja artykulu w koszu jest niemozliwa, podglad tak.
+    # Edycja artykułu w koszu jest niemożliwa, podgląd tak.
     assert client.get(f"/wiedza/a/{artykul_id}/edycja").status_code == 404
     assert client.get(f"/wiedza/a/{artykul_id}").status_code == 200
 
@@ -506,7 +506,7 @@ def test_drzewo_stron_i_przestrzenie(client, tenant_a, make_user):
     with SessionLocal() as db:
         przestrzenie = {p.nazwa: p.id for p in db.execute(select(WiedzaPrzestrzen)).scalars()}
     assert przestrzenie.keys() == {"Bazy danych", "Sieć"}
-    # Druga przestrzen o tej samej nazwie (inna wielkosc liter) nie powstaje.
+    # Druga przestrzeń o tej samej nazwie (inna wielkość liter) nie powstaje.
     client.post("/wiedza/przestrzenie", data={"csrf_token": csrf, "nazwa": "sieć "})
     with SessionLocal() as db:
         assert len(db.execute(select(WiedzaPrzestrzen)).all()) == 2
@@ -519,7 +519,7 @@ def test_drzewo_stron_i_przestrzenie(client, tenant_a, make_user):
     strona = client.get(f"/wiedza/a/{wnuk}").text
     assert "Runbooki SQL" in strona and "SQL Server" in strona
 
-    # Strona nie moze byc podrzedna wobec wlasnej podstrony.
+    # Strona nie może być podrzędna wobec własnej podstrony.
     odpowiedz = zapisz(client, csrf, rodzic, rodzic_id=wnuk)
     assert odpowiedz.status_code == 400 and "samej siebie" in odpowiedz.text
     # Rodzic z innej przestrzeni jest odrzucany.
@@ -532,7 +532,7 @@ def test_drzewo_stron_i_przestrzenie(client, tenant_a, make_user):
     with SessionLocal() as db:
         assert db.get(WiedzaArtykul, wnuk).przestrzen_id == przestrzenie["Sieć"]
 
-    # Przestrzeni z artykulami nie da sie usunac, pusta znika.
+    # Przestrzeni z artykułami nie da się usunąć, pusta znika.
     odpowiedz = client.post(f"/wiedza/p/{przestrzenie['Sieć']}/usun", data={"csrf_token": csrf},
                             follow_redirects=False)
     assert "Nie" in odpowiedz.headers["location"]
@@ -557,11 +557,11 @@ def test_strony_panelu_renderuja_sie(client, tenant_a, make_user):
         assert client.get(adres).status_code == 200, adres
     start = client.get("/wiedza").text
     assert "Przypięte na dyżur" in start and "Restart usługi system-a" in start
-    # Menu obu ukladow prowadzi do bazy wiedzy.
+    # Menu obu układów prowadzi do bazy wiedzy.
     assert 'href="/wiedza"' in start
     client.cookies.set("cmdb_layout", "classic")
     assert 'href="/wiedza"' in client.get("/").text
-    # Nowy artykul z karty maszyny ma jej nazwe wsrod systemow.
+    # Nowy artykuł z karty maszyny ma jej nazwę wśród systemów.
     assert 'value="host01"' in client.get(f"/wiedza/nowy?maszyna={asset_id}").text
 
 
@@ -596,8 +596,8 @@ def test_slownik_tylko_rosnie(client, tenant_a, make_user):
     client.post(f"/wiedza/a/{artykul_id}/usun", data={"csrf_token": csrf})
     with SessionLocal() as db:
         tagi = db.execute(select(WiedzaSlownik).where(WiedzaSlownik.rodzaj == "tag")).scalars().all()
-    # "Restart" i "restart " to ten sam wpis; po usunieciu tagu i artykulu
-    # wpisy zostaja, zeby dalej sie podpowiadaly.
+    # "Restart" i "restart " to ten sam wpis; po usunięciu tagu i artykułu
+    # wpisy zostają, żeby dalej się podpowiadały.
     assert sorted(w.klucz for w in tagi) == ["klaster", "restart"]
     assert client.get("/wiedza/podpowiedzi?rodzaj=tag").json() == ["klaster", "Restart"]
 
@@ -626,12 +626,12 @@ def test_obraz_wklejony_w_nowy_artykul_zapisuje_sie_jako_zalacznik(
     with SessionLocal() as db:
         art = db.get(WiedzaArtykul, artykul_id)
         zal = db.execute(select(WiedzaZalacznik)).scalar_one()
-    # Ten sam plik wstawiony dwa razy to jeden zalacznik i dwa odwolania.
+    # Ten sam plik wstawiony dwa razy to jeden załącznik i dwa odwołania.
     adres = f"/wiedza/zalacznik/{zal.id}/podglad"
     assert art.tresc == f"Przed\n\n![zrzut]({adres})\n\nPo ![]({adres})"
     assert zal.nazwa == "obraz-1.png" and zal.artykul_id == artykul_id
     assert (katalog_wiedzy / "zalaczniki" / zal.sciezka).read_bytes() == PNG
-    # Obrazy sa czescia utworzenia artykulu - bez osobnej wersji.
+    # Obrazy są częścią utworzenia artykułu - bez osobnej wersji.
     historia = wersje(artykul_id)
     assert len(historia) == 1
     assert historia[0].zmiany == {"zalaczniki": {"old": [], "new": ["obraz-1.png"]}}
@@ -645,7 +645,7 @@ def test_obraz_wklejony_przy_edycji_to_jedna_wersja(client, tenant_a, make_user)
     artykul_id = utworz(client, csrf)
     dane = {**pola_edycji(client, artykul_id), "csrf_token": csrf,
             "tresc": "Nowa treść\n\n![](kb-obraz:1)"}
-    # Plik 0 zostal usuniety z tresci przed zapisem - nie trafia do zalacznikow.
+    # Plik 0 został usunięty z treści przed zapisem - nie trafia do załączników.
     odpowiedz = client.post(f"/wiedza/a/{artykul_id}", data=dane, follow_redirects=False, files=[
         ("obrazy", ("usuniety.png", PNG, "image/png")),
         ("obrazy", ("zostaje.png", PNG, "image/png")),

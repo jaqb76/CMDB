@@ -1,10 +1,10 @@
 /* Mapa relacji: klaster -> host -> VM/serwer -> aplikacja.
  *
  * Dane pobieramy z adresu w data-mapa-zrodlo (CSP panelu nie dopuszcza
- * skryptow ani blokow danych w tresci strony). Wszystko
- * budujemy przez DOM (textContent), a nie przez innerHTML: nazwy zasobow
- * pochodza z raportow agentow i z Nutanixa, wiec nie wolno ich traktowac
- * jak znacznikow.
+ * skryptów ani bloków danych w treści strony). Wszystko
+ * budujemy przez DOM (textContent), a nie przez innerHTML: nazwy zasobów
+ * pochodzą z raportów agentów i z Nutanixa, więc nie wolno ich traktować
+ * jak znaczników.
  */
 (function () {
   "use strict";
@@ -28,7 +28,7 @@
 
   var wezly = {};
   dane.wezly.forEach(function (w) { wezly[w.id] = w; });
-  // "gora": od czego zasob zalezy (zrodlo relacji -> cel); "dol": co zalezy od niego.
+  // "gora": od czego zasób zależy (źródło relacji -> cel); "dol": co zależy od niego.
   var gora = {}, dol = {};
   dane.krawedzie.forEach(function (k) {
     (gora[k.z] = gora[k.z] || []).push(k.do);
@@ -100,7 +100,7 @@
       var a = poz[k.z], b = poz[k.do];
       if (!a || !b) { return; }
       var on = powiazane[k.z] && powiazane[k.do];
-      // Krawedz od prawej krawedzi "rodzica" (lewa kolumna) do lewej krawedzi dziecka.
+      // Krawędź od prawej krawędzi "rodzica" (lewa kolumna) do lewej krawędzi dziecka.
       var lewo = a.x < b.x ? a : b, prawo = a.x < b.x ? b : a;
       var x1 = lewo.x + szer, y1 = lewo.y + wys / 2, x2 = prawo.x, y2 = prawo.y + wys / 2;
       if (a.x === b.x) { x1 = a.x + szer; x2 = b.x + szer; }

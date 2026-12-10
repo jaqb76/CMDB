@@ -1,16 +1,16 @@
-"""Ograniczanie prob logowania do panelu.
+"""Ograniczanie prób logowania do panelu.
 
-Tokeny agentow mialy limit prob od poczatku, panel nie mial zadnego - a to
-on jest jedynym miejscem, gdzie zgadywanie hasla ma sens. Serwer wystawiony
-do internetu dostaje staly ruch skanerow, wiec brak limitu jest zaproszeniem.
+Tokeny agentów miały limit prób od początku, panel nie miał żadnego - a to
+on jest jedynym miejscem, gdzie zgadywanie hasła ma sens. Serwer wystawiony
+do internetu dostaje stały ruch skanerów, więc brak limitu jest zaproszeniem.
 
-Stan trzymamy w bazie, nie w pamieci procesu. Serwer produkcyjny dziala
-w kilku procesach roboczych, wiec licznik w pamieci dawalby tylokrotnie wiecej
-prob, ile jest procesow, a restart zerowalby go doszczetnie.
+Stan trzymamy w bazie, nie w pamięci procesu. Serwer produkcyjny działa
+w kilku procesach roboczych, więc licznik w pamięci dawałby tylokrotnie więcej
+prób, ile jest procesów, a restart zerowałby go doszczętnie.
 
-Blokujemy dwie rzeczy naraz: konto (chroni haslo konkretnego uzytkownika)
-oraz adres, z ktorego przychodza proby (chroni przed rozproszeniem po wielu
-kontach). Wystarczy jedna z nich, zeby odmowic.
+Blokujemy dwie rzeczy naraz: konto (chroni hasło konkretnego użytkownika)
+oraz adres, z którego przychodzą próby (chroni przed rozproszeniem po wielu
+kontach). Wystarczy jedna z nich, żeby odmówić.
 """
 from __future__ import annotations
 
@@ -24,8 +24,8 @@ from ..models import BlokadaLogowania, as_utc, utcnow
 
 log = logging.getLogger(__name__)
 
-# Po ilu godzinach bez zadnej proby licznik przestaje byc aktualny. Bez tego
-# trzy pomylki rozlozone na pol roku konczylyby sie blokada konta.
+# Po ilu godzinach bez żadnej próby licznik przestaje być aktualny. Bez tego
+# trzy pomyłki rozłożone na pół roku kończyłyby się blokada konta.
 OKNO_GODZIN = 12
 
 
@@ -49,7 +49,7 @@ def zablokowane_do(db: Session, email: str, ip: str):
 
 
 def odnotuj_niepowodzenie(db: Session, email: str, ip: str, prog: int, godziny: int):
-    """Zlicza nieudana probe i w razie potrzeby zaklada blokade."""
+    """Zlicza nieudana probe i w razie potrzeby zakłada blokadę."""
     teraz = utcnow()
     zalozona = None
 
@@ -61,7 +61,7 @@ def odnotuj_niepowodzenie(db: Session, email: str, ip: str, prog: int, godziny: 
         else:
             ostatnia = as_utc(wpis.ostatnia_proba)
             if ostatnia and teraz - ostatnia > timedelta(hours=OKNO_GODZIN):
-                # Proby sprzed dawna nie swiadcza o ataku - liczymy od nowa.
+                # Próby sprzed dawna nie świadczą o ataku - liczymy od nowa.
                 wpis.licznik = 0
 
         wpis.licznik += 1
@@ -77,22 +77,22 @@ def odnotuj_niepowodzenie(db: Session, email: str, ip: str, prog: int, godziny: 
 
 
 def wyczysc(db: Session, email: str, ip: str) -> None:
-    """Kasuje licznik i blokade po udanym logowaniu."""
+    """Kasuje licznik i blokadę po udanym logowaniu."""
     db.execute(delete(BlokadaLogowania).where(BlokadaLogowania.klucz.in_(_klucze(email, ip))))
     db.commit()
 
 
 def odblokuj(db: Session, email: str | None = None, ip: str | None = None,
              wszystko: bool = False) -> int:
-    """Zdejmuje blokade logowania. Uzywane przez administratora z wiersza polecen.
+    """Zdejmuje blokadę logowania. Używane przez administratora z wiersza poleceń.
 
-    Blokada ma nieprzyjemna wlasciwosc: kto zna adres e-mail administratora,
-    moze go zablokowac trzema bledymi haslami. Musi wiec istniec droga
-    wyjscia, ktora nie wymaga czekania do konca blokady.
+    Blokada ma nieprzyjemna właściwość: kto zna adres e-mail administratora,
+    może go zablokować trzema błędami hasłami. Musi więc istnieć droga
+    wyjścia, która nie wymaga czekania do końca blokady.
 
-    Blokujemy konto ORAZ adres, wiec administrator, ktory pomylil haslo trzy
-    razy u siebie, ma zalozone obie - zdjecie samego konta nic mu nie da.
-    Stad mozliwosc wskazania jednego, drugiego albo wyczyszczenia wszystkiego.
+    Blokujemy konto ORAZ adres, więc administrator, który pomylił hasło trzy
+    razy u siebie, ma założone obie - zdjęcie samego konta nic mu nie da.
+    Stąd możliwość wskazania jednego, drugiego albo wyczyszczenia wszystkiego.
     """
     if wszystko:
         usuniete = db.execute(delete(BlokadaLogowania)).rowcount

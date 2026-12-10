@@ -1,11 +1,11 @@
 """Kolektor danych dla Linuksa.
 
-Sluzy dwom celom: pozwala testowac caly lancuch agent -> serwer bez maszyny
-Windows i pokazuje, ze dolozenie kolejnego systemu to jeden plik, bez zmian
-w serwerze (schemat raportu jest wspolny).
+Służy dwom celom: pozwala testować cały łańcuch agent -> serwer bez maszyny
+Windows i pokazuje, że dołożenie kolejnego systemu to jeden plik, bez zmian
+w serwerze (schemat raportu jest wspólny).
 
-Czyta przede wszystkim /proc i /sys, a menedzery pakietow wola tylko wtedy,
-gdy sa obecne.
+Czyta przede wszystkim /proc i /sys, a menedżery pakietów wola tylko wtedy,
+gdy są obecne.
 """
 from __future__ import annotations
 
@@ -24,8 +24,8 @@ from .base import BaseCollector, Step
 from . import poprawki
 from .common import CommandError, clean, percent, run_command, to_int
 
-# Naglowek pakietu w wyjsciu "rpm -q --changelog"; changelog nie zaczyna
-# linii od niego, wiec oddziela pakiety jednoznacznie.
+# Nagłówek pakietu w wyjściu "rpm -q --changelog"; changelog nie zaczyna
+# linii od niego, więc oddziela pakiety jednoznacznie.
 ZNACZNIK_CHANGELOGU = "@@CMDB-PAKIET@@"
 NUMER_CVE = re.compile(r"CVE-\d{4}-\d{4,}")
 
@@ -41,7 +41,7 @@ CHASSIS_TYPES = {
 
 
 DRZEWO = Path("/proc/device-tree")
-# Separator lancuchow w drzewie urzadzen (bajt zerowy).
+# Separator łańcuchów w drzewie urządzeń (bajt zerowy).
 ZEROWY = chr(0)
 
 
@@ -52,8 +52,8 @@ def read_text(path: str | Path, default: str = "") -> str:
         return default
 
 
-# Nazwy producentow z drzewa urzadzen sa skrotami ("brcm", "raspberrypi").
-# Nie da sie ich rozwinac algorytmicznie - to po prostu ustalone identyfikatory.
+# Nazwy producentów z drzewa urządzeń są skrótami ("brcm", "raspberrypi").
+# Nie da się ich rozwinąć algorytmicznie - to po prostu ustalone identyfikatory.
 PRODUCENCI_DT = {
     "raspberrypi": "Raspberry Pi",
     "brcm": "Broadcom",
@@ -70,23 +70,23 @@ PRODUCENCI_DT = {
 
 
 def czytaj_drzewo(nazwa: str) -> str | None:
-    """Pojedyncza wartosc z drzewa urzadzen - tak identyfikuja sie plyty ARM.
+    """Pojedyncza wartość z drzewa urządzeń - tak identyfikują się płyty ARM.
 
-    DMI (/sys/class/dmi/id) to firmware x86; na Raspberry Pi i innych plytach
-    ARM nie istnieje, wiec producent, model i numer seryjny trzeba czytac
-    stad. Lancuchy w drzewie urzadzen sa zakonczone bajtem zerowym.
+    DMI (/sys/class/dmi/id) to firmware x86; na Raspberry Pi i innych płytach
+    ARM nie istnieje, więc producent, model i numer seryjny trzeba czytać
+    stąd. Łańcuchy w drzewie urządzeń są zakończone bajtem zerowym.
     """
     wartosci = czytaj_drzewo_lista(nazwa)
     return wartosci[0] if wartosci else None
 
 
 def czytaj_drzewo_lista(nazwa: str) -> list[str]:
-    """Wartosci z wlasciwosci drzewa urzadzen bedacej lista lancuchow.
+    """Wartości z właściwości drzewa urządzeń będącej lista łańcuchów.
 
-    Wlasciwosc "compatible" zawiera kilka nazw ROZDZIELONYCH bajtem zerowym,
-    od najbardziej szczegolowej do najogolniejszej, np. "raspberrypi,5-model-b"
-    i "brcm,bcm2712". Usuwanie tych bajtow zamiast dzielenia po nich sklejalo
-    je w jeden nieczytelny ciag - w bazie ladowalo "raspberrypi,5-model-bbrcm,bcm2712".
+    Właściwość "compatible" zawiera kilka nazw ROZDZIELONYCH bajtem zerowym,
+    od najbardziej szczegółowej do najogólniejszej, np. "raspberrypi,5-model-b"
+    i "brcm,bcm2712". Usuwanie tych bajtów zamiast dzielenia po nich sklejało
+    je w jeden nieczytelny ciąg - w bazie lądowało "raspberrypi,5-model-bbrcm,bcm2712".
     """
     wartosc = read_text(DRZEWO / nazwa)
     if not wartosc:
@@ -103,9 +103,9 @@ def nazwa_producenta(identyfikator: str | None) -> str | None:
 
 
 def opis_ukladu(compatible: list[str]) -> str | None:
-    """Czytelna nazwa ukladu SoC z listy "compatible".
+    """Czytelna nazwa układu SoC z listy "compatible".
 
-    Ostatni wpis jest najogolniejszy i to on opisuje uklad, a nie plyte:
+    Ostatni wpis jest najogólniejszy i to on opisuje układ, a nie płytę:
     dla Raspberry Pi 5 lista to ["raspberrypi,5-model-b", "brcm,bcm2712"].
     """
     if not compatible:
@@ -119,7 +119,7 @@ def opis_ukladu(compatible: list[str]) -> str | None:
 
 
 def dane_cpuinfo() -> dict[str, str]:
-    """Pola z /proc/cpuinfo wystepujace poza x86: Model, Hardware, Serial."""
+    """Pola z /proc/cpuinfo występujące poza x86: Model, Hardware, Serial."""
     dane: dict[str, str] = {}
     for linia in read_text("/proc/cpuinfo").splitlines():
         if ":" not in linia:
@@ -139,10 +139,10 @@ class LinuxCollector(BaseCollector):
     def _running_kernel_release() -> str | None:
         """Wersja aktywnego jądra uruchomionego w systemie.
 
-        Nie wolno uzywac platform.release() do raportowania jądra, bo to jest
+        Nie wolno używać platform.release() do raportowania jądra, bo to jest
         wartość z runtime interpretera, a nie z uruchomionego kernela. Po
         instalacji nowego RPM bez rebootu raport nadal pokazywałby stare jądro,
-        generujac falszywe alarmy podatności.
+        generując fałszywe alarmy podatności.
         """
         try:
             release = os.uname().release
@@ -151,12 +151,12 @@ class LinuxCollector(BaseCollector):
         return release or platform.release()
 
     def machine_id(self) -> str:
-        # /etc/machine-id jest stabilny i czytelny dla kazdego uzytkownika.
+        # /etc/machine-id jest stabilny i czytelny dla każdego użytkownika.
         for candidate in ("/etc/machine-id", "/var/lib/dbus/machine-id"):
             value = read_text(candidate)
             if value:
                 return f"linux-mid-{value.lower()}"
-        # product_uuid wymaga roota, ale identyfikuje sprzet.
+        # product_uuid wymaga roota, ale identyfikuje sprzęt.
         uuid = read_text(DMI / "product_uuid")
         if uuid:
             return f"linux-uuid-{uuid.lower()}"
@@ -174,8 +174,8 @@ class LinuxCollector(BaseCollector):
             "fqdn": fqdn if "." in fqdn else None,
             "domain": domain,
             "os_family": self.os_family,
-            # Agent dla x86-64 nie uruchomi sie na ARM i odwrotnie - serwer
-            # musi wiedziec, ktory plik wolno tej maszynie zaproponowac.
+            # Agent dla x86-64 nie uruchomi się na ARM i odwrotnie - serwer
+            # musi wiedzieć, który plik wolno tej maszynie zaproponować.
             "arch": platform.machine().lower(),
         }
 
@@ -203,9 +203,9 @@ class LinuxCollector(BaseCollector):
         return steps
 
     def collect_pending_updates(self) -> dict:
-        """Aktualizacje czekajace na instalacje, z wyroznieniem poprawek
-        bezpieczenstwa. Systemowego indeksu pakietow nie ruszamy - agent
-        odswieza wlasna kopie w swoim katalogu danych (patrz poprawki.py)."""
+        """Aktualizacje czekające na instalacje, z wyróżnieniem poprawek
+        bezpieczeństwa. Systemowego indeksu pakietów nie ruszamy - agent
+        odświeża własną kopię w swoim katalogu danych (patrz poprawki.py)."""
         katalog = None
         if getattr(self.config, "refresh_package_index", False):
             katalog = Path(self.config.data_dir) / "indeks-pakietow"
@@ -215,10 +215,10 @@ class LinuxCollector(BaseCollector):
         )
 
     def collect_system(self) -> dict:
-        """Identyfikacja plyty.
+        """Identyfikacja płyty.
 
-        Kolejnosc zrodel wynika z tego, gdzie co istnieje: DMI na sprzecie
-        x86, drzewo urzadzen na plytach ARM (Raspberry Pi), /proc/cpuinfo
+        Kolejność źródeł wynika z tego, gdzie co istnieje: DMI na sprzęcie
+        x86, drzewo urządzeń na płytach ARM (Raspberry Pi), /proc/cpuinfo
         jako ostatnia deska ratunku - tam Pi podaje model i numer seryjny.
         """
         cpuinfo = dane_cpuinfo()
@@ -234,8 +234,8 @@ class LinuxCollector(BaseCollector):
             product = model_drzewa or clean(cpuinfo.get("Model"))
         if not vendor:
             # Producent nie jest podawany osobno. Identyfikator z "compatible"
-            # ("raspberrypi,5-model-b") jest wiarygodniejszy niz zgadywanie
-            # z nazwy modelu - z "Raspberry Pi 5" pierwszy czlon to "Raspberry".
+            # ("raspberrypi,5-model-b") jest wiarygodniejszy niż zgadywanie
+            # z nazwy modelu - z "Raspberry Pi 5" pierwszy człon to "Raspberry".
             vendor = nazwa_producenta(compatible[0] if compatible else None)
             if not vendor and model_drzewa:
                 vendor = model_drzewa.split()[0] or None
@@ -309,7 +309,7 @@ class LinuxCollector(BaseCollector):
 
         if not model:
             # Na aarch64 /proc/cpuinfo nie podaje "model name". Bierzemy to,
-            # czym plyta sie przedstawia, a w ostatecznosci sama architekture.
+            # czym płyta się przedstawia, a w ostateczności samą architekturę.
             cpuinfo = dane_cpuinfo()
             model = (
                 clean(cpuinfo.get("Hardware"))
@@ -319,10 +319,10 @@ class LinuxCollector(BaseCollector):
 
         return {
             "model": model,
-            # Na ARM /proc/cpuinfo nie podaje "physical id" ani "core id", wiec
-            # zbior jest pusty. Te rdzenie istnieja - po prostu nie ma tam
-            # informacji o wielowatkowosci, a bez niej liczba logicznych jest
-            # najlepszym dostepnym przyblizeniem.
+            # Na ARM /proc/cpuinfo nie podaje "physical id" ani "core id", więc
+            # zbiór jest pusty. Te rdzenie istnieją - po prostu nie ma tam
+            # informacji o wielowątkowości, a bez niej liczba logicznych jest
+            # najlepszym dostępnym przybliżeniem.
             "physical_cores": len(core_ids) or logical or os.cpu_count(),
             "logical_cores": logical or os.cpu_count(),
             "max_clock_mhz": max_mhz,
@@ -344,16 +344,16 @@ class LinuxCollector(BaseCollector):
         }
 
     def collect_load(self) -> dict:
-        """Obciazenie procesora.
+        """Obciążenie procesora.
 
-        Bierzemy srednie z /proc/loadavg, a nie chwilowy odczyt. To istotne:
-        agent raportuje raz na kilka godzin, wiec pojedynczy pomiar mowilby
-        wylacznie o tej jednej sekundzie i do zestawien bylby bezuzyteczny.
-        Srednia z pietnastu minut jest juz uogolnieniem.
+        Bierzemy średnie z /proc/loadavg, a nie chwilowy odczyt. To istotne:
+        agent raportuje raz na kilka godzin, więc pojedynczy pomiar mówiłby
+        wyłącznie o tej jednej sekundzie i do zestawień byłby bezużyteczny.
+        Średnia z piętnastu minut jest już uogólnieniem.
 
-        Dzielimy przez liczbe rdzeni, zeby wartosci dalo sie porownywac miedzy
-        maszynami: obciazenie 4 na czterordzeniowej maszynie znaczy co innego
-        niz na dwudziestoczterordzeniowej.
+        Dzielimy przez liczbę rdzeni, żeby wartości dało się porównywać między
+        maszynami: obciążenie 4 na czterordzeniowej maszynie znaczy co innego
+        niż na dwudziestoczterordzeniowej.
         """
         czlony = read_text("/proc/loadavg").split()
         if len(czlony) < 3:
@@ -421,16 +421,16 @@ class LinuxCollector(BaseCollector):
         return {"physical_disks": self.limit(physical), "logical_disks": self.limit(logical)}
 
     def _tablica_montowan(self) -> str:
-        """Tablica montowan systemu, a nie ta widziana przez samego agenta.
+        """Tablica montowań systemu, a nie ta widziana przez samego agenta.
 
-        Usluga agenta dziala z PrivateTmp i ReadWritePaths, wiec we wlasnej
-        przestrzeni nazw widzi dodatkowe montowania podpiete pod /tmp i pod
-        swoj katalog danych. Trafialy one do inwentarza jako osobne wolumeny
-        na tym samym dysku - czyli jako cos, czego na maszynie nie ma.
+        Usługa agenta działa z PrivateTmp i ReadWritePaths, więc we własnej
+        przestrzeni nazw widzi dodatkowe montowania podpięte pod /tmp i pod
+        swój katalog danych. Trafiały one do inwentarza jako osobne wolumeny
+        na tym samym dysku - czyli jako coś, czego na maszynie nie ma.
 
         /proc/1/mounts to tablica procesu init, czyli faktyczny obraz systemu.
         Gdy jest nieczytelna (agent bez roota, nietypowy kontener), zostaje
-        widok wlasny - lepszy niz brak danych.
+        widok własny - lepszy niż brak danych.
         """
         return read_text("/proc/1/mounts") or read_text("/proc/mounts")
 
@@ -461,10 +461,10 @@ class LinuxCollector(BaseCollector):
             "locale": os.environ.get("LANG"),
             "kernel": kernel_release,
             # Identyfikator dystrybucji i nazwa kodowa wydania. Bez nich nie da
-            # sie dobrac wlasciwego kanalu danych o podatnosciach: ta sama
+            # się dobrać właściwego kanału danych o podatnościach: ta sama
             # wersja pakietu jest zalatana w bookworm, a podatna w bullseye.
-            # Z nazwy w stylu "Debian GNU/Linux 12 (bookworm)" da sie je tylko
-            # zgadywac, a zgadywanie odpowiada tu za falszywe alarmy.
+            # Z nazwy w stylu "Debian GNU/Linux 12 (bookworm)" da się je tylko
+            # zgadywać, a zgadywanie odpowiada tu za fałszywe alarmy.
             "distro_id": clean(release.get("ID")),
             "distro_like": clean(release.get("ID_LIKE")),
             "codename": clean(release.get("VERSION_CODENAME")),
@@ -497,9 +497,9 @@ class LinuxCollector(BaseCollector):
             except (CommandError, json.JSONDecodeError, TypeError) as exc:
                 self.record_error("network.interfaces", f"ip -j addr: {exc}")
 
-        # Awaryjnie (brak iproute2): interfejsy z /sys + adres glowny wykryty
-        # przez utworzenie gniazda UDP - nie wysyla zadnego pakietu, a zwraca
-        # adres, ktorego jadro uzyloby do wyjscia w swiat.
+        # Awaryjnie (brak iproute2): interfejsy z /sys + adres główny wykryty
+        # przez utworzenie gniazda UDP - nie wysyła żadnego pakietu, a zwraca
+        # adres, którego jądro użyłoby do wyjścia w świat.
         default_iface, gateway = self._default_route()
         primary = self._primary_address()
         for path in sorted(glob.glob("/sys/class/net/*")):
@@ -514,14 +514,14 @@ class LinuxCollector(BaseCollector):
                     "ip_addresses": [primary] if name == default_iface and primary else [],
                     "gateways": [gateway] if name == default_iface and gateway else [],
                     "dns_servers": self._resolvers() if name == default_iface else [],
-                    # "unknown" zglaszaja m.in. interfejsy kontenerowe - to nadal dziala.
+                    # "unknown" zgłaszają m.in. interfejsy kontenerowe - to nadal działa.
                     "is_up": operstate in {"up", "unknown"},
                 }
             )
         return self.limit(interfaces)
 
     def _default_route(self) -> tuple[str | None, str | None]:
-        """Interfejs i brama trasy domyslnej z /proc/net/route (adresy little-endian hex)."""
+        """Interfejs i brama trasy domyślnej z /proc/net/route (adresy little-endian hex)."""
         for line in read_text("/proc/net/route").splitlines()[1:]:
             fields = line.split()
             if len(fields) < 3 or fields[1] != "00000000":
@@ -537,8 +537,8 @@ class LinuxCollector(BaseCollector):
     def _primary_address(self) -> str | None:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
-            # TEST-NET-1 (RFC 5737): gniazdo UDP nie nawiazuje polaczenia,
-            # a jadro przypisuje lokalny adres wedlug tablicy routingu.
+            # TEST-NET-1 (RFC 5737): gniazdo UDP nie nawiązuje połączenia,
+            # a jądro przypisuje lokalny adres według tablicy routingu.
             sock.connect(("192.0.2.1", 53))
             return sock.getsockname()[0]
         except OSError:
@@ -556,15 +556,15 @@ class LinuxCollector(BaseCollector):
     def _cve_z_changelogu_rpm(self, packages: list[dict]) -> None:
         """CVE wymienione w changelogu zainstalowanej wersji pakietu RPM.
 
-        Red Hat lata jadro 9.7 wstecznie, ale nie kazda luke wpisuje do
-        biuletynu 9.7 - czesc widnieje w jego danych wylacznie przy jadrze
-        9.8, choc changelog zainstalowanego jadra 9.7 ja wymienia. Changelog
-        pochodzi z samego pakietu, wiec to najpewniejsze zrodlo.
+        Red Hat lata jądro 9.7 wstecznie, ale nie każdą lukę wpisuje do
+        biuletynu 9.7 - część widnieje w jego danych wyłącznie przy jądrze
+        9.8, choć changelog zainstalowanego jądra 9.7 ją wymienia. Changelog
+        pochodzi z samego pakietu, więc to najpewniejsze źródło.
 
-        Jeden pakiet binarny na pare (zrodlo, wersja): kernel-core,
-        kernel-modules i reszta maja ten sam changelog, a wysylanie go
-        dziesiec razy tylko powiekszaloby raport. Kazda zainstalowana wersja
-        osobno - stare jadro, ktore jeszcze dziala, nie moze skorzystac
+        Jeden pakiet binarny na parę (źródło, wersja): kernel-core,
+        kernel-modules i reszta mają ten sam changelog, a wysyłanie go
+        dziesięć razy tylko powiększałoby raport. Każda zainstalowana wersja
+        osobno - stare jądro, które jeszcze działa, nie może skorzystać
         z changelogu nowego, zainstalowanego bez restartu.
         """
         wybrane: dict[tuple[str, str], dict] = {}
@@ -597,16 +597,16 @@ class LinuxCollector(BaseCollector):
 
     def collect_packages(self) -> list:
         managers = [
-            # Pakiet zrodlowy jest tu po to, zeby dalo sie zestawic inwentarz
-            # z danymi o podatnosciach: Debian indeksuje je po pakiecie
-            # zrodlowym ("openssl"), a zainstalowane sa pakiety binarne
-            # ("libssl3"). Bez tego wiekszosc podatnosci nie zostalaby
+            # Pakiet źródłowy jest tu po to, żeby dało się zestawić inwentarz
+            # z danymi o podatnościach: Debian indeksuje je po pakiecie
+            # źródłowym ("openssl"), a zainstalowane są pakiety binarne
+            # ("libssl3"). Bez tego większość podatności nie zostałaby
             # dopasowana.
             (["dpkg-query", "-W", "-f=${Package}\\t${Version}\\t${Maintainer}\\t${source:Package}\\t${source:Version}\\n"], "dpkg"),
-            # Piata kolumna to wersja z epoka ("1:3.0.7-27.el9") - tak opisuje
-            # pakiety Red Hat i bez niej porownanie z jego danymi bywa bledne.
-            # Skladnia warunkowa zamiast %{EPOCHNUM}, bo ta nie istnieje
-            # w rpm z RHEL 7, a nieznany znacznik wywraca cale zapytanie.
+            # Piata kolumna to wersja z epoką ("1:3.0.7-27.el9") - tak opisuje
+            # pakiety Red Hat i bez niej porównanie z jego danymi bywa błędne.
+            # Składnia warunkowa zamiast %{EPOCHNUM}, bo ta nie istnieje
+            # w rpm z RHEL 7, a nieznany znacznik wywraca całe zapytanie.
             (["rpm", "-qa", "--qf", "%{NAME}\\t%{VERSION}-%{RELEASE}\\t%{VENDOR}\\t%{SOURCERPM}"
               "\\t%|EPOCH?{%{EPOCH}}:{0}|:%{VERSION}-%{RELEASE}\\n"], "rpm"),
             (["pacman", "-Q"], "pacman"),
@@ -627,25 +627,25 @@ class LinuxCollector(BaseCollector):
                 nazwa = fields[0].strip()
                 zrodlowy = fields[3].strip() if len(fields) > 3 else ""
                 if source == "rpm" and zrodlowy:
-                    # SOURCERPM to pelna nazwa pliku, np.
-                    # "openssl-3.0.7-24.el9.src.rpm" - zostawiamy sama nazwe.
+                    # SOURCERPM to pełna nazwa pliku, np.
+                    # "openssl-3.0.7-24.el9.src.rpm" - zostawiamy samą nazwę.
                     zrodlowy = zrodlowy.rsplit("-", 2)[0] if "-" in zrodlowy else zrodlowy
                 evr = None
                 if source == "rpm":
                     evr = fields[4].strip() if len(fields) > 4 else None
-                    # Dla rpm piata kolumna to wersja z epoka, nie zrodlowa.
+                    # Dla rpm piata kolumna to wersja z epoką, nie źródłowa.
                     fields = fields[:4]
                 pakiet = {
                     "name": nazwa,
                     "version": fields[1].strip() if len(fields) > 1 else None,
                     "publisher": fields[2].strip() if len(fields) > 2 else None,
-                    # Puste dla pakietow, ktore same sa zrodlem - wtedy
-                    # nazwa binarna i zrodlowa sa te same.
+                    # Puste dla pakietów, które same są źródłem - wtedy
+                    # nazwa binarna i źródłowa są te same.
                     "source_package": zrodlowy or nazwa,
-                    # Wersja ZRODLOWA, nie binarna. Dane o podatnosciach
-                    # podaja wersje zrodlowa, a binaria z jednego zrodla
-                    # miewaja rozne schematy wersji - porownanie ich ze
-                    # soba dawaloby falszywe alarmy.
+                    # Wersja ŹRÓDŁOWA, nie binarna. Dane o podatnościach
+                    # podają wersje źródłowa, a binaria z jednego źródła
+                    # miewają różne schematy wersji - porównanie ich ze
+                    # sobą dawałoby fałszywe alarmy.
                     "source_version": (
                         fields[4].strip() if len(fields) > 4 else None
                     )

@@ -1,9 +1,9 @@
 """Model danych CMDB.
 
-Zasada: wszystko co przysyla agent ladujemy w JSON (payload snapshotu).
-Do kolumn relacyjnych wyciagamy tylko to, po czym filtrujemy/sortujemy w UI.
-Kazda tabela z danymi klienta niesie tenant_id - izolacja firm jest wymuszana
-na poziomie zapytan (patrz services/scoping.py).
+Zasada: wszystko co przysyła agent lądujemy w JSON (payload snapshotu).
+Do kolumn relacyjnych wyciągamy tylko to, po czym filtrujemy/sortujemy w UI.
+Każda tabela z danymi klienta niesie tenant_id - izolacja firm jest wymuszana
+na poziomie zapytań (patrz services/scoping.py).
 """
 from __future__ import annotations
 
@@ -27,44 +27,44 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-# Raporty agentow trzymamy w JSONB - binarnej postaci Postgresa, po ktorej da
-# sie szukac i ktora da sie zaindeksowac (indeksy GIN zaklada db.py).
+# Raporty agentów trzymamy w JSONB - binarnej postaci Postgresa, po której da
+# się szukać i która da się zaindeksować (indeksy GIN zakłada db.py).
 JSONType = JSONB()
 
 
-# Cykl zycia zasobu. Wycofanie jest decyzja czlowieka i zostaje w bazie
-# razem z cala historia - zasob znika z domyslnych list, ale nie z systemu.
+# Cykl życia zasobu. Wycofanie jest decyzja człowieka i zostaje w bazie
+# razem z całą historią - zasób znika z domyślnych list, ale nie z systemu.
 LIFECYCLE_AKTYWNY = "aktywny"
 LIFECYCLE_WYCOFANY = "wycofany"
 LIFECYCLE_WSZYSTKIE = (LIFECYCLE_AKTYWNY, LIFECYCLE_WYCOFANY)
 
 
-# Skad wziely sie dane zasobu. Agent nie zaloguje sie do drukarki ani do
-# switcha, wiec taki sprzet wpisuje czlowiek - i te wpisy trzeba odroznic,
-# bo nie wolno ich oceniac miara "od kiedy nie bylo kontaktu".
+# Skąd wzięły się dane zasobu. Agent nie zaloguje się do drukarki ani do
+# switcha, więc taki sprzęt wpisuje człowiek - i te wpisy trzeba odróżnić,
+# bo nie wolno ich oceniać miara "od kiedy nie było kontaktu".
 ZRODLO_AGENT = "agent"
 ZRODLO_RECZNE = "reczne"
 # Klaster, host albo maszyna wirtualna odczytana z Nutanix Prism Central.
-# Nie ma wlasnego agenta, wiec tak jak wpis reczny nie podlega ocenie
-# "bez kontaktu" - ale tez nie jest do recznej edycji, bo nadpisalby ja
+# Nie ma własnego agenta, więc tak jak wpis ręczny nie podlega ocenie
+# "bez kontaktu" - ale też nie jest do ręcznej edycji, bo nadpisałby ją
 # kolejny odczyt.
 ZRODLO_NUTANIX = "nutanix"
 # To samo dla VMware vCenter, OpenStacka i Proxmox VE.
 ZRODLO_VMWARE = "vmware"
 ZRODLO_OPENSTACK = "openstack"
 ZRODLO_PROXMOX = "proxmox"
-# Klaster Ceph odczytany z Ceph Dashboard - pamiec masowa, nie wirtualizacja,
-# ale ta sama droga odczytu (konfiguracja polaczenia, test, odczyt agenta).
+# Klaster Ceph odczytany z Ceph Dashboard - pamięć masowa, nie wirtualizacja,
+# ale ta sama droga odczytu (konfiguracja połączenia, test, odczyt agenta).
 ZRODLO_CEPH = "ceph"
-# Serwer z Dell OpenManage Enterprise, ktorego nie ma jeszcze w ewidencji. Serwer,
-# ktory juz jest (ten sam Service Tag), dostaje dane OME na swojej karcie.
+# Serwer z Dell OpenManage Enterprise, którego nie ma jeszcze w ewidencji. Serwer,
+# który już jest (ten sam Service Tag), dostaje dane OME na swojej karcie.
 ZRODLO_OME = "ome"
-# Klaster NetApp ONTAP - pamiec masowa, jak Ceph.
+# Klaster NetApp ONTAP - pamięć masowa, jak Ceph.
 ZRODLO_NETAPP = "netapp"
 ZRODLA_WIRTUALIZACJI = (ZRODLO_NUTANIX, ZRODLO_VMWARE, ZRODLO_OPENSTACK, ZRODLO_PROXMOX, ZRODLO_CEPH, ZRODLO_OME,
                         ZRODLO_NETAPP)
 
-# Rodzaj sprzetu. Maszyny z agentem sa komputerami; reszte wybiera czlowiek.
+# Rodzaj sprzętu. Maszyny z agentem są komputerami; resztę wybiera człowiek.
 TYP_KOMPUTER = "komputer"
 TYPY_SPRZETU: dict[str, str] = {
     TYP_KOMPUTER: "Komputer / serwer",
@@ -88,10 +88,10 @@ def utcnow() -> datetime:
 def as_utc(value: datetime | None) -> datetime | None:
     """Normalizuje date do UTC-aware.
 
-    Baza oddaje daty ze strefa, ale do porownan trafiaja tez daty z raportow
-    agenta - a te sa napisami ISO i bywaja bez strefy. Porownanie daty ze
-    strefa z data bez strefy rzuca TypeError, wiec wszystkie porownania
-    w kodzie Pythona przepuszczamy przez ta funkcje.
+    Baza oddaje daty ze strefą, ale do porównań trafiają też daty z raportów
+    agenta - a te są napisami ISO i bywają bez strefy. Porównanie daty ze
+    strefą z datą bez strefy rzuca TypeError, więc wszystkie porównania
+    w kodzie Pythona przepuszczamy przez tę funkcję.
     """
     if value is None:
         return None
@@ -109,7 +109,7 @@ class Base(DeclarativeBase):
 
 
 class Tenant(Base):
-    """Firma / klient. Korzen izolacji danych."""
+    """Firma / klient. Korzeń izolacji danych."""
 
     __tablename__ = "tenants"
 
@@ -120,25 +120,25 @@ class Tenant(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     # Ustawienia firmowe. Puste znaczy "jak w konfiguracji serwera" - firmy
-    # roznia sie charakterem: flota laptopow bywa offline tygodniami, a
-    # serwerownia odzywa sie co godzine i tydzien ciszy to awaria.
+    # różnią się charakterem: flota laptopów bywa offline tygodniami, a
+    # serwerownia odzywa się co godzinę i tydzień ciszy to awaria.
     report_interval_seconds: Mapped[int | None] = mapped_column(Integer)
     stale_after_hours: Mapped[int | None] = mapped_column(Integer)
     snapshot_retention: Mapped[int | None] = mapped_column(Integer)
     notes: Mapped[str | None] = mapped_column(Text)
-    # Czy w tej firmie wolno logowac sie kontem lokalnym (haslo w CMDB).
-    # Firma z wlasnym AD moze to wylaczyc - wtedy jedyna droga jest katalog,
-    # a osoba usunieta z AD nie ma juz zapasowego hasla w CMDB. Superadmin,
-    # audytor i technicy nie naleza do firmy, wiec ich to nie dotyczy.
+    # Czy w tej firmie wolno logować się kontem lokalnym (hasło w CMDB).
+    # Firma z własnym AD może to wyłączyć - wtedy jedyna droga jest katalog,
+    # a osoba usunięta z AD nie ma już zapasowego hasła w CMDB. Superadmin,
+    # audytor i technicy nie należą do firmy, więc ich to nie dotyczy.
     logowanie_lokalne: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    # Konta lokalne tej firmy musza miec weryfikacje dwuetapowa (TOTP).
-    # Kto jej nie ma, ustawia ja przy najblizszym logowaniu.
+    # Konta lokalne tej firmy muszą mieć weryfikacje dwuetapowa (TOTP).
+    # Kto jej nie ma, ustawia ją przy najbliższym logowaniu.
     wymagaj_mfa: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     # Biometria w aplikacji Android: "dozwolona", "wymagana" albo "wylaczona".
     biometria: Mapped[str] = mapped_column(String(16), default="dozwolona", nullable=False)
-    # Co ile dni pelne logowanie (haslo/AD) mimo biometrii.
+    # Co ile dni pełne logowanie (haslo/AD) mimo biometrii.
     biometria_dni: Mapped[int] = mapped_column(Integer, default=30, nullable=False)
-    # Czy PIN/wzor telefonu moze zastapic odcisk palca.
+    # Czy PIN/wzor telefonu może zastąpić odcisk palca.
     biometria_pin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     # Po ilu minutach w tle aplikacja prosi o ponowne potwierdzenie.
     blokada_aplikacji_minut: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
@@ -149,13 +149,13 @@ class Tenant(Base):
 ZRODLO_LOKALNE = "lokalne"
 ZRODLO_AD = "ad"
 
-# Haslo-atrapa kont, ktore nie loguja sie haslem CMDB. Nie jest poprawnym
-# skrotem Argon2, wiec zadne haslo do niego nie pasuje.
+# Hasło-atrapa kont, które nie logują się hasłem CMDB. Nie jest poprawnym
+# skrótem Argon2, więc żadne hasło do niego nie pasuje.
 HASLO_NIEUZYWANE = "!"
 
 
 class PortalUser(Base):
-    """Uzytkownik panelu WWW. Zwykly user widzi tylko swoja firme."""
+    """Użytkownik panelu WWW. Zwykły user widzi tylko swoją firmę."""
 
     __tablename__ = "portal_users"
     __table_args__ = (UniqueConstraint("email", name="uq_portal_user_email"),)
@@ -168,38 +168,38 @@ class PortalUser(Base):
     full_name: Mapped[str | None] = mapped_column(String(200))
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     session_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
-    # admin  - moze zarzadzac tokenami, opiekunami i uzytkownikami swojej firmy
+    # admin  - może zarządzać tokenami, opiekunami i użytkownikami swojej firmy
     # viewer - tylko odczyt
     role: Mapped[str] = mapped_column(String(20), default="viewer", nullable=False)
-    # superadmin nie nalezy do zadnej firmy i widzi wszystkie
+    # superadmin nie należy do żadnej firmy i widzi wszystkie
     is_superadmin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    # Audytor: widzi wszystkie firmy, ale nie moze zmienic w nich niczego.
+    # Audytor: widzi wszystkie firmy, ale nie może zmienić w nich niczego.
     # Osobna flaga, a nie rola "viewer" bez tenanta - rola opisuje uprawnienia
-    # WEWNATRZ firmy, a to jest uprawnienie do przekraczania jej granicy.
+    # WEWNĄTRZ firmy, a to jest uprawnienie do przekraczania jej granicy.
     is_global_viewer: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    # Skad pochodzi tozsamosc konta: "lokalne" (haslo w CMDB) albo "ad"
-    # (katalog LDAP/AD). Konto z katalogu ma haslo-atrape - sprawdza je AD,
-    # a jego uprawnienia wynikaja z grup i nadpisuje je kazda synchronizacja.
+    # Skąd pochodzi tożsamość konta: "lokalne" (hasło w CMDB) albo "ad"
+    # (katalog LDAP/AD). Konto z katalogu ma hasło-atrapę - sprawdza je AD,
+    # a jego uprawnienia wynikają z grup i nadpisuje je każda synchronizacja.
     zrodlo: Mapped[str] = mapped_column(String(16), default=ZRODLO_LOKALNE, nullable=False)
     katalog_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("katalogi.id", ondelete="SET NULL"), index=True
     )
-    # Staly identyfikator w katalogu (objectGUID). Po nim, a nie po adresie
-    # e-mail, laczymy konto z osoba: adres sie zmienia, GUID nie.
+    # Stały identyfikator w katalogu (objectGUID). Po nim, a nie po adresie
+    # e-mail, łączymy konto z osobą: adres się zmienia, GUID nie.
     zewnetrzny_id: Mapped[str | None] = mapped_column(String(64), index=True)
-    # Grupy, z ktorych wynika obecna rola - do pokazania w panelu, skad
-    # ktos ma dostep.
+    # Grupy, z których wynika obecna rola - do pokazania w panelu, skąd
+    # ktoś ma dostęp.
     uprawnienia_z: Mapped[list | None] = mapped_column(JSONType)
     ostatnia_synchronizacja: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Wylaczenie przez superadmina. Synchronizacja z AD przywraca dostep
-    # kontom, ktore sama wylaczyla - recznie wylaczonego nie ruszy.
+    # Wyłączenie przez superadmina. Synchronizacja z AD przywraca dostęp
+    # kontom, które sama wyłączyła - ręcznie wyłączonego nie ruszy.
     wylaczone_recznie: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     # Weryfikacja dwuetapowa kont lokalnych: sekret TOTP zaszyfrowany (trzeba
-    # go odczytac, zeby policzyc kod) i numer ostatnio uzytego okna czasu -
+    # go odczytać, żeby policzyć kod) i numer ostatnio użytego okna czasu -
     # ten sam kod nie przejdzie drugi raz.
     totp_szyfr: Mapped[str | None] = mapped_column(Text)
     totp_wlaczone: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -215,10 +215,10 @@ class PortalUser(Base):
 class EnrollmentToken(Base):
     """Token rejestracyjny wydawany firmie.
 
-    Agent uzywa go WYLACZNIE przy pierwszym uruchomieniu (enrollment), po czym
-    dostaje wlasne, indywidualne poswiadczenie (AgentCredential). Dzieki temu
-    wyciek z jednej maszyny nie kompromituje calej firmy.
-    W bazie trzymamy wylacznie skrot SHA-256 - wartosc jawna pokazujemy raz.
+    Agent używa go WYŁĄCZNIE przy pierwszym uruchomieniu (enrollment), po czym
+    dostaje własne, indywidualne poświadczenie (AgentCredential). Dzięki temu
+    wyciek z jednej maszyny nie kompromituje całej firmy.
+    W bazie trzymamy wyłącznie skrót SHA-256 - wartość jawna pokazujemy raz.
     """
 
     __tablename__ = "enrollment_tokens"
@@ -250,12 +250,12 @@ class EnrollmentToken(Base):
 
 
 class GlobalAgentTarget(Base):
-    """Wersja agenta uznana za oficjalna - dla firm bez wlasnego ustawienia.
+    """Wersja agenta uznana za oficjalna - dla firm bez własnego ustawienia.
 
     Osobna tabela zamiast znacznika na wydaniu, bo warunek "tylko jedna
-    oficjalna na system" musi byc niemozliwy do zlamania. Znacznik trzeba by
-    pilnowac kodem, a blad w tym miejscu po cichu psulby rozstrzyganie dla
-    wszystkich firm naraz. UNIQUE(os_family) zalatwia to strukturalnie.
+    oficjalna na system" musi być niemożliwy do złamania. Znacznik trzeba by
+    pilnować kodem, a błąd w tym miejscu po cichu psułby rozstrzyganie dla
+    wszystkich firm naraz. UNIQUE(os_family) załatwia to strukturalnie.
     """
 
     __tablename__ = "global_agent_targets"
@@ -270,10 +270,10 @@ class GlobalAgentTarget(Base):
 
 
 class TenantAgentTarget(Base):
-    """Wersja agenta oczekiwana w danej firmie, osobno dla kazdego systemu.
+    """Wersja agenta oczekiwana w danej firmie, osobno dla każdego systemu.
 
-    Pojedyncza maszyna moze miec wlasne ustawienie, ktore ma pierwszenstwo -
-    pozwala to wypchnac nowa wersje na kilka maszyn testowych, nie ruszajac
+    Pojedyncza maszyna może mieć własne ustawienie, które ma pierwszeństwo -
+    pozwala to wypchnąć nową wersję na kilka maszyn testowych, nie ruszając
     reszty floty.
     """
 
@@ -294,34 +294,34 @@ class TenantAgentTarget(Base):
     updated_by: Mapped[str | None] = mapped_column(String(255))
 
 
-# Slowniki firmowe. Kategoria jest zamknieta, wartosci otwarte - dzialow
-# i lokalizacji nie da sie przewidziec, ale ich lista musi byc skonczona,
-# zeby "Ksiegowosc", "ksiegowosc" i "Księgowość" nie byly trzema dzialami.
+# Słowniki firmowe. Kategoria jest zamknięta, wartości otwarte - działów
+# i lokalizacji nie da się przewidzieć, ale ich lista musi być skończona,
+# żeby "Ksiegowosc", "ksiegowosc" i "Księgowość" nie były trzema działami.
 KATEGORIE_SLOWNIKA: dict[str, str] = {
-    # Osoby sa slownikiem jak kazdy inny: ta sama karta, te same pola opisane
-    # schematem, ta sama zasada uzupelniania. Wczesniej mialy wlasna tabele
-    # i wlasny formularz, wiec te same pojecia dzialaly w dwoch miejscach
-    # inaczej - a dodanie osobie pola wymagalo migracji.
+    # Osoby są słownikiem jak każdy inny: ta sama karta, te same pola opisane
+    # schematem, ta sama zasada uzupełniania. Wcześniej miały własną tabelę
+    # i własny formularz, więc te same pojęcia działały w dwóch miejscach
+    # inaczej - a dodanie osobie pola wymagało migracji.
     "osoba": "Osoby",
     "lokalizacja": "Lokalizacje",
     "dzial": "Działy",
     "dostawca": "Dostawcy",
-    # Rodzaje sprzetu tez sa slownikiem: firma dokłada "Projektor" albo "UPS"
-    # bez czekania na wydanie serwera. Kazdy rodzaj niesie przy tym wlasny
-    # zestaw pol - inne dla monitora, inne dla przelacznika.
+    # Rodzaje sprzętu też są słownikiem: firma dokłada "Projektor" albo "UPS"
+    # bez czekania na wydanie serwera. Każdy rodzaj niesie przy tym własny
+    # zestaw pól - inne dla monitora, inne dla przełącznika.
     "rodzaj": "Rodzaje sprzętu",
 }
 
 
 class WpisSlownika(Base):
-    """Jedna wartosc slownika firmowego (dzial, lokalizacja, dostawca).
+    """Jedna wartość słownika firmowego (dział, lokalizacja, dostawca).
 
-    Slownik nie ogranicza tego, co mozna wpisac - kazda nowa wartosc wpisana
-    w formularzu od razu do niego trafia. Sluzy do podpowiadania juz uzywanych
-    nazw, zeby literowka nie tworzyla drugiego "magazynu".
+    Słownik nie ogranicza tego, co można wpisać - każda nowa wartość wpisana
+    w formularzu od razu do niego trafia. Służy do podpowiadania już używanych
+    nazw, żeby literówka nie tworzyła drugiego "magazynu".
 
-    Klucz unikalnosci liczymy z wartosci znormalizowanej (male litery, bez
-    zbednych spacji), a pokazujemy wersje wpisana przez czlowieka.
+    Klucz unikalności liczymy z wartości znormalizowanej (małe litery, bez
+    zbędnych spacji), a pokazujemy wersje wpisana przez człowieka.
     """
 
     __tablename__ = "slowniki"
@@ -337,20 +337,20 @@ class WpisSlownika(Base):
     kategoria: Mapped[str] = mapped_column(String(32), nullable=False)
     wartosc: Mapped[str] = mapped_column(String(200), nullable=False)
     klucz: Mapped[str] = mapped_column(String(200), nullable=False)
-    # Wartosci pol opisanych schematem firmy. Kolumna zamiast osobnej tabeli
-    # wartosci: wzorzec encja-atrybut-wartosc wyglada elegancko i zamienia
-    # kazde pytanie w lancuch zlaczen. Tu wystarczy zwykly WHERE po indeksie.
+    # Wartości pól opisanych schematem firmy. Kolumna zamiast osobnej tabeli
+    # wartości: wzorzec encja-atrybut-wartosc wygląda elegancko i zamienia
+    # każde pytanie w łańcuch złączeń. Tu wystarczy zwykły WHERE po indeksie.
     atrybuty: Mapped[dict | None] = mapped_column(JSONType, default=dict)
     utworzony: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     utworzyl: Mapped[str | None] = mapped_column(String(255))
 
 
 class SchematSlownika(Base):
-    """Jakie pola ma wpis slownika w TEJ firmie.
+    """Jakie pola ma wpis słownika w TEJ firmie.
 
     Schemat jest danymi, nie kolumnami - dodanie atrybutu to zapis wiersza,
     a nie migracja i wydanie serwera. Firma dostaje kopie wzorca przy pierwszym
-    uzyciu i od tej chwili schemat nalezy wylacznie do niej.
+    użyciu i od tej chwili schemat należy wyłącznie do niej.
     """
 
     __tablename__ = "schematy_slownikow"
@@ -363,9 +363,9 @@ class SchematSlownika(Base):
         String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
     )
     kategoria: Mapped[str] = mapped_column(String(32), nullable=False)
-    # Dla kategorii "sprzet" wskazuje rodzaj, ktorego dotyczy zestaw pol.
-    # Pusty ciag dla schematow slownikowych - kolumna wchodzi w klucz
-    # unikalnosci, a NULL nie porownuje sie sam ze soba.
+    # Dla kategorii "sprzet" wskazuje rodzaj, którego dotyczy zestaw pól.
+    # Pusty ciąg dla schematów słownikowych - kolumna wchodzi w klucz
+    # unikalności, a NULL nie porównuje się sam ze sobą.
     rodzaj: Mapped[str] = mapped_column(String(32), nullable=False, default="")
     definicja: Mapped[dict] = mapped_column(JSONType, nullable=False)
     zmieniony: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -375,7 +375,7 @@ class SchematSlownika(Base):
 
 
 class Asset(Base):
-    """Maszyna (serwer/stacja). Kolumny = pola po ktorych filtrujemy w UI."""
+    """Maszyna (serwer/stacja). Kolumny = pola po których filtrujemy w UI."""
 
     __tablename__ = "assets"
     __table_args__ = (
@@ -388,7 +388,7 @@ class Asset(Base):
     tenant_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    # Stabilny identyfikator maszyny liczony przez agenta (UUID plyty / machine-id).
+    # Stabilny identyfikator maszyny liczony przez agenta (UUID płyty / machine-id).
     machine_id: Mapped[str] = mapped_column(String(128), nullable=False)
 
     hostname: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -405,41 +405,41 @@ class Asset(Base):
     agent_version: Mapped[str | None] = mapped_column(String(32))
     enrollment_blocked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    # Rodzaj sprzetu i sposob, w jaki trafil do bazy. Zasob wpisany recznie
-    # (drukarka, switch) nie ma agenta i nigdy sie nie odezwie - bez tego
-    # rozroznienia kazdy taki wpis trafialby na liste "bez kontaktu".
+    # Rodzaj sprzętu i sposób, w jaki trafił do bazy. Zasób wpisany ręcznie
+    # (drukarka, switch) nie ma agenta i nigdy się nie odezwie - bez tego
+    # rozróżnienia każdy taki wpis trafiałby na listę "bez kontaktu".
     typ: Mapped[str] = mapped_column(String(32), nullable=False, default=TYP_KOMPUTER, index=True)
     zrodlo: Mapped[str] = mapped_column(String(16), nullable=False, default=ZRODLO_AGENT, index=True)
 
     owner_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("slowniki.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    # Opiekun odpowiada za sprzet, uzytkownik przy nim siedzi - to czesto dwie
-    # rozne osoby (laptop prezesa ma opiekuna w IT). Obie wskazuja na te sama
-    # liste osob, bo to ten sam katalog ludzi w firmie.
+    # Opiekun odpowiada za sprzęt, użytkownik przy nim siedzi - to często dwie
+    # różne osoby (laptop prezesa ma opiekuna w IT). Obie wskazują na te sama
+    # listę osób, bo to ten sam katalog ludzi w firmie.
     uzytkownik_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("slowniki.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    # Gdzie sprzet fizycznie stoi. Agent tego nie wie - wpisuje czlowiek,
-    # a podpowiedzi biora sie ze slownika lokalizacji firmy.
+    # Gdzie sprzęt fizycznie stoi. Agent tego nie wie - wpisuje człowiek,
+    # a podpowiedzi biorą się ze słownika lokalizacji firmy.
     lokalizacja_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("slowniki.id", ondelete="SET NULL"), index=True
     )
-    # Miejsce WEWNATRZ lokalizacji nalezy do sprzetu, nie do adresu: dwie
-    # maszyny pod tym samym adresem stoja w innych pomieszczeniach.
+    # Miejsce WEWNĄTRZ lokalizacji należy do sprzętu, nie do adresu: dwie
+    # maszyny pod tym samym adresem stoją w innych pomieszczeniach.
     miejsce: Mapped[str | None] = mapped_column(String(200))
-    # Rola maszyny wpisywana recznie w panelu (np. "serwer plikow", "laptop ksiegowosc").
+    # Rola maszyny wpisywana ręcznie w panelu (np. "serwer plików", "laptop księgowość").
     role_label: Mapped[str | None] = mapped_column(String(200))
     tags: Mapped[list | None] = mapped_column(JSONType, default=list)
 
-    # Skrocone podsumowanie do listy (cpu/ram/dyski) - zeby nie czytac calego payloadu.
+    # Skrócone podsumowanie do listy (cpu/ram/dyski) - żeby nie czytać całego payloadu.
     facts: Mapped[dict | None] = mapped_column(JSONType, default=dict)
-    # Pola wlasciwe dla RODZAJU sprzetu: przekatna monitora, liczba portow
-    # przelacznika, licznik wydrukow. Opisuje je schemat przypiety do rodzaju,
-    # wiec dolozenie pola jest zapisem, a nie migracja.
+    # Pola właściwe dla RODZAJU sprzętu: przekątna monitora, liczba portów
+    # przełącznika, licznik wydruków. Opisuje je schemat przypięty do rodzaju,
+    # więc dołożenie pola jest zapisem, a nie migracja.
     atrybuty: Mapped[dict | None] = mapped_column(JSONType, default=dict)
 
-    # Aktualizacja agenta: ustawienie na maszynie ma pierwszenstwo przed firmowym.
+    # Aktualizacja agenta: ustawienie na maszynie ma pierwszeństwo przed firmowym.
     target_release_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("agent_releases.id", ondelete="SET NULL")
     )
@@ -451,14 +451,14 @@ class Asset(Base):
     last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_change_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    # Cykl zycia zasobu: decyzja czlowieka, a nie stan wyliczany.
+    # Cykl życia zasobu: decyzja człowieka, a nie stan wyliczany.
     # "Bez kontaktu" celowo NIE jest tu zapisywane - wynika z last_seen
-    # w chwili patrzenia. Zapisane po godzinie bylo by juz nieprawdziwe
-    # i wymagaloby zadania, ktore je odswieza.
+    # w chwili patrzenia. Zapisane po godzinie byłoby już nieprawdziwe
+    # i wymagałoby zadania, które je odświeża.
     # --- zakup i gwarancja ---
-    # Wpisywane recznie: agent nie ma skad znac daty zakupu ani warunkow
-    # umowy. Data konca gwarancji jest tu najwazniejsza - to na niej opiera
-    # sie raport o wygasajacym wsparciu.
+    # Wpisywane ręcznie: agent nie ma skąd znać daty zakupu ani warunków
+    # umowy. Data końca gwarancji jest tu najważniejsza - to na niej opiera
+    # się raport o wygasającym wsparciu.
     purchase_date: Mapped[date | None] = mapped_column(Date)
     warranty_until: Mapped[date | None] = mapped_column(Date, index=True)
     dostawca_id: Mapped[str | None] = mapped_column(
@@ -477,17 +477,17 @@ class Asset(Base):
     retired_by: Mapped[str | None] = mapped_column(String(255))
     retired_reason: Mapped[str | None] = mapped_column(Text)
 
-    # Zastapione przez lifecycle. Kolumna zostaje, bo istniejace bazy maja ja
-    # jako NOT NULL bez wartosci domyslnej po stronie silnika - usuniecie
-    # z modelu zepsulo by wstawianie nowych wierszy.
+    # Zastąpione przez lifecycle. Kolumna zostaje, bo istniejące bazy mają ją
+    # jako NOT NULL bez wartości domyślnej po stronie silnika - usunięcie
+    # z modelu zepsułoby wstawianie nowych wierszy.
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     tenant: Mapped[Tenant] = relationship(back_populates="assets")
-    # Dwa klucze obce do tej samej tabeli - SQLAlchemy nie zgadnie, ktory
-    # nalezy do ktorej relacji, wiec wskazujemy je jawnie.
+    # Dwa klucze obce do tej samej tabeli - SQLAlchemy nie zgadnie, który
+    # należy do której relacji, więc wskazujemy je jawnie.
     owner: Mapped["WpisSlownika | None"] = relationship(foreign_keys=[owner_id])
     uzytkownik: Mapped["WpisSlownika | None"] = relationship(foreign_keys=[uzytkownik_id])
-    # Wpisy slownika jako obiekty, nie napisy: dopiero przez nie widac telefon
+    # Wpisy słownika jako obiekty, nie napisy: dopiero przez nie widać telefon
     # dostawcy czy adres lokalizacji.
     lokalizacja: Mapped["WpisSlownika | None"] = relationship(foreign_keys=[lokalizacja_id])
     dostawca: Mapped["WpisSlownika | None"] = relationship(foreign_keys=[dostawca_id])
@@ -497,7 +497,7 @@ class Asset(Base):
 
 
 class AssetCurrentReport(Base):
-    """Ostatni pelny odczyt, niezalezny od historii zmian konfiguracji."""
+    """Ostatni pełny odczyt, niezależny od historii zmian konfiguracji."""
     __tablename__ = "asset_current_reports"
     asset_id: Mapped[str] = mapped_column(String(36), ForeignKey("assets.id", ondelete="CASCADE"), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
@@ -508,7 +508,7 @@ class AssetCurrentReport(Base):
 
 
 class ReportReceipt(Base):
-    """Idempotencja takze dla raportow bez zmiany i po retencji snapshotow."""
+    """Idempotencja także dla raportów bez zmiany i po retencji snapshotów."""
     __tablename__ = "report_receipts"
     asset_id: Mapped[str] = mapped_column(String(36), ForeignKey("assets.id", ondelete="CASCADE"), primary_key=True)
     report_key: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -521,10 +521,10 @@ RELATION_KINDS = {
     "vm_host": "VM → host",
     "host_cluster": "Host → klaster",
     "application_server": "Aplikacja → serwer",
-    # Klaster (np. region OpenStacka) trzyma dane w pamieci masowej (np. Ceph).
+    # Klaster (np. region OpenStacka) trzyma dane w pamięci masowej (np. Ceph).
     "cluster_storage": "Klaster → pamięć masowa",
 }
-# Warunek bazy na rodzaj relacji - z tej samej listy, zeby nie rozjechaly sie.
+# Warunek bazy na rodzaj relacji - z tej samej listy, żeby nie rozjechały się.
 WARUNEK_RODZAJU_RELACJI = "kind IN (" + ", ".join(f"'{k}'" for k in RELATION_KINDS) + ")"
 
 
@@ -547,7 +547,7 @@ class AssetRelation(Base):
 
 
 class AgentCredential(Base):
-    """Indywidualne poswiadczenie agenta wydane po enrollmencie."""
+    """Indywidualne poświadczenie agenta wydane po enrollmencie."""
 
     __tablename__ = "agent_credentials"
 
@@ -576,7 +576,7 @@ class AgentCredential(Base):
 
 
 class InventorySnapshot(Base):
-    """Pelny raport agenta w postaci JSON - zrodlo prawdy o stanie maszyny."""
+    """Pełny raport agenta w postaci JSON - źródło prawdy o stanie maszyny."""
 
     __tablename__ = "inventory_snapshots"
     __table_args__ = (
@@ -594,7 +594,7 @@ class InventorySnapshot(Base):
     schema_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     collected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    # Skrot payloadu - identyczny raport nie tworzy nowego wiersza.
+    # Skrót payloadu - identyczny raport nie tworzy nowego wiersza.
     payload_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     size_bytes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     payload: Mapped[dict] = mapped_column(JSONType, nullable=False)
@@ -603,12 +603,12 @@ class InventorySnapshot(Base):
 
 
 class AgentRelease(Base):
-    """Wersja agenta wgrana przez superadmina, gotowa do rozeslania.
+    """Wersja agenta wgrana przez superadmina, gotowa do rozesłania.
 
-    Sam plik lezy na dysku serwera (katalog z konfiguracji), w bazie trzymamy
-    metadane i skrot. Skrot jest tu kluczowy: agent porownuje go po pobraniu
-    i odmawia podmiany, jesli sie nie zgadza. Bez tego kanal aktualizacji
-    bylby po prostu zdalnym uruchamianiem dowolnego kodu na kazdej maszynie.
+    Sam plik leży na dysku serwera (katalog z konfiguracji), w bazie trzymamy
+    metadane i skrót. Skrót jest tu kluczowy: agent porównuje go po pobraniu
+    i odmawia podmiany, jeśli się nie zgadza. Bez tego kanał aktualizacji
+    byłby po prostu zdalnym uruchamianiem dowolnego kodu na każdej maszynie.
     """
 
     __tablename__ = "agent_releases"
@@ -618,22 +618,22 @@ class AgentRelease(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     version: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
-    # Agent jest budowany osobno dla kazdego systemu - plik dla Windows nie
-    # uruchomi sie na Linuksie i odwrotnie. Wersja bez tego rozroznienia
-    # pozwalalaby wyslac maszynie plik, ktorego nie ma jak wykonac.
+    # Agent jest budowany osobno dla każdego systemu - plik dla Windows nie
+    # uruchomi się na Linuksie i odwrotnie. Wersja bez tego rozróżnienia
+    # pozwalałaby wysłać maszynie plik, którego nie ma jak wykonać.
     os_family: Mapped[str] = mapped_column(String(32), nullable=False, default="windows", index=True)
     # Rodzina systemu nie wystarcza: ELF dla x86-64 i dla ARM64 to oba "linux",
-    # a plik zbudowany dla jednej architektury nie uruchomi sie na drugiej.
-    # Odczytywane z naglowka pliku, nie z deklaracji wgrywajacego.
+    # a plik zbudowany dla jednej architektury nie uruchomi się na drugiej.
+    # Odczytywane z nagłówka pliku, nie z deklaracji wgrywającego.
     arch: Mapped[str] = mapped_column(String(16), nullable=False, default="x86_64", index=True)
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
-    # Nazwa pliku w magazynie serwera (skrot + rozszerzenie).
+    # Nazwa pliku w magazynie serwera (skrót + rozszerzenie).
     storage_name: Mapped[str] = mapped_column(String(128), nullable=False)
     sha256: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     notes: Mapped[str | None] = mapped_column(Text)
-    # Podpisany, uporzadkowany opis zmian z manifestu CI. Nie jest generowany
-    # z przypadkowej listy wszystkich commitow serwera.
+    # Podpisany, uporządkowany opis zmian z manifestu CI. Nie jest generowany
+    # z przypadkowej listy wszystkich commitów serwera.
     changelog: Mapped[list | None] = mapped_column(JSONType)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     created_by: Mapped[str | None] = mapped_column(String(255))
@@ -668,7 +668,7 @@ class ReleaseImportStatus(Base):
 
 
 class AgentUpgradeLog(Base):
-    """Slad kazdej proby aktualizacji - kto zlecil, co sie stalo na maszynie."""
+    """Ślad każdej próby aktualizacji - kto zlecił, co się stało na maszynie."""
 
     __tablename__ = "agent_upgrade_log"
     __table_args__ = (Index("ix_upgrade_tenant_created", "tenant_id", "created_at"),)
@@ -685,15 +685,15 @@ class AgentUpgradeLog(Base):
 
 
 class AssetChange(Base):
-    """Pojedyncza zmiana wykryta miedzy dwoma raportami maszyny.
+    """Pojedyncza zmiana wykryta między dwoma raportami maszyny.
 
-    Roznice zapisujemy, zamiast liczyc je na zadanie. Inaczej pytanie
-    "gdzie w zeszlym miesiacu doszlo konto administratora" wymagaloby
-    wczytania i porownania kazdej pary raportow w calej flocie; tutaj jest
+    Różnice zapisujemy, zamiast liczyć je na żądanie. Inaczej pytanie
+    "gdzie w zeszłym miesiącu doszło konto administratora" wymagałoby
+    wczytania i porównania każdej pary raportów w całej flocie; tutaj jest
     to jedno zapytanie po indeksie.
 
-    Wpisy powstaja tylko przy realnej zmianie - raport identyczny z poprzednim
-    jest odrzucany wczesniej przez deduplikacje, wiec tabela rosnie w tempie
+    Wpisy powstają tylko przy realnej zmianie - raport identyczny z poprzednim
+    jest odrzucany wcześniej przez deduplikacje, więc tabela rośnie w tempie
     zmian, a nie w tempie raportowania.
     """
 
@@ -716,9 +716,9 @@ class AssetChange(Base):
 
     # hardware | software | users | network | os
     category: Mapped[str] = mapped_column(String(20), nullable=False)
-    # dodano | usunieto | zmieniono
+    # dodano | usunięto | zmieniono
     action: Mapped[str] = mapped_column(String(20), nullable=False)
-    # Sciezka w raporcie, np. "software.packages" - do filtrowania.
+    # Ścieżka w raporcie, np. "software.packages" - do filtrowania.
     path: Mapped[str] = mapped_column(String(120), nullable=False)
     # Czytelny opis, np. "7-Zip 23.01" albo "NEWNODE\nowy_admin".
     label: Mapped[str] = mapped_column(String(400), nullable=False)
@@ -727,7 +727,7 @@ class AssetChange(Base):
 
 
 class AuditLog(Base):
-    """Slad audytowy operacji wrazliwych (tokeny, logowania, zmiany wlasciciela)."""
+    """Ślad audytowy operacji wrażliwych (tokeny, logowania, zmiany właściciela)."""
 
     __tablename__ = "audit_log"
     __table_args__ = (Index("ix_audit_tenant_created", "tenant_id", "created_at"),)
@@ -742,15 +742,15 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
 
-# --- podatnosci -------------------------------------------------------------
+# --- podatności -------------------------------------------------------------
 
 class CveFeed(Base):
-    """Stan kanalu danych o podatnosciach.
+    """Stan kanału danych o podatnościach.
 
-    Wiek danych jest czescia wyniku, dokladnie tak samo jak przy brakujacych
-    aktualizacjach. "Brak znanych podatnosci" wedlug kanalu sprzed trzech
-    miesiecy nie znaczy "maszyna bezpieczna" - znaczy "nie wiemy". Bez tego
-    zapisu nie dalo by sie tego rozroznic.
+    Wiek danych jest częścią wyniku, dokładnie tak samo jak przy brakujących
+    aktualizacjach. "Brak znanych podatności" według kanału sprzed trzech
+    miesięcy nie znaczy "maszyna bezpieczna" - znaczy "nie wiemy". Bez tego
+    zapisu nie dałoby się tego rozróżnić.
     """
 
     __tablename__ = "cve_feeds"
@@ -763,21 +763,21 @@ class CveFeed(Base):
     release: Mapped[str] = mapped_column(String(64), nullable=False)
     fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     entries: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    # "ok" albo "blad" - pobranie moglo sie nie udac, a stare dane zostaja.
+    # "ok" albo "blad" - pobranie mogło się nie udać, a stare dane zostają.
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="ok")
     detail: Mapped[str | None] = mapped_column(Text)
     # Znacznik wersji pobranego pliku ("v2|ETag|Last-Modified"). Przy kolejnym
-    # odswiezeniu serwer pyta, czy plik sie zmienil, i przy odpowiedzi 304 nie
-    # pobiera ani nie przetwarza go ponownie. Pierwszy czlon to wersja odczytu
-    # po naszej stronie - zmiana sposobu czytania kanalu wymusza pelne pobranie.
+    # odświeżeniu serwer pyta, czy plik się zmienił, i przy odpowiedzi 304 nie
+    # pobiera ani nie przetwarza go ponownie. Pierwszy człon to wersja odczytu
+    # po naszej stronie - zmiana sposobu czytania kanału wymusza pełne pobranie.
     walidator: Mapped[str | None] = mapped_column(String(512))
 
 
 class CveEntry(Base):
-    """Pojedyncze "pakiet P w wydaniu W jest podatny na C ponizej wersji V".
+    """Pojedyncze "pakiet P w wydaniu W jest podatny na C poniżej wersji V".
 
-    Klucz jest po pakiecie ZRODLOWYM, bo tak indeksuja dane dystrybucje.
-    Zainstalowane sa pakiety binarne, wiec agent podaje jedno i drugie.
+    Klucz jest po pakiecie ŹRÓDŁOWYM, bo tak indeksują dane dystrybucje.
+    Zainstalowane są pakiety binarne, więc agent podaje jedno i drugie.
     """
 
     __tablename__ = "cve_entries"
@@ -791,31 +791,31 @@ class CveEntry(Base):
     release: Mapped[str] = mapped_column(String(64), nullable=False)
     package: Mapped[str] = mapped_column(String(255), nullable=False)
     cve: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
-    # Wersja, w ktorej luke naprawiono. Puste znaczy, ze poprawki jeszcze nie
-    # ma - wtedy podatna jest kazda zainstalowana wersja.
+    # Wersja, w której lukę naprawiono. Puste znaczy, że poprawki jeszcze nie
+    # ma - wtedy podatna jest każda zainstalowana wersja.
     fixed_version: Mapped[str | None] = mapped_column(String(128))
     # "resolved" (jest poprawka) albo "open" (nie ma jeszcze poprawki).
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="resolved")
     severity: Mapped[str | None] = mapped_column(String(32))
-    # Powod, dla ktorego dystrybucja nie wyda poprawki - najczesciej
-    # "Minor issue". Takie wpisy sa prawdziwe, ale nie sa do zrobienia:
-    # zmieszane z reszta utopilyby to, na co administrator moze zareagowac.
+    # Powód, dla którego dystrybucja nie wyda poprawki - najczęściej
+    # "Minor issue". Takie wpisy są prawdziwe, ale nie są do zrobienia:
+    # zmieszane z resztą utopiłyby to, na co administrator może zareagować.
     no_fix_reason: Mapped[str | None] = mapped_column(String(255))
     description: Mapped[str | None] = mapped_column(Text)
-    # Ocena CVSS podana przez sama dystrybucje (Red Hat ma ja w OVAL). Uzywana,
-    # gdy NVD jeszcze nie ocenil luki.
+    # Ocena CVSS podana przez samą dystrybucję (Red Hat ma ją w OVAL). Używana,
+    # gdy NVD jeszcze nie ocenił luki.
     cvss_score: Mapped[float | None] = mapped_column(Float)
     cvss_vector: Mapped[str | None] = mapped_column(String(512))
-    # Slabosci (CWE) wskazane przez dystrybucje, np. "CWE-787,CWE-20".
+    # Słabości (CWE) wskazane przez dystrybucje, np. "CWE-787,CWE-20".
     cwe: Mapped[str | None] = mapped_column(String(255))
 
 
 class CweEntry(Base):
-    """Opis slabosci z katalogu MITRE CWE - do okna szczegolow podatnosci.
+    """Opis słabości z katalogu MITRE CWE - do okna szczegółów podatności.
 
-    NVD mowi tylko "CWE-787". Co to znaczy i czym grozi (naruszenie pamieci,
-    wykonanie kodu, odmowa uslugi) opisuje katalog MITRE; te same tresci
-    pokazuja strony Red Hata w sekcji "Understanding the Weakness".
+    NVD mówi tylko "CWE-787". Co to znaczy i czym grozi (naruszenie pamięci,
+    wykonanie kodu, odmowa usługi) opisuje katalog MITRE; te same treści
+    pokazują strony Red Hata w sekcji "Understanding the Weakness".
     """
 
     __tablename__ = "cwe_entries"
@@ -828,11 +828,11 @@ class CweEntry(Base):
 
 
 class CveSyncStatus(Base):
-    """Stan pobierania danych o podatnosciach w tle - jeden wiersz (id=1).
+    """Stan pobierania danych o podatnościach w tle - jeden wiersz (id=1).
 
-    Pobieranie ocen bez klucza NVD trwa kilkadziesiat minut, wiec nie moze
-    wisiec na zadaniu HTTP (nginx przerywal je po minucie). Panel czyta stad,
-    co sie dzieje i jak daleko doszlo.
+    Pobieranie ocen bez klucza NVD trwa kilkadziesiąt minut, więc nie może
+    wisieć na żądaniu HTTP (nginx przerywał je po minucie). Panel czyta stąd,
+    co się dzieje i jak daleko doszło.
     """
 
     __tablename__ = "cve_sync_status"
@@ -848,18 +848,18 @@ class CveSyncStatus(Base):
 
 
 class CveUbuntu(Base):
-    """Ocena podatnosci wedlug Ubuntu: priorytet i CVSS z ubuntu.com.
+    """Ocena podatności według Ubuntu: priorytet i CVSS z ubuntu.com.
 
-    NVD ocenia swieze CVE z opoznieniem tygodni, a Ubuntu ma ocene CVSS
-    i wlasny priorytet ("Medium") zwykle od dnia publikacji. Priorytet Ubuntu
-    uwzglednia to, jak luka dotyka ICH pakietow - bywa nizszy niz CVSS, bo
-    np. podatna funkcja jest w Ubuntu wylaczona.
+    NVD ocenia świeże CVE z opóźnieniem tygodni, a Ubuntu ma ocenę CVSS
+    i własny priorytet ("Medium") zwykle od dnia publikacji. Priorytet Ubuntu
+    uwzględnia to, jak luka dotyka ICH pakietów - bywa niższy niż CVSS, bo
+    np. podatna funkcja jest w Ubuntu wyłączona.
     """
 
     __tablename__ = "cve_ubuntu"
 
     cve: Mapped[str] = mapped_column(String(32), primary_key=True)
-    # Pusty napis: Ubuntu nie zna tego CVE (zeby nie pytac w kolko).
+    # Pusty napis: Ubuntu nie zna tego CVE (żeby nie pytać w kółko).
     priority: Mapped[str | None] = mapped_column(String(32))
     base_score: Mapped[float | None] = mapped_column(Float)
     severity: Mapped[str | None] = mapped_column(String(16))
@@ -869,16 +869,16 @@ class CveUbuntu(Base):
 
 
 class CveScore(Base):
-    """Ocena CVSS pojedynczej podatnosci.
+    """Ocena CVSS pojedynczej podatności.
 
-    Dane dystrybucji mowia, czy pakiet jest podatny, ale nie podaja wagi w skali
-    CVSS - Debian ma wlasna skale "urgency", Ubuntu nie podaje zadnej. Ocena
-    pochodzi wiec z NVD i jest tu buforowana na stale: dla wydanego CVE zmienia
-    sie rzadko, a limit zapytan do NVD wynosi 5 na 30 sekund.
+    Dane dystrybucji mówią, czy pakiet jest podatny, ale nie podają wagi w skali
+    CVSS - Debian ma własną skalę "urgency", Ubuntu nie podaje żadnej. Ocena
+    pochodzi więc z NVD i jest tu buforowana na stale: dla wydanego CVE zmienia
+    się rzadko, a limit zapytań do NVD wynosi 5 na 30 sekund.
 
-    Pobieramy oceny wylacznie dla podatnosci faktycznie dopasowanych do maszyn.
-    Sciaganie ich dla calego kanalu oznaczaloby dziesiatki tysiecy zapytan po to,
-    by opisac luki, ktorych u nikogo nie ma.
+    Pobieramy oceny wyłącznie dla podatności faktycznie dopasowanych do maszyn.
+    Ściąganie ich dla całego kanału oznaczałoby dziesiątki tysięcy zapytań po to,
+    by opisać luki, których u nikogo nie ma.
     """
 
     __tablename__ = "cve_scores"
@@ -888,28 +888,28 @@ class CveScore(Base):
     severity: Mapped[str | None] = mapped_column(String(16), index=True)
     vector: Mapped[str | None] = mapped_column(String(512))
     published: Mapped[str | None] = mapped_column(String(32))
-    # Krotki opis luki z NVD (po angielsku) - zeby z listy bylo widac, czego
-    # dotyczy, bez otwierania kazdego CVE. Pusty napis: NVD opisu nie ma.
+    # Krotki opis luki z NVD (po angielsku) - żeby z listy było widać, czego
+    # dotyczy, bez otwierania każdego CVE. Pusty napis: NVD opisu nie ma.
     summary: Mapped[str | None] = mapped_column(Text)
-    # Slabosci wedlug NVD ("CWE-787,CWE-20"); pusty napis - NVD nie podal.
+    # Słabości według NVD ("CWE-787,CWE-20"); pusty napis - NVD nie podał.
     cwe: Mapped[str | None] = mapped_column(String(255))
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    # Pusty wynik tez zapamietujemy - inaczej przy kazdym odswiezeniu pytalibysmy
-    # o te same CVE, ktorych NVD nie zna (np. swieze, jeszcze nieopisane).
+    # Pusty wynik też zapamiętujemy - inaczej przy każdym odświeżeniu pytalibyśmy
+    # o te same CVE, których NVD nie zna (np. świeże, jeszcze nieopisane).
     found: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
 
 class BlokadaLogowania(Base):
-    """Nieudane proby logowania do panelu i wynikajaca z nich blokada.
+    """Nieudane próby logowania do panelu i wynikająca z nich blokada.
 
-    Trzymana w bazie, a nie w pamieci procesu, z dwoch powodow. Serwer
-    produkcyjny dziala w kilku procesach roboczych, wiec licznik w pamieci
-    dawalby tylokrotnie wiecej prob, ile jest procesow. Po drugie restart
-    serwera zerowalby go doszczetnie, a atakujacy nie musi czekac na restart -
-    wystarczy, ze poczeka na wdrozenie.
+    Trzymana w bazie, a nie w pamięci procesu, z dwóch powodów. Serwer
+    produkcyjny działa w kilku procesach roboczych, więc licznik w pamięci
+    dawałby tylokrotnie więcej prób, ile jest procesów. Po drugie restart
+    serwera zerowałby go doszczętnie, a atakujący nie musi czekać na restart -
+    wystarczy, że poczeka na wdrożenie.
 
     Klucz opisuje, czego dotyczy blokada: "konto:<email>" albo "ip:<adres>".
-    Konto chroni haslo konkretnego uzytkownika, adres - probe rozproszona
+    Konto chroni hasło konkretnego użytkownika, adres - probe rozproszona
     po wielu kontach.
     """
 
@@ -924,16 +924,16 @@ class BlokadaLogowania(Base):
 
 
 class StatystykaRuchu(Base):
-    """Zapytania do portalu zliczone w minutach i grupach adresow.
+    """Zapytania do portalu zliczone w minutach i grupach adresów.
 
-    Kazdy proces roboczy liczy w pamieci i co pol minuty dopisuje swoje
-    liczby do wiersza (minuta, grupa) - baza sumuje je sama, wiec wynik jest
-    wspolny dla wszystkich procesow. Pojedyncze zapytania nie sa zapisywane:
-    tabela rosnie o najwyzej kilka wierszy na minute, niezaleznie od ruchu.
+    Każdy proces roboczy liczy w pamięci i co pół minuty dopisuje swoje
+    liczby do wiersza (minuta, grupa) - baza sumuje je sama, więc wynik jest
+    wspólny dla wszystkich procesów. Pojedyncze zapytania nie są zapisywane:
+    tabela rośnie o najwyżej kilka wierszy na minutę, niezależnie od ruchu.
 
-    Czasy odpowiedzi sa w przedzialach (do 50 ms, do 100 ms, ...), bo
-    z przedzialow da sie policzyc percentyl, a ze sredniej nie - jedna
-    minutowa odpowiedz ginie w tysiacu szybkich.
+    Czasy odpowiedzi są w przedziałach (do 50 ms, do 100 ms, ...), bo
+    z przedziałów da się policzyć percentyl, a ze średniej nie - jedna
+    minutowa odpowiedź ginie w tysiącu szybkich.
     """
 
     __tablename__ = "statystyki_ruchu"
@@ -945,8 +945,8 @@ class StatystykaRuchu(Base):
     bledy_5xx: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     suma_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     maks_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
-    # Liczba odpowiedzi w przedzialach czasu. Osobne kolumny, a nie lista,
-    # bo dopisanie przy konflikcie klucza musi je zsumowac w samej bazie.
+    # Liczba odpowiedzi w przedziałach czasu. Osobne kolumny, a nie lista,
+    # bo dopisanie przy konflikcie klucza musi je zsumować w samej bazie.
     do_50: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     do_100: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     do_250: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -959,14 +959,14 @@ class StatystykaRuchu(Base):
 # --- raporty i poczta -------------------------------------------------------
 
 class UstawieniaPoczty(Base):
-    """Poswiadczenia SMTP jednej firmy.
+    """Poświadczenia SMTP jednej firmy.
 
-    Kazda firma wpisuje wlasne: raporty maja wychodzic z jej domeny i przez
-    jej serwer, a nie przez wspolna skrzynke operatora - inaczej wiadomosci
-    o jednej organizacji szlyby infrastruktura, do ktorej ma dostep inna.
+    Każda firma wpisuje własne: raporty mają wychodzić z jej domeny i przez
+    jej serwer, a nie przez wspólną skrzynkę operatora - inaczej wiadomości
+    o jednej organizacji szłyby infrastruktura, do której ma dostęp inna.
 
-    Haslo jest szyfrowane kluczem serwera. Musi byc odwracalne, bo SMTP
-    wymaga podania go przy kazdym polaczeniu - skrot tu nie wystarczy.
+    Hasło jest szyfrowane kluczem serwera. Musi być odwracalne, bo SMTP
+    wymaga podania go przy każdym połączeniu - skrót tu nie wystarczy.
     """
 
     __tablename__ = "ustawienia_poczty"
@@ -978,8 +978,8 @@ class UstawieniaPoczty(Base):
     port: Mapped[int] = mapped_column(Integer, nullable=False, default=587)
     uzytkownik: Mapped[str | None] = mapped_column(String(255))
     haslo_szyfr: Mapped[str | None] = mapped_column(Text)
-    # "starttls" (587), "ssl" (465) albo "brak" - serwery wewnetrzne bywaja
-    # bez szyfrowania, ale wtedy to swiadomy wybor, a nie domysl.
+    # "starttls" (587), "ssl" (465) albo "brak" - serwery wewnętrzne bywają
+    # bez szyfrowania, ale wtedy to świadomy wybór, a nie domysł.
     szyfrowanie: Mapped[str] = mapped_column(String(16), nullable=False, default="starttls")
     nadawca: Mapped[str] = mapped_column(String(320), nullable=False)
     nazwa_nadawcy: Mapped[str | None] = mapped_column(String(200))
@@ -991,11 +991,11 @@ class UstawieniaPoczty(Base):
 
 
 class DefinicjaRaportu(Base):
-    """Raport wysylany cyklicznie do wskazanych adresatow.
+    """Raport wysyłany cyklicznie do wskazanych adresatów.
 
-    Firm moze byc kilkanascie, a kazda chce czego innego - stad definicja
-    zamiast jednego raportu wbudowanego. Rodzaj okresla, co raport zawiera,
-    czestotliwosc - jak czesto ma przyjsc.
+    Firm może być kilkanaście, a każda chce czego innego - stąd definicja
+    zamiast jednego raportu wbudowanego. Rodzaj określa, co raport zawiera,
+    częstotliwość - jak często ma przyjść.
     """
 
     __tablename__ = "definicje_raportow"
@@ -1010,17 +1010,17 @@ class DefinicjaRaportu(Base):
     rodzaj: Mapped[str] = mapped_column(String(32), nullable=False)
     # "dziennie", "tygodniowo" albo "miesiecznie".
     czestotliwosc: Mapped[str] = mapped_column(String(16), nullable=False, default="tygodniowo")
-    # Adresaci rozdzieleni przecinkiem albo srednikiem - rozbierane przy wysylce.
+    # Adresaci rozdzieleni przecinkiem albo średnikiem - rozbierane przy wysyłce.
     adresaci: Mapped[str] = mapped_column(Text, nullable=False)
-    # Wysylka poza firme nie moze byc niespodzianka - wlacza sie ja jawnie
+    # Wysyłka poza firmę nie może być niespodzianką - włącza się ją jawnie
     # przy definicji raportu.
     do_dostawcow: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     aktywny: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # Ktore atrybuty pokazac w tabeli. Puste = zestaw domyslny, zeby raport
-    # dodany bez zastanowienia i tak byl czytelny.
+    # Które atrybuty pokazać w tabeli. Puste = zestaw domyślny, żeby raport
+    # dodany bez zastanowienia i tak był czytelny.
     kolumny: Mapped[list | None] = mapped_column(JSONType)
-    # Kiedy raport ostatnio poszedl i z jakim skutkiem. Bez tego nie da sie
-    # odroznic "jeszcze nie byl wysylany" od "wysylka sie nie udaje".
+    # Kiedy raport ostatnio poszedł i z jakim skutkiem. Bez tego nie da się
+    # odróżnić "jeszcze nie był wysyłany" od "wysyłka się nie udaje".
     ostatnia_wysylka: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ostatni_status: Mapped[str | None] = mapped_column(String(16))
     ostatni_blad: Mapped[str | None] = mapped_column(Text)
@@ -1042,15 +1042,15 @@ class DiscoveryPolicy(Base):
 
 
 class OdbiorFunkcjiAgenta(Base):
-    """Ktora wersje konfiguracji dodatkowej funkcji agent ostatnio pobral.
+    """Którą wersję konfiguracji dodatkowej funkcji agent ostatnio pobrał.
 
-    Zapis w panelu nie znaczy, ze funkcja dziala: serwer nie wola agenta,
-    tylko czeka, az ten sam przyjdzie po konfiguracje. Bez tego sladu
-    "wlaczone" w panelu i "dziala" na maszynie byly nie do odroznienia -
-    a roznica potrafi trwac godzine albo, przy wylaczonej maszynie, zawsze.
+    Zapis w panelu nie znaczy, że funkcja działa: serwer nie wola agenta,
+    tylko czeka, aż ten sam przyjdzie po konfiguracje. Bez tego śladu
+    "wlaczone" w panelu i "dziala" na maszynie były nie do odróżnienia -
+    a różnica potrafi trwać godzinę albo, przy wyłączonej maszynie, zawsze.
 
-    Wersja to znacznik tresci wydanej agentowi (rewizja polityki albo skrot
-    listy celow), wiec porownanie z biezaca mowi, czy zmiana juz dotarla.
+    Wersja to znacznik treści wydanej agentowi (rewizja polityki albo skrót
+    listy celów), więc porównanie z bieżącą mówi, czy zmiana już dotarła.
     """
 
     __tablename__ = "agent_odbior_funkcji"
@@ -1067,35 +1067,35 @@ class OdbiorFunkcjiAgenta(Base):
 
 
 class _UstawieniaWirtualizacji:
-    """Wspolne kolumny konfiguracji odczytu platformy wirtualizacji.
+    """Wspólne kolumny konfiguracji odczytu platformy wirtualizacji.
 
-    Laczy sie AGENT, nie serwer: to on stoi w sieci, w ktorej jest Prism
-    albo vCenter, a serwer CMDB nie musi jej widziec. Haslo lezy tu
-    zaszyfrowane i trafia wylacznie do tego agenta, w swiezej odpowiedzi
-    waznej 60 sekund.
+    Łączy się AGENT, nie serwer: to on stoi w sieci, w której jest Prism
+    albo vCenter, a serwer CMDB nie musi jej widzieć. Hasło leży tu
+    zaszyfrowane i trafia wyłącznie do tego agenta, w świeżej odpowiedzi
+    ważnej 60 sekund.
     """
 
     wlaczona: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     adres: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     uzytkownik: Mapped[str] = mapped_column(String(128), nullable=False, default="")
     haslo: Mapped[str | None] = mapped_column(Text)
-    # Pusty = zaufane urzedy systemu maszyny z agentem (tak jest z firmowym
-    # CA dodanym do systemu). Wylaczenia weryfikacji nie ma i nie bedzie.
+    # Pusty = zaufane urzędy systemu maszyny z agentem (tak jest z firmowym
+    # CA dodanym do systemu). Wyłączenia weryfikacji nie ma i nie będzie.
     ca_pem: Mapped[str | None] = mapped_column(Text)
     interwal_minut: Mapped[int] = mapped_column(Integer, nullable=False, default=60)
     revision: Mapped[str] = mapped_column(String(36), nullable=False, default=new_id)
     updated_by: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
-    # Test polaczenia zleca panel, wykonuje agent przy najblizszym
+    # Test połączenia zleca panel, wykonuje agent przy najbliższym
     # sprawdzeniu konfiguracji.
     test_zlecony_o: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     test_o: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     test_ok: Mapped[bool | None] = mapped_column(Boolean)
     test_opis: Mapped[str | None] = mapped_column(Text)
 
-    # "Odczytaj teraz" z panelu - agent robi pelny odczyt przy najblizszym
-    # sprawdzeniu konfiguracji, nie czekajac na swoj odstep.
+    # "Odczytaj teraz" z panelu - agent robi pełny odczyt przy najbliższym
+    # sprawdzeniu konfiguracji, nie czekając na swój odstęp.
     odczyt_zlecony_o: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     odczyt_o: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     odczyt_ok: Mapped[bool | None] = mapped_column(Boolean)
@@ -1104,11 +1104,11 @@ class _UstawieniaWirtualizacji:
 
 
 class WirtualizacjaPolaczenie(_UstawieniaWirtualizacji, Base):
-    """Jedno polaczenie agenta z Prism Central, vCenter albo OpenStackiem.
+    """Jedno połączenie agenta z Prism Central, vCenter albo OpenStackiem.
 
-    Agent moze czytac dowolnie wiele platform obu rodzajow - kazda ma
-    wlasny adres, konto, test i odczyt. Znikniecie obiektow ocenia sie
-    w obrebie polaczenia, ktore je widzialo.
+    Agent może czytać dowolnie wiele platform obu rodzajów - każda ma
+    własny adres, konto, test i odczyt. Zniknięcie obiektów ocenia się
+    w obrębie połączenia, które je widziało.
     """
 
     __tablename__ = "wirtualizacja_polaczenia"
@@ -1123,24 +1123,24 @@ class WirtualizacjaPolaczenie(_UstawieniaWirtualizacji, Base):
     )
     # nutanix | vmware | openstack | proxmox | ceph | ome | netapp
     dostawca: Mapped[str] = mapped_column(String(16), nullable=False)
-    # Wlasna nazwa w panelu, np. "POD01"; pusta = adres.
+    # Własna nazwa w panelu, np. "POD01"; pusta = adres.
     nazwa: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     utworzono: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
-    # Tylko OpenStack, logowanie haslem: domena konta (pusta = "Default")
-    # i projekt, w ktorym ma role. Pusty projekt = application credential.
+    # Tylko OpenStack, logowanie hasłem: domena konta (pusta = "Default")
+    # i projekt, w którym ma role. Pusty projekt = application credential.
     domena: Mapped[str | None] = mapped_column(String(255))
     projekt: Mapped[str | None] = mapped_column(String(255))
-    # Tylko OpenStack: reczne adresy Novy i Cindera zamiast tych z katalogu
-    # uslug (katalog bywa z nazwami, ktorych agent nie rozwiazuje).
+    # Tylko OpenStack: ręczne adresy Novy i Cindera zamiast tych z katalogu
+    # usług (katalog bywa z nazwami, których agent nie rozwiązuje).
     adres_compute: Mapped[str | None] = mapped_column(String(255))
     adres_volumes: Mapped[str | None] = mapped_column(String(255))
-    # Tylko OpenStack i Ceph: jawna zgoda na http - haslo i token ida wtedy
-    # otwartym tekstem. Domyslnie wylaczona; https zawsze z weryfikacja certyfikatu.
+    # Tylko OpenStack i Ceph: jawna zgoda na http - hasło i token idą wtedy
+    # otwartym tekstem. Domyślnie wyłączona; https zawsze z weryfikacją certyfikatu.
     bez_tls: Mapped[bool | None] = mapped_column(Boolean)
 
 
 class NutanixUstawienia(_UstawieniaWirtualizacji, Base):
-    """Dawna konfiguracja (jedno polaczenie na agenta) - tylko do przeniesienia
+    """Dawna konfiguracja (jedno połączenie na agenta) - tylko do przeniesienia
     do wirtualizacja_polaczenia przy starcie, patrz db._przenies_polaczenia_wirtualizacji.
     """
 
@@ -1170,12 +1170,12 @@ class VmwareUstawienia(_UstawieniaWirtualizacji, Base):
 class NutanixObiekt(Base):
     """Klaster, host albo VM widziana w Prism Central albo w vCenter.
 
-    Nazwa tabeli zostala z pierwszej integracji; kolumna dostawca mowi, skad
+    Nazwa tabeli została z pierwszej integracji; kolumna dostawca mówi, skąd
     obiekt pochodzi.
 
     asset_id wskazuje wpis w ewidencji. Dla VM z agentem to maszyna agenta -
-    jedna karta z danymi z obu zrodel - a dla pozostalych wpis zalozony
-    z odczytu (zrodlo "nutanix").
+    jedna karta z danymi z obu źródeł - a dla pozostałych wpis założony
+    z odczytu (źródło "nutanix").
     """
 
     __tablename__ = "nutanix_obiekty"
@@ -1189,8 +1189,8 @@ class NutanixObiekt(Base):
         String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
     )
     # nutanix | vmware | openstack | proxmox - identyfikatory VMware, OpenStacka
-    # i Proxmoxa maja przedrostek adresu platformy, bo "vm-123" powtarza sie
-    # w kazdym vCenter, "RegionOne" - w kazdym OpenStacku, a VMID 100 - w kazdym Proxmoxie.
+    # i Proxmoxa mają przedrostek adresu platformy, bo "vm-123" powtarza się
+    # w każdym vCenter, "RegionOne" - w każdym OpenStacku, a VMID 100 - w każdym Proxmoxie.
     dostawca: Mapped[str] = mapped_column(String(16), nullable=False, default="nutanix")
     # klaster | host | vm
     rodzaj: Mapped[str] = mapped_column(String(16), nullable=False)
@@ -1200,14 +1200,14 @@ class NutanixObiekt(Base):
     asset_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("assets.id", ondelete="SET NULL")
     )
-    # Polaczenie, ktorego odczyt ostatnio widzial obiekt - ono jedno ocenia
-    # jego znikniecie.
+    # Połączenie, którego odczyt ostatnio widział obiekt - ono jedno ocenia
+    # jego zniknięcie.
     polaczenie_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("wirtualizacja_polaczenia.id", ondelete="SET NULL"), index=True
     )
-    # Agent, ktorego odczyt ostatnio widzial obiekt. Znikniecie ocenia
-    # wylacznie ten sam czytnik - drugi agent czytajacy inny Prism nie
-    # moze "usunac" cudzych maszyn tylko dlatego, ze ich nie widzi.
+    # Agent, którego odczyt ostatnio widział obiekt. Zniknięcie ocenia
+    # wyłącznie ten sam czytnik - drugi agent czytający inny Prism nie
+    # może „usunąć” cudzych maszyn tylko dlatego, że ich nie widzi.
     czytnik_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("assets.id", ondelete="SET NULL"), index=True
     )
@@ -1242,42 +1242,42 @@ class DiscoveryDevice(Base):
     last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     observation: Mapped[dict] = mapped_column(JSONType, nullable=False)
     asset_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("assets.id", ondelete="SET NULL"))
-    # Skad wzielo sie powiazanie: "mac", "ip" albo "reczne". Automat, ktorego
-    # nie widac, jest gorszy od reki - tego pola uzywa panel i dziennik audytu.
+    # Skąd wzięło się powiązanie: "mac", "ip" albo "reczne". Automat, którego
+    # nie widać, jest gorszy od reki - tego pola używa panel i dziennik audytu.
     link_mode: Mapped[str | None] = mapped_column(String(16))
     link_reason: Mapped[str | None] = mapped_column(String(200))
 
 
-# --- monitorowanie uslug i certyfikatow -------------------------------------
+# --- monitorowanie usług i certyfikatów -------------------------------------
 
 # Stan celu. "nieznany" celowo NIE jest tym samym co "ok": cel dopiero dodany
-# albo wylaczony nie zostal jeszcze sprawdzony, a zielona kropka przy czyms,
-# czego nikt nie zmierzyl, jest gorsza niz jawne przyznanie sie do niewiedzy.
+# albo wyłączony nie został jeszcze sprawdzony, a zielona kropka przy czymś,
+# czego nikt nie zmierzył, jest gorsza niż jawne przyznanie się do niewiedzy.
 STAN_OK = "ok"
 STAN_OSTRZEZENIE = "ostrzezenie"
 STAN_AWARIA = "awaria"
 STAN_NIEZNANY = "nieznany"
-# "Nie dotyczy" to co innego niz "nie wiem". Cel sprawdzany po TCP nie ma
-# certyfikatu i miec go nie bedzie - wiec brak oceny certyfikatu nie jest tu
-# luka w wiedzy i nie moze psuc stanu calego celu.
+# "Nie dotyczy" to co innego niż "nie wiem". Cel sprawdzany po TCP nie ma
+# certyfikatu i mieć go nie będzie - więc brak oceny certyfikatu nie jest tu
+# luka w wiedzy i nie może psuć stanu całego celu.
 STAN_NIE_DOTYCZY = "nie_dotyczy"
 STANY_MONITORA = (STAN_OK, STAN_OSTRZEZENIE, STAN_AWARIA, STAN_NIEZNANY,
                   STAN_NIE_DOTYCZY)
 
-# Kolejnosc wagi stanow - stan celu to najgorszy ze skladowych (dostepnosc,
-# certyfikat). Dzieki temu dzialajaca usluga z certyfikatem wygasajacym za
-# tydzien nie swieci na zielono.
-# "Nie dotyczy" wazy tyle co "ok", czyli nic: przy rownej wadze max() zwraca
-# pierwszy skladnik, a pierwsza jest dostepnosc - dzialajacy cel TCP swieci
-# wiec na zielono, zamiast na zawsze zostawac "nieznany" przez certyfikat,
-# ktorego nigdy nie bedzie mial.
+# Kolejność wagi stanów - stan celu to najgorszy ze składowych (dostępność,
+# certyfikat). Dzięki temu działająca usługa z certyfikatem wygasającym za
+# tydzień nie świeci na zielono.
+# "Nie dotyczy" wazy tyle co "ok", czyli nic: przy równej wadze max() zwraca
+# pierwszy składnik, a pierwsza jest dostępność - działający cel TCP świeci
+# więc na zielono, zamiast na zawsze zostawać "nieznany" przez certyfikat,
+# którego nigdy nie będzie miał.
 WAGA_STANU = {STAN_OK: 0, STAN_NIE_DOTYCZY: 0, STAN_NIEZNANY: 1,
               STAN_OSTRZEZENIE: 2, STAN_AWARIA: 3}
 
 # Co sprawdzamy pod adresem. TCP odpowiada na pytanie "czy port przyjmuje
-# polaczenia", TLS dodatkowo zdejmuje certyfikat - takze z uslug, ktore nie
-# mowia po HTTP (SMTPS, IMAPS, LDAPS, RDP), a HTTP(S) pyta jeszcze aplikacje
-# o kod odpowiedzi. Otwarty port nie znaczy, ze aplikacja za nim zyje.
+# połączenia", TLS dodatkowo zdejmuje certyfikat - także z usług, które nie
+# mówią po HTTP (SMTPS, IMAPS, LDAPS, RDP), a HTTP(S) pyta jeszcze aplikacje
+# o kod odpowiedzi. Otwarty port nie znaczy, że aplikacja za nim żyje.
 PROTOKOL_TCP = "tcp"
 PROTOKOL_TLS = "tls"
 PROTOKOL_HTTP = "http"
@@ -1288,29 +1288,29 @@ PROTOKOLY_MONITORA: dict[str, str] = {
     PROTOKOL_HTTP: "HTTP - kod odpowiedzi serwera WWW",
     PROTOKOL_HTTPS: "HTTPS - kod odpowiedzi i certyfikat",
 }
-# Protokoly, przy ktorych zdejmujemy certyfikat.
+# Protokoły, przy których zdejmujemy certyfikat.
 PROTOKOLY_Z_TLS = (PROTOKOL_TLS, PROTOKOL_HTTPS)
-# Protokoly, przy ktorych pytamy aplikacje o kod odpowiedzi.
+# Protokoły, przy których pytamy aplikacje o kod odpowiedzi.
 PROTOKOLY_Z_HTTP = (PROTOKOL_HTTP, PROTOKOL_HTTPS)
 PORTY_DOMYSLNE = {PROTOKOL_TCP: 443, PROTOKOL_TLS: 443, PROTOKOL_HTTP: 80, PROTOKOL_HTTPS: 443}
 
 
 class MonitorUslugi(Base):
-    """Cel monitorowania: adres IP albo nazwa, port i sposob sprawdzenia.
+    """Cel monitorowania: adres IP albo nazwa, port i sposób sprawdzenia.
 
-    Celowo NIE jest to zasob (Asset). Usluga bywa czyms, co nie ma sprzetu
-    w ewidencji - certyfikat domeny u zewnetrznego dostawcy, adres VIP na
-    load balancerze, ten sam serwer widziany pod czterema nazwami. Wiazanie
-    z zasobem jest mozliwe (asset_id), ale nie wymagane.
+    Celowo NIE jest to zasób (Asset). Usługa bywa czymś, co nie ma sprzętu
+    w ewidencji - certyfikat domeny u zewnętrznego dostawcy, adres VIP na
+    load balancerze, ten sam serwer widziany pod czterema nazwami. Wiązanie
+    z zasobem jest możliwe (asset_id), ale nie wymagane.
 
     Sprawdza AGENT, nie serwer - patrz services/monitoring.py. Ta tabela jest
-    wiec zapisem ZAMIARU (co, jak czesto, z ktorej maszyny) plus ostatnim
+    więc zapisem ZAMIARU (co, jak często, z której maszyny) plus ostatnim
     znanym stanem; sama niczego nie odpytuje.
 
-    Stan jest tu ZAPISANY, w odroznieniu od "bez kontaktu" przy maszynie,
-    ktore wynika z last_seen w chwili patrzenia. Roznica jest istotna:
-    o zmianie stanu uslugi trzeba powiadomic w momencie, w ktorym nastapila,
-    a nie wtedy, gdy ktos akurat otworzy strone.
+    Stan jest tu ZAPISANY, w odróżnieniu od "bez kontaktu" przy maszynie,
+    które wynika z last_seen w chwili patrzenia. Różnica jest istotna:
+    o zmianie stanu usługi trzeba powiadomić w momencie, w którym nastąpiła,
+    a nie wtedy, gdy ktoś akurat otworzy stronę.
     """
 
     __tablename__ = "monitory_uslug"
@@ -1326,80 +1326,80 @@ class MonitorUslugi(Base):
     )
     nazwa: Mapped[str] = mapped_column(String(200), nullable=False)
 
-    # Maszyna z agentem, ktora wykonuje sprawdzenia. To ona stoi w sieci,
-    # w ktorej usluga zyje - serwer CMDB czesto tej sieci nie widzi wcale,
-    # a gdyby widzial wszystkie naraz, bylby jednym miejscem z wgladem
+    # Maszyna z agentem, która wykonuje sprawdzenia. To ona stoi w sieci,
+    # w której usługa żyje - serwer CMDB często tej sieci nie widzi wcale,
+    # a gdyby widział wszystkie naraz, byłby jednym miejscem z wglądem
     # w sieci wszystkich firm. Agent jest JEDYNYM wykonawca: serwer nie ma
-    # czym sondowac i nie ma trybu, w ktorym by to robil.
+    # czym sondować i nie ma trybu, w którym by to robił.
     #
-    # SET NULL, a nie CASCADE: znikniecie maszyny nie moze po cichu zabrac
-    # konfiguracji celu razem z historia jego awarii. Cel bez wykonawcy jest
-    # widocznym problemem do naprawienia - trzeba go przepisac innemu
+    # SET NULL, a nie CASCADE: zniknięcie maszyny nie może po cichu zabrać
+    # konfiguracji celu razem z historią jego awarii. Cel bez wykonawcy jest
+    # widocznym problemem do naprawienia - trzeba go przepisać innemu
     # agentowi - a nie danymi do wyrzucenia.
     wykonawca_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("assets.id", ondelete="SET NULL"), index=True
     )
 
-    # Adres IP albo nazwa DNS. Nazwa jest rozwiazywana przy KAZDYM sprawdzeniu,
-    # bo zmiana adresu pod nazwa jest sama w sobie informacja.
+    # Adres IP albo nazwa DNS. Nazwa jest rozwiązywana przy KAŻDYM sprawdzeniu,
+    # bo zmiana adresu pod nazwą jest sama w sobie informacja.
     host: Mapped[str] = mapped_column(String(255), nullable=False)
     port: Mapped[int] = mapped_column(Integer, nullable=False, default=443)
     protokol: Mapped[str] = mapped_column(String(16), nullable=False, default=PROTOKOL_HTTPS)
-    # Sciezka pytana po HTTP(S). Strona glowna bywa przekierowaniem, a
-    # /health mowi o aplikacji wiecej.
+    # Ścieżka pytana po HTTP(S). Strona główna bywa przekierowaniem, a
+    # /health mówi o aplikacji więcej.
     sciezka: Mapped[str] = mapped_column(String(500), nullable=False, default="/")
-    # Kod uznawany za poprawny. 0 znaczy "kazdy kod ponizej 400".
+    # Kod uznawany za poprawny. 0 znaczy "każdy kod poniżej 400".
     oczekiwany_kod: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    # Nazwa wysylana w SNI i sprawdzana w certyfikacie, gdy rozni sie od
-    # adresu - przy monitorowaniu po IP inaczej nie da sie trafic we wlasciwy
-    # certyfikat serwera obslugujacego kilka domen.
+    # Nazwa wysyłana w SNI i sprawdzana w certyfikacie, gdy różni się od
+    # adresu - przy monitorowaniu po IP inaczej nie da się trafić we właściwy
+    # certyfikat serwera obsługującego kilka domen.
     nazwa_tls: Mapped[str | None] = mapped_column(String(255))
-    # Czy lancuch certyfikatu ma byc uznany za wymagany. Wewnetrzne uslugi
-    # czesto maja certyfikat wlasnego urzedu, ktorego agent nie zna - wtedy
-    # niezaufany lancuch jest stanem normalnym, a nie awaria. Data waznosci
-    # jest sprawdzana zawsze, niezaleznie od tego ustawienia.
+    # Czy łańcuch certyfikatu ma być uznany za wymagany. Wewnętrzne usługi
+    # często mają certyfikat własnego urzędu, którego agent nie zna - wtedy
+    # niezaufany łańcuch jest stanem normalnym, a nie awaria. Data ważności
+    # jest sprawdzana zawsze, niezależnie od tego ustawienia.
     weryfikuj_lancuch: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
-    # Dwa osobne rytmy, bo to dwa rozne pytania. "Czy odpowiada" ma sens co
-    # minute; "do kiedy wazny certyfikat" zmienia odpowiedz raz na kilka
-    # miesiecy i pytanie o to co minute jest wylacznie halasem.
+    # Dwa osobne rytmy, bo to dwa różne pytania. "Czy odpowiada" ma sens co
+    # minutę; "do kiedy ważny certyfikat" zmienia odpowiedź raz na kilka
+    # miesięcy i pytanie o to co minutę jest wyłącznie hałasem.
     interwal_sekund: Mapped[int] = mapped_column(Integer, nullable=False, default=60)
     interwal_certyfikatu: Mapped[int] = mapped_column(Integer, nullable=False, default=86400)
     limit_sekund: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
-    # Po ilu kolejnych nieudanych probach uznajemy usluge za niedostepna.
-    # Jedna zgubiona odpowiedz zdarza sie w kazdej sieci; powiadomienie o niej
-    # uczy ludzi ignorowania powiadomien.
+    # Po ilu kolejnych nieudanych próbach uznajemy usługę za niedostępna.
+    # Jedna zgubiona odpowiedź zdarza się w każdej sieci; powiadomienie o niej
+    # uczy ludzi ignorowania powiadomień.
     liczba_prob: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
 
-    # Ile dni przed koncem waznosci certyfikatu zaczynamy ostrzegac i alarmowac.
+    # Ile dni przed końcem ważności certyfikatu zaczynamy ostrzegać i alarmować.
     prog_ostrzezenia_dni: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
     prog_alarmu_dni: Mapped[int] = mapped_column(Integer, nullable=False, default=7)
 
-    # Powiazanie z zasobem jest opcjonalne - patrz dokumentacja klasy.
+    # Powiązanie z zasobem jest opcjonalne - patrz dokumentacja klasy.
     asset_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("assets.id", ondelete="SET NULL"), index=True
     )
 
     powiadamiaj: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # Adresy rozdzielone przecinkiem, srednikiem albo nowa linia.
+    # Adresy rozdzielone przecinkiem, średnikiem albo nowa linia.
     adresaci: Mapped[str | None] = mapped_column(Text)
     aktywny: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
-    # Zadanie sprawdzenia poza kolejnoscia, zlozone z panelu. Nie ma tu flagi
-    # do wyzerowania: agent dostaje zadanie, dopoki ostatnie sprawdzenie jest
-    # starsze niz zadanie, wiec przychodzacy wynik gasi je sam.
+    # Żądanie sprawdzenia poza kolejnością, złożone z panelu. Nie ma tu flagi
+    # do wyzerowania: agent dostaje żądanie, dopóki ostatnie sprawdzenie jest
+    # starsze niż żądanie, więc przychodzący wynik gasi je sam.
     wymuszone_o: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # --- stan z ostatniego raportu agenta ---
     stan: Mapped[str] = mapped_column(String(16), nullable=False, default=STAN_NIEZNANY)
-    # Dostepnosc i certyfikat sa oceniane osobno, bo osobno sie psuja
-    # i osobno o nich powiadamiamy. Widoczny stan celu to gorszy z tych dwoch.
+    # Dostępność i certyfikat są oceniane osobno, bo osobno się psuja
+    # i osobno o nich powiadamiamy. Widoczny stan celu to gorszy z tych dwóch.
     stan_dostepnosci: Mapped[str] = mapped_column(String(16), nullable=False, default=STAN_NIEZNANY)
     stan_certyfikatu: Mapped[str] = mapped_column(String(16), nullable=False, default=STAN_NIEZNANY)
     ostatnie_sprawdzenie: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Kiedy agent ostatnio sie odezwal w sprawie tego celu. Rozne od
-    # ostatniego sprawdzenia: agent moze sondowac co minute, a raportowac
-    # co kwadrans - i to cisza AGENTA, a nie uslugi, znaczy "nie wiem".
+    # Kiedy agent ostatnio się odezwał w sprawie tego celu. Różne od
+    # ostatniego sprawdzenia: agent może sondować co minutę, a raportować
+    # co kwadrans - i to cisza AGENTA, a nie usługi, znaczy "nie wiem".
     ostatni_raport: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ostatnia_zmiana_stanu: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ostatni_blad: Mapped[str | None] = mapped_column(Text)
@@ -1407,31 +1407,31 @@ class MonitorUslugi(Base):
     ostatni_kod: Mapped[int | None] = mapped_column(Integer)
     ostatni_adres: Mapped[str | None] = mapped_column(String(64))
 
-    # --- ostatnio zdjety certyfikat ---
+    # --- ostatnio zdjęty certyfikat ---
     cert_podmiot: Mapped[str | None] = mapped_column(String(500))
     cert_wystawca: Mapped[str | None] = mapped_column(String(500))
     cert_od: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cert_do: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Odcisk rozroznia certyfikaty. Po odnowieniu zmienia sie, a wraz z nim
-    # zeruja sie progi powiadomien - inaczej odnowiony certyfikat nie
-    # doczekalby sie zadnego ostrzezenia przed nastepnym koncem waznosci.
-    # Agent przysyla sam odcisk, a caly certyfikat dopiero gdy odcisk sie
-    # zmienil - certyfikat wazny rok nie ma po co jechac przez siec co dobe.
+    # Odcisk rozróżnia certyfikaty. Po odnowieniu zmienia się, a wraz z nim
+    # zerują się progi powiadomień - inaczej odnowiony certyfikat nie
+    # doczekałby się żadnego ostrzeżenia przed następnym końcem ważności.
+    # Agent przysyła sam odcisk, a cały certyfikat dopiero gdy odcisk się
+    # zmienił - certyfikat ważny rok nie ma po co jechać przez sieć co dobę.
     cert_odcisk: Mapped[str | None] = mapped_column(String(95))
     cert_nazwy: Mapped[list | None] = mapped_column(JSONType)
     cert_zaufany: Mapped[bool | None] = mapped_column(Boolean)
     cert_blad: Mapped[str | None] = mapped_column(Text)
 
-    # --- co juz zostalo zgloszone ---
-    # Zapisujemy stan, o ktorym powiadomilismy, a nie sam fakt wyslania:
-    # dzieki temu wiadomosc idzie przy KAZDEJ zmianie i tylko przy zmianie.
+    # --- co już zostało zgłoszone ---
+    # Zapisujemy stan, o którym powiadomiliśmy, a nie sam fakt wysłania:
+    # dzięki temu wiadomość idzie przy KAŻDEJ zmianie i tylko przy zmianie.
     powiadomiona_dostepnosc: Mapped[str | None] = mapped_column(String(16))
-    # Ostatni ogloszony prog certyfikatu w dniach (0 = juz wygasl). Sam stan
+    # Ostatni ogłoszony próg certyfikatu w dniach (0 = już wygasł). Sam stan
     # nie wystarczy: certyfikat stoi w "ostrzezeniu" przez trzy tygodnie,
-    # a kolejne progi maja sie odezwac po drodze.
+    # a kolejne progi mają się odezwać po drodze.
     powiadomiony_prog: Mapped[int | None] = mapped_column(Integer)
-    # Stan certyfikatu, o ktorym juz zglosilismy - lapie to, czego prog nie
-    # widzi: niezaufany lancuch i powrot do porzadku po odnowieniu.
+    # Stan certyfikatu, o którym już zgłosiliśmy - łapie to, czego próg nie
+    # widzi: niezaufany łańcuch i powrót do porządku po odnowieniu.
     powiadomiony_stan_cert: Mapped[str | None] = mapped_column(String(16))
     powiadomiony_odcisk: Mapped[str | None] = mapped_column(String(95))
     ostatnie_powiadomienie: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -1449,15 +1449,15 @@ class MonitorUslugi(Base):
 class OknoMonitorowania(Base):
     """Podsumowanie jednego okresu raportowania jednego celu.
 
-    Tu mieszka odpowiedz na "ile z tego dzialalo". Agent sonduje co minute,
-    ale nie przysyla tysiaca wierszy "ok" - przysyla jeden wiersz: "od 12:30
-    do 12:45 wykonalem 15 sond, 9 sie udalo". Doba monitorowania co minute to
-    96 wierszy zamiast 1440, a procent dostepnosci wychodzi z nich dokladnie
+    Tu mieszka odpowiedź na "ile z tego działało". Agent sonduje co minutę,
+    ale nie przysyła tysiąca wierszy "ok" - przysyła jeden wiersz: "od 12:30
+    do 12:45 wykonałem 15 sond, 9 się udało". Doba monitorowania co minutę to
+    96 wierszy zamiast 1440, a procent dostępności wychodzi z nich dokładnie
     ten sam.
 
-    Okno mowi TAKZE, ze agent w ogole monitorowal. Bez tego nie da sie
-    odroznic "usluga dzialala" od "nikt nie patrzyl" - a to dwie zupelnie
-    rozne rzeczy, ktore w procencie dostepnosci wygladalyby identycznie.
+    Okno mówi TAKŻE, że agent w ogóle monitorował. Bez tego nie da się
+    odróżnić "usługa działała" od "nikt nie patrzył" - a to dwie zupełnie
+    różne rzeczy, które w procencie dostępności wyglądałyby identycznie.
     """
 
     __tablename__ = "okna_monitorowania"
@@ -1483,13 +1483,13 @@ class OknoMonitorowania(Base):
 
 
 class PrzerwaDostepnosci(Base):
-    """Jedna przerwa w dzialaniu uslugi: od kiedy do kiedy nie odpowiadala.
+    """Jedna przerwa w działaniu usługi: od kiedy do kiedy nie odpowiadała.
 
-    To jest tresc raportu agenta. Nie wysylamy tysiaca potwierdzen, ze wszystko
-    gra - wysylamy to, czego brakowalo: "12:34:34 - 12:40:22, connection
-    refused". Przerwa jeszcze trwajaca ma pusty ``koniec`` i zostaje domknieta
-    kolejnym raportem; rozpoznajemy ja po (monitor_id, poczatek), bo poczatek
-    przerwy jest jej tozsamoscia.
+    To jest treść raportu agenta. Nie wysyłamy tysiąca potwierdzeń, że wszystko
+    gra - wysyłamy to, czego brakowało: "12:34:34 - 12:40:22, connection
+    refused". Przerwa jeszcze trwająca ma pusty ``koniec`` i zostaje domknięta
+    kolejnym raportem; rozpoznajemy ją po (monitor_id, początek), bo początek
+    przerwy jest jej tożsamością.
     """
 
     __tablename__ = "przerwy_dostepnosci"
@@ -1506,10 +1506,10 @@ class PrzerwaDostepnosci(Base):
         String(36), ForeignKey("monitory_uslug.id", ondelete="CASCADE"), nullable=False
     )
     poczatek: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    # Puste znaczy "trwa nadal" - nie "trwala zero sekund".
+    # Puste znaczy "trwa nadal" - nie "trwała zero sekund".
     koniec: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     blad: Mapped[str | None] = mapped_column(String(500))
-    # Ile sond nie powiodlo sie w tej przerwie. Rozroznia jedno zgubione
+    # Ile sond nie powiodło się w tej przerwie. Rozróżnia jedno zgubione
     # pakiety od godziny ciszy.
     sond: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
@@ -1517,7 +1517,7 @@ class PrzerwaDostepnosci(Base):
 
     @property
     def trwanie_sekund(self) -> int | None:
-        """Ile trwala. None, gdy trwa nadal - a nie zero."""
+        """Ile trwała. None, gdy trwa nadal - a nie zero."""
         if self.koniec is None:
             return None
         return int((as_utc(self.koniec) - as_utc(self.poczatek)).total_seconds())
@@ -1527,12 +1527,12 @@ class PrzerwaDostepnosci(Base):
 # HELPDESK
 # ============================================================================
 #
-# Zgloszenia klientow obslugiwane z jednej skrzynki pocztowej. Firma nie jest
-# tu nowym bytem - to ten sam Tenant, co w reszcie CMDB, bo technik obslugujacy
-# zgloszenia firmy ma widziec takze jej kartoteke sprzetu. Drugi rejestr firm
-# rozjechalby sie z pierwszym w tygodniu.
+# Zgłoszenia klientów obsługiwane z jednej skrzynki pocztowej. Firma nie jest
+# tu nowym bytem - to ten sam Tenant, co w reszcie CMDB, bo technik obsługujący
+# zgłoszenia firmy ma widzieć także jej kartotekę sprzętu. Drugi rejestr firm
+# rozjechałby się z pierwszym w tygodniu.
 
-# Statusy zgloszenia. Kolejnosc jest kolejnoscia kolumn na tablicy.
+# Statusy zgłoszenia. Kolejność jest kolejnością kolumn na tablicy.
 STATUS_NOWE = "nowe"
 STATUS_W_TRAKCIE = "w_trakcie"
 STATUS_OCZEKUJE = "oczekuje"
@@ -1545,48 +1545,48 @@ STATUSY_ZGLOSZENIA: dict[str, str] = {
 }
 STATUSY_OTWARTE = (STATUS_NOWE, STATUS_W_TRAKCIE, STATUS_OCZEKUJE)
 
-# Typ zgloszenia jest pomocniczy i moze zostac pusty - projekt zaklada, ze
-# helpdesk ma dzialac bez kategoryzowania niczego.
+# Typ zgłoszenia jest pomocniczy i może zostać pusty - projekt zakłada, że
+# helpdesk ma działać bez kategoryzowania niczego.
 TYPY_ZGLOSZENIA: dict[str, str] = {
     "incydent": "Incydent",
     "prosba": "Prośba / zmiana",
     "inne": "Inne",
 }
 
-# Skad wzielo sie zgloszenie zakladane recznie. Wartosc trafia do sladu
-# w historii ("zgloszenie utworzone (telefon) jako BON-12"), wiec jest napisem
-# do czytania, a nie kluczem obcym - zgloszenia z poczty maja tu "e-mail".
+# Skąd wzięło się zgłoszenie zakładane ręcznie. Wartość trafia do śladu
+# w historii ("zgłoszenie utworzone (telefon) jako BON-12"), więc jest napisem
+# do czytania, a nie kluczem obcym - zgłoszenia z poczty mają tu "e-mail".
 ZRODLA_RECZNE: dict[str, str] = {
     "telefon": "Telefon",
     "osobiscie": "Osobiście",
     "inne": "Inne",
 }
 
-# Rodzaje wpisow w watku. Wszystkie leza w jednej tabeli, bo zgloszenie ma byc
-# jedna chronologiczna rozmowa - trzy osobne listy trzeba by scalac przy
-# kazdym wyswietleniu i przy kazdym scalaniu mozna sie pomylic o kolejnosc.
+# Rodzaje wpisów w wątku. Wszystkie leżą w jednej tabeli, bo zgłoszenie ma być
+# jedna chronologiczna rozmowa - trzy osobne listy trzeba by scalać przy
+# każdym wyświetleniu i przy każdym scalaniu można się pomylić o kolejność.
 WPIS_OD_KLIENTA = "od_klienta"
 WPIS_DO_KLIENTA = "do_klienta"
 WPIS_WEWNETRZNY = "wewnetrzny"
 WPIS_SYSTEM = "system"
 RODZAJE_WPISOW = (WPIS_OD_KLIENTA, WPIS_DO_KLIENTA, WPIS_WEWNETRZNY, WPIS_SYSTEM)
 
-# Stan wiadomosci, ktorej nadawcy nie dalo sie przypisac do firmy.
+# Stan wiadomości, której nadawcy nie dało się przypisać do firmy.
 NIEROZPOZNANA_CZEKA = "czeka"
 NIEROZPOZNANA_ZIGNOROWANA = "zignorowana"
 NIEROZPOZNANA_PRZYPISANA = "przypisana"
 
 
 class HelpdeskUstawienia(Base):
-    """Jedna skrzynka helpdesku dla calego systemu.
+    """Jedna skrzynka helpdesku dla całego systemu.
 
-    Klienci wszystkich firm pisza pod jeden adres, wiec ustawien jest dokladnie
-    jeden komplet - stad sztywny klucz glowny. Tabela z jednym wierszem jest
-    brzydsza od pliku konfiguracyjnego, ale haslo skrzynki musi dac sie zmienic
+    Klienci wszystkich firm piszą pod jeden adres, więc ustawień jest dokładnie
+    jeden komplet - stąd sztywny klucz główny. Tabela z jednym wierszem jest
+    brzydsza od pliku konfiguracyjnego, ale hasło skrzynki musi dać się zmienić
     z panelu bez restartu procesu, a plik tego nie da.
 
-    Hasla sa szyfrowane kluczem serwera (services/sekrety.py): IMAP i SMTP
-    wymagaja ich w postaci jawnej przy kazdym polaczeniu, wiec skrot nie
+    Hasła są szyfrowane kluczem serwera (services/sekrety.py): IMAP i SMTP
+    wymagają ich w postaci jawnej przy każdym połączeniu, więc skrót nie
     wystarczy.
     """
 
@@ -1597,21 +1597,21 @@ class HelpdeskUstawienia(Base):
 
     klucz: Mapped[str] = mapped_column(String(16), primary_key=True, default="helpdesk")
 
-    # --- odbior ---
+    # --- odbiór ---
     imap_host: Mapped[str | None] = mapped_column(String(255))
     imap_port: Mapped[int] = mapped_column(Integer, nullable=False, default=993)
     imap_szyfrowanie: Mapped[str] = mapped_column(String(16), nullable=False, default="ssl")
     imap_uzytkownik: Mapped[str | None] = mapped_column(String(255))
     imap_haslo_szyfr: Mapped[str | None] = mapped_column(Text)
     imap_folder: Mapped[str] = mapped_column(String(120), nullable=False, default="INBOX")
-    # Co robimy z wiadomoscia po pobraniu: "przeczytana" (domyslnie),
-    # "przenies" do folderu albo "nic". Kasowania nie ma i nie bedzie -
-    # helpdesk czyta cudza skrzynke i nie jest od sprzatania w niej.
+    # Co robimy z wiadomością po pobraniu: "przeczytana" (domyślnie),
+    # "przenies" do folderu albo "nic". Kasowania nie ma i nie będzie -
+    # helpdesk czyta cudzą skrzynkę i nie jest od sprzątania w niej.
     imap_po_pobraniu: Mapped[str] = mapped_column(String(16), nullable=False, default="przeczytana")
     imap_folder_docelowy: Mapped[str | None] = mapped_column(String(120))
     imap_interwal_sekund: Mapped[int] = mapped_column(Integer, nullable=False, default=120)
 
-    # --- wysylka ---
+    # --- wysyłka ---
     smtp_host: Mapped[str | None] = mapped_column(String(255))
     smtp_port: Mapped[int] = mapped_column(Integer, nullable=False, default=587)
     smtp_szyfrowanie: Mapped[str] = mapped_column(String(16), nullable=False, default="starttls")
@@ -1624,12 +1624,12 @@ class HelpdeskUstawienia(Base):
     # --- zachowanie ---
     potwierdzenie_wlaczone: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     potwierdzenie_tresc: Mapped[str | None] = mapped_column(Text)
-    # Mail o zakonczeniu sprawy. Osobny wlacznik od potwierdzenia przyjecia,
-    # bo to dwie rozne decyzje: jedna firma chce obu, inna tylko domkniecia.
+    # Mail o zakończeniu sprawy. Osobny włącznik od potwierdzenia przyjęcia,
+    # bo to dwie różne decyzje: jedna firma chce obu, inna tylko domknięcia.
     zamkniecie_wlaczone: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     zamkniecie_tresc: Mapped[str | None] = mapped_column(Text)
-    # Puste znaczy "nie usuwaj nigdy" i taka jest wartosc domyslna: nierozpoznana
-    # poczta bywa jedynym sladem po zgubionym zgloszeniu.
+    # Puste znaczy "nie usuwaj nigdy" i taka jest wartość domyślna: nierozpoznana
+    # poczta bywa jedynym śladem po zgubionym zgłoszeniu.
     usun_zignorowane_po_dniach: Mapped[int | None] = mapped_column(Integer)
     usun_spam_po_dniach: Mapped[int | None] = mapped_column(Integer)
 
@@ -1642,11 +1642,11 @@ class HelpdeskUstawienia(Base):
 
 
 class HelpdeskFirma(Base):
-    """Ustawienia helpdeskowe firmy: skrot numeru i licznik zgloszen.
+    """Ustawienia helpdeskowe firmy: skrót numeru i licznik zgłoszeń.
 
-    Numeracja idzie osobno dla kazdej firmy, wiec skrot jest czescia numeru -
-    bez niego "123" dwoch firm byloby tym samym napisem w temacie maila
-    i odpowiedz klienta trafialaby do cudzego zgloszenia.
+    Numeracja idzie osobno dla każdej firmy, więc skrót jest częścią numeru -
+    bez niego "123" dwóch firm byłoby tym samym napisem w temacie maila
+    i odpowiedź klienta trafiałaby do cudzego zgłoszenia.
     """
 
     __tablename__ = "helpdesk_firmy"
@@ -1655,8 +1655,8 @@ class HelpdeskFirma(Base):
         String(36), ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True
     )
     skrot: Mapped[str] = mapped_column(String(8), nullable=False, unique=True, index=True)
-    # Ostatni nadany numer. Nie liczba zgloszen: skasowanie zgloszenia nie moze
-    # spowodowac, ze nastepne dostanie numer juz uzyty w korespondencji.
+    # Ostatni nadany numer. Nie liczba zgłoszeń: skasowanie zgłoszenia nie może
+    # spowodować, że następne dostanie numer już użyty w korespondencji.
     licznik: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     aktywna: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
@@ -1664,11 +1664,11 @@ class HelpdeskFirma(Base):
 
 
 class HelpdeskDomena(Base):
-    """Domena nadawcy wskazujaca firme.
+    """Domena nadawcy wskazująca firmę.
 
-    Domena nalezy do jednej firmy - stad unikalnosc. Odwrotnie wolno: firma
-    moze miec ich kilka, bo po konsolidacji poczta przychodzi z dwoch adresow
-    i obie drogi maja prowadzic do tej samej numeracji.
+    Domena należy do jednej firmy - stąd unikalność. Odwrotnie wolno: firma
+    może mieć ich kilka, bo po konsolidacji poczta przychodzi z dwóch adresów
+    i obie drogi mają prowadzić do tej samej numeracji.
     """
 
     __tablename__ = "helpdesk_domeny"
@@ -1677,8 +1677,8 @@ class HelpdeskDomena(Base):
     tenant_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    # Zawsze malymi literami - porownanie domen jest bez wzgledu na wielkosc,
-    # a normalizacja przy zapisie jest tansza niz lower() w kazdym zapytaniu.
+    # Zawsze małymi literami - porównanie domen jest bez względu na wielkość,
+    # a normalizacja przy zapisie jest tańsza niż lower() w każdym zapytaniu.
     domena: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True)
     dodal: Mapped[str | None] = mapped_column(String(255))
     utworzono: Mapped[datetime] = mapped_column(
@@ -1691,10 +1691,10 @@ class HelpdeskDomena(Base):
 class HelpdeskDostep(Base):
     """Technik dopuszczony do firmy.
 
-    Jeden wpis otwiera i zgloszenia firmy, i jej kartoteke w CMDB: kto obsluguje
-    zgloszenie o niedzialajacej drukarce, ten musi zobaczyc te drukarke.
-    Rozdzielenie tych dwoch praw dawaloby technika, ktory czyta zgloszenie
-    o sprzecie, ktorego nie moze otworzyc.
+    Jeden wpis otwiera i zgłoszenia firmy, i jej kartotekę w CMDB: kto obsługuje
+    zgłoszenie o niedziałającej drukarce, ten musi zobaczyć te drukarkę.
+    Rozdzielenie tych dwóch praw dawałoby technika, który czyta zgłoszenie
+    o sprzęcie, którego nie może otworzyć.
     """
 
     __tablename__ = "helpdesk_dostepy"
@@ -1714,7 +1714,7 @@ class HelpdeskDostep(Base):
         DateTime(timezone=True), nullable=False, default=utcnow
     )
     # "reczne" nadaje superadmin, "ad" wynika z grupy w katalogu operatora.
-    # Synchronizacja dotyka tylko swoich wpisow - recznie nadanego dostepu
+    # Synchronizacja dotyka tylko swoich wpisów - ręcznie nadanego dostępu
     # nie odbierze.
     zrodlo: Mapped[str] = mapped_column(String(16), default="reczne", nullable=False)
 
@@ -1723,7 +1723,7 @@ class HelpdeskDostep(Base):
 
 
 class Zgloszenie(Base):
-    """Jedno zgloszenie klienta."""
+    """Jedno zgłoszenie klienta."""
 
     __tablename__ = "helpdesk_zgloszenia"
     __table_args__ = (
@@ -1740,10 +1740,10 @@ class Zgloszenie(Base):
     tenant_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    # Numer w obrebie firmy i ten sam numer w postaci, ktora idzie w temacie
+    # Numer w obrębie firmy i ten sam numer w postaci, która idzie w temacie
     # maila. Trzymamy oba, bo po napisie z tematu ("BON-123") szukamy przy
-    # kazdej przychodzacej odpowiedzi - rozkladanie go na czesci w zapytaniu
-    # kosztowaloby indeks. Po przeniesieniu zgloszenie dostaje kolejny numer
+    # każdej przychodzącej odpowiedzi - rozkładanie go na części w zapytaniu
+    # kosztowałoby indeks. Po przeniesieniu zgłoszenie dostaje kolejny numer
     # firmy docelowej, a dawny trafia do NumerPoprzedniZgloszenia.
     numer: Mapped[int] = mapped_column(Integer, nullable=False)
     numer_pelny: Mapped[str] = mapped_column(String(32), nullable=False, unique=True, index=True)
@@ -1771,7 +1771,7 @@ class Zgloszenie(Base):
 
 
 class PrzeniesienieZgloszenia(Base):
-    """Niezmienny zapis zmiany firmy i granica odbiorcow korespondencji."""
+    """Niezmienny zapis zmiany firmy i granica odbiorców korespondencji."""
 
     __tablename__ = "helpdesk_przeniesienia"
     __table_args__ = (Index("ix_przeniesienie_zgloszenie_czas", "zgloszenie_id", "utworzono"),)
@@ -1780,7 +1780,7 @@ class PrzeniesienieZgloszenia(Base):
     zgloszenie_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("helpdesk_zgloszenia.id", ondelete="CASCADE"), nullable=False
     )
-    # Identyfikatory i nazwy pozostaja w historii takze po usunieciu firmy/konta.
+    # Identyfikatory i nazwy pozostają w historii także po usunięciu firmy/konta.
     firma_z: Mapped[str] = mapped_column(String(36), nullable=False)
     firma_do: Mapped[str] = mapped_column(String(36), nullable=False)
     autor: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -1790,11 +1790,11 @@ class PrzeniesienieZgloszenia(Base):
 
 
 class NumerPoprzedniZgloszenia(Base):
-    """Numer, pod ktorym zgloszenie bylo znane przed przeniesieniem.
+    """Numer, pod którym zgłoszenie było znane przed przeniesieniem.
 
-    Klient i technicy pamietaja stary numer, a odpowiedzi ze starym znacznikiem
-    w temacie maja trafic do tej samej sprawy. Numery nie wracaja do obiegu,
-    bo licznik firmy tylko rosnie - stary numer wskazuje wiec jedna sprawe.
+    Klient i technicy pamiętają stary numer, a odpowiedzi ze starym znacznikiem
+    w temacie mają trafić do tej samej sprawy. Numery nie wracają do obiegu,
+    bo licznik firmy tylko rośnie - stary numer wskazuje więc jedną sprawę.
     """
 
     __tablename__ = "helpdesk_numery_poprzednie"
@@ -1805,22 +1805,22 @@ class NumerPoprzedniZgloszenia(Base):
         nullable=False, index=True,
     )
     numer_pelny: Mapped[str] = mapped_column(String(32), nullable=False, unique=True, index=True)
-    # Firma, ktora nadala numer. Bez klucza obcego, jak w rejestrze przeniesien.
+    # Firma, która nadała numer. Bez klucza obcego, jak w rejestrze przeniesień.
     tenant_id: Mapped[str] = mapped_column(String(36), nullable=False)
     utworzono: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
 class ZgloszenieSprzet(Base):
-    """Sprzet, ktorego dotyczy zgloszenie.
+    """Sprzęt, którego dotyczy zgłoszenie.
 
-    Tabela laczaca, a nie pole przy zgloszeniu: jedna awaria potrafi dotyczyc
-    kilku urzadzen (drukarka i przelacznik, do ktorego jest wpieta), a jedno
-    urzadzenie zbiera zgloszenia przez cale zycie - i to jest jego karta
-    napraw. Pole w zgloszeniu dawaloby pierwsze, ale nie drugie.
+    Tabela łącząca, a nie pole przy zgłoszeniu: jedna awaria potrafi dotyczyć
+    kilku urządzeń (drukarka i przełącznik, do którego jest wpięta), a jedno
+    urządzenie zbiera zgłoszenia przez całe życie - i to jest jego karta
+    napraw. Pole w zgłoszeniu dawałoby pierwsze, ale nie drugie.
 
-    ``zrodlo`` mowi, skad wzielo sie powiazanie: "automat" to sprzet
-    zglaszajacego rozpoznany po jego adresie, "reczne" to wybor technika.
-    Bez tego rozroznienia nie da sie pozniej ocenic, czy automat trafia.
+    ``zrodlo`` mówi, skąd wzięło się powiązanie: "automat" to sprzęt
+    zgłaszającego rozpoznany po jego adresie, "reczne" to wybór technika.
+    Bez tego rozróżnienia nie da się później ocenić, czy automat trafia.
     """
 
     __tablename__ = "helpdesk_zgloszenie_sprzet"
@@ -1847,12 +1847,12 @@ class ZgloszenieSprzet(Base):
 
 
 class WpisZgloszenia(Base):
-    """Wpis w watku: mail od klienta, odpowiedz, komentarz albo zdarzenie.
+    """Wpis w wątku: mail od klienta, odpowiedź, komentarz albo zdarzenie.
 
-    Komentarz wewnetrzny lezy w tej samej tabeli co odpowiedz do klienta, ale
-    rozni sie jednym polem - i to pole decyduje, czy tresc wyjdzie na zewnatrz.
-    Dlatego wysylka pyta o rodzaj wpisu w jednym miejscu (services/helpdesk),
-    zamiast ufac, ze kazdy widok pamieta o filtrze.
+    Komentarz wewnętrzny leży w tej samej tabeli co odpowiedź do klienta, ale
+    różni się jednym polem - i to pole decyduje, czy treść wyjdzie na zewnątrz.
+    Dlatego wysyłka pyta o rodzaj wpisu w jednym miejscu (services/helpdesk),
+    zamiast ufać, że każdy widok pamięta o filtrze.
     """
 
     __tablename__ = "helpdesk_wpisy"
@@ -1878,12 +1878,12 @@ class WpisZgloszenia(Base):
     autor_nazwa: Mapped[str | None] = mapped_column(String(200))
     tresc: Mapped[str] = mapped_column(Text, nullable=False, default="")
 
-    # Naglowki potrzebne do watkowania. Message-ID wiadomosci wychodzacych
-    # zapisujemy, bo klient odpowie na nia i przysle je w In-Reply-To.
+    # Nagłówki potrzebne do wątkowania. Message-ID wiadomości wychodzących
+    # zapisujemy, bo klient odpowie na nią i przyśle je w In-Reply-To.
     message_id: Mapped[str | None] = mapped_column(String(500), index=True)
     in_reply_to: Mapped[str | None] = mapped_column(String(500))
-    # Adresy z kopii. Klient czesto pisze z przelozonym w DW i odpowiedz ma
-    # trafic do tych samych osob - inaczej polowa rozmowy dzieje sie bez nich.
+    # Adresy z kopii. Klient często pisze z przełożonym w DW i odpowiedź ma
+    # trafić do tych samych osób - inaczej połowa rozmowy dzieje się bez nich.
     dw: Mapped[list | None] = mapped_column(JSONType)
 
     utworzono: Mapped[datetime] = mapped_column(
@@ -1897,15 +1897,15 @@ class WpisZgloszenia(Base):
 
 
 class ZalacznikWpisu(Base):
-    r"""Plik przyslany przez klienta albo doklejony do odpowiedzi.
+    r"""Plik przysłany przez klienta albo doklejony do odpowiedzi.
 
-    Sama tresc pliku lezy na dysku, w bazie zostaje opis i sciezka wzgledna.
-    Zrzut ekranu bywa calym zgloszeniem ("nie dziala, zalaczam") i bez niego
-    technik pyta o to, co juz dostal.
+    Sama treść pliku leży na dysku, w bazie zostaje opis i ścieżka względna.
+    Zrzut ekranu bywa całym zgłoszeniem ("nie działa, załączam") i bez niego
+    technik pyta o to, co już dostał.
 
-    Nazwe pliku na dysku nadajemy sami z identyfikatora wpisu i licznika -
-    nazwa z maila trafia wylacznie do kolumny ``nazwa``. Klient moze przyslac
-    "..\..\etc\passwd" i taka nazwa nie ma prawa dotknac systemu plikow.
+    Nazwę pliku na dysku nadajemy sami z identyfikatora wpisu i licznika -
+    nazwa z maila trafia wyłącznie do kolumny ``nazwa``. Klient może przysłać
+    "..\..\etc\passwd" i taka nazwa nie ma prawa dotknąć systemu plików.
     """
 
     __tablename__ = "helpdesk_zalaczniki"
@@ -1922,9 +1922,9 @@ class ZalacznikWpisu(Base):
     nazwa: Mapped[str] = mapped_column(String(255), nullable=False)
     typ_mime: Mapped[str | None] = mapped_column(String(120))
     rozmiar: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    # Sciezka WZGLEDEM katalogu zalacznikow z konfiguracji. Katalog bywa
-    # przenoszony miedzy wdrozeniami, a sciezka bezwzgledna w bazie zamienia
-    # przenosiny w reczna migracje.
+    # Ścieżka WZGLĘDEM katalogu załączników z konfiguracji. Katalog bywa
+    # przenoszony między wdrożeniami, a ścieżka bezwzględna w bazie zamienia
+    # przenosiny w ręczną migrację.
     sciezka: Mapped[str] = mapped_column(String(500), nullable=False)
     utworzono: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
@@ -1934,23 +1934,23 @@ class ZalacznikWpisu(Base):
 
 
 class CzasPracy(Base):
-    """Minuty dopisane do zgloszenia przez jednego technika.
+    """Minuty dopisane do zgłoszenia przez jednego technika.
 
-    Wpisu nie da sie zmienic ani skasowac - pomylke prostuje kolejny wpis.
-    Czas pracy trafia na faktury klientow, wiec musi byc rejestrem zdarzen,
-    a nie polem, ktore ktos poprawi przed koncem miesiaca.
+    Wpisu nie da się zmienić ani skasować - pomyłkę prostuje kolejny wpis.
+    Czas pracy trafia na faktury klientów, więc musi być rejestrem zdarzeń,
+    a nie polem, które ktoś poprawi przed końcem miesiąca.
 
-    tenant_id jest tu powtorzony za zgloszeniem swiadomie: raport za miesiac
-    sumuje setki tysiecy wierszy per firma i nie ma powodu, zeby robil to
-    zlaczeniem.
+    tenant_id jest tu powtórzony za zgłoszeniem świadomie: raport za miesiąc
+    sumuje setki tysięcy wierszy per firma i nie ma powodu, żeby robił to
+    złączeniem.
     """
 
     __tablename__ = "helpdesk_czas"
     __table_args__ = (
-        # Zero nie jest czasem pracy. Minus JEST - to korekta pomylki, bo wpisu
-        # nie da sie poprawic ani skasowac. Ze suma zgloszenia nie schodzi
-        # ponizej zera, pilnuje services/helpdesk.dodaj_czas: tego jednym
-        # warunkiem na wierszu sprawdzic sie nie da.
+        # Zero nie jest czasem pracy. Minus JEST - to korekta pomyłki, bo wpisu
+        # nie da się poprawić ani skasować. Że suma zgłoszenia nie schodzi
+        # poniżej zera, pilnuje services/helpdesk.dodaj_czas: tego jednym
+        # warunkiem na wierszu sprawdzić się nie da.
         CheckConstraint("minuty <> 0", name="ck_czas_niezerowy"),
         Index("ix_czas_firma_data", "tenant_id", "utworzono"),
         Index("ix_czas_technik_data", "technik_id", "utworzono"),
@@ -1978,11 +1978,11 @@ class CzasPracy(Base):
 
 
 class NierozpoznanaWiadomosc(Base):
-    """Poczta, ktorej domena nadawcy nie wskazuje zadnej firmy.
+    """Poczta, której domena nadawcy nie wskazuje żadnej firmy.
 
-    Nie kasujemy jej i nie odpowiadamy na nia: skrzynka sluzy wylacznie
-    helpdeskowi, wiec obca domena to zwykle spam - ale "zwykle" nie znaczy
-    "zawsze", a skasowane zgloszenie klienta nie zostawia po sobie sladu.
+    Nie kasujemy jej i nie odpowiadamy na nią: skrzynka służy wyłącznie
+    helpdeskowi, więc obca domena to zwykle spam - ale "zwykle" nie znaczy
+    "zawsze", a skasowane zgłoszenie klienta nie zostawia po sobie śladu.
     """
 
     __tablename__ = "helpdesk_nierozpoznane"
@@ -2012,18 +2012,18 @@ class NierozpoznanaWiadomosc(Base):
         String(36), ForeignKey("helpdesk_zgloszenia.id", ondelete="SET NULL")
     )
 
-    # Miejsce na ocene AI (etap 2). Puste pola nie zmieniaja niczego w dzialaniu
-    # helpdesku - lista bez ocen jest zwykla skrzynka do przejrzenia.
+    # Miejsce na ocenę AI (etap 2). Puste pola nie zmieniają niczego w działaniu
+    # helpdesku - lista bez ocen jest zwykła skrzynka do przejrzenia.
     ocena_ai: Mapped[str | None] = mapped_column(String(32))
     ocena_pewnosc: Mapped[float | None] = mapped_column(Float)
 
 
 class IgnorowanaDomena(Base):
-    """Regula: poczta z tej domeny nie trafia na liste do przejrzenia.
+    """Reguła: poczta z tej domeny nie trafia na listę do przejrzenia.
 
-    Regula odsuwa wiadomosci od oczu operatora, ale ich nie kasuje - leza
+    Reguła odsuwa wiadomości od oczu operatora, ale ich nie kasuje - leżą
     w nierozpoznanych ze stanem "zignorowana". Licznik pokazuje, ile poczty
-    regula przechwycila, zeby pomylke dalo sie zauwazyc i cofnac.
+    reguła przechwyciła, żeby pomyłkę dało się zauważyć i cofnąć.
     """
 
     __tablename__ = "helpdesk_ignorowane_domeny"
@@ -2040,13 +2040,13 @@ class IgnorowanaDomena(Base):
 
 # --- baza wiedzy -------------------------------------------------------------
 #
-# Artykul trzyma STAN BIEZACY w zwyklych kolumnach, a historie w osobnej
-# tabeli. W poprzednim systemie caly artykul razem z historia byl jednym
-# dokumentem JSON: wiersz rosl bez konca, lista czytala cala historie, zeby
-# pokazac tytul, a baza nie pilnowala zadnej wartosci.
+# Artykuł trzyma STAN BIEŻĄCY w zwykłych kolumnach, a historie w osobnej
+# tabeli. W poprzednim systemie cały artykuł razem z historią był jednym
+# dokumentem JSON: wiersz rósł bez końca, lista czytała całą historię, żeby
+# pokazać tytuł, a baza nie pilnowała żadnej wartości.
 
-# Kategorie przejete 1:1 z poprzedniego systemu, razem z kodami - import
-# starych artykulow nie wymaga tlumaczenia.
+# Kategorie przejęte 1:1 z poprzedniego systemu, razem z kodami - import
+# starych artykułów nie wymaga tłumaczenia.
 KATEGORIE_WIEDZY: dict[str, str] = {
     "procedures": "Procedury operacyjne",
     "troubleshooting": "Rozwiązywanie problemów",
@@ -2057,7 +2057,7 @@ KATEGORIE_WIEDZY: dict[str, str] = {
     "deployment": "Wdrożenia",
 }
 
-# Krotkie nazwy do znacznikow na listach - pelna nazwa jest w podpowiedzi.
+# Krótkie nazwy do znaczników na listach - pełna nazwa jest w podpowiedzi.
 KATEGORIE_WIEDZY_KROTKIE: dict[str, str] = {
     "procedures": "Procedura",
     "troubleshooting": "Problem",
@@ -2068,22 +2068,22 @@ KATEGORIE_WIEDZY_KROTKIE: dict[str, str] = {
     "deployment": "Wdrożenie",
 }
 
-# Operacje zapisywane w historii artykulu.
+# Operacje zapisywane w historii artykułu.
 OPERACJE_WIEDZY = ("utworzenie", "zmiana", "usuniecie", "przywrocenie")
 
-# Rodzaje wpisow slownika bazy wiedzy. Tag opisuje temat artykulu, system
-# wskazuje, czego artykul dotyczy - nazwa systemu rowna nazwie hosta albo
-# FQDN maszyny wiaze artykul z ta maszyna.
+# Rodzaje wpisów słownika bazy wiedzy. Tag opisuje temat artykułu, system
+# wskazuje, czego artykuł dotyczy - nazwa systemu równa nazwie hosta albo
+# FQDN maszyny wiąże artykuł z tą maszyną.
 SLOWNIK_WIEDZY_TAG = "tag"
 SLOWNIK_WIEDZY_SYSTEM = "system"
 
 
 class WiedzaPrzestrzen(Base):
-    """Przestrzen bazy wiedzy - odpowiednik przestrzeni Confluence.
+    """Przestrzeń bazy wiedzy - odpowiednik przestrzeni Confluence.
 
-    Nalezy do jednej firmy, tak jak zasoby. Wspolnej przestrzeni dla wielu
-    firm swiadomie nie ma: technik i tak widzi tylko firmy, do ktorych ma
-    dostep, a artykul z cudzej firmy nie moze dopasowac naszej maszyny.
+    Należy do jednej firmy, tak jak zasoby. Wspólnej przestrzeni dla wielu
+    firm świadomie nie ma: technik i tak widzi tylko firmy, do których ma
+    dostęp, a artykuł z cudzej firmy nie może dopasować naszej maszyny.
     """
 
     __tablename__ = "wiedza_przestrzenie"
@@ -2096,8 +2096,8 @@ class WiedzaPrzestrzen(Base):
         String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
     )
     nazwa: Mapped[str] = mapped_column(String(120), nullable=False)
-    # Klucz unikalnosci z nazwy znormalizowanej: "Sieć" i "sieć " to ta sama
-    # przestrzen.
+    # Klucz unikalności z nazwy znormalizowanej: "Sieć" i "sieć " to ta sama
+    # przestrzeń.
     klucz: Mapped[str] = mapped_column(String(120), nullable=False)
     skrot: Mapped[str] = mapped_column(String(4), nullable=False, default="")
     opis: Mapped[str | None] = mapped_column(String(300))
@@ -2107,7 +2107,7 @@ class WiedzaPrzestrzen(Base):
 
 
 class WiedzaArtykul(Base):
-    """Artykul bazy wiedzy w stanie biezacym."""
+    """Artykuł bazy wiedzy w stanie bieżącym."""
 
     __tablename__ = "wiedza_artykuly"
     __table_args__ = (
@@ -2124,8 +2124,8 @@ class WiedzaArtykul(Base):
     tenant_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    # Przestrzeni z artykulami nie da sie usunac - RESTRICT pilnuje tego
-    # takze wtedy, gdy ktos ominie formularz.
+    # Przestrzeni z artykułami nie da się usunąć - RESTRICT pilnuje tego
+    # także wtedy, gdy ktoś ominie formularz.
     przestrzen_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("wiedza_przestrzenie.id", ondelete="RESTRICT"),
         nullable=False, index=True,
@@ -2137,21 +2137,21 @@ class WiedzaArtykul(Base):
 
     tytul: Mapped[str] = mapped_column(String(200), nullable=False)
     streszczenie: Mapped[str] = mapped_column(String(500), nullable=False, default="")
-    # Markdown. Serwer renderuje go z wylaczonym surowym HTML, wiec tresc
-    # nie moze wstrzyknac znacznikow do strony.
+    # Markdown. Serwer renderuje go z wyłączonym surowym HTML, więc treść
+    # nie może wstrzyknąć znaczników do strony.
     tresc: Mapped[str] = mapped_column(Text, nullable=False, default="")
     kategoria: Mapped[str] = mapped_column(String(32), nullable=False)
     notatki_zalacznikow: Mapped[str | None] = mapped_column(Text)
     notatki_diagramu: Mapped[str | None] = mapped_column(Text)
 
     # Warunki "Dotyczy": [{"pole": "host", "wartosc": "db0*"}]. Maszyna
-    # pasuje, gdy spelnia KTORYKOLWIEK warunek albo nazywa sie tak jak jeden
-    # z systemow artykulu. Dopasowanie liczy sie przy odczycie, wiec nowa
+    # pasuje, gdy spełnia KTÓRYKOLWIEK warunek albo nazywa się tak jak jeden
+    # z systemów artykułu. Dopasowanie liczy się przy odczycie, więc nowa
     # maszyna pasuje od pierwszego raportu, bez zadania w tle.
     dotyczy: Mapped[list | None] = mapped_column(JSONType, default=list)
 
     wlasciciel: Mapped[str | None] = mapped_column(String(255))
-    # Co ile miesiecy artykul trzeba przejrzec (0 = bez przegladu).
+    # Co ile miesięcy artykuł trzeba przejrzeć (0 = bez przeglądu).
     przeglad_co_mies: Mapped[int] = mapped_column(Integer, nullable=False, default=6)
     przeglad_do: Mapped[date | None] = mapped_column(Date, index=True)
     na_dyzur: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -2162,15 +2162,15 @@ class WiedzaArtykul(Base):
     zmieniono: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     zmienil: Mapped[str | None] = mapped_column(String(255))
 
-    # Usuniecie jest miekkie: artykul znika z list, ale zostaje w bazie razem
-    # z historia i zalacznikami, i da sie go przywrocic.
+    # Usunięcie jest miękkie: artykuł znika z list, ale zostaje w bazie razem
+    # z historią i załącznikami, i da się go przywrócić.
     usuniety_o: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     usunal: Mapped[str | None] = mapped_column(String(255))
 
-    # Indeks pelnotekstowy liczony przy zapisie (services/wiedza.py) z tekstu
-    # bez polskich znakow - dzieki temu "zakleszczenie" i "zakleszczenie"
-    # bez ogonkow trafiaja w to samo, bez rozszerzenia unaccent, ktorego
-    # zalozenie wymaga uprawnien superuzytkownika bazy.
+    # Indeks pełnotekstowy liczony przy zapisie (services/wiedza.py) z tekstu
+    # bez polskich znaków - dzięki temu "zakleszczenie" i "zakleszczenie"
+    # bez ogonków trafiają w to samo, bez rozszerzenia unaccent, którego
+    # założenie wymaga uprawnień superużytkownika bazy.
     szukaj: Mapped[str | None] = mapped_column(TSVECTOR)
 
     przestrzen: Mapped[WiedzaPrzestrzen] = relationship()
@@ -2196,10 +2196,10 @@ class WiedzaArtykul(Base):
 
 
 class WiedzaSlownik(Base):
-    """Tag albo system uzyty w artykulach - zrodlo podpowiedzi.
+    """Tag albo system użyty w artykułach - źródło podpowiedzi.
 
-    Slownik tylko rosnie: usuniecie artykulu nie kasuje wpisu, bo ta sama
-    nazwa za tydzien znowu sie przyda i ma sie podpowiedziec tak samo.
+    Słownik tylko rośnie: usunięcie artykułu nie kasuje wpisu, bo ta sama
+    nazwa za tydzień znowu się przyda i ma się podpowiedzieć tak samo.
     """
 
     __tablename__ = "wiedza_slownik"
@@ -2214,7 +2214,7 @@ class WiedzaSlownik(Base):
     )
     rodzaj: Mapped[str] = mapped_column(String(10), nullable=False)
     wartosc: Mapped[str] = mapped_column(String(100), nullable=False)
-    # Male litery, pojedyncze spacje - po nim porownujemy z nazwa hosta.
+    # Małe litery, pojedyncze spacje - po nim porównujemy z nazwą hosta.
     klucz: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
 
 
@@ -2231,10 +2231,10 @@ class WiedzaArtykulSlownik(Base):
 
 
 class WiedzaZalacznik(Base):
-    """Plik dolaczony do artykulu. Tresc na dysku, w bazie opis i sciezka.
+    """Plik dołączony do artykułu. Treść na dysku, w bazie opis i ścieżka.
 
-    Nazwe pliku na dysku nadaje serwer - nazwa od uzytkownika trafia
-    wylacznie do kolumny ``nazwa`` i nie dotyka systemu plikow.
+    Nazwę pliku na dysku nadaje serwer - nazwa od użytkownika trafia
+    wyłącznie do kolumny ``nazwa`` i nie dotyka systemu plików.
     """
 
     __tablename__ = "wiedza_zalaczniki"
@@ -2251,20 +2251,20 @@ class WiedzaZalacznik(Base):
     typ_mime: Mapped[str | None] = mapped_column(String(120))
     rozmiar: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     sha256: Mapped[str | None] = mapped_column(String(64))
-    # Sciezka WZGLEDEM katalogu zalacznikow bazy wiedzy.
+    # Ścieżka WZGLĘDEM katalogu załączników bazy wiedzy.
     sciezka: Mapped[str] = mapped_column(String(500), nullable=False)
     dodano: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     dodal: Mapped[str | None] = mapped_column(String(255))
 
 
 class WiedzaWersja(Base):
-    """Jedna wersja artykulu: kto, kiedy i CO zmienil.
+    """Jedna wersja artykułu: kto, kiedy i CO zmienił.
 
-    ``zmiany`` ma postac {pole: {"old": ..., "new": ...}} i zawiera tylko pola,
-    ktore sie zmienily - zapis bez zmian nie tworzy wersji wcale. Tresc jest
-    wyjatkiem: zapisujemy JEDEN raz tekst sprzed zmiany (``tresc_przed``),
-    a nowy tekst jest w nastepnej wersji albo w samym artykule. Dzieki temu
-    kazda wersje tresci da sie odtworzyc, a zaden tekst nie lezy w bazie
+    ``zmiany`` ma postać {pole: {"old": ..., "new": ...}} i zawiera tylko pola,
+    które się zmieniły - zapis bez zmian nie tworzy wersji wcale. Treść jest
+    wyjątkiem: zapisujemy JEDEN raz tekst sprzed zmiany (``tresc_przed``),
+    a nowy tekst jest w następnej wersji albo w samym artykule. Dzięki temu
+    każdą wersję treści da się odtworzyć, a żaden tekst nie leży w bazie
     dwa razy.
     """
 
@@ -2291,19 +2291,19 @@ class WiedzaWersja(Base):
     tresc_przed: Mapped[str | None] = mapped_column(Text)
 
 
-# --- katalogi tozsamosci (AD / LDAP) ------------------------------------------
+# --- katalogi tożsamości (AD / LDAP) ------------------------------------------
 
-# Role, jakie grupa katalogu moze dac. Katalog firmy daje tylko role W TEJ
-# firmie. Uprawnienia przekraczajace granice firmy - superadmin, audytor,
-# technik - daje wylacznie katalog operatora: administrator domeny klienta
-# moze dopisac sie do dowolnej grupy u siebie i nie moze przez to zobaczyc
+# Role, jakie grupa katalogu może dać. Katalog firmy daje tylko role W TEJ
+# firmie. Uprawnienia przekraczające granice firmy - superadmin, audytor,
+# technik - daje wyłącznie katalog operatora: administrator domeny klienta
+# może dopisać się do dowolnej grupy u siebie i nie może przez to zobaczyć
 # innych firm.
 ROLE_KATALOGU_FIRMY = ("admin", "viewer")
 ROLE_KATALOGU_OPERATORA = ("superadmin", "audytor", "helpdesk")
 
 
 class KatalogTozsamosci(Base):
-    """Polaczenie z AD/LDAP - jednej firmy albo operatora (tenant_id NULL)."""
+    """Połączenie z AD/LDAP - jednej firmy albo operatora (tenant_id NULL)."""
 
     __tablename__ = "katalogi"
     __table_args__ = (UniqueConstraint("tenant_id", name="uq_katalog_firmy"),)
@@ -2314,10 +2314,10 @@ class KatalogTozsamosci(Base):
     )
     nazwa: Mapped[str] = mapped_column(String(200), nullable=False)
     aktywny: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    # Adresy serwerow po przecinku, w kolejnosci proby: ldaps://dc1:636, ...
+    # Adresy serwerów po przecinku, w kolejności próby: ldaps://dc1:636, ...
     serwery: Mapped[str] = mapped_column(Text, nullable=False)
     starttls: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    # Certyfikat CA w PEM, gdy AD ma certyfikat z wewnetrznego urzedu.
+    # Certyfikat CA w PEM, gdy AD ma certyfikat z wewnętrznego urzędu.
     certyfikat_ca: Mapped[str | None] = mapped_column(Text)
     base_dn: Mapped[str] = mapped_column(String(512), nullable=False)
     bind_dn: Mapped[str] = mapped_column(String(512), nullable=False)
@@ -2325,8 +2325,8 @@ class KatalogTozsamosci(Base):
     filtr_uzytkownika: Mapped[str | None] = mapped_column(String(1000))
     # Domeny loginu: ["abc.pl", "abc\\"] - po nich rozpoznajemy katalog.
     domeny: Mapped[list] = mapped_column(JSONType, nullable=False, default=list)
-    # Co z osoba, ktora nie nalezy do zadnej zmapowanej grupy:
-    # "odmowa" (domyslnie) albo "viewer".
+    # Co z osobą, która nie należy do żadnej zmapowanej grupy:
+    # "odmowa" (domyślnie) albo "viewer".
     bez_grupy: Mapped[str] = mapped_column(String(16), default="odmowa", nullable=False)
     utworzono: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     ostatnia_synchronizacja: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -2344,7 +2344,7 @@ class KatalogTozsamosci(Base):
 
 
 class MapowanieGrupy(Base):
-    """Grupa katalogu i rola, ktora daje w CMDB."""
+    """Grupa katalogu i rola, która daje w CMDB."""
 
     __tablename__ = "mapowania_grup"
     __table_args__ = (
@@ -2356,13 +2356,13 @@ class MapowanieGrupy(Base):
     katalog_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("katalogi.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    # SID grupy (AD) albo jej DN (inne LDAP). SID nie zmienia sie przy
+    # SID grupy (AD) albo jej DN (inne LDAP). SID nie zmienia się przy
     # przeniesieniu grupy do innej OU, DN tak.
     identyfikator: Mapped[str] = mapped_column(String(512), nullable=False)
     nazwa: Mapped[str] = mapped_column(String(300), nullable=False)
     dn: Mapped[str | None] = mapped_column(String(1000))
     rola: Mapped[str] = mapped_column(String(16), nullable=False)
-    # Tylko dla roli "helpdesk" w katalogu operatora: ktora firme obsluguje.
+    # Tylko dla roli "helpdesk" w katalogu operatora: którą firmę obsługuje.
     tenant_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("tenants.id", ondelete="CASCADE"), index=True
     )
@@ -2372,21 +2372,21 @@ class MapowanieGrupy(Base):
     tenant: Mapped[Tenant | None] = relationship()
 
 
-# --- jednorazowe linki: zaproszenia i reset hasla ---------------------------
+# --- jednorazowe linki: zaproszenia i reset hasła ---------------------------
 
 LINK_ZAPROSZENIE = "zaproszenie"
 LINK_RESET = "reset"
-# Kod przekazywany aplikacji mobilnej po logowaniu kontem zewnetrznym
-# w przegladarce - wazny dwie minuty, wymieniany na token aplikacji.
+# Kod przekazywany aplikacji mobilnej po logowaniu kontem zewnętrznym
+# w przeglądarce - ważny dwie minuty, wymieniany na token aplikacji.
 LINK_MOBILE = "mobile"
 
 
 class JednorazowyLink(Base):
-    """Zaproszenie do zalozenia konta albo link do ustawienia nowego hasla.
+    """Zaproszenie do założenia konta albo link do ustawienia nowego hasła.
 
-    W bazie jest tylko skrot tokenu - link pokazujemy raz. Zaproszenie niesie
-    wszystko, co bedzie mialo konto (firma, rola), wiec osoba zapraszana nie
-    moze niczego zmienic - ustawia tylko wlasne haslo.
+    W bazie jest tylko skrót tokenu - link pokazujemy raz. Zaproszenie niesie
+    wszystko, co będzie miało konto (firma, rola), więc osoba zapraszana nie
+    może niczego zmienić - ustawia tylko własne hasło.
     """
 
     __tablename__ = "linki_jednorazowe"
@@ -2404,8 +2404,8 @@ class JednorazowyLink(Base):
     zakres: Mapped[str | None] = mapped_column(String(16))
     rola: Mapped[str | None] = mapped_column(String(16))
     full_name: Mapped[str | None] = mapped_column(String(200))
-    # Skrot weryfikatora PKCE od aplikacji mobilnej (tylko LINK_MOBILE): kod
-    # przechwycony przez inna aplikacje jest bez weryfikatora bezuzyteczny.
+    # Skrót weryfikatora PKCE od aplikacji mobilnej (tylko LINK_MOBILE): kod
+    # przechwycony przez inną aplikację jest bez weryfikatora bezużyteczny.
     wyzwanie: Mapped[str | None] = mapped_column(String(128))
     wygasa: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     uzyto: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -2413,15 +2413,15 @@ class JednorazowyLink(Base):
     utworzono: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
-# --- konta zewnetrzne (Google, Microsoft, GitHub) ---------------------------
+# --- konta zewnętrzne (Google, Microsoft, GitHub) ---------------------------
 
 class TozsamoscZewnetrzna(Base):
-    """Konto u zewnetrznego dostawcy powiazane z kontem CMDB.
+    """Konto u zewnętrznego dostawcy powiązane z kontem CMDB.
 
-    Wiazemy po parze (dostawca, sub) - staly identyfikator u dostawcy.
+    Wiążemy po parze (dostawca, sub) - stały identyfikator u dostawcy.
     Adres e-mail zapisujemy tylko do pokazania: GitHub czy prywatny Google nie
-    sa dowodem, ze ktos jest wlascicielem adresu w danej domenie. Powiazanie
-    powstaje wylacznie z zaproszenia albo z zalogowanego konta.
+    są dowodem, że ktoś jest właścicielem adresu w danej domenie. Powiązanie
+    powstaje wyłącznie z zaproszenia albo z zalogowanego konta.
     """
 
     __tablename__ = "tozsamosci_zewnetrzne"
@@ -2438,15 +2438,15 @@ class TozsamoscZewnetrzna(Base):
     ostatnio_uzyta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-# --- urzadzenia mobilne (biometria) -----------------------------------------
+# --- urządzenia mobilne (biometria) -----------------------------------------
 
 class UrzadzenieMobilne(Base):
-    """Telefon, ktory po pelnym logowaniu moze logowac sie biometria.
+    """Telefon, który po pełnym logowaniu może logować się biometria.
 
-    Klucz prywatny lezy w sprzetowym sejfie telefonu (Android Keystore)
-    i wymaga biometrii przy kazdym uzyciu - serwer zna tylko klucz publiczny
+    Klucz prywatny leży w sprzętowym sejfie telefonu (Android Keystore)
+    i wymaga biometrii przy każdym użyciu - serwer zna tylko klucz publiczny
     i sprawdza nim podpis jednorazowego wyzwania. Odcisk palca nigdy nie
-    opuszcza telefonu. Odlaczenie urzadzenia dziala natychmiast.
+    opuszcza telefonu. Odłączenie urządzenia działa natychmiast.
     """
 
     __tablename__ = "urzadzenia_mobilne"
@@ -2462,8 +2462,8 @@ class UrzadzenieMobilne(Base):
     ostatnio_uzyte: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ostatnie_pelne_logowanie: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False)
-    # Znacznik czasu (ms) ostatnio przyjetego wyzwania - kazde wyzwanie
-    # przechodzi raz, a starsze od juz uzytego wcale.
+    # Znacznik czasu (ms) ostatnio przyjętego wyzwania - każde wyzwanie
+    # przechodzi raz, a starsze od już użytego wcale.
     ostatnie_wyzwanie: Mapped[int | None] = mapped_column(BigInteger)
     odlaczono: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     powod_odlaczenia: Mapped[str | None] = mapped_column(String(200))

@@ -1,11 +1,11 @@
-"""Klient HTTPS agenta (biblioteka standardowa, zero zaleznosci).
+"""Klient HTTPS agenta (biblioteka standardowa, zero zależności).
 
-Zalozenia bezpieczenstwa:
-  * wylacznie https, TLS >= 1.2, weryfikacja lancucha i nazwy hosta zawsze wlaczona
-    (nie ma opcji jej wylaczenia - swiadomie),
-  * opcjonalny wlasny CA dla wewnetrznego PKI,
-  * opcjonalne przypiecie certyfikatu serwera (SHA-256 z DER),
-  * token wedruje wylacznie w naglowku Authorization, nigdy w URL.
+Założenia bezpieczeństwa:
+  * wyłącznie https, TLS >= 1.2, weryfikacja łańcucha i nazwy hosta zawsze włączona
+    (nie ma opcji jej wyłączenia - świadomie),
+  * opcjonalny własny CA dla wewnętrznego PKI,
+  * opcjonalne przypięcie certyfikatu serwera (SHA-256 z DER),
+  * token wędruje wyłącznie w nagłówku Authorization, nigdy w URL.
 """
 from __future__ import annotations
 
@@ -26,17 +26,17 @@ from . import __version__
 
 log = logging.getLogger(__name__)
 
-# Ponizej tego progu kompresja nie oplaca sie (narzut > zysk).
+# Poniżej tego progu kompresja nie opłaca się (narzut > zysk).
 GZIP_THRESHOLD_BYTES = 4096
 RETRYABLE_STATUS = {408, 425, 429, 500, 502, 503, 504}
 
 
 def worst_case_seconds(timeout: int, max_retries: int) -> float:
-    """Gorne oszacowanie czasu, jaki klient moze spedzic na jednym zadaniu.
+    """Górne oszacowanie czasu, jaki klient może spędzić na jednym żądaniu.
 
-    Sumuje limity wszystkich prob i odczekania miedzy nimi, biorac gorna
-    granice rozproszenia. Sluzy do sprawdzenia, czy limit nalozony z zewnatrz
-    (np. przez okno ustawien) daje agentowi szanse dokonczyc prace.
+    Sumuje limity wszystkich prób i odczekania między nimi, biorąc górna
+    granice rozproszenia. Służy do sprawdzenia, czy limit nałożony z zewnątrz
+    (np. przez okno ustawień) daje agentowi szanse dokończyć prace.
     """
     total = float(timeout * max_retries)
     for attempt in range(1, max_retries):
@@ -46,11 +46,11 @@ def worst_case_seconds(timeout: int, max_retries: int) -> float:
 
 
 class TransportError(Exception):
-    """Blad komunikacji, ktory ma sens ponowic pozniej."""
+    """Błąd komunikacji, który ma sens ponowić później."""
 
 
 class ApiError(Exception):
-    """Serwer odpowiedzial bledem, ktorego ponawianie nic nie da."""
+    """Serwer odpowiedział błędem, którego ponawianie nic nie da."""
 
     def __init__(self, status: int, detail: str):
         super().__init__(f"HTTP {status}: {detail}")
@@ -59,7 +59,7 @@ class ApiError(Exception):
 
 
 class CertificatePinError(Exception):
-    """Certyfikat serwera nie zgadza sie z przypietym odciskiem."""
+    """Certyfikat serwera nie zgadza się z przypiętym odciskiem."""
 
 
 def build_ssl_context(ca_bundle: str | None = None) -> ssl.SSLContext:
@@ -71,7 +71,7 @@ def build_ssl_context(ca_bundle: str | None = None) -> ssl.SSLContext:
 
 
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):
-    """HTTPSConnection sprawdzajace odcisk certyfikatu tuz po handshake."""
+    """HTTPSConnection sprawdzające odcisk certyfikatu tuż po handshake."""
 
     pin_sha256: str = ""
 
@@ -96,7 +96,7 @@ class _PinnedHTTPSHandler(urllib.request.HTTPSHandler):
 
     def https_open(self, req):
         def build(host, **kwargs):
-            # do_open dokleda juz timeout z zadania - podanie wlasnego dalo by
+            # do_open dokleja już timeout z żądania - podanie własnego dałoby
             # "multiple values for keyword argument". Kontekst TLS wstrzykujemy tutaj.
             kwargs.pop("context", None)
             kwargs.pop("check_hostname", None)
@@ -130,8 +130,8 @@ class CmdbClient:
             handler = _PinnedHTTPSHandler(context, self.pin_sha256)
         else:
             handler = urllib.request.HTTPSHandler(context=context)
-        # Bez obslugi przekierowan: przekierowanie moglo by przeniesc token
-        # na inny host. Kazde 3xx traktujemy jako blad konfiguracji.
+        # Bez obsługi przekierowań: przekierowanie mogłoby przenieść token
+        # na inny host. Każde 3xx traktujemy jako błąd konfiguracji.
         self._opener = urllib.request.build_opener(handler, _NoRedirect())
 
     def post(self, path: str, token: str, payload: dict) -> dict:
@@ -159,7 +159,7 @@ class CmdbClient:
                     break
                 delay = self._backoff(attempt, getattr(exc, "retry_after", None))
                 log.warning(
-                    "proba %d/%d nieudana (%s) - ponawiam za %.0f s",
+                    "próba %d/%d nieudana (%s) - ponawiam za %.0f s",
                     attempt, self.max_retries, exc, delay,
                 )
                 time.sleep(delay)
@@ -167,7 +167,7 @@ class CmdbClient:
         raise TransportError(f"nie udało się połączyć z serwerem po {self.max_retries} próbach: {last_error}")
 
     def get(self, path: str, token: str) -> dict:
-        """Zapytanie GET zwracajace JSON (sprawdzenie oczekiwanej wersji agenta)."""
+        """Zapytanie GET zwracające JSON (sprawdzenie oczekiwanej wersji agenta)."""
         request = urllib.request.Request(
             f"{self.base_url}{path}",
             headers={
@@ -188,11 +188,11 @@ class CmdbClient:
             raise ApiError(exc.code, detail) from exc
 
     def download(self, path: str, token: str, cel: Path, max_bytes: int) -> str:
-        """Pobiera plik strumieniowo i zwraca jego skrot SHA-256.
+        """Pobiera plik strumieniowo i zwraca jego skrót SHA-256.
 
-        Adres skladamy z WLASNEJ konfiguracji - serwer nigdy nie podaje URL-a.
-        Dzieki temu nawet podszycie sie pod serwer nie przekieruje agenta po
-        plik na obcy host. Skrot liczymy w locie, zeby nie czytac
+        Adres składamy z WŁASNEJ konfiguracji - serwer nigdy nie podaje URL-a.
+        Dzięki temu nawet podszycie się pod serwer nie przekieruje agenta po
+        plik na obcy host. Skrót liczymy w locie, żeby nie czytać
         trzydziestomegabajtowego pliku po raz drugi.
         """
         request = urllib.request.Request(
@@ -244,7 +244,7 @@ class CmdbClient:
     def _backoff(self, attempt: int, retry_after: float | None) -> float:
         if retry_after:
             return min(retry_after, 900.0)
-        # Wykladniczo z rozproszeniem - zeby flota nie wracala zsynchronizowana.
+        # Wykładniczo z rozproszeniem - żeby flota nie wracała zsynchronizowana.
         base = min(2.0**attempt, 120.0)
         return base + random.uniform(0, base * 0.25)
 

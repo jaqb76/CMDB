@@ -1,9 +1,9 @@
 """Okno statusu agenta.
 
-Najwazniejsza informacja to data ostatniej POPRAWNEJ synchronizacji - czyli
-kiedy dane w CMDB byly ostatnio aktualne. Celowo pokazujemy ja osobno od
-daty ostatniej proby: agent moze probowac co godzine i za kazdym razem
-dostawac odmowe, a wtedy "ostatnia proba: przed chwila" bylaby mylaca.
+Najważniejsza informacja to data ostatniej POPRAWNEJ synchronizacji - czyli
+kiedy dane w CMDB były ostatnio aktualne. Celowo pokazujemy ją osobno od
+daty ostatniej próby: agent może próbować co godzinę i za każdym razem
+dostawać odmowę, a wtedy "ostatnia próba: przed chwilą" byłaby myląca.
 """
 from __future__ import annotations
 
@@ -102,7 +102,7 @@ class StatusWindow:
         y = (self.window.winfo_screenheight() - height) // 3
         self.window.geometry(f"+{x}+{y}")
 
-    # --- odswiezanie ------------------------------------------------------
+    # --- odświeżanie ------------------------------------------------------
 
     def refresh(self) -> None:
         if self.window is None or not self.window.winfo_exists():
@@ -152,7 +152,7 @@ class StatusWindow:
     def _sync_clicked(self) -> None:
         self.sync_button.configure(state="disabled", text="Synchronizuję...")
         self.on_sync()
-        # Wynik pojawi sie w pliku statusu - przycisk odblokowujemy po chwili.
+        # Wynik pojawi się w pliku statusu - przycisk odblokowujemy po chwili.
         self.window.after(4000, self._restore_sync_button)
 
     def _restore_sync_button(self) -> None:
@@ -160,7 +160,7 @@ class StatusWindow:
             self.sync_button.configure(state="normal", text="Synchronizuj dane")
             self.refresh()
 
-    # --- widocznosc -------------------------------------------------------
+    # --- widoczność -------------------------------------------------------
 
     def show(self) -> None:
         if self.window is None or not self.window.winfo_exists():

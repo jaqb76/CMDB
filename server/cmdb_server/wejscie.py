@@ -1,20 +1,20 @@
-"""Wejscie kontenera: odtworzenie kopii, potem to, co kazano uruchomic.
+"""Wejście kontenera: odtworzenie kopii, potem to, co kazano uruchomić.
 
-Ten modul stoi PRZED uvicornem i tylko dlatego przywracanie bazy w ogole jest
-mozliwe. W dzialajacej aplikacji nie jest: uvicorn chodzi w kilku workerach,
-kazdy trzyma polaczenia do bazy, a w tle kreca sie petla IMAP, harmonogram
-i import wydan. ``pg_restore --clean`` musialby usunac tabele, ktore te sesje
-trzymaja otwarte, i albo by sie zablokowal, albo urwal w polowie. Tutaj zadnej
+Ten moduł stoi PRZED uvicornem i tylko dlatego przywracanie bazy w ogóle jest
+możliwe. W działającej aplikacji nie jest: uvicorn chodzi w kilku workerach,
+każdy trzyma połączenia do bazy, a w tle kręcą się pętla IMAP, harmonogram
+i import wydań. ``pg_restore --clean`` musiałby usunąć tabele, które te sesje
+trzymają otwarte, i albo by się zablokował, albo urwał w połowie. Tutaj żadnej
 z tych rzeczy jeszcze nie ma.
 
-Panel nie odtwarza wiec niczego sam - zapisuje znacznik (``kopie.uzbroj``)
-i mowi, ze trzeba zrestartowac kontener. Ta droga jest dluzsza o jedno
-polecenie i o cala klase problemow krotsza.
+Panel nie odtwarza więc niczego sam - zapisuje znacznik (``kopie.uzbroj``)
+i mówi, że trzeba zrestartować kontener. Ta droga jest dłuższa o jedno
+polecenie i o całą klasę problemów krótsza.
 
-Blad odtwarzania NIE zatrzymuje startu serwera. Instalacja, ktora nie wstaje,
-bo kopia byla uszkodzona, jest gorsza od instalacji dzialajacej na starych
-danych z czytelnym bledem w dzienniku: w tej drugiej mozna sie zalogowac
-i sprobowac jeszcze raz.
+Błąd odtwarzania NIE zatrzymuje startu serwera. Instalacja, która nie wstaje,
+bo kopia była uszkodzona, jest gorsza od instalacji działającej na starych
+danych z czytelnym błędem w dzienniku: w tej drugiej można się zalogować
+i spróbować jeszcze raz.
 """
 from __future__ import annotations
 
@@ -26,13 +26,13 @@ log = logging.getLogger("cmdb.wejscie")
 
 
 def _neutralizuj_dev() -> None:
-    """Na instancji testowej wylacza skrzynke odtworzona z produkcji.
+    """Na instancji testowej wyłącza skrzynkę odtworzona z produkcji.
 
-    To nie moze byc wybor przy przywracaniu, bo wybor da sie przeoczyc raz -
-    a jeden raz wystarczy. Dev z kopia produkcji ma te same haslo do skrzynki
-    i te sama petle IMAP: pobralby maila klienta, oznaczyl jako przeczytany,
-    zalozyl zgloszenie u siebie, a produkcja tego maila JUZ BY NIE ZOBACZYLA.
-    Do tego rozsylalby potwierdzenia i odpowiedzi pod prawdziwe adresy.
+    To nie może być wybór przy przywracaniu, bo wybór da się przeoczyć raz -
+    a jeden raz wystarczy. Dev z kopią produkcji ma te same hasło do skrzynki
+    i tę samą pętlę IMAP: pobrałby maila klienta, oznaczył jako przeczytany,
+    założył zgłoszenie u siebie, a produkcja tego maila JUŻ BY NIE ZOBACZYŁA.
+    Do tego rozsyłałby potwierdzenia i odpowiedzi pod prawdziwe adresy.
     """
     from .db import SessionLocal
     from .models import HelpdeskUstawienia
@@ -46,17 +46,17 @@ def _neutralizuj_dev() -> None:
         wpis.smtp_haslo_szyfr = None
         db.commit()
     log.warning(
-        "instancja dev: skrzynka helpdesku wylaczona, hasla wyczyszczone - "
-        "odtworzona kopia nie bedzie czytac ani wysylac poczty"
+        "instancja dev: skrzynka helpdesku wyłączona, hasła wyczyszczone - "
+        "odtworzona kopia nie będzie czytać ani wysyłać poczty"
     )
 
 
 def _sprawdz_klucz() -> None:
-    """Czy tym kluczem da sie odczytac hasla zapisane w odtworzonej bazie.
+    """Czy tym kluczem da się odczytać hasła zapisane w odtworzonej bazie.
 
-    Hasla skrzynki sa szyfrowane kluczem wyprowadzonym z CMDB_SECRET_KEY.
-    Po odtworzeniu na serwerze z innym kluczem baza wstaje bez jednego bledu,
-    a skrzynka po prostu milczy - i nikt nie wie dlaczego. Lepiej powiedziec
+    Hasła skrzynki są szyfrowane kluczem wyprowadzonym z CMDB_SECRET_KEY.
+    Po odtworzeniu na serwerze z innym kluczem baza wstaje bez jednego błędu,
+    a skrzynka po prostu milczy - i nikt nie wie dlaczego. Lepiej powiedzieć
     to wprost przy starcie.
     """
     from .db import SessionLocal
@@ -70,14 +70,14 @@ def _sprawdz_klucz() -> None:
         return
     if sekrety.odszyfruj(zaszyfrowane) is None:
         log.warning(
-            "UWAGA: klucz tej instancji (CMDB_SECRET_KEY) jest inny niz ten, "
-            "ktorym zaszyfrowano hasla w odtworzonej bazie - hasla skrzynki "
-            "trzeba wpisac ponownie w panelu"
+            "UWAGA: klucz tej instancji (CMDB_SECRET_KEY) jest inny niż ten, "
+            "którym zaszyfrowano hasła w odtworzonej bazie - hasła skrzynki "
+            "trzeba wpisać ponownie w panelu"
         )
 
 
 def odtworz_jesli_uzbrojone() -> None:
-    """Wykonuje przywrocenie odlozone przez panel, o ile jakies czeka."""
+    """Wykonuje przywrócenie odłożone przez panel, o ile jakieś czeka."""
     from .services import kopie
 
     znacznik = kopie.uzbrojone()
@@ -92,14 +92,14 @@ def odtworz_jesli_uzbrojone() -> None:
     try:
         kopie.odtworz(archiwum)
     except kopie.BladKopii as blad:
-        # Znacznik ZOSTAJE: nieudane przywrocenie ma sie powtorzyc przy
-        # kolejnym starcie albo zostac odwolane swiadomie z panelu. Ciche
-        # skasowanie go wygladaloby jak sukces.
-        log.error("przywracanie nie powiodlo sie: %s", blad)
+        # Znacznik ZOSTAJE: nieudane przywrócenie ma się powtórzyć przy
+        # kolejnym starcie albo zostać odwołane świadomie z panelu. Ciche
+        # skasowanie go wyglądałoby jak sukces.
+        log.error("przywracanie nie powiodło się: %s", blad)
         return
 
     kopie.rozbroj()
-    log.warning("przywracanie zakonczone")
+    log.warning("przywracanie zakończone")
 
     from .config import get_settings
 
@@ -108,7 +108,7 @@ def odtworz_jesli_uzbrojone() -> None:
             _neutralizuj_dev()
         _sprawdz_klucz()
     except Exception as blad:  # noqa: BLE001 - start serwera jest wazniejszy
-        log.error("krok po przywracaniu nie powiodl sie: %s", blad)
+        log.error("krok po przywracaniu nie powiódł się: %s", blad)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -123,11 +123,11 @@ def main(argv: list[str] | None = None) -> None:
     try:
         odtworz_jesli_uzbrojone()
     except Exception as blad:  # noqa: BLE001
-        # Serwer ma wstac takze wtedy, gdy przywracanie sie nie powiodlo.
-        log.error("przywracanie przerwane bledem: %s", blad)
+        # Serwer ma wstać także wtedy, gdy przywracanie się nie powiodło.
+        log.error("przywracanie przerwane błędem: %s", blad)
 
-    # exec zamiast podprocesu: uvicorn przejmuje PID 1 i sygnaly z dockera
-    # (docker stop) docieraja do niego wprost, a nie do posrednika.
+    # exec zamiast podprocesu: uvicorn przejmuje PID 1 i sygnały z dockera
+    # (docker stop) docierają do niego wprost, a nie do pośrednika.
     os.execvp(argumenty[0], argumenty)
 
 

@@ -1,4 +1,4 @@
-"""Jeden windowed EXE: bez argumentow tray, z argumentami dotychczasowe CLI.
+"""Jeden windowed EXE: bez argumentów tray, z argumentami dotychczasowe CLI.
 
 Python w trybie windowed ustawia stdout/stderr na None. Odtwarzamy jedynie
 odziedziczone potoki/pliki; nigdy nie tworzymy ani nie pokazujemy konsoli.
@@ -10,15 +10,15 @@ import os
 import sys
 import unicodedata
 
-# Znaki typograficzne, ktorych nie ma w stronach kodowych DOS. Zwykle "?" nie
-# niesie zadnej tresci, a mysnik zamiast kropki srodkowej czyta sie tak samo.
+# Znaki typograficzne, których nie ma w stronach kodowych DOS. Zwykle "?" nie
+# niesie żadnej treści, a myślnik zamiast kropki środkowej czyta się tak samo.
 ZAMIENNIKI = {"\u00b7": "-", "\u2013": "-", "\u2014": "-", "\u2026": "...",
               "\u2192": "->", "\u201e": '"', "\u201d": '"', "\u2019": "'",
               "\u00d7": "x", "\u00a0": " "}
 NAZWA_BLEDU = "cmdb-konsola"
 
 
-# Litery, ktorych rozklad Unicode nie sprowadza do ASCII.
+# Litery, których rozkład Unicode nie sprowadza do ASCII.
 LITERY = {"\u0142": "l", "\u0141": "L", "\u00df": "ss", "\u00f8": "o", "\u00d8": "O"}
 
 
@@ -27,7 +27,7 @@ def _odpowiednik(znak: str) -> str:
         return ZAMIENNIKI[znak]
     if znak in LITERY:
         return LITERY[znak]
-    # "ą" -> "a", "é" -> "e": litera bez ogonka czyta sie lepiej niz "?".
+    # "ą" -> "a", "é" -> "e": litera bez ogonka czyta się lepiej niż "?".
     bazowy = unicodedata.normalize("NFKD", znak).encode("ascii", "ignore").decode("ascii")
     return bazowy or "?"
 
@@ -43,8 +43,8 @@ codecs.register_error(NAZWA_BLEDU, _zastap_typografie)
 def kodowanie_dla_strony(strona: int) -> str:
     """Nazwa kodeka dla strony kodowej konsoli; nieznana oznacza UTF-8.
 
-    Zero dostajemy, gdy proces nie ma konsoli, a 65001 to UTF-8 pod inna
-    nazwa - oba przypadki lapie ten sam wyjatek.
+    Zero dostajemy, gdy proces nie ma konsoli, a 65001 to UTF-8 pod inną
+    nazwą - oba przypadki łapie ten sam wyjątek.
     """
     try:
         return codecs.lookup("cp%d" % strona).name
@@ -53,20 +53,20 @@ def kodowanie_dla_strony(strona: int) -> str:
 
 
 def _kodowanie_wyjscia(kernel, handle):
-    """Konsola Windows dekoduje BAJTY wedlug wlasnej strony kodowej.
+    """Konsola Windows dekoduje BAJTY według własnej strony kodowej.
 
-    Strumien odtworzony na surowym uchwycie omija WriteConsoleW, wiec nie ma
+    Strumień odtworzony na surowym uchwycie omija WriteConsoleW, więc nie ma
     tu automatycznej konwersji Unicode - to, co wypiszemy, konsola przeczyta
     przez GetConsoleOutputCP. Polski Windows stoi zwykle na stronie 852, a my
-    wysylalismy UTF-8; stad "Dziala" i "usluga" rozsypywaly sie w oknie
-    PowerShella, mimo ze sam tekst byl poprawny.
+    wysyłaliśmy UTF-8; stąd „Działa” i „usługa” rozsypywały się w oknie
+    PowerShella, mimo że sam tekst był poprawny.
 
     Przekierowanie do pliku albo potoku konsola nie jest i zostaje przy UTF-8:
-    tam bajty czyta nastepny program, a nie sterownik ekranu.
+    tam bajty czyta następny program, a nie sterownik ekranu.
     """
     try:
-        # Import w srodku: ctypes.wintypes istnieje tylko na Windows, a ta
-        # funkcja ma zwrocic kodowanie, nie wysadzic startu agenta.
+        # Import w środku: ctypes.wintypes istnieje tylko na Windows, a ta
+        # funkcja ma zwrócić kodowanie, nie wysadzić startu agenta.
         import ctypes
         from ctypes import wintypes
 
@@ -128,12 +128,12 @@ def restore_output():
 
 
 def _bezpieczne_znaki(strumien) -> None:
-    """Strumien, ktory Python otworzyl sam, nie moze wywracac agenta na "ł".
+    """Strumień, który Python otworzył sam, nie może wywracać agenta na "ł".
 
     Gdy proces dostaje odziedziczony potok (instalator uruchamia "status"
-    i czyta jego wyjscie), Python tworzy stdout w kodowaniu systemu (cp1252)
-    w trybie "strict". Pierwszy polski znak konczyl sie wtedy wyjatkiem
-    i oknem "Unhandled exception" na koncu instalacji.
+    i czyta jego wyjście), Python tworzy stdout w kodowaniu systemu (cp1252)
+    w trybie "strict". Pierwszy polski znak kończył się wtedy wyjątkiem
+    i oknem "Unhandled exception" na końcu instalacji.
     """
     try:
         strumien.reconfigure(errors=NAZWA_BLEDU)

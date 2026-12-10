@@ -68,11 +68,11 @@ def _command(args, timeout=8):
 def wiersze(dane) -> list:
     """PowerShell 5.1 gubi tablice jednoelementowa.
 
-    `@(cokolwiek) | ConvertTo-Json` rozpakowuje liste w potoku, wiec przy JEDNYM
+    `@(cokolwiek) | ConvertTo-Json` rozpakowuje listę w potoku, więc przy JEDNYM
     wyniku oddaje pojedynczy obiekt zamiast tablicy, a przy zerowym - pusty
-    napis. Kod czytajacy `for r in rows: r.get(...)` dostawal wtedy klucze
-    slownika, czyli napisy, i wywracal sie na `'str' object has no attribute
-    'get'`. Kolektory maja na to `items_of`; tutaj tego zabraklo.
+    napis. Kod czytający `for r in rows: r.get(...)` dostawał wtedy klucze
+    słownika, czyli napisy, i wywracał się na `'str' object has no attribute
+    'get'`. Kolektory maja na to `items_of`; tutaj tego zabrakło.
     """
     if dane is None:
         return []
@@ -110,14 +110,14 @@ def local_subnets():
 
 
 def own_addresses():
-    """Wlasne adresy IPv4 skanera razem z adresami sprzetowymi.
+    """Własne adresy IPv4 skanera razem z adresami sprzętowymi.
 
-    Tablica sasiadow opisuje INNE maszyny w segmencie - host nie pyta ARP
-    o samego siebie, wiec jego wlasne adresy nigdy sie w niej nie pojawiaja.
-    Skaner, ktory znajdzie sam siebie, zostawal wiec bez adresu MAC, mimo ze
-    zna go bezposrednio z wlasnego interfejsu.
+    Tablica sąsiadów opisuje INNE maszyny w segmencie - host nie pyta ARP
+    o samego siebie, więc jego własne adresy nigdy się w niej nie pojawiają.
+    Skaner, który znajdzie sam siebie, zostawał więc bez adresu MAC, mimo że
+    zna go bezpośrednio z własnego interfejsu.
 
-    To nie jest zgadywanie: adres sprzetowy wlasnej karty jest pewniejszy niz
+    To nie jest zgadywanie: adres sprzętowy własnej karty jest pewniejszy niż
     cokolwiek odczytanego z tablicy ARP.
     """
     if sys.platform == "win32":
@@ -302,20 +302,20 @@ def scan(config):
                 result["devices"].append(device)
     try:
         cache = neighbors()
-        # Wlasne interfejsy dokladamy PO tablicy sasiadow i pozwalamy im
-        # nadpisac jej wpisy: dla wlasnego adresu wiemy lepiej niz ARP.
+        # Własne interfejsy dokładamy PO tablicy sąsiadów i pozwalamy im
+        # nadpisać jej wpisy: dla własnego adresu wiemy lepiej niż ARP.
         try:
             cache.update(own_addresses())
         except (ValueError, OSError, subprocess.SubprocessError) as exc:
-            log.debug("nie odczytano wlasnych interfejsow: %s", exc)
+            log.debug("nie odczytano własnych interfejsów: %s", exc)
         found = {d["ip"] for d in result["devices"]}
         targets = set(hosts)
         for device in result["devices"]:
             wpis = cache.get(device["ip"], {})
             device["mac"] = wpis.get("mac", "")
             if wpis.get("self"):
-                # Bez tego wiersz "maszyna znalazla sama siebie" niczym sie nie
-                # rozni od zwyklego znaleziska, a to inna klasa pewnosci.
+                # Bez tego wiersz "maszyna znalazła sama siebie" niczym się nie
+                # różni od zwykłego znaleziska, a to inna klasa pewności.
                 device["evidence"] = ["Adres własnego interfejsu skanera."] + device["evidence"][:31]
         # A local host may answer ARP but filter every TCP probe. Only a
         # Reachable entry is evidence of activity; Stale/Permanent is not.
@@ -326,11 +326,11 @@ def scan(config):
                             "Aktywny wpis ARP (Reachable); brak odpowiedzi TCP w badanym zestawie.")
                 result["devices"].append({"ip": ip, "mac": entry["mac"], "hostname": "", "ports": [],
                     **classify([], [podstawa])})
-    except Exception as exc:  # celowo szeroko - patrz komentarz nizej
-        # Adresy MAC sa dodatkiem do gotowej juz listy urzadzen. Kazdy wyjatek
-        # z tej sekcji kosztowal CALY skan: lecial wyzej, do ogolnej lapanki w
-        # run_discovery, ktora podmieniala wynik na pusty. Maszyna z jednym
-        # sasiadem ARP nie zwracala wiec zadnych urzadzen - tylko komunikat.
+    except Exception as exc:  # celowo szeroko - patrz komentarz niżej
+        # Adresy MAC są dodatkiem do gotowej już listy urządzeń. Każdy wyjątek
+        # z tej sekcji kosztował CAŁY skan: leciał wyżej, do ogólnej łapanki w
+        # run_discovery, która podmieniała wynik na pusty. Maszyna z jednym
+        # sąsiadem ARP nie zwracała więc żadnych urządzeń - tylko komunikat.
         result["errors"].append("Nie odczytano MAC: " + clean_text(str(exc), 400))
     result["complete"] = complete
     if not complete:
@@ -410,16 +410,16 @@ def attach_discovery(config, state, report, client=None):
         public_status.publish(config, state)
         observation = scan(effective)
     except Exception as exc:
-        log.exception("blad wykrywania sieci")
+        log.exception("błąd wykrywania sieci")
         observation = {"scanned_at": now.isoformat(), "ranges": [], "devices": [],
                        "errors": [clean_text(str(exc), 500)], "complete": False,
                        "attempted_hosts": 0, "total_hosts": 0}
     observation = limit_result(observation)
     report["network_discovery"] = observation
     for error in observation["errors"]:
-        # Klucz musi byc ten sam co w BaseCollector.record_error - panel czyta
-        # jedna liste i pokazuje "collector". Przy "section" wypisywal sam
-        # dwukropek i komunikat bez nazwy zrodla.
+        # Klucz musi być ten sam co w BaseCollector.record_error - panel czyta
+        # jedną listę i pokazuje "collector". Przy "section" wypisywał sam
+        # dwukropek i komunikat bez nazwy źródła.
         report.setdefault("errors", []).append(
             {"collector": "network_discovery", "message": error})
     state.last_discovery_at = now.isoformat()

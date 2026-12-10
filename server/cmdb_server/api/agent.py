@@ -1,7 +1,7 @@
-"""API dla agentow: rejestracja maszyny i przyjmowanie raportow.
+"""API dla agentów: rejestracja maszyny i przyjmowanie raportów.
 
-Tenant NIGDY nie pochodzi z ciala zadania - wynika wylacznie z tokenu.
-Agent nie moze wiec zaraportowac maszyny do cudzej firmy.
+Tenant NIGDY nie pochodzi z ciała żądania - wynika wyłącznie z tokenu.
+Agent nie może więc zaraportować maszyny do cudzej firmy.
 """
 from __future__ import annotations
 
@@ -44,9 +44,9 @@ router = APIRouter(prefix="/api/v1", tags=["agent"])
 
 @router.get("/health")
 def health() -> dict:
-    # Wersja jest tu celowo: pytanie "czy wdrozenie doszlo" trzeba dac sie
-    # rozstrzygnac bez logowania do panelu i bez dostepu do serwera. Nie ma
-    # w niej nic wrazliwego - to ten sam napis, ktory widac w stopce.
+    # Wersja jest tu celowo: pytanie "czy wdrożenie doszło" trzeba dać się
+    # rozstrzygnąć bez logowania do panelu i bez dostępu do serwera. Nie ma
+    # w niej nic wrażliwego - to ten sam napis, który widać w stopce.
     return {"status": "ok", "schema_version": 1, "server_time": utcnow().isoformat(),
             "wersja": wersja.opis()}
 
@@ -58,7 +58,7 @@ def enroll(
     db: Session = Depends(get_db),
     auth: tuple[EnrollmentToken, Tenant] = Depends(require_enrollment_token),
 ) -> EnrollResponse:
-    """Wymienia firmowy token rejestracyjny na indywidualne poswiadczenie agenta."""
+    """Wymienia firmowy token rejestracyjny na indywidualne poświadczenie agenta."""
     enrollment_token, tenant = auth
     settings = get_settings()
     ip = client_ip(request)
@@ -70,7 +70,7 @@ def enroll(
         can_write=True,
     )
 
-    # Serializuje enrollment takze wtedy, gdy zasob jeszcze nie istnieje.
+    # Serializuje enrollment także wtedy, gdy zasób jeszcze nie istnieje.
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
                {"key": tenant.id + ":" + payload.machine_id})
     asset = db.execute(
@@ -100,8 +100,8 @@ def enroll(
         asset.hostname = payload.identity.hostname
         asset.agent_version = payload.agent_version
         asset.is_active = True
-        # Ponowna rejestracja tej samej maszyny uniewaznia poprzednie poswiadczenia,
-        # zeby nie zostawiac dzialajacych kluczy po reinstalacji agenta.
+        # Ponowna rejestracja tej samej maszyny unieważnia poprzednie poświadczenia,
+        # żeby nie zostawiać działających kluczy po reinstalacji agenta.
         previous = db.execute(
             select(AgentCredential).where(
                 AgentCredential.asset_id == asset.id, AgentCredential.revoked_at.is_(None)
@@ -158,7 +158,7 @@ def submit_inventory(
     db: Session = Depends(get_db),
     auth: tuple[AgentCredential, TenantContext] = Depends(require_agent),
 ) -> InventoryResponse:
-    """Przyjmuje pelny raport inwentaryzacyjny i zapisuje go jako snapshot JSON."""
+    """Przyjmuje pełny raport inwentaryzacyjny i zapisuje go jako snapshot JSON."""
     credential, ctx = auth
     settings = get_settings()
 
@@ -166,7 +166,7 @@ def submit_inventory(
     if asset is None or asset.tenant_id != ctx.tenant_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="maszyna nie istnieje")
 
-    # Poswiadczenie jest przypisane do konkretnej maszyny - raport musi sie zgadzac.
+    # Poświadczenie jest przypisane do konkretnej maszyny - raport musi się zgadzać.
     if report.machine_id != asset.machine_id:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -178,7 +178,7 @@ def submit_inventory(
 
     if report.errors:
         log.warning(
-            "agent zglosil %d bledow kolektorow asset=%s", len(report.errors), asset.hostname
+            "agent zgłosił %d błędów kolektorów asset=%s", len(report.errors), asset.hostname
         )
 
     return InventoryResponse(
@@ -220,15 +220,15 @@ def discovery_policy(response: Response, nonce: str = Query(..., pattern=r"^[0-9
 def monitoring_policy(response: Response, nonce: str = Query(..., pattern=r"^[0-9a-f]{32}$"),
                       db: Session = Depends(get_db),
                       auth: tuple[AgentCredential, TenantContext] = Depends(require_agent)):
-    """Cele, ktore ta maszyna ma sprawdzac.
+    """Cele, które ta maszyna ma sprawdzać.
 
-    Ta sama zasada co przy polityce skanowania: swieza, zwiazana z jednorazowa
-    wartoscia, wazna przez chwile. Zapisany stan agenta NIGDY nie jest
-    upowaznieniem - inaczej odebranie celu w panelu nie odbieraloby go
-    naprawde, bo agent chodzilby dalej po ostatniej znanej liscie.
+    Ta sama zasada co przy polityce skanowania: świeża, związana z jednorazową
+    wartością, ważna przez chwile. Zapisany stan agenta NIGDY nie jest
+    upoważnieniem - inaczej odebranie celu w panelu nie odbierałoby go
+    naprawdę, bo agent chodziłby dalej po ostatniej znanej liście.
 
-    Agent dostaje wylacznie cele przypisane JEMU. Nie widzi ani celow innych
-    maszyn tej samej firmy, ani niczego o pozostalych firmach.
+    Agent dostaje wyłącznie cele przypisane JEMU. Nie widzi ani celów innych
+    maszyn tej samej firmy, ani niczego o pozostałych firmach.
     """
     credential, ctx = auth
     asset = db.get(Asset, credential.asset_id)
@@ -236,7 +236,7 @@ def monitoring_policy(response: Response, nonce: str = Query(..., pattern=r"^[0-
         raise HTTPException(404, "maszyna nie istnieje")
 
     policy = funkcje_agenta.polityka_monitorowania(db, asset)
-    # Slad odbioru: panel pokazuje, czy zmiana celow juz dotarla do agenta.
+    # Ślad odbioru: panel pokazuje, czy zmiana celów już dotarła do agenta.
     funkcje_agenta.zapisz_odbior(db, asset, funkcje_agenta.MONITOROWANIE,
                                  funkcje_agenta.wersja_monitorowania(policy))
     db.commit()
@@ -253,10 +253,10 @@ def monitoring_report(raport: RaportDostepnosci, request: Request,
                       auth: tuple[AgentCredential, TenantContext] = Depends(require_agent)):
     """Przyjmuje podsumowania i przerwy zebrane przez agenta.
 
-    Agent moze zglosic wylacznie cele, ktore SAM ma sprawdzac. Identyfikator
-    celu przychodzi z zewnatrz, wiec sprawdzamy go warunkiem na wykonawce
-    i firme - inaczej wystarczyloby zgadnac cudze id, zeby oglosic komus
-    awarie albo wyciszyc prawdziwa.
+    Agent może zgłosić wyłącznie cele, które SAM ma sprawdzać. Identyfikator
+    celu przychodzi z zewnątrz, więc sprawdzamy go warunkiem na wykonawce
+    i firmę - inaczej wystarczyłoby zgadnąć cudze id, żeby ogłosić komuś
+    awarie albo wyciszyć prawdziwa.
     """
     from ..services import monitoring
 
@@ -276,8 +276,8 @@ def monitoring_report(raport: RaportDostepnosci, request: Request,
             ).with_for_update()
         ).scalar_one_or_none()
         if monitor is None or not monitor.aktywny:
-            # Cel usuniety albo przepisany innemu agentowi w miedzyczasie.
-            # To nie jest blad agenta - polityke dostanie odswiezona.
+            # Cel usunięty albo przepisany innemu agentowi w międzyczasie.
+            # To nie jest błąd agenta - politykę dostanie odświeżona.
             pominieto += 1
             continue
         monitoring.przyjmij_raport(db, monitor, wpis.model_dump(mode="json"), teraz)
@@ -296,9 +296,9 @@ def _polityka_wirtualizacji(dostawca: str, response: Response, nonce: str, db: S
                             auth: tuple[AgentCredential, TenantContext]) -> dict:
     """Konfiguracja odczytu platformy wirtualizacji dla tej maszyny.
 
-    Ta sama zasada co przy skanerze i monitorowaniu: swieza odpowiedz,
-    zwiazana z jednorazowa wartoscia i wazna przez chwile. Niesie haslo,
-    wiec nigdy nie trafia do pamieci podrecznej po drodze.
+    Ta sama zasada co przy skanerze i monitorowaniu: świeża odpowiedź,
+    związana z jednorazową wartością i ważna przez chwile. Niesie hasło,
+    więc nigdy nie trafia do pamięci podręcznej po drodze.
     """
     from ..services import nutanix
 
@@ -318,10 +318,10 @@ def _polityka_wirtualizacji(dostawca: str, response: Response, nonce: str, db: S
 
 def _wynik_wirtualizacji(dostawca: str, wynik: WynikNutanix | WynikCeph | WynikOme | WynikNetapp, db: Session,
                          auth: tuple[AgentCredential, TenantContext], synchronizacja=None) -> dict:
-    """Wynik testu polaczenia albo pelnego odczytu platformy.
+    """Wynik testu połączenia albo pełnego odczytu platformy.
 
-    Zakres wyznacza poswiadczenie maszyny: wynik trafia do firmy agenta
-    i do jego wlasnej konfiguracji, niezaleznie od tego, co jest w tresci.
+    Zakres wyznacza poświadczenie maszyny: wynik trafia do firmy agenta
+    i do jego własnej konfiguracji, niezależnie od tego, co jest w treści.
     """
     from ..services import nutanix
 
@@ -331,9 +331,9 @@ def _wynik_wirtualizacji(dostawca: str, wynik: WynikNutanix | WynikCeph | WynikO
         raise HTTPException(404, "maszyna nie istnieje")
     if not asset.is_active or asset.enrollment_blocked:
         raise HTTPException(403, "maszyna jest wycofana")
-    # Dwa agenty (albo dwie rozne platformy) nie moga przeplatac zapisow tej samej
-    # firmy - kazdy odczyt przepina relacje, laczy VM z agentami i ocenia
-    # znikniecia. Jedna blokada dla obu dostawcow.
+    # Dwa agenty (albo dwie różne platformy) nie mogą przeplatać zapisów tej samej
+    # firmy - każdy odczyt przepina relacje, łączy VM z agentami i ocenia
+    # zniknięcia. Jedna blokada dla obu dostawców.
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
                {"key": "nutanix:" + ctx.tenant_id})
     wynik_przyjecia = nutanix.przyjmij(db, asset, wynik, dostawca, synchronizacja)
@@ -451,19 +451,19 @@ def netapp_wynik(wynik: WynikNetapp, db: Session = Depends(get_db),
 
 # --- aktualizacja agenta ----------------------------------------------------
 #
-# Komunikacja pozostaje jednostronna: serwer nigdy nie laczy sie z maszyna.
-# Agent sam pyta o oczekiwana wersje i sam pobiera plik tym samym polaczeniem
-# HTTPS, ktorym raportuje.
+# Komunikacja pozostaje jednostronna: serwer nigdy nie łączy się z maszyną.
+# Agent sam pyta o oczekiwaną wersję i sam pobiera plik tym samym połączeniem
+# HTTPS, którym raportuje.
 
 def _oferta_aktualizacji(db: Session, asset: Asset) -> UpgradeOffer:
     wydanie = upgrades.wersja_docelowa(db, asset)
     if not upgrades.czy_wymaga_aktualizacji(asset, wydanie):
-        # Maszyna jest na wersji docelowej, wiec poprzednie niepowodzenie
-        # przestalo cokolwiek opisywac. Bez tego panel pokazywal obok siebie
-        # "aktualna" i "odrzucona" z komunikatem sprzed naprawy - a poniewaz
-        # nie ma juz czego proponowac, nic by tego stanu nie nadpisalo.
+        # Maszyna jest na wersji docelowej, więc poprzednie niepowodzenie
+        # przestało cokolwiek opisywać. Bez tego panel pokazywał obok siebie
+        # "aktualna" i "odrzucona" z komunikatem sprzed naprawy - a ponieważ
+        # nie ma już czego proponować, nic by tego stanu nie nadpisało.
         # Przebieg zostaje w dzienniku aktualizacji; kasujemy tylko znacznik
-        # przy maszynie, ktory ma opisywac stan biezacy.
+        # przy maszynie, który ma opisywać stan bieżący.
         upgrades.wyczysc_nieaktualne_niepowodzenie(asset, wydanie)
         return UpgradeOffer(available=False, current_version=asset.agent_version)
     return UpgradeOffer(
@@ -481,10 +481,10 @@ def sprawdz_wersje(
     db: Session = Depends(get_db),
     auth: tuple[AgentCredential, TenantContext] = Depends(require_agent),
 ) -> UpgradeOffer:
-    """Odpytywane przez agenta przed zaplanowana synchronizacja.
+    """Odpytywane przez agenta przed zaplanowaną synchronizacją.
 
-    Dzieki temu raport powstaje juz z wersji, ktora ma byc na maszynie,
-    zamiast czekac na kolejny cykl.
+    Dzięki temu raport powstaje już z wersji, która ma być na maszynie,
+    zamiast czekać na kolejny cykl.
     """
     credential, ctx = auth
     asset = db.get(Asset, credential.asset_id)
@@ -502,9 +502,9 @@ def pobierz_wersje(
 ) -> FileResponse:
     """Wydaje plik wersji oczekiwanej na TEJ maszynie.
 
-    Agent nie podaje, co chce pobrac - serwer wydaje dokladnie to, co sam
-    wskazal jako wersje docelowa. Nie ma tu wiec parametru, ktorym dalo by
-    sie wyciagnac dowolny plik z magazynu.
+    Agent nie podaje, co chce pobrać - serwer wydaje dokładnie to, co sam
+    wskazał jako wersję docelową. Nie ma tu więc parametru, którym dałoby
+    się wyciągnąć dowolny plik z magazynu.
     """
     credential, ctx = auth
     asset = db.get(Asset, credential.asset_id)
@@ -544,7 +544,7 @@ def zglos_wynik_aktualizacji(
     db: Session = Depends(get_db),
     auth: tuple[AgentCredential, TenantContext] = Depends(require_agent),
 ) -> dict:
-    """Agent zglasza, co sie stalo - dzieki temu w panelu widac nieudane proby."""
+    """Agent zgłasza, co się stało - dzięki temu w panelu widać nieudane próby."""
     credential, ctx = auth
     asset = db.get(Asset, credential.asset_id)
     if asset is None or asset.tenant_id != ctx.tenant_id:
@@ -556,7 +556,7 @@ def zglos_wynik_aktualizacji(
 
     if wynik.status == "blad":
         log.warning(
-            "aktualizacja agenta na %s nie powiodla sie (%s): %s",
+            "aktualizacja agenta na %s nie powiodła się (%s): %s",
             asset.hostname, wynik.version, wynik.detail,
         )
     return {"status": "przyjeto"}

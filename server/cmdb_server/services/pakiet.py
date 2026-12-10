@@ -1,18 +1,18 @@
-"""Paczka zrodel agenta wydawana przez serwer po HTTPS.
+"""Paczka źródeł agenta wydawana przez serwer po HTTPS.
 
-Na Linuksie agent instaluje sie wprost ze zrodel - nie ma pliku wykonywalnego
-do pobrania, a PyInstaller nie kompiluje na inna architekture, wiec jeden build
-i tak nie obsluzylby zarazem serwerow x86 i Raspberry Pi. Zeby nie zmuszac
-nikogo do klonowania repozytorium (czesto prywatnego) na kazdej maszynie,
-serwer wydaje te zrodla jako paczke.
+Na Linuksie agent instaluje się wprost ze źródeł - nie ma pliku wykonywalnego
+do pobrania, a PyInstaller nie kompiluje na inną architekturę, więc jeden build
+i tak nie obsłużyłby zarazem serwerów x86 i Raspberry Pi. Żeby nie zmuszać
+nikogo do klonowania repozytorium (często prywatnego) na każdej maszynie,
+serwer wydaje te źródła jako paczkę.
 
-Paczka jest artefaktem w magazynie wydan, a nie czyms budowanym w locie z
-katalogu obok: obraz produkcyjny zawiera wylacznie katalog server/, wiec
-zrodel agenta zwyczajnie tam nie ma. Buduje sie ja przy wdrozeniu.
+Paczka jest artefaktem w magazynie wydań, a nie czymś budowanym w locie z
+katalogu obok: obraz produkcyjny zawiera wyłącznie katalog server/, więc
+źródeł agenta zwyczajnie tam nie ma. Buduje się ją przy wdrożeniu.
 
-Archiwum jest deterministyczne - te same zrodla daja bajt w bajt ten sam plik,
-a wiec i ten sam skrot. Bez tego kazde przebudowanie zmienialoby SHA-256
-i nie dalo by sie stwierdzic, czy paczka faktycznie sie zmienila.
+Archiwum jest deterministyczne - te same źródła dają bajt w bajt ten sam plik,
+a więc i ten sam skrót. Bez tego każde przebudowanie zmieniałoby SHA-256
+i nie dałoby się stwierdzić, czy paczka faktycznie się zmieniła.
 """
 from __future__ import annotations
 
@@ -32,13 +32,13 @@ NAZWA_ARCHIWUM = "cmdb-agent-zrodla.tar.gz"
 NAZWA_OPISU = "cmdb-agent-zrodla.json"
 KATALOG_W_ARCHIWUM = "cmdb-agent"
 
-# Znacznik czasu w archiwum jest staly, bo inaczej ten sam kod dawalby za
-# kazdym razem inny skrot. Data budowania jest w pliku opisu.
+# Znacznik czasu w archiwum jest stały, bo inaczej ten sam kod dawałby za
+# każdym razem inny skrót. Data budowania jest w pliku opisu.
 STALY_CZAS = 0
 
 # Co trafia do paczki: pakiet agenta oraz skrypty instalacji i odinstalowania.
-# Deinstalator jedzie razem z agentem, bo najczesciej potrzebny jest wtedy, gdy
-# maszyna nie ma juz lacznosci z serwerem. Reszta repozytorium (testy, build dla
+# Deinstalator jedzie razem z agentem, bo najczęściej potrzebny jest wtedy, gdy
+# maszyna nie ma już łączności z serwerem. Reszta repozytorium (testy, build dla
 # Windows, dokumentacja) nie jest do niczego potrzebna na maszynie docelowej.
 ZAWARTOSC = (
     ("cmdb_agent", "cmdb_agent"),
@@ -46,9 +46,9 @@ ZAWARTOSC = (
     ("packaging/uninstall-agent.sh", "packaging/uninstall-agent.sh"),
 )
 
-# Czego brak nie dyskwalifikuje katalogu zrodel. Deinstalator dolozylismy
-# pozniej niz instalator; starsze wydanie bez niego jest nadal poprawnymi
-# zrodlami agenta, tylko bez tego jednego udogodnienia.
+# Czego brak nie dyskwalifikuje katalogu źródeł. Deinstalator dołożyliśmy
+# później niż instalator; starsze wydanie bez niego jest nadal poprawnymi
+# źródłami agenta, tylko bez tego jednego udogodnienia.
 NIEOBOWIAZKOWE = frozenset({"packaging/uninstall-agent.sh"})
 
 POMIJANE_KATALOGI = {"__pycache__", ".pytest_cache", ".mypy_cache"}
@@ -56,11 +56,11 @@ POMIJANE_ROZSZERZENIA = {".pyc", ".pyo"}
 
 
 class BrakZrodel(RuntimeError):
-    """Katalog zrodel agenta nie wyglada na katalog zrodel agenta."""
+    """Katalog źródeł agenta nie wygląda na katalog źródeł agenta."""
 
 
 def katalog_paczki() -> Path:
-    """Katalog, w ktorym lezy paczka zrodel agenta."""
+    """Katalog, w którym leży paczka źródeł agenta."""
     from ..config import get_settings
 
     ustawienia = get_settings()
@@ -76,19 +76,19 @@ def sciezka_opisu(katalog_wydan: Path) -> Path:
 
 
 def opis(katalog_wydan: Path) -> dict | None:
-    """Wersja, skrot i data zbudowania paczki - albo None, gdy jej nie ma."""
+    """Wersja, skrót i data zbudowania paczki - albo None, gdy jej nie ma."""
     plik = sciezka_opisu(katalog_wydan)
     if not plik.is_file() or not sciezka_archiwum(katalog_wydan).is_file():
         return None
     try:
         return json.loads(plik.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        log.warning("nie moge odczytac opisu paczki zrodel: %s", exc)
+        log.warning("nie mogę odczytać opisu paczki źródeł: %s", exc)
         return None
 
 
 def odczytaj_wersje(katalog_zrodel: Path) -> str:
-    """Wersja agenta wprost ze zrodel - zeby nie trzeba bylo jej podawac."""
+    """Wersja agenta wprost ze źródeł - żeby nie trzeba było jej podawać."""
     plik = katalog_zrodel / "cmdb_agent" / "__init__.py"
     try:
         tresc = plik.read_text(encoding="utf-8")
@@ -101,7 +101,7 @@ def odczytaj_wersje(katalog_zrodel: Path) -> str:
 
 
 def _pliki(katalog_zrodel: Path) -> list[tuple[Path, str]]:
-    """Pary (sciezka na dysku, nazwa w archiwum), posortowane dla powtarzalnosci."""
+    """Pary (ścieżka na dysku, nazwa w archiwum), posortowane dla powtarzalności."""
     zebrane: list[tuple[Path, str]] = []
     for zrodlo, cel in ZAWARTOSC:
         sciezka = katalog_zrodel / zrodlo
@@ -123,17 +123,17 @@ def _pliki(katalog_zrodel: Path) -> list[tuple[Path, str]]:
 
 
 def _zawartosc(sciezka: Path, nazwa: str) -> bytes:
-    """Zawartosc pliku gotowa do spakowania.
+    """Zawartość pliku gotowa do spakowania.
 
-    Skryptom powloki narzucamy zakonczenia LF. Na Windows git domyslnie
+    Skryptom powłoki narzucamy zakończenia LF. Na Windows git domyślnie
     wystawia w kopii roboczej CRLF, a wtedy pierwsza linia rozpakowanego
-    skryptu konczy sie znakiem powrotu karetki - i system szuka
-    interpretera o nazwie 'bash' z tym znakiem na koncu. Paczka ma byc
-    poprawna niezaleznie od tego, jak wyglada czyjas kopia robocza.
+    skryptu kończy się znakiem powrotu karetki - i system szuka
+    interpretera o nazwie 'bash' z tym znakiem na końcu. Paczka ma być
+    poprawna niezależnie od tego, jak wygląda czyjaś kopia robocza.
     """
     dane = sciezka.read_bytes()
     if nazwa.endswith(".sh"):
-        # CRLF -> LF. Zapis przez chr(), bo dosowny odwrotny ukosnik
+        # CRLF -> LF. Zapis przez chr(), bo dosłowny odwrotny ukośnik
         # bywa zjadany po drodze przy edycji tego pliku.
         dane = dane.replace((chr(13) + chr(10)).encode(), chr(10).encode())
     return dane
@@ -144,17 +144,17 @@ _LINIA_WERSJI = re.compile(r'^__version__\s*=\s*["\'][^"\']+["\']', re.MULTILINE
 
 
 def wersja_paczki(bazowa: str, pliki: list[tuple[Path, str]]) -> str:
-    """Numer wersji paczki: numer ze zrodel plus skrot ich zawartosci.
+    """Numer wersji paczki: numer ze źródeł plus skrót ich zawartości.
 
-    Agent porownuje wylacznie numer wersji. Paczka budowana z repozytorium
-    miala dotad numer wziety wprost ze zrodel, ktory zmienia sie rzadko -
-    wiec nowy kod agenta wchodzil do paczki pod starym numerem i zadna
-    maszyna nie uznawala go za aktualizacje. Skrot zawartosci daje nowy
-    numer przy kazdej zmianie i ten sam przy tych samych zrodlach.
+    Agent porównuje wyłącznie numer wersji. Paczka budowana z repozytorium
+    miała dotąd numer wzięty wprost ze źródeł, który zmienia się rzadko -
+    więc nowy kod agenta wchodził do paczki pod starym numerem i żadna
+    maszyna nie uznawała go za aktualizacje. Skrót zawartości daje nowy
+    numer przy każdej zmianie i ten sam przy tych samych źródłach.
 
-    Wersja nadana przez CI ("0.6.124+1") juz jest jednoznaczna i zostaje bez
-    zmian: publikacja wymaga, zeby paczka miala dokladnie numer wydania,
-    a doklejony skrot blokowal kazde wydanie Linuksa.
+    Wersja nadana przez CI ("0.6.124+1") już jest jednoznaczna i zostaje bez
+    zmian: publikacja wymaga, żeby paczka miała dokładnie numer wydania,
+    a doklejony skrót blokował każde wydanie Linuksa.
     """
     if "+" in bazowa:
         return bazowa
@@ -166,7 +166,7 @@ def wersja_paczki(bazowa: str, pliki: list[tuple[Path, str]]) -> str:
 
 
 def zbuduj(katalog_zrodel: Path, katalog_wydan: Path) -> dict:
-    """Buduje paczke zrodel i zapisuje ja w magazynie wydan."""
+    """Buduje paczkę źródeł i zapisuje ją w magazynie wydań."""
     katalog_zrodel = Path(katalog_zrodel)
     pliki = _pliki(katalog_zrodel)
     wersja = wersja_paczki(odczytaj_wersje(katalog_zrodel), pliki)
@@ -175,8 +175,8 @@ def zbuduj(katalog_zrodel: Path, katalog_wydan: Path) -> dict:
     archiwum = sciezka_archiwum(katalog_wydan)
     tymczasowy = archiwum.with_suffix(".tmp")
 
-    # Strumien gzip tworzymy sami: tarfile.open("w:gz") wpisuje w naglowek
-    # biezacy czas, wiec te same zrodla dawalyby za kazdym razem inny skrot.
+    # Strumień gzip tworzymy sami: tarfile.open("w:gz") wpisuje w nagłówek
+    # bieżący czas, więc te same źródła dawałyby za każdym razem inny skrót.
     # Pusta nazwa pliku z tego samego powodu - inaczej trafia tam nazwa
     # pliku tymczasowego.
     with tymczasowy.open("wb") as wyjscie:
@@ -188,13 +188,13 @@ def zbuduj(katalog_zrodel: Path, katalog_wydan: Path) -> dict:
                     info.mtime = STALY_CZAS
                     info.uid = info.gid = 0
                     info.uname = info.gname = "root"
-                    # Skrypt instalacyjny musi zostac wykonywalny po rozpakowaniu.
+                    # Skrypt instalacyjny musi zostać wykonywalny po rozpakowaniu.
                     info.mode = 0o755 if nazwa.endswith(".sh") else 0o644
                     dane = _zawartosc(sciezka, nazwa)
                     if nazwa == PLIK_WERSJI:
-                        # Zainstalowany agent musi zglaszac ten sam numer, pod
-                        # ktorym paczka jest wydaniem - inaczej serwer
-                        # proponowalby mu ja w nieskonczonosc.
+                        # Zainstalowany agent musi zgłaszać ten sam numer, pod
+                        # którym paczka jest wydaniem - inaczej serwer
+                        # proponowałby mu ją w nieskończoność.
                         dane = _LINIA_WERSJI.sub(f'__version__ = "{wersja}"',
                                                  dane.decode("utf-8"), count=1).encode("utf-8")
                     info.size = len(dane)
@@ -214,15 +214,15 @@ def zbuduj(katalog_zrodel: Path, katalog_wydan: Path) -> dict:
     sciezka_opisu(katalog_wydan).write_text(
         json.dumps(metadane, indent=2) + "\n", encoding="utf-8"
     )
-    log.info("zbudowano paczke zrodel agenta %s (%d plikow, %s)", wersja, len(pliki), skrot[:16])
+    log.info("zbudowano paczkę źródeł agenta %s (%d plików, %s)", wersja, len(pliki), skrot[:16])
     return metadane
 
 
 def zbuduj_jesli_trzeba(katalog_zrodel: Path, katalog_wydan: Path) -> dict | None:
-    """Przebudowuje paczke, gdy zrodla sa nowsze niz ona.
+    """Przebudowuje paczkę, gdy źródła są nowsze niż ona.
 
     Wygoda przy pracy z repozytorium: po zmianie w agencie serwer wyda nowa
-    paczke bez pamietania o osobnym poleceniu. W obrazie produkcyjnym zrodel
+    paczkę bez pamiętania o osobnym poleceniu. W obrazie produkcyjnym źródeł
     nie ma i funkcja po prostu nic nie robi.
     """
     katalog_zrodel = Path(katalog_zrodel)
@@ -241,7 +241,7 @@ def zbuduj_jesli_trzeba(katalog_zrodel: Path, katalog_wydan: Path) -> dict | Non
     try:
         return zbuduj(katalog_zrodel, katalog_wydan)
     except (BrakZrodel, OSError) as exc:
-        log.warning("nie udalo sie zbudowac paczki zrodel agenta: %s", exc)
+        log.warning("nie udało się zbudować paczki źródeł agenta: %s", exc)
         return opis(katalog_wydan)
 
 
@@ -250,14 +250,14 @@ def zbuduj_jesli_trzeba(katalog_zrodel: Path, katalog_wydan: Path) -> dict | Non
 ARCH_ZRODLA = "zrodla"
 SYGNATURA_GZIP = bytes([0x1F, 0x8B])
 
-# Bez limitu rozpakowany tar moze byc dowolnie wiekszy od archiwum. Paczka
-# zrodel ma kilkadziesiat kB, wiec 32 MB to zapas z ogromnym marginesem,
-# a jednoczesnie zapora przed archiwum-bomba.
+# Bez limitu rozpakowany tar może być dowolnie większy od archiwum. Paczka
+# źródeł ma kilkadziesiąt kB, więc 32 MB to zapas z ogromnym marginesem,
+# a jednocześnie zapora przed archiwum-bomba.
 LIMIT_ROZPAKOWANY = 32 * 1024 * 1024
 
 
 def czy_paczka_zrodel(sciezka: Path) -> bool:
-    """Czy plik wyglada na archiwum gzip."""
+    """Czy plik wygląda na archiwum gzip."""
     try:
         with sciezka.open("rb") as plik:
             return plik.read(2) == SYGNATURA_GZIP
@@ -266,11 +266,11 @@ def czy_paczka_zrodel(sciezka: Path) -> bool:
 
 
 def sprawdz_paczke(sciezka: Path) -> str:
-    """Sprawdza, czy archiwum jest paczka zrodel agenta, i zwraca jej wersje.
+    """Sprawdza, czy archiwum jest paczka źródeł agenta, i zwraca jej wersje.
 
-    Sprawdzamy zawartosc, a nie nazwe pliku: wgrywajacy moze sie pomylic,
-    a maszyna docelowa dostanie dokladnie to, co tu wpuscimy. Numer wersji
-    czytamy ze zrodel w archiwum - tak samo jak przy pliku wykonywalnym
+    Sprawdzamy zawartość, a nie nazwę pliku: wgrywający może się pomylić,
+    a maszyna docelowa dostanie dokładnie to, co tu wpuścimy. Numer wersji
+    czytamy ze źródeł w archiwum - tak samo jak przy pliku wykonywalnym
     czytamy go z dopisanych metadanych.
     """
     wymagane = {
@@ -282,7 +282,7 @@ def sprawdz_paczke(sciezka: Path) -> str:
             nazwy = set()
             laczny = 0
             for wpis in archiwum:
-                # Sciezki wychodzace poza katalog paczki to klasyczna droga
+                # Ścieżki wychodzące poza katalog paczki to klasyczna droga
                 # do nadpisania czegokolwiek na maszynie docelowej.
                 if wpis.name.startswith("/") or ".." in Path(wpis.name).parts:
                     raise BrakZrodel(f"archiwum zawiera podejrzaną ścieżkę: {wpis.name}")
@@ -314,22 +314,22 @@ def sprawdz_paczke(sciezka: Path) -> str:
 
 
 def zarejestruj(db, metadane: dict, katalog_paczki: Path, katalog_wydan: Path):
-    """Wpisuje zbudowana paczke do magazynu wydan, jesli jeszcze jej tam nie ma.
+    """Wpisuje zbudowaną paczkę do magazynu wydań, jeśli jeszcze jej tam nie ma.
 
-    Dzieki temu paczka podlega tym samym regulom co plik dla Windows: mozna ja
-    ustawic jako aktywna, przypisac jednej firmie wersje probna, a agenty
-    aktualizuja sie do wskazanej wersji, a nie do tej, ktora akurat lezy
+    Dzięki temu paczka podlega tym samym regułom co plik dla Windows: można ją
+    ustawić jako aktywna, przypisać jednej firmie wersje próbna, a agenty
+    aktualizują się do wskazanej wersji, a nie do tej, która akurat leży
     na dysku serwera.
 
-    Szukamy po WERSJI, nie po skrocie. Ograniczenie unikalnosci obejmuje
-    wersje, system i architekture, wiec paczka przebudowana pod tym samym
-    numerem ma inny skrot, ale nadal koliduje - wyszukiwanie po skrocie jej
-    nie znajdowalo i proba wstawienia konczyla sie bledem przy starcie serwera.
+    Szukamy po WERSJI, nie po skrócie. Ograniczenie unikalności obejmuje
+    wersje, system i architekturę, więc paczka przebudowana pod tym samym
+    numerem ma inny skrót, ale nadal koliduje - wyszukiwanie po skrócie jej
+    nie znajdowało i próba wstawienia kończyła się błędem przy starcie serwera.
 
-    Funkcje wykonuje kazdy proces roboczy przy starcie, wiec sprawdzenie
-    i wstawienie moga sie przepleść miedzy procesami. Kolizje przechwytujemy
-    zamiast jej zapobiegac: jest rzadka, a blokada na czas zapisu pliku
-    byla by kosztowniejsza niz ponowne odczytanie wiersza.
+    Funkcje wykonuje każdy proces roboczy przy starcie, więc sprawdzenie
+    i wstawienie mogą się przepleść między procesami. Kolizje przechwytujemy
+    zamiast jej zapobiegać: jest rzadka, a blokada na czas zapisu pliku
+    byłaby kosztowniejsza niż ponowne odczytanie wiersza.
     """
     from sqlalchemy import select
     from sqlalchemy.exc import IntegrityError
@@ -357,10 +357,10 @@ def zarejestruj(db, metadane: dict, katalog_paczki: Path, katalog_wydan: Path):
     istniejace = znajdz()
     if istniejace is not None:
         if istniejace.sha256 != odcisk:
-            # Ta sama wersja, inna zawartosc - paczke przebudowano bez zmiany
-            # numeru. Wydajemy to, co faktycznie lezy na dysku, wiec zapis
-            # musi za tym nadazyc, inaczej agent dostalby skrot nie do pary.
-            log.info("paczka zrodel %s zmieniona - aktualizuje wpis wydania", wersja)
+            # Ta sama wersja, inna zawartość - paczkę przebudowano bez zmiany
+            # numeru. Wydajemy to, co faktycznie leży na dysku, więc zapis
+            # musi za tym nadążyć, inaczej agent dostałby skrót nie do pary.
+            log.info("paczka źródeł %s zmieniona - aktualizuje wpis wydania", wersja)
             istniejace.storage_name = nazwa
             istniejace.sha256 = odcisk
             istniejace.size_bytes = metadane["size_bytes"]
@@ -383,11 +383,11 @@ def zarejestruj(db, metadane: dict, katalog_paczki: Path, katalog_wydan: Path):
     try:
         db.commit()
     except IntegrityError:
-        # Inny proces roboczy zdazyl pierwszy - to nie jest blad, tylko wyscig
-        # o zapis tej samej wartosci.
+        # Inny proces roboczy zdążył pierwszy - to nie jest błąd, tylko wyścig
+        # o zapis tej samej wartości.
         db.rollback()
-        log.debug("paczke zrodel %s zarejestrowal inny proces", wersja)
+        log.debug("paczkę źródeł %s zarejestrował inny proces", wersja)
         return znajdz()
 
-    log.info("zarejestrowano paczke zrodel agenta %s jako wydanie", wersja)
+    log.info("zarejestrowano paczkę źródeł agenta %s jako wydanie", wersja)
     return znajdz()

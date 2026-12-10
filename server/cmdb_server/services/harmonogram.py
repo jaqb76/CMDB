@@ -1,13 +1,13 @@
-"""Cykliczne wysylanie raportow w tle.
+"""Cykliczne wysyłanie raportów w tle.
 
-Serwer produkcyjny dziala w kilku procesach roboczych i kazdy uruchamia ten
-sam kod. Bez uzgodnienia raport poszedlby tylokrotnie, ile jest procesow -
-a wiadomosc wyslana cztery razy jest gorsza niz niewyslana wcale, bo uczy
-odbiorcow ignorowania raportow.
+Serwer produkcyjny działa w kilku procesach roboczych i każdy uruchamia ten
+sam kod. Bez uzgodnienia raport poszedłby tylokrotnie, ile jest procesów -
+a wiadomość wysłana cztery razy jest gorsza niż niewysłana wcale, bo uczy
+odbiorców ignorowania raportów.
 
-Uzgadniamy sie blokada doradcza Postgresa, pobierana bez czekania: proces,
-ktory jej nie dostanie, po prostu pomija ten obieg. Nie ma potrzeby ustawiac
-sie w kolejce, skoro robota i tak zostanie wykonana przez tego, kto wygral.
+Uzgadniamy się blokada doradcza Postgresa, pobierana bez czekania: proces,
+który jej nie dostanie, po prostu pomija ten obieg. Nie ma potrzeby ustawiać
+się w kolejce, skoro robota i tak zostanie wykonana przez tego, kto wygrał.
 """
 from __future__ import annotations
 
@@ -20,11 +20,11 @@ from ..db import SessionLocal, engine
 
 log = logging.getLogger(__name__)
 
-# Inna niz blokada schematu - te dwie rzeczy nie moga sie nawzajem blokowac.
+# Inna niż blokada schematu - te dwie rzeczy nie mogą się nawzajem blokować.
 KLUCZ_BLOKADY = 0x434D4252  # "CMBR"
 
-# Co ile sprawdzamy, czy cos jest do wyslania. Najkrotszy odstep miedzy
-# raportami to doba, wiec kwadrans daje zapas i nie obciaza bazy.
+# Co ile sprawdzamy, czy coś jest do wysłania. Najkrótszy odstęp między
+# raportami to doba, więc kwadrans daje zapas i nie obciąża bazy.
 ODSTEP_SEKUND = 900
 
 
@@ -39,7 +39,7 @@ def _zwolnij(conn) -> None:
 
 
 def przebieg() -> dict | None:
-    """Jeden obieg. None, gdy robote wykonuje wlasnie inny proces."""
+    """Jeden obieg. None, gdy robotę wykonuje właśnie inny proces."""
     from . import monitoring, raporty
 
     with engine.connect() as conn:
@@ -49,19 +49,19 @@ def przebieg() -> dict | None:
             conn.commit()
             with SessionLocal() as db:
                 wynik = raporty.wyslij_zalegle(db)
-                # Sprzatanie historii monitorowania jedzie tu, a nie we
-                # wlasnej petli: to jedno zapytanie na kwadrans, a osobne
-                # zadanie w tle znaczyloby druga blokade do uzgodnienia.
+                # Sprzątanie historii monitorowania jedzie tu, a nie we
+                # własnej pętli: to jedno zapytanie na kwadrans, a osobne
+                # zadanie w tle znaczyłoby drugą blokadę do uzgodnienia.
                 wynik["monitorowanie"] = monitoring.usun_stara_historie(db)
-                # Synchronizacja kont z AD: co kwadrans, zeby osoba usunieta
-                # z grupy albo wylaczona w AD tracila dostep bez czekania na
-                # wygasniecie sesji.
+                # Synchronizacja kont z AD: co kwadrans, żeby osoba usunięta
+                # z grupy albo wyłączona w AD traciła dostęp bez czekania na
+                # wygaśnięcie sesji.
                 from . import tozsamosc
                 try:
                     wynik["katalogi"] = tozsamosc.synchronizuj_wszystkie(db)
                 except Exception as blad:
                     db.rollback()
-                    log.error("harmonogram: synchronizacja katalogow: %s", blad)
+                    log.error("harmonogram: synchronizacja katalogów: %s", blad)
                 return wynik
         finally:
             _zwolnij(conn)
@@ -75,32 +75,32 @@ async def petla() -> None:
             await asyncio.sleep(ODSTEP_SEKUND)
             wynik = await asyncio.to_thread(przebieg)
             if wynik and wynik["wyslane"]:
-                log.info("harmonogram: wyslano %d raportow", wynik["wyslane"])
+                log.info("harmonogram: wysłano %d raportów", wynik["wyslane"])
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            # Blad jednego obiegu nie moze zatrzymac harmonogramu na zawsze -
-            # inaczej jedna nieudana wysylka wylaczalaby raporty do restartu.
-            log.error("harmonogram: obieg zakonczyl sie bledem: %s", exc)
+            # Błąd jednego obiegu nie może zatrzymać harmonogramu na zawsze -
+            # inaczej jedna nieudana wysyłka wyłączałaby raporty do restartu.
+            log.error("harmonogram: obieg zakończył się błędem: %s", exc)
 
 
-# --- dane o podatnosciach ---------------------------------------------------
+# --- dane o podatnościach ---------------------------------------------------
 #
-# Osobna petla i osobna blokada: pobranie kanalu Debiana (86 MB) i ocen CVSS
-# z NVD (kilka sekund na zapytanie bez klucza) potrafi trwac kilkanascie
-# minut. Pod wspolna blokada wstrzymywaloby to wysylke raportow.
+# Osobna pętla i osobna blokada: pobranie kanału Debiana (86 MB) i ocen CVSS
+# z NVD (kilka sekund na zapytanie bez klucza) potrafi trwać kilkanaście
+# minut. Pod wspólną blokadą wstrzymywałoby to wysyłkę raportów.
 
 KLUCZ_BLOKADY_CVE = 0x434D4356  # "CMCV"
 
-# Co ile sprawdzamy, czy dane sa do odswiezenia. Samo sprawdzenie to dwa
-# zapytania; pobieranie rusza dopiero, gdy dane sa starsze niz cve_refresh_hours.
-# Godzina oznacza tez, ze nieudane pobranie ponawia sie po godzinie, a nie
-# w kolko co kwadrans.
+# Co ile sprawdzamy, czy dane są do odświeżenia. Samo sprawdzenie to dwa
+# zapytania; pobieranie rusza dopiero, gdy dane są starsze niż cve_refresh_hours.
+# Godzina oznacza też, że nieudane pobranie ponawia się po godzinie, a nie
+# w kółko co kwadrans.
 ODSTEP_CVE_SEKUND = 3600
 
 
 def _stan_pobierania(**pola) -> None:
-    """Zapisuje postep w osobnej sesji - panel widzi go od razu."""
+    """Zapisuje postęp w osobnej sesji - panel widzi go od razu."""
     from ..models import CveSyncStatus, utcnow
 
     with SessionLocal() as db:
@@ -117,10 +117,10 @@ def _stan_pobierania(**pola) -> None:
 
 def przebieg_podatnosci(co_ile_godzin: float, klucz_nvd: str = "",
                         kanaly: bool = True, oceny: bool = True) -> dict | None:
-    """Jeden obieg odswiezania danych o podatnosciach.
+    """Jeden obieg odświeżania danych o podatnościach.
 
-    None, gdy robote wykonuje wlasnie inny proces. co_ile_godzin=0 wymusza
-    pobranie wszystkich kanalow.
+    None, gdy robotę wykonuje właśnie inny proces. co_ile_godzin=0 wymusza
+    pobranie wszystkich kanałów.
     """
     from ..models import utcnow
     from . import cve
@@ -147,20 +147,20 @@ def przebieg_podatnosci(co_ile_godzin: float, klucz_nvd: str = "",
                         _stan_pobierania(phase="kanały dystrybucji")
                         wynik["kanaly"] = cve.odswiez(db, do_odswiezenia)
                 if kanaly:
-                    # Katalog slabosci MITRE - raz w miesiacu, do opisow CWE.
+                    # Katalog słabości MITRE - raz w miesiącu, do opisów CWE.
                     _stan_pobierania(phase="katalog słabości CWE")
                     wynik["cwe"] = cve.odswiez_cwe(db)
                 if oceny:
-                    # Oceny z plikow NVD: brakujace z plikow swoich lat, a
-                    # biezace zmiany z pliku ostatnich 8 dni. Niezmieniony
+                    # Oceny z plików NVD: brakujące z plików swoich lat, a
+                    # bieżące zmiany z pliku ostatnich 8 dni. Niezmieniony
                     # plik nie jest pobierany ponownie. API (porcjami po 200)
-                    # zostaje jako zapas, gdy NVD nie wyda plikow.
+                    # zostaje jako zapas, gdy NVD nie wyda plików.
                     _stan_pobierania(phase="wyszukiwanie podatności we flocie")
                     znalezione = cve.cve_we_flocie(db)
                     if znalezione:
                         wynik["oceny"] = cve.oceny_nvd(
                             db, znalezione, klucz_api=klucz_nvd, postep=postep("oceny NVD (pliki)"))
-                    # Ubuntu ocenia swieze CVE szybciej niz NVD i ma wlasny
+                    # Ubuntu ocenia świeże CVE szybciej niż NVD i ma własny
                     # priorytet - pobieramy go dla maszyn z Ubuntu.
                     ubuntu = cve.cve_we_flocie(db, source="ubuntu")
                     if ubuntu:
@@ -195,26 +195,26 @@ def _opis_wyniku(wynik: dict) -> str:
 
 
 def uruchom_w_tle(klucz_nvd: str, kanaly: bool, oceny: bool) -> None:
-    """Start pobierania z panelu - w osobnym watku, zeby nie wisiec na HTTP."""
+    """Start pobierania z panelu - w osobnym wątku, żeby nie wisieć na HTTP."""
     import threading
 
     def praca():
         try:
             przebieg_podatnosci(0 if kanaly else 10**6, klucz_nvd, kanaly=kanaly, oceny=oceny)
         except Exception as exc:
-            log.error("podatnosci: pobieranie z panelu zakonczylo sie bledem: %s", exc)
+            log.error("podatności: pobieranie z panelu zakończyło się błędem: %s", exc)
 
     threading.Thread(target=praca, name="cmdb-podatnosci", daemon=True).start()
 
 
 async def petla_podatnosci() -> None:
-    """Zadanie w tle: dane o podatnosciach odswiezaja sie same."""
+    """Zadanie w tle: dane o podatnościach odświeżają się same."""
     from ..config import get_settings
 
     while True:
         try:
-            # Pierwszy obieg krotko po starcie, a nie po godzinie - swiezo
-            # postawiony serwer ma od razu pobrac dane, zamiast czekac.
+            # Pierwszy obieg krótko po starcie, a nie po godzinie - świeżo
+            # postawiony serwer ma od razu pobrać dane, zamiast czekać.
             await asyncio.sleep(120)
             ustawienia = get_settings()
             if ustawienia.cve_refresh_hours > 0:
@@ -222,9 +222,9 @@ async def petla_podatnosci() -> None:
                     przebieg_podatnosci, ustawienia.cve_refresh_hours, ustawienia.nvd_api_key
                 )
                 if wynik and (wynik["kanaly"] or (wynik["oceny"] or {}).get("pobrane")):
-                    log.info("podatnosci: kanaly %s, oceny %s", wynik["kanaly"], wynik["oceny"])
+                    log.info("podatności: kanały %s, oceny %s", wynik["kanaly"], wynik["oceny"])
             await asyncio.sleep(ODSTEP_CVE_SEKUND - 120)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            log.error("podatnosci: obieg zakonczyl sie bledem: %s", exc)
+            log.error("podatności: obieg zakończył się błędem: %s", exc)

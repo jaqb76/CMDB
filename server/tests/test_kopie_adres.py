@@ -1,8 +1,8 @@
 """Adres bazy dla pg_dump czytany tak samo jak przez aplikacje.
 
 Osobno od test_kopie.py, bo nie potrzebuje klienta PostgreSQL - sprawdza
-tylko rozbior adresu, na ktorym kopia wykladala sie przy hasle ze znakami
-specjalnymi, choc portal laczyl sie z baza bez klopotu.
+tylko rozbiór adresu, na którym kopia wykładała się przy haśle ze znakami
+specjalnymi, choć portal łączył się z bazą bez kłopotu.
 """
 from __future__ import annotations
 

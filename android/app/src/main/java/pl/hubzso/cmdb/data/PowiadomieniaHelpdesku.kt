@@ -27,22 +27,22 @@ import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 /**
- * Powiadomienia o nowych zgloszeniach i nowych wiadomosciach od klientow.
+ * Powiadomienia o nowych zgłoszeniach i nowych wiadomościach od klientów.
  *
- * Serwer nie ma kanalu push (Firebase), wiec telefon sam pyta o liste
- * zgloszen: w tle co 15 minut (najkrotszy odstep, na jaki pozwala Android),
- * a przy otwartej aplikacji co minute. Porownuje ja z tym, co widzial
- * poprzednio, i powiadamia tylko o roznicach.
+ * Serwer nie ma kanału push (Firebase), więc telefon sam pyta o listę
+ * zgłoszeń: w tle co 15 minut (najkrótszy odstęp, na jaki pozwala Android),
+ * a przy otwartej aplikacji co minutę. Porównuje ją z tym, co widział
+ * poprzednio, i powiadamia tylko o różnicach.
  *
- * Powiadamiamy o dwoch rzeczach:
- *  - nowe zgloszenie - numeru nie bylo na poprzedniej liscie,
- *  - nowa wiadomosc od klienta - zgloszenie "czeka" (ostatnie slowo nalezy
- *    do klienta) i jego aktywnosc jest nowsza niz przy poprzednim sprawdzeniu.
- * Odpowiedzi technikow i zmiany statusu nie dzwonia - technik wie, co sam
- * zrobil, a o pracy kolegow nie musi byc budzony.
+ * Powiadamiamy o dwóch rzeczach:
+ *  - nowe zgłoszenie - numeru nie było na poprzedniej liście,
+ *  - nowa wiadomość od klienta - zgłoszenie "czeka" (ostatnie słowo należy
+ *    do klienta) i jego aktywność jest nowsza niż przy poprzednim sprawdzeniu.
+ * Odpowiedzi techników i zmiany statusu nie dzwonią - technik wie, co sam
+ * zrobił, a o pracy kolegów nie musi być budzony.
  *
- * Pierwsze sprawdzenie na danym koncie tylko zapamietuje stan: po instalacji
- * nie chcemy kilkudziesieciu powiadomien o starych sprawach.
+ * Pierwsze sprawdzenie na danym koncie tylko zapamiętuje stan: po instalacji
+ * nie chcemy kilkudziesięciu powiadomień o starych sprawach.
  */
 object PowiadomieniaHelpdesku {
     const val KANAL = "helpdesk"
@@ -54,11 +54,11 @@ object PowiadomieniaHelpdesku {
     private const val ZNANE = "znane"
     private const val LIMIT_ZNANYCH = 500
 
-    // Worker i petla w aplikacji moga trafic na siebie - stan czytamy
+    // Worker i pętla w aplikacji mogą trafić na siebie - stan czytamy
     // i zapisujemy po jednym.
     private val blokada = Mutex()
 
-    /** Wlacza sprawdzanie w tle. Wolane po zalogowaniu; powtorne wolanie nic nie psuje. */
+    /** Włącza sprawdzanie w tle. Wołane po zalogowaniu; powtórne wolanie nic nie psuje. */
     fun wlacz(context: Context) {
         utworzKanal(context)
         val praca = PeriodicWorkRequestBuilder<SprawdzanieHelpdesku>(15, TimeUnit.MINUTES)
@@ -75,8 +75,8 @@ object PowiadomieniaHelpdesku {
     }
 
     /**
-     * Jedno sprawdzenie. Zwraca liczbe wyslanych powiadomien albo null, gdy
-     * nie dalo sie sprawdzic (brak sesji, brak helpdesku, blad sieci).
+     * Jedno sprawdzenie. Zwraca liczbę wysłanych powiadomień albo null, gdy
+     * nie dało się sprawdzić (brak sesji, brak helpdesku, błąd sieci).
      */
     suspend fun sprawdz(context: Context): Int? = blokada.withLock {
         val session = SessionStore(context.applicationContext)
@@ -84,7 +84,7 @@ object PowiadomieniaHelpdesku {
         val serwer = session.serverUrl
         if (serwer.isNullOrBlank() || session.token.isNullOrBlank()) return@withLock null
         val fabryka = ApiFactory(session).apply { tenantSlug = session.tenantSlug }
-        // Wygasly token (np. godzinny token przy logowaniu palcem) konczy sie
+        // Wygasły token (np. godzinny token przy logowaniu palcem) kończy się
         // tu cichym null - poprosimy o palec dopiero przy otwarciu aplikacji.
         val lista = runCatching {
             val api = fabryka.create(serwer)
@@ -102,8 +102,8 @@ object PowiadomieniaHelpdesku {
         nowosci.forEach { pokaz(context, it) }
 
         val najnowszy = (lista.mapNotNull { chwila(it.lastActivity) } + listOfNotNull(znacznik)).maxOrNull()
-        // Zbior znanych rosnie o numery z listy; przycinamy go, bo lista
-        // przychodzi posortowana od najswiezszych, a stare numery nie wroca.
+        // Zbiór znanych rośnie o numery z listy; przycinamy go, bo lista
+        // przychodzi posortowana od najświeższych, a stare numery nie wrócą.
         val noweZnane = (lista.map { it.id } + znane).distinct().take(LIMIT_ZNANYCH).toSet()
         prefs.edit()
             .putString(KONTO, konto)
@@ -153,7 +153,7 @@ object PowiadomieniaHelpdesku {
 
 internal data class Nowosc(val ticket: Ticket, val nowe: Boolean)
 
-/** Co z listy zgloszen jest nowe od poprzedniego sprawdzenia. Czysta funkcja - do testow. */
+/** Co z listy zgłoszeń jest nowe od poprzedniego sprawdzenia. Czysta funkcja - do testów. */
 internal fun wybierzNowosci(lista: List<Ticket>, znacznik: Instant?, znane: Set<String>): List<Nowosc> =
     lista.mapNotNull { zgloszenie ->
         val kiedy = chwila(zgloszenie.lastActivity) ?: chwila(zgloszenie.createdAt)
@@ -169,7 +169,7 @@ internal fun wybierzNowosci(lista: List<Ticket>, znacznik: Instant?, znane: Set<
 class SprawdzanieHelpdesku(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         PowiadomieniaHelpdesku.sprawdz(applicationContext)
-        // Nieudane sprawdzenie nie jest bledem pracy - nastepne za 15 minut.
+        // Nieudane sprawdzenie nie jest błędem pracy - następne za 15 minut.
         return Result.success()
     }
 }

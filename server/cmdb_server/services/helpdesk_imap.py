@@ -1,16 +1,16 @@
 """Odbieranie poczty helpdesku przez IMAP.
 
-Jeden obieg to: polacz, wez nieprzeczytane, przerob kazda wiadomosc osobno,
-oznacz ja jako obsluzona. Kazda wiadomosc dostaje wlasna transakcje - awaria
-przy dziesiatej nie moze cofnac dziewieciu wczesniejszych zgloszen.
+Jeden obieg to: połącz, weź nieprzeczytane, przerób każda wiadomość osobno,
+oznacz ją jako obsłużona. Każda wiadomość dostaje własną transakcję - awaria
+przy dziesiątej nie może cofnąć dziewięciu wcześniejszych zgłoszeń.
 
-Wiadomosci nie kasujemy nigdy. Helpdesk czyta cudza skrzynke i jedyne, co
+Wiadomości nie kasujemy nigdy. Helpdesk czyta cudzą skrzynkę i jedyne, co
 w niej zmienia, to znacznik "przeczytana" albo przeniesienie do folderu -
 obie rzeczy odwracalne.
 
-Serwer produkcyjny dziala w kilku procesach roboczych i kazdy uruchamia ten
-sam kod, wiec obieg bierze blokade doradcza Postgresa: bez niej dwa procesy
-pobralyby te sama wiadomosc i zalozyly dwa zgloszenia.
+Serwer produkcyjny działa w kilku procesach roboczych i każdy uruchamia ten
+sam kod, więc obieg bierze blokadę doradcza Postgresa: bez niej dwa procesy
+pobrałyby te sama wiadomość i założyły dwa zgłoszenia.
 """
 from __future__ import annotations
 
@@ -28,18 +28,18 @@ from . import helpdesk_poczta as poczta
 
 log = logging.getLogger(__name__)
 
-# Inna niz blokada schematu i niz blokada raportow - te trzy rzeczy nie moga
-# sie nawzajem blokowac.
+# Inna niż blokada schematu i niż blokada raportów - te trzy rzeczy nie mogą
+# się nawzajem blokować.
 KLUCZ_BLOKADY = 0x434D4448  # "CMDH"
 
 LIMIT_SEKUND = 60
-# Ile wiadomosci bierzemy w jednym obiegu. Skrzynka po tygodniu przestoju ma
-# ich tysiace, a obieg ma sie skonczyc, zanim ruszy nastepny.
+# Ile wiadomości bierzemy w jednym obiegu. Skrzynka po tygodniu przestoju ma
+# ich tysiące, a obieg ma się skończyć, zanim ruszy następny.
 LIMIT_WIADOMOSCI = 200
 
 
 class BladOdbioru(RuntimeError):
-    """Nie udalo sie pobrac poczty."""
+    """Nie udało się pobrać poczty."""
 
 
 def ustawienia(db: Session) -> HelpdeskUstawienia | None:
@@ -75,10 +75,10 @@ def _zaloguj(polaczenie, konfiguracja: HelpdeskUstawienia):
 
 
 def _obsluz(polaczenie, konfiguracja: HelpdeskUstawienia, identyfikator: bytes) -> None:
-    """Znaczy wiadomosc jako obsluzona - zgodnie z ustawieniem skrzynki.
+    """Znaczy wiadomość jako obsłużona - zgodnie z ustawieniem skrzynki.
 
-    Robimy to PO zapisaniu wiadomosci w bazie. Odwrotna kolejnosc gubilaby
-    zgloszenia przy awarii miedzy jednym a drugim: wiadomosc przeczytana,
+    Robimy to PO zapisaniu wiadomości w bazie. Odwrotna kolejność gubiłaby
+    zgłoszenia przy awarii między jednym a drugim: wiadomość przeczytana,
     a nigdzie jej nie ma.
     """
     if konfiguracja.imap_po_pobraniu == "nic":
@@ -92,7 +92,7 @@ def _obsluz(polaczenie, konfiguracja: HelpdeskUstawienia, identyfikator: bytes) 
 
 
 def pobierz(db: Session) -> dict:
-    """Jeden obieg pobierania. Zwraca licznik tego, co zrobil."""
+    """Jeden obieg pobierania. Zwraca licznik tego, co zrobił."""
     konfiguracja = ustawienia(db)
     if konfiguracja is None:
         return {"pominiete": "skrzynka helpdesku nie jest skonfigurowana"}
@@ -116,7 +116,7 @@ def pobierz(db: Session) -> dict:
         for identyfikator in identyfikatory:
             stan, tresc = polaczenie.fetch(identyfikator, "(RFC822)")
             if stan != "OK" or not tresc or not isinstance(tresc[0], tuple):
-                log.warning("helpdesk: nie udalo sie pobrac wiadomosci %s", identyfikator)
+                log.warning("helpdesk: nie udało się pobrać wiadomości %s", identyfikator)
                 continue
 
             wiadomosc = poczta.przeczytaj(tresc[0][1])
@@ -130,11 +130,11 @@ def pobierz(db: Session) -> dict:
                     helpdesk_wysylka.wyslij_potwierdzenie(db, kwalifikacja.zgloszenie)
                 db.commit()
             except Exception:
-                # Jedna wadliwa wiadomosc nie moze zatrzymac skrzynki: cofamy
-                # ja, zostawiamy nieprzeczytana i idziemy dalej. Wroci
-                # w nastepnym obiegu, a w dzienniku zostaje slad.
+                # Jedna wadliwa wiadomość nie może zatrzymać skrzynki: cofamy
+                # ją, zostawiamy nieprzeczytana i idziemy dalej. Wróci
+                # w następnym obiegu, a w dzienniku zostaje ślad.
                 db.rollback()
-                log.exception("helpdesk: wiadomosc %s nie zostala przyjeta", wiadomosc.message_id)
+                log.exception("helpdesk: wiadomość %s nie została przyjęta", wiadomosc.message_id)
                 continue
 
             wynik["pobrane"] += 1
@@ -148,9 +148,9 @@ def pobierz(db: Session) -> dict:
             try:
                 _obsluz(polaczenie, konfiguracja, identyfikator)
             except (imaplib.IMAP4.error, OSError) as blad:
-                # Wiadomosc jest juz w bazie; nieoznaczona wroci w kolejnym
+                # Wiadomość jest już w bazie; nieoznaczona wróci w kolejnym
                 # obiegu i zostanie rozpoznana jako duplikat po Message-ID.
-                log.warning("helpdesk: nie oznaczylem wiadomosci %s: %s", identyfikator, blad)
+                log.warning("helpdesk: nie oznaczyłem wiadomości %s: %s", identyfikator, blad)
     except (imaplib.IMAP4.error, OSError, ssl.SSLError, BladOdbioru) as blad:
         return _zapisz_blad(db, konfiguracja, f"{type(blad).__name__}: {blad}")
     finally:
@@ -167,7 +167,7 @@ def pobierz(db: Session) -> dict:
     konfiguracja.ostatni_blad = None
     db.commit()
     if wynik["pobrane"]:
-        log.info("helpdesk: pobrano %d wiadomosci %s", wynik["pobrane"], wynik)
+        log.info("helpdesk: pobrano %d wiadomości %s", wynik["pobrane"], wynik)
     return wynik
 
 
@@ -178,22 +178,22 @@ def _teraz():
 
 
 def _zapisz_blad(db: Session, konfiguracja: HelpdeskUstawienia, opis: str) -> dict:
-    """Blad ma byc widoczny w panelu, a nie tylko w dzienniku.
+    """Błąd ma być widoczny w panelu, a nie tylko w dzienniku.
 
-    Skrzynka, ktora przestala sie logowac, wyglada z panelu identycznie jak
-    skrzynka, do ktorej nikt nie napisal - i to jest najgorszy rodzaj awarii
+    Skrzynka, która przestała się logować, wygląda z panelu identycznie jak
+    skrzynka, do której nikt nie napisał - i to jest najgorszy rodzaj awarii
     helpdesku: cichy.
     """
     konfiguracja.ostatni_blad = opis[:2000]
     db.commit()
-    log.error("helpdesk: odbior poczty nie powiodl sie: %s", opis)
+    log.error("helpdesk: odbiór poczty nie powiódł się: %s", opis)
     return {"blad": opis}
 
 
 # --- obieg w tle ------------------------------------------------------------
 
 def przebieg() -> dict | None:
-    """Jeden obieg z blokada. None, gdy poczte odbiera wlasnie inny proces."""
+    """Jeden obieg z blokadą. None, gdy pocztę odbiera właśnie inny proces."""
     with engine.connect() as polaczenie:
         przejete = bool(polaczenie.execute(
             text("SELECT pg_try_advisory_lock(:klucz)"), {"klucz": KLUCZ_BLOKADY}
@@ -212,7 +212,7 @@ def przebieg() -> dict | None:
 
 
 def odstep_sekund() -> int:
-    """Co ile sprawdzac skrzynke. Ustawienie firmy, z rozsadnym dolnym progiem."""
+    """Co ile sprawdzać skrzynkę. Ustawienie firmy, z rozsądnym dolnym progiem."""
     with SessionLocal() as db:
         konfiguracja = db.get(HelpdeskUstawienia, "helpdesk")
         if konfiguracja is None:
@@ -229,7 +229,7 @@ async def petla() -> None:
         except asyncio.CancelledError:
             raise
         except Exception:
-            # Petla ma przezyc kazdy blad: helpdesk bez odbioru poczty
-            # przestaje byc helpdeskiem.
-            log.exception("helpdesk: obieg odbioru poczty przerwany bledem")
+            # Pętla ma przeżyć każdy błąd: helpdesk bez odbioru poczty
+            # przestaje być helpdeskiem.
+            log.exception("helpdesk: obieg odbioru poczty przerwany błędem")
             await asyncio.sleep(60)

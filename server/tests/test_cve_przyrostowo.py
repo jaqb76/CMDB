@@ -1,5 +1,5 @@
-"""Odswiezanie bez powtarzania pracy: kanaly pobierane warunkowo (ETag)
-i oceny CVSS z plikow NVD zamiast zapytan po jednym CVE."""
+"""Odświeżanie bez powtarzania pracy: kanały pobierane warunkowo (ETag)
+i oceny CVSS z plików NVD zamiast zapytań po jednym CVE."""
 from __future__ import annotations
 
 import bz2
@@ -32,7 +32,7 @@ class _Odpowiedz:
 
 
 class _Serwer:
-    """Udaje serwer plikow: ETag zalezy od tresci, If-None-Match daje 304."""
+    """Udaje serwer plików: ETag zależy od treści, If-None-Match daje 304."""
 
     def __init__(self, pliki: dict[str, bytes]):
         self.pliki = pliki
@@ -63,7 +63,7 @@ def _liczba_rhel(db) -> int:
         CveEntry.source == "rhel")).scalar_one()
 
 
-# --- kanaly dystrybucji -----------------------------------------------------
+# --- kanały dystrybucji -----------------------------------------------------
 
 def test_niezmieniony_kanal_nie_jest_pobierany_ani_przepisywany(serwer, monkeypatch):
     s = serwer({"rhel-9.oval.xml.bz2": bz2.compress(OVAL.encode())})
@@ -76,7 +76,7 @@ def test_niezmieniony_kanal_nie_jest_pobierany_ani_przepisywany(serwer, monkeypa
     with SessionLocal() as db:
         wynik = cve.odswiez(db, {"rhel": {"9"}})
         stan = db.execute(select(CveFeed).where(CveFeed.source == "rhel")).scalar_one()
-        assert _liczba_rhel(db) == przed, "wpisy zostaja"
+        assert _liczba_rhel(db) == przed, "wpisy zostają"
     assert wynik["rhel/9"] == "bez zmian"
     assert czytane == [], "plik bez zmian nie jest czytany"
     assert s.zapytania[1][1] is not None, "drugie zapytanie jest warunkowe"
@@ -96,8 +96,8 @@ def test_zmieniony_kanal_jest_pobierany_od_nowa(serwer):
 
 
 def test_nowa_wersja_odczytu_wymusza_pelne_pobranie(serwer, monkeypatch):
-    """Zmiana odczytu (np. poprawki linii RHEL) musi objac dane, ktore
-    u dostawcy sie nie zmienily - inaczej czekalaby na jego nastepna zmiane."""
+    """Zmiana odczytu (np. poprawki linii RHEL) musi objąć dane, które
+    u dostawcy się nie zmieniły - inaczej czekałaby na jego następną zmianę."""
     s = serwer({"rhel-9.oval.xml.bz2": bz2.compress(OVAL.encode())})
     with SessionLocal() as db:
         cve.odswiez(db, {"rhel": {"9"}})
@@ -115,7 +115,7 @@ def test_plik_wspolny_dla_wydan_pobierany_w_calosci_dla_nowego_wydania(serwer):
     assert s.zapytania[1][1] is None, "noble nie ma jeszcze danych - bez warunku"
 
 
-# --- czytanie plikow NVD ----------------------------------------------------
+# --- czytanie plików NVD ----------------------------------------------------
 
 def _pozycja(numer: str, ocena: float | None = 7.5) -> dict:
     metryki = {"cvssMetricV31": [{"cvssData": {
@@ -156,14 +156,14 @@ def test_oceny_z_plikow_lat_i_pliku_zmian(serwer):
         oceny = {o.cve: o for o in db.execute(select(CveScore)).scalars()}
 
     assert sorted(wynik["pliki"]) == ["2023", "2024", "modified"]
-    # Plik zmian jest pozniej i podnosi ocene.
+    # Plik zmian jest później i podnosi ocenę.
     assert oceny["CVE-2024-0001"].base_score == 9.8 and oceny["CVE-2024-0001"].found
     assert oceny["CVE-2024-0001"].summary == "opis CVE-2024-0001"
     assert not oceny["CVE-2023-0001"].found, "znany, ale jeszcze bez oceny"
     assert not oceny["CVE-2024-0002"].found, "brak w pliku swojego roku"
     assert "CVE-2024-9999" not in oceny, "spoza floty nie zapisujemy"
 
-    # Drugi obieg: lata sa juz obsluzone, plik zmian sie nie zmienil.
+    # Drugi obieg: lata są już obsłużone, plik zmian się nie zmienił.
     s.zapytania.clear()
     with SessionLocal() as db:
         wynik = cve.oceny_z_plikow_nvd(db, flota)

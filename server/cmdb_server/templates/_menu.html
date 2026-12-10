@@ -1,13 +1,13 @@
-{# Wspolne klocki menu nowego ukladu - portal firmowy i panel administratora.
-   Import "with context", bo makra czytaja ciasteczka z request i konto z user. #}
+{# Wspólne klocki menu nowego układu - portal firmowy i panel administratora.
+   Import "with context", bo makra czytają ciasteczka z request i konto z user. #}
 
 {#
-  Zwijana grupa pozycji menu. Zwiniete grupy pamieta ciasteczko
-  cmdb_menu_zwiniete (klucze rozdzielone kropka), wiec serwer od razu rysuje
+  Zwijana grupa pozycji menu. Zwinięte grupy pamięta ciasteczko
+  cmdb_menu_zwiniete (klucze rozdzielone kropka), więc serwer od razu rysuje
   menu w tym samym stanie - bez rozwijania po wczytaniu skryptu. Grupa
-  z aktywna pozycja jest zawsze otwarta: zwiniecie nie moze schowac miejsca,
-  w ktorym akurat jestesmy. Aktywnosc poznajemy po wyrenderowanej tresci
-  grupy, zeby nie powtarzac tu warunkow z makra akt().
+  z aktywną pozycją jest zawsze otwarta: zwiniecie nie może schować miejsca,
+  w którym akurat jesteśmy. Aktywność poznajemy po wyrenderowanej treści
+  grupy, żeby nie powtarzać tu warunków z makra akt().
 #}
 {% macro grupa(klucz, etykieta) -%}
 {%- set tresc = caller() -%}
@@ -23,10 +23,10 @@
 {%- endmacro %}
 
 {#
-  Menu konta w gornym pasku: konto, pomoc, zmiana ukladu i wylogowanie.
-  Zwykly <details>, wiec otwiera sie takze bez skryptu; skrypt doklada tylko
+  Menu konta w górnym pasku: konto, pomoc, zmiana układu i wylogowanie.
+  Zwykły <details>, więc otwiera się także bez skryptu; skrypt dokłada tylko
   zamykanie klikiem obok i klawiszem Esc. Adres e-mail w przycisku znika na
-  wezszym ekranie, inicjal zostaje - droga do "Moje konto" jest zawsze.
+  węższym ekranie, inicjał zostaje - droga do "Moje konto" jest zawsze.
 #}
 {% macro konto_menu() -%}
 <details class="konto-menu" data-konto-menu>

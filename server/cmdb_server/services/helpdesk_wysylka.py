@@ -1,13 +1,13 @@
-"""Wysylka helpdesku: odpowiedzi do klienta i potwierdzenia przyjecia.
+"""Wysyłka helpdesku: odpowiedzi do klienta i potwierdzenia przyjęcia.
 
-Wychodzi wszystko z jednej skrzynki - tej samej, ktora odbiera - wiec
-odpowiedz klienta wraca tam, skad wyszla, i trafia do swojego zgloszenia.
-Za watkowanie odpowiadaja naglowki: zapisujemy Message-ID kazdej wyslanej
-wiadomosci, bo klient przysle go z powrotem w In-Reply-To.
+Wychodzi wszystko z jednej skrzynki - tej samej, która odbiera - więc
+odpowiedź klienta wraca tam, skąd wyszła, i trafia do swojego zgłoszenia.
+Za wątkowanie odpowiadają nagłówki: zapisujemy Message-ID każdej wysłanej
+wiadomości, bo klient przyśle go z powrotem w In-Reply-To.
 
-Modul rozni sie od services/poczta.py adresatem i wlascicielem skrzynki:
-tamten wysyla raporty firmy jej wlasnym serwerem, ten pisze do klientow
-z adresu helpdesku. Wspolne jest tylko szyfrowanie hasla (services/sekrety).
+Moduł różni się od services/poczta.py adresatem i właścicielem skrzynki:
+tamten wysyła raporty firmy jej własnym serwerem, ten pisze do klientów
+z adresu helpdesku. Wspólne jest tylko szyfrowanie hasła (services/sekrety).
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ log = logging.getLogger(__name__)
 
 LIMIT_SEKUND = 30
 
-# Te teksty czyta klient, wiec z ogonkami. Operator moze je nadpisac w ustawieniach.
+# Te teksty czyta klient, więc z ogonkami. Operator może je nadpisać w ustawieniach.
 DOMYSLNE_POTWIERDZENIE = (
     "Dzień dobry,\n\n"
     "przyjęliśmy zgłoszenie {numer} - „{temat}”.\n"
@@ -59,8 +59,8 @@ DOMYSLNE_PRZENIESIENIE = (
     "Sprawa ma teraz numer {numer}. Dalszą korespondencję w tej sprawie prowadzi {firma}.\n"
 )
 
-# Poczatek historii doklejonej przez program pocztowy klienta. Od tego miejsca
-# tresc jest kopia wczesniejszych wiadomosci, ktore i tak sa w watku.
+# Początek historii doklejonej przez program pocztowy klienta. Od tego miejsca
+# treść jest kopia wcześniejszych wiadomości, które i tak są w wątku.
 _POCZATEK_HISTORII = (
     re.compile(r"^\s*>"),
     re.compile(r"^\s*(W dniu|Dnia|On)\b.*(napisał|napisała|wrote)", re.IGNORECASE),
@@ -72,7 +72,7 @@ _NAGLOWEK_DATY = re.compile(r"^\s*(Sent|Wysłano|Date|Data):\s", re.IGNORECASE)
 
 
 class BladWysylki(RuntimeError):
-    """Nie udalo sie wyslac wiadomosci."""
+    """Nie udało się wysłać wiadomości."""
 
 
 def ustawienia(db: Session) -> HelpdeskUstawienia | None:
@@ -96,10 +96,10 @@ def _polaczenie(konfiguracja: HelpdeskUstawienia):
 
 
 def temat_odpowiedzi(zgloszenie: Zgloszenie) -> str:
-    """Temat z numerem zgloszenia - to po nim wraca odpowiedz bez naglowkow.
+    """Temat z numerem zgłoszenia - to po nim wraca odpowiedź bez nagłówków.
 
-    Znacznika nie dublujemy: temat, w ktorym numer juz jest, przechodzi bez
-    zmian, inaczej po kilku turach wygladalby jak "Re: [BON-1] Re: [BON-1] ...".
+    Znacznika nie dublujemy: temat, w którym numer już jest, przechodzi bez
+    zmian, inaczej po kilku turach wyglądałby jak "Re: [BON-1] Re: [BON-1] ...".
     """
     if helpdesk.rozpoznaj_numer(zgloszenie.temat) == zgloszenie.numer_pelny:
         podstawa = zgloszenie.temat
@@ -109,15 +109,15 @@ def temat_odpowiedzi(zgloszenie: Zgloszenie) -> str:
 
 
 def adresaci(db: Session, zgloszenie: Zgloszenie, konfiguracja: HelpdeskUstawienia):
-    """Do kogo idzie odpowiedz: zglaszajacy plus kopia z jego ostatniego maila.
+    """Do kogo idzie odpowiedź: zgłaszający plus kopia z jego ostatniego maila.
 
-    Klient czesto pisze z przelozonym w DW i odpowiedz ma trafic do tych samych
-    osob - polowa rozmowy prowadzona bez nich konczy sie pytaniem "a co z tym
-    zgloszeniem". Bierzemy kopie z OSTATNIEJ wiadomosci klienta, bo lista
-    zmienia sie w trakcie sprawy.
+    Klient często pisze z przełożonym w DW i odpowiedź ma trafić do tych samych
+    osób - połowa rozmowy prowadzona bez nich kończy się pytaniem "a co z tym
+    zgłoszeniem". Bierzemy kopie z OSTATNIEJ wiadomości klienta, bo lista
+    zmienia się w trakcie sprawy.
 
-    Z kopii wypada adres helpdesku (wroci do nas wlasna wiadomosc) i sam
-    zglaszajacy (dostalby ja dwa razy).
+    Z kopii wypada adres helpdesku (wróci do nas własna wiadomość) i sam
+    zgłaszający (dostałby ją dwa razy).
     """
     if not zgloszenie.zglaszajacy_email:
         raise BladWysylki("Wskaż kontakt w nowej firmie przed wysłaniem odpowiedzi.")
@@ -138,22 +138,22 @@ def adresaci(db: Session, zgloszenie: Zgloszenie, konfiguracja: HelpdeskUstawien
 
 
 def bez_historii(tresc: str) -> str:
-    """Sama nowa czesc wiadomosci, bez cytowanej przez klienta historii."""
+    """Sama nowa część wiadomości, bez cytowanej przez klienta historii."""
     linie = (tresc or "").splitlines()
     for i, linia in enumerate(linie):
         if any(wzor.match(linia) for wzor in _POCZATEK_HISTORII):
             return "\n".join(linie[:i]).rstrip()
-        # Outlook zaczyna historie blokiem "Od: / Wysłano:" bez znacznikow.
+        # Outlook zaczyna historie blokiem "Od: / Wysłano:" bez znaczników.
         if _NAGLOWEK_OD.match(linia) and any(_NAGLOWEK_DATY.match(l) for l in linie[i + 1:i + 4]):
             return "\n".join(linie[:i]).rstrip()
     return "\n".join(linie).rstrip()
 
 
 def cytat(wpis: WpisZgloszenia | None) -> str:
-    """Wiadomosc, na ktora odpowiadamy, w postaci cytatu pod odpowiedzia.
+    """Wiadomość, na którą odpowiadamy, w postaci cytatu pod odpowiedzią.
 
-    Tylko ta jedna: pelna historia jest w zgloszeniu, a w mailu robilaby
-    z kazdej odpowiedzi coraz dluzszy stos kopii.
+    Tylko ta jedna: pełna historia jest w zgłoszeniu, a w mailu robiłaby
+    z każdej odpowiedzi coraz dłuższy stos kopii.
     """
     if wpis is None:
         return ""
@@ -180,9 +180,9 @@ def _stopka(konfiguracja: HelpdeskUstawienia, tresc: str) -> str:
 
 def _wyslij(konfiguracja: HelpdeskUstawienia, wiadomosc: EmailMessage) -> None:
     haslo = sekrety.odszyfruj(konfiguracja.smtp_haslo_szyfr)
-    # Sprawdzamy PRZED polaczeniem: niedostepny serwer przykrylby prawdziwa
-    # przyczyne bledem sieci, a nieczytelne haslo znaczy zwykle, ze zmienil
-    # sie CMDB_SECRET_KEY.
+    # Sprawdzamy PRZED połączeniem: niedostępny serwer przykryłby prawdziwa
+    # przyczynę błędem sieci, a nieczytelne hasło znaczy zwykle, że zmienił
+    # się CMDB_SECRET_KEY.
     if konfiguracja.smtp_uzytkownik and konfiguracja.smtp_haslo_szyfr and not haslo:
         raise BladWysylki("nie mogę odczytać zapisanego hasła SMTP - wpisz je ponownie")
 
@@ -198,13 +198,13 @@ def _wyslij(konfiguracja: HelpdeskUstawienia, wiadomosc: EmailMessage) -> None:
 def _dolacz_pliki(db: Session, wpis: WpisZgloszenia, wiadomosc: EmailMessage) -> None:
     """Dokleja do maila pliki zapisane przy tym wpisie.
 
-    Zalacznik odpowiedzi ma wyjsc razem z nia - inaczej technik wysylalby
-    "w zalaczeniu instrukcja" bez instrukcji, a w watku wygladaloby to na
-    wyslane. Bledu odczytu nie przemilczamy: przerywamy PRZED polaczeniem,
-    wiec wpis zostaje w watku z opisem bledu i da sie go powtorzyc.
+    Załącznik odpowiedzi ma wyjść razem z nią - inaczej technik wysyłałby
+    "w załączeniu instrukcja" bez instrukcji, a w wątku wyglądałoby to na
+    wysłane. Błędu odczytu nie przemilczamy: przerywamy PRZED połączeniem,
+    więc wpis zostaje w wątku z opisem błędu i da się go powtórzyć.
 
-    Import modulu poczty jest tutaj, a nie na gorze pliku, bo tamten modul
-    importuje ten - a katalog zalacznikow potrzebny jest tylko w tym miejscu.
+    Import modułu poczty jest tutaj, a nie na górze pliku, bo tamten moduł
+    importuje ten - a katalog załączników potrzebny jest tylko w tym miejscu.
     """
     from . import helpdesk_poczta as poczta
 
@@ -221,7 +221,7 @@ def _dolacz_pliki(db: Session, wpis: WpisZgloszenia, wiadomosc: EmailMessage) ->
             raise BladWysylki(
                 f"nie mogę odczytać załącznika {zalacznik.nazwa}: {blad}"
             ) from blad
-        # Typ deklaruje nadawca pliku, wiec moze byc bylejaki. Do naglowka
+        # Typ deklaruje nadawca pliku, więc może być byle jaki. Do nagłówka
         # wpuszczamy go tylko w postaci "cos/cos"; reszta idzie jako zwykle
         # bajty do zapisania.
         typ = (zalacznik.typ_mime or "").split(";")[0].strip().lower()
@@ -234,11 +234,11 @@ def _dolacz_pliki(db: Session, wpis: WpisZgloszenia, wiadomosc: EmailMessage) ->
 
 
 def wyslij_wpis(db: Session, zgloszenie: Zgloszenie, wpis: WpisZgloszenia) -> None:
-    """Wysyla wpis rodzaju "do klienta" i odnotowuje wynik przy nim.
+    """Wysyła wpis rodzaju "do klienta" i odnotowuje wynik przy nim.
 
-    Komentarz wewnetrzny nie ma prawa tu trafic - i nie polegamy na tym, ze
-    kazdy widok o tym pamieta: rodzaj wpisu sprawdzamy tutaj, w jedynym
-    miejscu, przez ktore tresc wychodzi na zewnatrz.
+    Komentarz wewnętrzny nie ma prawa tu trafić - i nie polegamy na tym, że
+    każdy widok o tym pamięta: rodzaj wpisu sprawdzamy tutaj, w jedynym
+    miejscu, przez które treść wychodzi na zewnątrz.
     """
     if wpis.rodzaj != WPIS_DO_KLIENTA:
         raise BladWysylki(f"wpis rodzaju '{wpis.rodzaj}' nie wychodzi do klienta")
@@ -260,9 +260,9 @@ def wyslij_wpis(db: Session, zgloszenie: Zgloszenie, wpis: WpisZgloszenia) -> No
     wiadomosc["To"] = ", ".join(do)
     if dw:
         wiadomosc["Cc"] = ", ".join(dw)
-    # Wlasny Message-ID zapisujemy przy wpisie: klient odpowie na te wiadomosc
-    # i przysle go z powrotem w In-Reply-To - to jest najpewniejsza droga
-    # powrotu do tego zgloszenia.
+    # Własny Message-ID zapisujemy przy wpisie: klient odpowie na te wiadomość
+    # i przyśle go z powrotem w In-Reply-To - to jest najpewniejsza droga
+    # powrotu do tego zgłoszenia.
     wiadomosc["Message-ID"] = make_msgid(domain=helpdesk.domena_adresu(konfiguracja.nadawca) or None)
     if ostatnia is not None and ostatnia.message_id:
         wiadomosc["In-Reply-To"] = ostatnia.message_id
@@ -271,16 +271,16 @@ def wyslij_wpis(db: Session, zgloszenie: Zgloszenie, wpis: WpisZgloszenia) -> No
     try:
         _dolacz_pliki(db, wpis, wiadomosc)
     except BladWysylki as blad:
-        # Nieczytelny plik nie jest awaria skrzynki, wiec nie dotykamy jej
-        # stanu - blad zostaje przy wpisie, ktory z tego powodu nie wyszedl.
+        # Nieczytelny plik nie jest awaria skrzynki, więc nie dotykamy jej
+        # stanu - błąd zostaje przy wpisie, który z tego powodu nie wyszedł.
         wpis.blad_wysylki = str(blad)
         raise
 
     try:
         _wyslij(konfiguracja, wiadomosc)
     except BladWysylki as blad:
-        # Blad zostaje przy wpisie, a nie tylko w dzienniku: technik ma
-        # zobaczyc w watku, ze jego odpowiedz nie wyszla.
+        # Błąd zostaje przy wpisie, a nie tylko w dzienniku: technik ma
+        # zobaczyć w wątku, że jego odpowiedź nie wyszła.
         wpis.blad_wysylki = str(blad)
         konfiguracja.ostatni_blad = str(blad)
         raise
@@ -290,18 +290,18 @@ def wyslij_wpis(db: Session, zgloszenie: Zgloszenie, wpis: WpisZgloszenia) -> No
     wpis.wyslano_o = utcnow()
     wpis.blad_wysylki = None
     konfiguracja.ostatni_blad = None
-    log.info("helpdesk: odpowiedz w %s poszla do %d adresatow", zgloszenie.numer_pelny, len(do) + len(dw))
+    log.info("helpdesk: odpowiedź w %s poszła do %d adresatów", zgloszenie.numer_pelny, len(do) + len(dw))
 
 
 def odpowiedz_klientowi(
     db: Session, zgloszenie: Zgloszenie, tresc: str, autor: PortalUser
 ) -> WpisZgloszenia:
-    """Zapisuje odpowiedz w watku i wysyla ja. Zapis jest pierwszy.
+    """Zapisuje odpowiedź w wątku i wysyła ją. Zapis jest pierwszy.
 
-    Gdyby najpierw szla wysylka, awaria SMTP kasowalaby napisana odpowiedz -
-    a tresc, ktora technik wlasnie sformulowal, jest cenniejsza od jednej
-    proby polaczenia. Nieudana wysylka zostaje w watku z bledem i da sie ja
-    powtorzyc.
+    Gdyby najpierw szla wysyłka, awaria SMTP kasowałaby napisana odpowiedź -
+    a treść, która technik właśnie sformułował, jest cenniejsza od jednej
+    próby połączenia. Nieudana wysyłka zostaje w wątku z błędem i da się ją
+    powtórzyć.
     """
     wpis = helpdesk.dopisz_wiadomosc(
         db, zgloszenie, rodzaj=WPIS_DO_KLIENTA, tresc=tresc, autor=autor,
@@ -313,12 +313,12 @@ def odpowiedz_klientowi(
 def potwierdzenie_nalezne(
     db: Session, zgloszenie: Zgloszenie, *, automat: bool, tresc_maila: str
 ) -> bool:
-    """Czy nowemu zgloszeniu nalezy sie automatyczne potwierdzenie.
+    """Czy nowemu zgłoszeniu należy się automatyczne potwierdzenie.
 
-    Warunki sa te uzgodnione przy projekcie: wlaczone w ustawieniach, nowe
-    zgloszenie z dozwolonej domeny (skoro zgloszenie powstalo, domena byla
-    znana) i wiadomosc, ktora jest zgloszeniem - czyli ma tresc. Autoodpowiedz
-    nie dostaje potwierdzenia, bo dwa automaty pisza wtedy do siebie w kolko.
+    Warunki są te uzgodnione przy projekcie: włączone w ustawieniach, nowe
+    zgłoszenie z dozwolonej domeny (skoro zgłoszenie powstało, domena była
+    znana) i wiadomość, która jest zgłoszeniem - czyli ma treść. Autoodpowiedz
+    nie dostaje potwierdzenia, bo dwa automaty piszą wtedy do siebie w kółko.
     """
     konfiguracja = ustawienia(db)
     if konfiguracja is None or not konfiguracja.potwierdzenie_wlaczone:
@@ -339,14 +339,14 @@ def _z_szablonu(zgloszenie: Zgloszenie, szablon: str, dopisek: str = "") -> str:
 def _wiadomosc_automatyczna(
     db: Session, zgloszenie: Zgloszenie, tresc: str, autor_nazwa: str, co: str
 ) -> WpisZgloszenia:
-    """Wiadomosc wychodzaca sama, zapisana w watku jak kazda inna.
+    """Wiadomość wychodząca sama, zapisana w wątku jak każda inna.
 
-    Klient ma zobaczyc numer, a technik - co dokladnie klient dostal. Wpis
-    systemowy nie wystarczy: to jest wiadomosc, ktora wyszla na zewnatrz.
+    Klient ma zobaczyć numer, a technik - co dokładnie klient dostał. Wpis
+    systemowy nie wystarczy: to jest wiadomość, która wyszła na zewnątrz.
 
-    Blad wysylki zostaje przy wpisie (robi to wyslij_wpis) i w dzienniku, ale
-    nie leci wyzej: te maile towarzysza czynnosci, ktora wlasnie sie udala -
-    zgloszenie zostalo zalozone albo zamkniete - i nie moga jej przewrocic.
+    Błąd wysyłki zostaje przy wpisie (robi to wyslij_wpis) i w dzienniku, ale
+    nie leci wyżej: te maile towarzysza czynności, która właśnie się udała -
+    zgłoszenie zostało założone albo zamknięte - i nie mogą jej przewrócić.
     """
     wpis = helpdesk.dopisz_wiadomosc(
         db, zgloszenie, rodzaj=WPIS_DO_KLIENTA, tresc=tresc, autor_nazwa=autor_nazwa,
@@ -354,12 +354,12 @@ def _wiadomosc_automatyczna(
     try:
         wyslij_wpis(db, zgloszenie, wpis)
     except BladWysylki as blad:
-        log.warning("helpdesk: %s %s nie poszlo: %s", co, zgloszenie.numer_pelny, blad)
+        log.warning("helpdesk: %s %s nie poszło: %s", co, zgloszenie.numer_pelny, blad)
     return wpis
 
 
 def wyslij_potwierdzenie(db: Session, zgloszenie: Zgloszenie) -> WpisZgloszenia | None:
-    """Potwierdzenie przyjecia zgloszenia."""
+    """Potwierdzenie przyjęcia zgłoszenia."""
     konfiguracja = ustawienia(db)
     if konfiguracja is None:
         return None
@@ -373,7 +373,7 @@ def wyslij_potwierdzenie(db: Session, zgloszenie: Zgloszenie) -> WpisZgloszenia 
 
 
 def zamkniecie_nalezne(db: Session) -> bool:
-    """Czy zamkniecie sprawy ma pojsc mailem do klienta."""
+    """Czy zamknięcie sprawy ma pójść mailem do klienta."""
     konfiguracja = ustawienia(db)
     return konfiguracja is not None and konfiguracja.zamkniecie_wlaczone
 
@@ -381,11 +381,11 @@ def zamkniecie_nalezne(db: Session) -> bool:
 def wyslij_zamkniecie(
     db: Session, zgloszenie: Zgloszenie, podsumowanie: str = ""
 ) -> WpisZgloszenia | None:
-    """Wiadomosc o zakonczeniu sprawy, z opcjonalnym podsumowaniem technika.
+    """Wiadomość o zakończeniu sprawy, z opcjonalnym podsumowaniem technika.
 
-    Zamkniete zgloszenie znika z tablicy, wiec bez tego maila klient dowiaduje
-    sie o koncu sprawy dopiero wtedy, gdy sam zapyta. Podsumowanie jest
-    dopisywane pod szablonem: szablon zalatwia forme, technik - tresc.
+    Zamknięte zgłoszenie znika z tablicy, więc bez tego maila klient dowiaduje
+    się o końcu sprawy dopiero wtedy, gdy sam zapyta. Podsumowanie jest
+    dopisywane pod szablonem: szablon załatwia formę, technik - treść.
     """
     konfiguracja = ustawienia(db)
     if konfiguracja is None or not konfiguracja.zamkniecie_wlaczone:
@@ -402,7 +402,7 @@ def wyslij_zamkniecie(
 
 
 def sprawdz(db: Session, adres: str) -> None:
-    """Wiadomosc probna - jedyny pewny sposob sprawdzenia ustawien SMTP."""
+    """Wiadomość próbna - jedyny pewny sposób sprawdzenia ustawień SMTP."""
     konfiguracja = ustawienia(db)
     if konfiguracja is None or not konfiguracja.smtp_host or not konfiguracja.nadawca:
         raise BladWysylki("skrzynka helpdesku nie jest skonfigurowana")
@@ -419,7 +419,7 @@ def sprawdz(db: Session, adres: str) -> None:
 
 
 def niewyslane(db: Session, zgloszenie_id: str) -> list[WpisZgloszenia]:
-    """Wpisy do klienta, ktore nie wyszly - do powtorzenia proby."""
+    """Wpisy do klienta, które nie wyszły - do powtórzenia próby."""
     return list(db.execute(
         select(WpisZgloszenia).where(
             WpisZgloszenia.zgloszenie_id == zgloszenie_id,
@@ -430,15 +430,15 @@ def niewyslane(db: Session, zgloszenie_id: str) -> list[WpisZgloszenia]:
 
 
 def wyslij_powiadomienie_o_przeniesieniu(db: Session, zgloszenie: Zgloszenie) -> bool:
-    """Informuje dotychczasowego zglaszajacego, ze sprawa trafila do innej firmy.
+    """Informuje dotychczasowego zgłaszającego, że sprawa trafiła do innej firmy.
 
-    Wolane po zatwierdzeniu przeniesienia: wycofany transfer nie moze wyslac
-    maila, a awaria SMTP nie moze wycofac transferu. Adres i zgoda technika
-    pochodza z rejestru przeniesienia, bo kontakt zgloszenia to juz nowa firma.
-    Wynik zostaje w historii zgloszenia jako zdarzenie, z Message-ID - odpowiedz
-    na to powiadomienie wroci wiec do tej sprawy (i do weryfikacji, jesli
-    pisze ja ktos spoza obecnej firmy). Takiego wpisu nie da sie ponowic
-    zwykla wysylka do obecnego kontaktu.
+    Wołane po zatwierdzeniu przeniesienia: wycofany transfer nie może wysłać
+    maila, a awaria SMTP nie może wycofać transferu. Adres i zgoda technika
+    pochodzą z rejestru przeniesienia, bo kontakt zgłoszenia to już nowa firma.
+    Wynik zostaje w historii zgłoszenia jako zdarzenie, z Message-ID - odpowiedź
+    na to powiadomienie wróci więc do tej sprawy (i do weryfikacji, jeśli
+    pisze ją ktoś spoza obecnej firmy). Takiego wpisu nie da się ponowić
+    zwykła wysyłka do obecnego kontaktu.
     """
     transfer = helpdesk_przeniesienia.ostatnie(db, zgloszenie.id)
     if transfer is None:
@@ -485,7 +485,7 @@ def wyslij_powiadomienie_o_przeniesieniu(db: Session, zgloszenie: Zgloszenie) ->
         _wyslij(konfiguracja, wiadomosc)
     except BladWysylki as blad:
         konfiguracja.ostatni_blad = str(blad)
-        log.warning("helpdesk: powiadomienie o przekierowaniu %s nie poszlo: %s", zgloszenie.numer_pelny, blad)
+        log.warning("helpdesk: powiadomienie o przekierowaniu %s nie poszło: %s", zgloszenie.numer_pelny, blad)
         helpdesk.zdarzenie(db, zgloszenie,
             f"nie wysłano powiadomienia o przekierowaniu do {adres}: {blad}", autor=autor)
         return False

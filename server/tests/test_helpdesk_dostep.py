@@ -1,9 +1,9 @@
-"""Technik helpdesku w panelu: widzi firmy, ktore dostal, i tylko te.
+"""Technik helpdesku w panelu: widzi firmy, które dostał, i tylko te.
 
-Dostep helpdeskowy jest jedynym miejscem w systemie, w ktorym konto bez
-wlasnej firmy oglada dane firm - i jedynym, ktore rozszerza granice izolacji
-opisana w test_tenant_isolation. Dlatego kazde "moze" ma tu obok siebie
-odpowiadajace mu "nie moze".
+Dostęp helpdeskowy jest jedynym miejscem w systemie, w którym konto bez
+własnej firmy ogląda dane firm - i jedynym, które rozszerza granice izolacji
+opisanej w test_tenant_isolation. Dlatego każde „może” ma tu obok siebie
+odpowiadające mu "nie może".
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ HASLO = "haslo-technika-2026"
 
 
 def _technik(email: str, firmy: list[str], rola: str = "admin") -> str:
-    """Konto bez wlasnej firmy, z dostepem helpdeskowym do wskazanych firm."""
+    """Konto bez własnej firmy, z dostępem helpdeskowym do wskazanych firm."""
     with SessionLocal() as db:
         user = PortalUser(
             tenant_id=None, email=email, full_name="Technik Testowy",
@@ -52,7 +52,7 @@ def test_technik_widzi_maszyny_swojej_firmy(client, tenant_a, tenant_b):
 
 
 def test_technik_nie_wejdzie_do_firmy_bez_dostepu_parametrem(client, tenant_a, tenant_b):
-    """Nieznany slug nie moze byc furtka: wracamy do pierwszej dozwolonej firmy,
+    """Nieznany slug nie może być furtką: wracamy do pierwszej dozwolonej firmy,
     a nie do tej wskazanej w adresie."""
     _maszyna(tenant_a["id"], "A-01")
     _maszyna(tenant_b["id"], "B-01")
@@ -92,7 +92,7 @@ def test_switch_tenant_odmawia_firmy_bez_dostepu(client, tenant_a, tenant_b):
     odpowiedz = client.get(f"/switch-tenant?slug={tenant_b['slug']}", follow_redirects=False)
     assert odpowiedz.status_code == 403
 
-    # Ciasteczko sie nie ustawilo, wiec kolejne wejscie nadal pokazuje firme A.
+    # Ciasteczko się nie ustawiło, więc kolejne wejście nadal pokazuje firmę A.
     _maszyna(tenant_a["id"], "A-01")
     assert "A-01" in client.get("/assets").text
 
@@ -124,9 +124,9 @@ def test_odebranie_dostepu_zamyka_wejscie_do_firmy(client, tenant_a):
 
 
 def test_technik_pracuje_w_firmie_z_prawami_jej_administratora(client, tenant_a):
-    """Dostep helpdeskowy daje prawa operatora CMDB tej firmy - takze kontu
-    z rola "viewer". Technik, ktory moze tylko patrzec, musialby prosic kogos
-    innego przy kazdym zgloszeniu o niedzialajacym agencie."""
+    """Dostęp helpdeskowy daje prawa operatora CMDB tej firmy - także kontu
+    z rolą "viewer". Technik, który może tylko patrzeć, musiałby prosić kogoś
+    innego przy każdym zgłoszeniu o niedziałającym agencie."""
     _maszyna(tenant_a["id"], "A-01")
     _technik("czytelnik@mojadomena.pl", [tenant_a["id"]], rola="viewer")
     _login(client, "czytelnik@mojadomena.pl", HASLO)
@@ -134,12 +134,12 @@ def test_technik_pracuje_w_firmie_z_prawami_jej_administratora(client, tenant_a)
     strona = client.get("/assets")
     assert strona.status_code == 200
     assert "A-01" in strona.text
-    # Widok wersji agentow jest widokiem operacyjnym - technik ma go widziec.
+    # Widok wersji agentów jest widokiem operacyjnym - technik ma go widzieć.
     assert client.get("/wersje-agentow").status_code == 200
 
 
 def test_zwykly_viewer_firmy_nadal_nie_zapisuje(client, tenant_a, make_user):
-    """Zmiana dotyczy technikow helpdesku, nie kazdego konta z rola viewer."""
+    """Zmiana dotyczy techników helpdesku, nie każdego konta z rolą viewer."""
     _maszyna(tenant_a["id"], "A-01")
     make_user(tenant_a["id"], "viewer@firma-a.pl", HASLO, role="viewer")
     _login(client, "viewer@firma-a.pl", HASLO)
@@ -152,7 +152,7 @@ def test_zwykly_viewer_firmy_nadal_nie_zapisuje(client, tenant_a, make_user):
 
 
 def test_technik_nie_wchodzi_do_panelu_superadmina(client, tenant_a):
-    """Dostep do firm nie jest awansem na superadmina - dostepy nadaje tylko on."""
+    """Dostęp do firm nie jest awansem na superadmina - dostępy nadaje tylko on."""
     _technik("technik@mojadomena.pl", [tenant_a["id"]])
     _login(client, "technik@mojadomena.pl", HASLO)
 
@@ -170,16 +170,16 @@ def test_firma_nieaktywna_nie_wpuszcza_technika(client, tenant_a):
     assert client.get("/assets").status_code == 403
 
 
-# --- wdrazanie wersji agenta ------------------------------------------------
+# --- wdrażanie wersji agenta ------------------------------------------------
 #
-# Zgloszenie "agent nie wysyla danych" konczy sie wdrozeniem innej wersji.
-# Dotad mogl to zrobic wylacznie superadmin, wiec kazda taka sprawa czekala
+# Zgłoszenie "agent nie wysyła danych" kończy się wdrożeniem innej wersji.
+# Dotąd mógł to zrobić wyłącznie superadmin, więc każda taka sprawa czekała
 # na niego.
 
 def _wydanie(wersja="1.2.0", system="linux"):
-    """Wydanie dopuszczone do rozsylania.
+    """Wydanie dopuszczone do rozsyłania.
 
-    Bierzemy paczke linuksowa, bo wydanie Windows przechodzi dodatkowa
+    Bierzemy paczkę linuksowa, bo wydanie Windows przechodzi dodatkowa
     kontrole pliku na dysku - a tu sprawdzamy uprawnienia technika, nie
     zaufanie do pliku.
     """
@@ -248,13 +248,13 @@ def test_technik_wdraza_wersje_calej_firmie(client, tenant_a):
 
         cel = db.execute(select(TenantAgentTarget)).scalar_one()
         assert cel.tenant_id == tenant_a["id"] and cel.release_id == wydanie_id
-        # Ustawienie firmowe zdejmuje przypiecia pojedynczych maszyn.
+        # Ustawienie firmowe zdejmuje przypięcia pojedynczych maszyn.
         assert db.get(Asset, maszyna_id).target_release_id is None
 
 
 def test_technik_cofa_maszyne_do_starszej_wersji(client, tenant_a):
-    """Nowa wersja zawiodla na jednej maszynie - technik wraca na poprzednia,
-    nie ruszajac reszty floty."""
+    """Nowa wersja zawiodła na jednej maszynie - technik wraca na poprzednia,
+    nie ruszając reszty floty."""
     maszyna_id = _maszyna_z_agentem(tenant_a["id"], "A-01")
     stara = _wydanie("1.1.0")
     _wydanie("1.2.0")
@@ -287,8 +287,8 @@ def test_technik_nie_zleci_wersji_maszynie_spoza_swoich_firm(client, tenant_a, t
 
 
 def test_technik_nie_publikuje_wydan(client, tenant_a):
-    """Kto wgrywa plik agenta, decyduje o tym, co uruchomi sie na maszynach
-    klientow - to zostaje u operatora systemu."""
+    """Kto wgrywa plik agenta, decyduje o tym, co uruchomi się na maszynach
+    klientów - to zostaje u operatora systemu."""
     _technik("technik@mojadomena.pl", [tenant_a["id"]])
     _login(client, "technik@mojadomena.pl", HASLO)
 

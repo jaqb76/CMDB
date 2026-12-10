@@ -1,14 +1,14 @@
-"""Panel helpdesku: zgloszenia, karta zgloszenia, poczta i raporty czasu.
+"""Panel helpdesku: zgłoszenia, karta zgłoszenia, poczta i raporty czasu.
 
-Ten panel rozni sie od reszty CMDB jedna rzecza: nie pracuje w JEDNEJ firmie.
-Technik obsluguje kilka i ma widziec ich zgloszenia na jednej tablicy - inaczej
-poranek zaczynalby sie od przeklikania czterech firm po kolei. Dlatego zakres
+Ten panel różni się od reszty CMDB jedną rzeczą: nie pracuje w JEDNEJ firmie.
+Technik obsługuje kilka i ma widzieć ich zgłoszenia na jednej tablicy - inaczej
+poranek zaczynałby się od przeklikania czterech firm po kolei. Dlatego zakres
 danych wyznacza tu lista firm konta (``helpdesk.firmy_technika``), a nie
-kontekst pojedynczej firmy; kontekst sluzy tylko naglowkowi strony.
+kontekst pojedynczej firmy; kontekst służy tylko nagłówkowi strony.
 
-Konsekwencja jest taka, ze KAZDE zapytanie o zgloszenie przechodzi przez
-``_zgloszenie``, ktore sprawdza przynaleznosc do tych firm. Nie ma tu sciezki
-czytajacej zgloszenie po samym identyfikatorze.
+Konsekwencja jest taka, że KAŻDE zapytanie o zgłoszenie przechodzi przez
+``_zgloszenie``, które sprawdza przynależność do tych firm. Nie ma tu ścieżki
+czytającej zgłoszenie po samym identyfikatorze.
 """
 from __future__ import annotations
 
@@ -69,15 +69,15 @@ from .ui import render, resolve_tenant
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["helpdesk"])
 
-# Ile zgloszen pokazujemy w kolumnie tablicy. Wiecej i tak nikt nie przeczyta,
-# a zamkniete ciagna sie miesiacami.
+# Ile zgłoszeń pokazujemy w kolumnie tablicy. Więcej i tak nikt nie przeczyta,
+# a zamknięte ciągną się miesiącami.
 NA_KOLUMNE = 25
 
 
 # --- zakres i uprawnienia ---------------------------------------------------
 
 def _firmy(db: Session, user: PortalUser) -> list[str]:
-    """Firmy, ktorych zgloszenia widzi to konto. Pusto znaczy: nie ten panel."""
+    """Firmy, których zgłoszenia widzi to konto. Pusto znaczy: nie ten panel."""
     firmy = helpdesk.firmy_technika(db, user)
     if not firmy:
         raise HTTPException(
@@ -95,7 +95,7 @@ def _superadmin(user: PortalUser) -> None:
 
 
 def _zgloszenie(db: Session, user: PortalUser, zgloszenie_id: str, *, blokuj: bool = False) -> Zgloszenie:
-    """Zgloszenie z firm, ktore to konto obsluguje. Jedyna droga do zgloszenia."""
+    """Zgłoszenie z firm, które to konto obsługuje. Jedyna droga do zgłoszenia."""
     zapytanie = select(Zgloszenie).where(
         Zgloszenie.id == zgloszenie_id,
         Zgloszenie.tenant_id.in_(_firmy(db, user)),
@@ -104,8 +104,8 @@ def _zgloszenie(db: Session, user: PortalUser, zgloszenie_id: str, *, blokuj: bo
         zapytanie = zapytanie.with_for_update().execution_options(populate_existing=True)
     zgloszenie = db.execute(zapytanie).scalar_one_or_none()
     if zgloszenie is None:
-        # Cudze zgloszenie i nieistniejace odpowiadaja tak samo: inaczej sama
-        # odpowiedz mowilaby, ze taki numer istnieje.
+        # Cudze zgłoszenie i nieistniejące odpowiadają tak samo: inaczej sama
+        # odpowiedź mówiłaby, że taki numer istnieje.
         raise HTTPException(status_code=404, detail="nie znaleziono zgłoszenia")
     return zgloszenie
 
@@ -124,7 +124,7 @@ def _nazwy_firm(db: Session, firmy: list[str]) -> dict[str, str]:
 
 
 def _technicy(db: Session, firmy: list[str]) -> list[PortalUser]:
-    """Technicy majacy dostep do ktorejkolwiek z tych firm - do list wyboru."""
+    """Technicy mający dostęp do którejkolwiek z tych firm - do list wyboru."""
     return list(db.execute(
         select(PortalUser)
         .join(HelpdeskDostep, HelpdeskDostep.user_id == PortalUser.id)
@@ -134,7 +134,7 @@ def _technicy(db: Session, firmy: list[str]) -> list[PortalUser]:
     ).scalars())
 
 
-# --- lista zgloszen ---------------------------------------------------------
+# --- lista zgłoszeń ---------------------------------------------------------
 
 @router.get("/helpdesk", response_class=HTMLResponse)
 def lista_zgloszen(
@@ -149,7 +149,7 @@ def lista_zgloszen(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Tablica albo lista - ten sam zbior zgloszen, dwa sposoby patrzenia."""
+    """Tablica albo lista - ten sam zbiór zgłoszeń, dwa sposoby patrzenia."""
     firmy = _firmy(db, user)
     if firma and firma in firmy:
         firmy_widoku = [firma]
@@ -175,8 +175,8 @@ def lista_zgloszen(
         zapytanie.order_by(Zgloszenie.ostatnia_aktywnosc.desc()).limit(400)
     ).scalars())
 
-    # Czas pracy dla calej listy jednym zapytaniem - inaczej kazdy wiersz
-    # tablicy pytalby bazy osobno i przy stu zgloszeniach widac by to bylo.
+    # Czas pracy dla całej listy jednym zapytaniem - inaczej każdy wiersz
+    # tablicy pytałby bazy osobno i przy stu zgłoszeniach widać by to było.
     czasy = dict(db.execute(
         select(CzasPracy.zgloszenie_id, func.sum(CzasPracy.minuty))
         .where(CzasPracy.zgloszenie_id.in_([z.id for z in zgloszenia] or ["-"]))
@@ -212,28 +212,28 @@ def licznik_czekajacych(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Sama liczba spraw czekajacych na odpowiedz - do odswiezania belki.
+    """Sama liczba spraw czekających na odpowiedź - do odświeżania belki.
 
-    Wiadomosc od klienta nie przychodzi wtedy, gdy technik patrzy na liste,
-    wiec znacznik musi umiec sie zmienic bez przeladowania strony. Ta trasa
-    NICZEGO nie oznacza jako zalatwione: gdyby samo odpytywanie kasowalo
-    licznik, kasowalby sie sam w tle, bez udzialu czlowieka.
+    Wiadomość od klienta nie przychodzi wtedy, gdy technik patrzy na listę,
+    więc znacznik musi umieć się zmienić bez przeładowania strony. Ta trasa
+    NICZEGO nie oznacza jako załatwione: gdyby samo odpytywanie kasowało
+    licznik, kasowałby się sam w tle, bez udziału człowieka.
     """
     firmy = helpdesk.firmy_technika(db, user)
     return JSONResponse({"czeka": helpdesk.ile_czeka(db, firmy)})
 
 
-# --- zgloszenie zakladane recznie -------------------------------------------
+# --- zgłoszenie zakładane ręcznie -------------------------------------------
 
 def _formularz_nowego(
     request: Request, user: PortalUser, ctx: TenantContext, db: Session,
     dane: dict, blad: str = "",
 ) -> Response:
-    """Formularz zakladania - ten sam przy wejsciu i po odrzuceniu danych.
+    """Formularz zakładania - ten sam przy wejściu i po odrzuceniu danych.
 
-    Po bledzie wracaja WPISANE wartosci, a nie puste pola: technik ma tu caly
-    opis rozmowy, ktora wlasnie skonczyl, i literowka w adresie nie moze go
-    skasowac.
+    Po błędzie wracają WPISANE wartości, a nie puste pola: technik ma tu cały
+    opis rozmowy, która właśnie skończył, i literówka w adresie nie może go
+    skasować.
     """
     firmy = _firmy(db, user)
     wybrana = dane.get("tenant_id", "")
@@ -256,7 +256,7 @@ def formularz_nowego(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Zgloszenie z telefonu: technik zapisuje je w imieniu klienta."""
+    """Zgłoszenie z telefonu: technik zapisuje je w imieniu klienta."""
     return _formularz_nowego(
         request, user, ctx, db,
         {"tenant_id": firma, "zrodlo": "telefon",
@@ -281,11 +281,11 @@ def zaloz_zgloszenie(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Zaklada zgloszenie wpisane recznie i opcjonalnie zawiadamia klienta.
+    """Zakłada zgłoszenie wpisane ręcznie i opcjonalnie zawiadamia klienta.
 
-    Firme wybiera tu technik, a nie domena nadawcy - wiec tylko tutaj trzeba
-    pilnowac, zeby adres nie nalezal do innej firmy. Reszta drogi jest ta sama
-    co przy poczcie: numer, pierwszy wpis w watku, slad w historii.
+    Firmę wybiera tu technik, a nie domena nadawcy - więc tylko tutaj trzeba
+    pilnować, żeby adres nie należał do innej firmy. Reszta drogi jest ta sama
+    co przy poczcie: numer, pierwszy wpis w wątku, ślad w historii.
     """
     firmy = _firmy(db, user)
     verify_csrf(request, user, csrf_token)
@@ -326,8 +326,8 @@ def zaloz_zgloszenie(
         autor=helpdesk.opis_osoby(user),
     )
     if przypisz_do_mnie:
-        # Technik wlasnie rozmawia z klientem, wiec sprawa jest w toku, a nie
-        # czeka w pierwszej kolumnie na kogos, kto ja przeczyta.
+        # Technik właśnie rozmawia z klientem, więc sprawa jest w toku, a nie
+        # czeka w pierwszej kolumnie na kogoś, kto ją przeczyta.
         helpdesk.zmien_status(
             db, zgloszenie, STATUS_W_TRAKCIE, autor=helpdesk.opis_osoby(user)
         )
@@ -349,7 +349,7 @@ def zaloz_zgloszenie(
     return _wroc(f"/helpdesk/zgloszenie/{zgloszenie.id}", komunikat)
 
 
-# --- karta zgloszenia -------------------------------------------------------
+# --- karta zgłoszenia -------------------------------------------------------
 
 @router.get("/helpdesk/zgloszenie/{zgloszenie_id}", response_class=HTMLResponse)
 def karta_zgloszenia(
@@ -380,24 +380,24 @@ def karta_zgloszenia(
         .order_by(CzasPracy.utworzono)
     ).scalars())
 
-    # Zrzut ekranu z bledem bywa cala trescia zgloszenia, wiec sprawdzamy od
-    # razu, ktore pliki wolno pokazac - szablon ma tylko zapytac o gotowa liste.
+    # Zrzut ekranu z błędem bywa całą treścią zgłoszenia, więc sprawdzamy od
+    # razu, które pliki wolno pokazać - szablon ma tylko zapytać o gotową listę.
     podglady = set()
     for lista in zalaczniki.values():
         for zalacznik in lista:
             if (zalacznik.typ_mime or "") in poczta.TYPY_PODGLADU:
                 podglady.add(zalacznik.id)
 
-    # Kim jest zglaszajacy: kartoteka firmy zna jego telefon i lokalizacje,
-    # a technik nie musi ich szukac w drugim module. Kontekst budujemy dla
-    # firmy ZGLOSZENIA, bo technik moze miec przelaczona inna.
+    # Kim jest zgłaszający: kartoteka firmy zna jego telefon i lokalizacje,
+    # a technik nie musi ich szukać w drugim module. Kontekst budujemy dla
+    # firmy ZGŁOSZENIA, bo technik może mieć przełączona inna.
     firma = db.get(Tenant, zgloszenie.tenant_id)
     ctx_firmy = tenant_context_for(user, firma, helpdesk=True)
     osoba = helpdesk.osoba_o_adresie(db, zgloszenie.tenant_id, zgloszenie.zglaszajacy_email)
 
-    # Zgloszenie moze nalezec do kogos spoza listy technikow firmy - superadmin
-    # nie ma przydzielonych firm, a zgloszenie z telefonu zaklada zwykle on.
-    # Bez dopisania go select pokazywalby "nieprzypisany" przy przypisanej sprawie.
+    # Zgłoszenie może należeć do kogoś spoza listy techników firmy - superadmin
+    # nie ma przydzielonych firm, a zgłoszenie z telefonu zakłada zwykle on.
+    # Bez dopisania go select pokazywałby "nieprzypisany" przy przypisanej sprawie.
     technicy = _technicy(db, [zgloszenie.tenant_id])
     if zgloszenie.technik_id and not any(t.id == zgloszenie.technik_id for t in technicy):
         wlasciciel = db.get(PortalUser, zgloszenie.technik_id)
@@ -449,11 +449,11 @@ def dopisz_wiadomosc(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Odpowiedz do klienta albo komentarz wewnetrzny - jedno pole, dwa skutki.
+    """Odpowiedź do klienta albo komentarz wewnętrzny - jedno pole, dwa skutki.
 
-    Rodzaj wpisu decyduje, czy tresc wyjdzie na zewnatrz, wiec nieznana wartosc
-    jest bledem. Domyslnie komentarz wewnetrzny: pomylka w te strone zostaje
-    w zgloszeniu, pomylka w druga idzie do klienta i nie da sie jej cofnac.
+    Rodzaj wpisu decyduje, czy treść wyjdzie na zewnątrz, więc nieznana wartość
+    jest błędem. Domyślnie komentarz wewnętrzny: pomyłka w te stronę zostaje
+    w zgłoszeniu, pomyłka w druga idzie do klienta i nie da się jej cofnąć.
     """
     zgloszenie = _zgloszenie(db, user, zgloszenie_id, blokuj=True)
     verify_csrf(request, user, csrf_token)
@@ -467,15 +467,15 @@ def dopisz_wiadomosc(
             helpdesk_wysylka.odpowiedz_klientowi(db, zgloszenie, tresc.strip(), user)
             komunikat = f"Odpowiedź poszła do {zgloszenie.zglaszajacy_email}."
         except helpdesk_wysylka.BladWysylki as blad:
-            # Tresc zostaje w watku - zapis byl przed wysylka. Statusu nie
-            # ruszamy: nie czekamy na klienta, ktory niczego nie dostal.
+            # Treść zostaje w wątku - zapis był przed wysyłką. Statusu nie
+            # ruszamy: nie czekamy na klienta, który niczego nie dostał.
             db.commit()
             return _wroc(powrot, f"Wiadomość zapisana, ale NIE wyszła: {blad}")
 
         if not zostaw_w_trakcie:
-            # Napisalismy do klienta, wiec pilka jest po jego stronie - i tak
-            # ma to wygladac na tablicy. Technik moze to wylaczyc dla
-            # wiadomosci czysto informacyjnej, po ktorej na nic nie czeka.
+            # Napisaliśmy do klienta, więc piłka jest po jego stronie - i tak
+            # ma to wyglądać na tablicy. Technik może to wyłączyć dla
+            # wiadomości czysto informacyjnej, po której na nic nie czeka.
             helpdesk.zmien_status(db, zgloszenie, STATUS_OCZEKUJE, autor=autor)
             db.commit()
             return _wroc(powrot, komunikat + " Zgłoszenie czeka na klienta.")
@@ -488,8 +488,8 @@ def dopisz_wiadomosc(
         raise HTTPException(status_code=400, detail="nieznany rodzaj wpisu")
 
     if zgloszenie.status == STATUS_NOWE:
-        # Ktos odpisal, wiec sprawa nie jest juz "nowa" - inaczej pierwsza
-        # kolumna tablicy zbiera zgloszenia, ktorymi ktos sie zajmuje.
+        # Ktoś odpisał, więc sprawa nie jest już "nowa" - inaczej pierwsza
+        # kolumna tablicy zbiera zgłoszenia, którymi ktoś się zajmuje.
         helpdesk.zmien_status(db, zgloszenie, STATUS_W_TRAKCIE, autor=autor)
     db.commit()
     return _wroc(powrot, komunikat)
@@ -505,11 +505,11 @@ def zmien_status(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Zmiana statusu, a przy zamknieciu - wiadomosc do klienta.
+    """Zmiana statusu, a przy zamknięciu - wiadomość do klienta.
 
-    Mail idzie tylko przy przejsciu do zamknietego: powtorne wybranie tego
-    samego statusu niczego nie wysyla, bo klient dostalby drugie zawiadomienie
-    o zakonczeniu sprawy, ktora juz raz zakonczylismy.
+    Mail idzie tylko przy przejściu do zamkniętego: powtórne wybranie tego
+    samego statusu niczego nie wysyła, bo klient dostałby drugie zawiadomienie
+    o zakończeniu sprawy, która już raz zakończyliśmy.
     """
     zgloszenie = _zgloszenie(db, user, zgloszenie_id, blokuj=True)
     verify_csrf(request, user, csrf_token)
@@ -522,8 +522,8 @@ def zmien_status(
 
     komunikat = ""
     if zamykamy and helpdesk_wysylka.zamkniecie_nalezne(db):
-        # Wysylka nie rzuca wyzej - zamkniecie ma sie udac takze wtedy, gdy
-        # serwer poczty akurat nie odpowiada. Blad widac przy wpisie w watku.
+        # Wysyłka nie rzuca wyżej - zamknięcie ma się udać także wtedy, gdy
+        # serwer poczty akurat nie odpowiada. Błąd widać przy wpisie w wątku.
         wpis = helpdesk_wysylka.wyslij_zamkniecie(db, zgloszenie, podsumowanie)
         if wpis is not None and wpis.blad_wysylki:
             komunikat = f"Zgłoszenie zamknięte, ale mail NIE wyszedł: {wpis.blad_wysylki}"
@@ -567,11 +567,11 @@ def dodaj_czas(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Dopisuje czas pracy. Zawsze SWOJ - czasu kolegi nikt za niego nie wpisze.
+    """Dopisuje czas pracy. Zawsze SWÓJ - czasu kolegi nikt za niego nie wpisze.
 
-    Minus na poczatku znaczy korekte ("-15"). Liczbe wyjmujemy z napisu, bo
-    ludzie pisza "30", "30 min" i "0:30" - ale znaku nie da sie zgubic razem
-    z reszta znakow, bo to on odroznia dopisanie od odjecia.
+    Minus na początku znaczy korektę ("-15"). Liczbę wyjmujemy z napisu, bo
+    ludzie piszą "30", "30 min" i "0:30" - ale znaku nie da się zgubić razem
+    z resztą znaków, bo to on odróżnia dopisanie od odjęcia.
     """
     zgloszenie = _zgloszenie(db, user, zgloszenie_id, blokuj=True)
     verify_csrf(request, user, csrf_token)
@@ -629,15 +629,15 @@ def pobierz_zalacznik(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Plik z wiadomosci. Sprawdzamy firme, nie sam identyfikator zalacznika."""
+    """Plik z wiadomości. Sprawdzamy firmę, nie sam identyfikator załącznika."""
     zalacznik = db.get(ZalacznikWpisu, zalacznik_id)
     if zalacznik is None:
         raise HTTPException(status_code=404, detail="nie znaleziono załącznika")
     _zgloszenie(db, user, zalacznik.zgloszenie_id)
 
     sciezka = _plik_zalacznika(zalacznik)
-    # Zawsze jako plik do pobrania: tresc przyszla od klienta, wiec nie ma
-    # prawa wykonac sie w przegladarce technika.
+    # Zawsze jako plik do pobrania: treść przyszła od klienta, więc nie ma
+    # prawa wykonać się w przeglądarce technika.
     return FileResponse(
         sciezka, filename=zalacznik.nazwa, media_type="application/octet-stream",
         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
@@ -650,14 +650,14 @@ def podglad_zalacznika(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Obrazek pokazywany wprost w watku.
+    """Obrazek pokazywany wprost w wątku.
 
-    Klienci przysylaja zrzuty ekranu z komunikatem bledu i to jest czesto cala
-    tresc zgloszenia - pobieranie kazdego z osobna, zeby go obejrzec, robi
-    z jednej sprawy kilkanascie klikniec.
+    Klienci przysyłają zrzuty ekranu z komunikatem błędu i to jest często cała
+    treść zgłoszenia - pobieranie każdego z osobną, żeby go obejrzeć, robi
+    z jednej sprawy kilkanaście kliknięć.
 
-    Podglad dostaja tylko formaty, ktore niczego nie wykonuja, i tylko wtedy,
-    gdy poczatek pliku zgadza sie z deklarowanym typem (do_podgladu). Reszta
+    Podgląd dostają tylko formaty, które niczego nie wykonują, i tylko wtedy,
+    gdy początek pliku zgadza się z deklarowanym typem (do_podgladu). Reszta
     zostaje przy pobieraniu.
     """
     zalacznik = db.get(ZalacznikWpisu, zalacznik_id)
@@ -682,7 +682,7 @@ def podglad_zalacznika(
 
 
 def _plik_zalacznika(zalacznik: ZalacznikWpisu) -> Path:
-    """Sciezka na dysku, pilnujac, zeby nie wyszla poza katalog zalacznikow."""
+    """Ścieżka na dysku, pilnując, żeby nie wyszła poza katalog załączników."""
     sciezka = (poczta.katalog_zalacznikow() / zalacznik.sciezka).resolve()
     korzen = poczta.katalog_zalacznikow().resolve()
     if korzen not in sciezka.parents or not sciezka.is_file():
@@ -701,8 +701,8 @@ def nierozpoznane(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Poczta bez rozpoznanej firmy. Widok superadmina: dopoki nie znamy firmy,
-    nie ma czym mierzyc dostepu technika."""
+    """Poczta bez rozpoznanej firmy. Widok superadmina: dopóki nie znamy firmy,
+    nie ma czym mierzyć dostępu technika."""
     _superadmin(user)
     stan = pokaz if pokaz in (
         NIEROZPOZNANA_CZEKA, NIEROZPOZNANA_ZIGNOROWANA, NIEROZPOZNANA_PRZYPISANA
@@ -747,7 +747,7 @@ def decyzja_o_wiadomosci(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Utworz zgloszenie, zignoruj wiadomosc albo cala jej domene."""
+    """Utwórz zgłoszenie, zignoruj wiadomość albo cała jej domenę."""
     _superadmin(user)
     verify_csrf(request, user, csrf_token)
 
@@ -827,7 +827,7 @@ def przywroc_domene(
     )
 
 
-# --- firmy, domeny i dostepy (superadmin) -----------------------------------
+# --- firmy, domeny i dostępy (superadmin) -----------------------------------
 
 @router.get("/helpdesk/firmy", response_class=HTMLResponse)
 def firmy_helpdesku(
@@ -912,7 +912,7 @@ def usun_domene(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Usuniecie domeny nie rusza starych zgloszen - zamyka droge nowym."""
+    """Usunięcie domeny nie rusza starych zgłoszeń - zamyka drogę nowym."""
     from ..models import HelpdeskDomena
 
     _superadmin(user)
@@ -940,10 +940,10 @@ def zmien_dostep(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Nadaje albo odbiera technikowi firme. Wylacznie superadmin.
+    """Nadaje albo odbiera technikowi firmę. Wyłącznie superadmin.
 
-    Nadanie firmy otwiera technikowi takze jej kartoteke w CMDB z prawami
-    operatora - wiec robi to konto, ktore samo ma prawo przekraczac granice
+    Nadanie firmy otwiera technikowi także jej kartotekę w CMDB z prawami
+    operatora - więc robi to konto, które samo ma prawo przekraczać granice
     firm, i tylko ono.
     """
     _superadmin(user)
@@ -1009,15 +1009,15 @@ async def zapisz_skrzynke(
         ustawienia = HelpdeskUstawienia(klucz="helpdesk")
         db.add(ustawienia)
 
-    # Pola, ktore moga zostac puste - puste znaczy "nie ustawiono".
+    # Pola, które mogą zostać puste - puste znaczy "nie ustawiono".
     for pole in ("imap_host", "imap_uzytkownik", "imap_folder_docelowy", "smtp_host",
                  "smtp_uzytkownik", "nadawca", "nazwa_nadawcy", "stopka",
                  "potwierdzenie_tresc", "zamkniecie_tresc"):
         if pole in formularz:
             setattr(ustawienia, pole, (formularz.get(pole) or "").strip() or None)
 
-    # Pola wymagane przez baze. Pusta wartosc z formularza nie moze ich
-    # wyzerowac - skonczyloby sie bledem zapisu zamiast zapisanymi ustawieniami.
+    # Pola wymagane przez bazę. Pusta wartość z formularza nie może ich
+    # wyzerować - skończyłoby się błędem zapisu zamiast zapisanymi ustawieniami.
     for pole, domyslna in (("imap_folder", "INBOX"), ("imap_szyfrowanie", "ssl"),
                            ("imap_po_pobraniu", "przeczytana"),
                            ("smtp_szyfrowanie", "starttls")):
@@ -1031,11 +1031,11 @@ async def zapisz_skrzynke(
 
     for pole in ("usun_zignorowane_po_dniach", "usun_spam_po_dniach"):
         wartosc = (formularz.get(pole) or "").strip()
-        # Puste znaczy "nie usuwaj nigdy" i taka jest wartosc domyslna.
+        # Puste znaczy "nie usuwaj nigdy" i taka jest wartość domyślna.
         setattr(ustawienia, pole, int(wartosc) if wartosc.isdigit() and int(wartosc) else None)
 
-    # Haslo puste znaczy "zostaw dotychczasowe" - inaczej kazdy zapis
-    # ustawien kasowalby poswiadczenia, bo pola hasel wracaja puste.
+    # Hasło puste znaczy "zostaw dotychczasowe" - inaczej każdy zapis
+    # ustawień kasowałby poświadczenia, bo pola haseł wracają puste.
     for pole, kolumna in (("imap_haslo", "imap_haslo_szyfr"), ("smtp_haslo", "smtp_haslo_szyfr")):
         nowe = (formularz.get(pole) or "").strip()
         if nowe:
@@ -1064,7 +1064,7 @@ def pobierz_teraz(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Pobranie poczty na zadanie - bez czekania na kolejny obieg."""
+    """Pobranie poczty na żądanie - bez czekania na kolejny obieg."""
     _superadmin(user)
     verify_csrf(request, user, csrf_token)
 
@@ -1092,7 +1092,7 @@ def raport_firmy(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Firma -> technik -> zgloszenie, z eksportem."""
+    """Firma -> technik -> zgłoszenie, z eksportem."""
     firmy = _firmy(db, user)
     wybrana = firma if firma in firmy else firmy[0]
 
@@ -1122,17 +1122,17 @@ def raport_technika(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Technik -> firma -> zgloszenie.
+    """Technik -> firma -> zgłoszenie.
 
-    Technik oglada wlasny czas zawsze; czas kolegow tylko w firmach, ktore sam
-    obsluguje - i tylko wtedy, gdy jest tam z nim. Superadmin widzi wszystkich.
+    Technik ogląda własny czas zawsze; czas kolegów tylko w firmach, które sam
+    obsługuje - i tylko wtedy, gdy jest tam z nim. Superadmin widzi wszystkich.
     """
     firmy = _firmy(db, user)
     dostepni = _technicy(db, firmy)
     if not any(t.id == technik for t in dostepni) and technik != user.id:
         technik = user.id
-    # Superadmin nie ma przydzielonych firm, wiec nie ma go na liscie technikow.
-    # Bez tego lista pokazywalaby kogos innego niz raport pod nia.
+    # Superadmin nie ma przydzielonych firm, więc nie ma go na liście techników.
+    # Bez tego lista pokazywałaby kogoś innego niż raport pod nią.
     if not any(t.id == technik for t in dostepni):
         dostepni = [user, *dostepni]
 
@@ -1161,11 +1161,11 @@ def podsumowanie_czasu(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Caly miesiac na jednym ekranie: technicy w wierszach, firmy w kolumnach.
+    """Cały miesiąc na jednym ekranie: technicy w wierszach, firmy w kolumnach.
 
-    Odpowiedz na "ile kto zrobil w tym miesiacu" wymagala dotad otwarcia
-    raportu osobno dla kazdego technika. Superadmin widzi tu wszystkich;
-    technik - wlasny wiersz i tylko firmy, ktore obsluguje, bo suma godzin
+    Odpowiedź na "ile kto zrobił w tym miesiącu" wymagała dotąd otwarcia
+    raportu osobno dla każdego technika. Superadmin widzi tu wszystkich;
+    technik - własny wiersz i tylko firmy, które obsługuje, bo suma godzin
     kolegi nie jest jego sprawa.
     """
     firmy = _firmy(db, user)

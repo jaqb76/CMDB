@@ -1,9 +1,9 @@
 """Wynik odczytu platformy wirtualizacji (Prism Central, vCenter, OpenStack, Proxmox VE) od agenta.
 
-Agent sprowadza odpowiedzi API (Prism v4, vCenter REST, Nova, Proxmox) do tej plaskiej postaci, zanim cokolwiek
-wysle: serwer nie musi znac ksztaltu API Nutanixa, a zmiana po stronie
-Prism konczy sie poprawka jednego pliku w agencie. Limity chronia baze
-przed raportem, ktory urosl z bledu, a nie z wielkosci instalacji.
+Agent sprowadza odpowiedzi API (Prism v4, vCenter REST, Nova, Proxmox) do tej płaskiej postaci, zanim cokolwiek
+wyśle: serwer nie musi znać kształtu API Nutanixa, a zmiana po stronie
+Prism kończy się poprawka jednego pliku w agencie. Limity chronią bazę
+przed raportem, który urósł z błędu, a nie z wielkości instalacji.
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class Klaster(_Model):
     wersja: str | None = Field(default=None, max_length=128)
     hipernadzorca: str | None = Field(default=None, max_length=128)
     liczba_hostow: int | None = Field(default=None, ge=0, le=10_000)
-    # OpenStack: klastry Ceph, w ktorych Cinder trzyma wolumeny regionu.
+    # OpenStack: klastry Ceph, w których Cinder trzyma wolumeny regionu.
     magazyny: list[Magazyn] = Field(default_factory=list, max_length=50)
 
 
@@ -52,7 +52,7 @@ class Host(_Model):
     watki: int | None = Field(default=None, ge=0, le=100_000)
     tryb_serwisowy: bool | None = None
     uruchomiony_o: str | None = Field(default=None, max_length=64)
-    # OpenStack: strefa dostepnosci (availability zone) hosta.
+    # OpenStack: strefa dostępności (availability zone) hosta.
     strefa: str | None = Field(default=None, max_length=_TEKST)
 
 
@@ -83,7 +83,7 @@ class Vm(_Model):
     system: str | None = Field(default=None, max_length=_TEKST)
     bios_uuid: str | None = Field(default=None, max_length=64)
     opis: str | None = Field(default=None, max_length=1000)
-    # OpenStack: projekt (nazwa albo ID), strefa dostepnosci i flavor.
+    # OpenStack: projekt (nazwa albo ID), strefa dostępności i flavor.
     # Proxmox: pula (pool) w projekcie, a w typie QEMU/KVM albo LXC.
     projekt: str | None = Field(default=None, max_length=_TEKST)
     strefa: str | None = Field(default=None, max_length=_TEKST)
@@ -93,7 +93,7 @@ class Vm(_Model):
 class WynikNutanix(_Model):
     protocol: Literal[1]
     revision: str = Field(max_length=36)
-    # Od agenta z wieloma polaczeniami; starszy agent go nie wysyla.
+    # Od agenta z wieloma połączeniami; starszy agent go nie wysyła.
     polaczenie_id: str | None = Field(default=None, max_length=36)
     rodzaj: Literal["test", "odczyt"]
     ok: bool

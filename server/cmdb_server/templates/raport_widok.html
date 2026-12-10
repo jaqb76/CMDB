@@ -55,9 +55,9 @@
     <span class="muted small">— zaznaczone: {{ raport.kolumny | length }}</span>
   </summary>
 
-  {# Jeden formularz, dwa zachowania: przycisk "Pokaz" wysyla go metoda GET
-     i zmienia wylacznie to, co widac, a "Zapisz w raporcie" - metoda POST,
-     wiec wybor obowiazuje takze wysylke poczta. Przyciski roznia sie
+  {# Jeden formularz, dwa zachowania: przycisk "Pokaz" wysyła go metoda GET
+     i zmienia wyłącznie to, co widać, a "Zapisz w raporcie" - metoda POST,
+     więc wybór obowiązuje także wysyłkę poczta. Przyciski różnią się
      atrybutami formaction i formmethod. #}
   <form method="get" action="/raporty/widok/{{ rodzaj }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

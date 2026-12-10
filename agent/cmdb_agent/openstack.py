@@ -1,36 +1,36 @@
 """Odczyt OpenStack (Keystone v3, Nova, Cinder) - strona agenta.
 
-Te same zasady co przy Prism Central (patrz nutanix.py): laczy sie agent,
-nie serwer; haslo tylko w pamieci; certyfikat weryfikowany zawsze; ksztalt
-API zostaje w tym pliku, a serwer dostaje te same plaskie pola co z Nutanixa.
+Te same zasady co przy Prism Central (patrz nutanix.py): łączy się agent,
+nie serwer; hasło tylko w pamięci; certyfikat weryfikowany zawsze; kształt
+API zostaje w tym pliku, a serwer dostaje te same płaskie pola co z Nutanixa.
 
 Logowanie na dwa sposoby, oba do Keystone v3:
 
-* **application credential** (zalecane) - w polu uzytkownika jego ID,
-  w hasle sekret; zakres (projekt, role) zapisany jest w samym
-  poswiadczeniu, wiec domena i projekt zostaja puste,
-* **uzytkownik i haslo** - z domena (pusta = "Default") i projektem,
-  w ktorym konto ma role.
+* **application credential** (zalecane) - w polu użytkownika jego ID,
+  w haśle sekret; zakres (projekt, role) zapisany jest w samym
+  poświadczeniu, więc domena i projekt zostają puste,
+* **użytkownik i hasło** - z domeną (pusta = "Default") i projektem,
+  w którym konto ma role.
 
-Polaczenie idzie po https z weryfikacja certyfikatu. Po http - tylko gdy
-administrator jawnie na to zezwolil w panelu (bez_tls); wtedy haslo i token
-ida otwartym tekstem, wiec zalecane jest application credential.
+Połączenie idzie po https z weryfikacją certyfikatu. Po http - tylko gdy
+administrator jawnie na to zezwolił w panelu (bez_tls); wtedy hasło i token
+idą otwartym tekstem, więc zalecane jest application credential.
 
-Adresy Novy i Cindera pochodza z katalogu uslug, chyba ze panel podal je
-recznie (katalog bywa z nazwami, ktorych agent nie rozwiazuje, np. "controller").
+Adresy Novy i Cindera pochodzą z katalogu usług, chyba że panel podał je
+ręcznie (katalog bywa z nazwami, których agent nie rozwiązuje, np. "controller").
 
-Jedyny zapis po stronie OpenStacka to token: POST /v3/auth/tokens zaklada
-go (bez tokenu nie ma odczytu), na koncu DELETE go uniewaznia. Wszystko
-pozostale to GET.
+Jedyny zapis po stronie OpenStacka to token: POST /v3/auth/tokens zakłada
+go (bez tokenu nie ma odczytu), na końcu DELETE go unieważnia. Wszystko
+pozostałe to GET.
 
-Klaster w CMDB to region z katalogu uslug, host - hypervisor Novy,
-maszyna wirtualna - serwer Novy ze wszystkich projektow (all_tenants).
-Na KVM/libvirt UUID instancji jest tez UUID-em SMBIOS maszyny, wiec VM
-z agentem CMDB laczy sie z jego karta tak samo jak na AHV.
+Klaster w CMDB to region z katalogu usług, host - hypervisor Novy,
+maszyna wirtualna - serwer Novy ze wszystkich projektów (all_tenants).
+Na KVM/libvirt UUID instancji jest też UUID-em SMBIOS maszyny, więc VM
+z agentem CMDB łączy się z jego karta tak samo jak na AHV.
 
-Lista hypervisorow i serwery wszystkich projektow wymagaja w Novie roli
-admin (albo wlasnej reguly polityki) - bez nich odczyt konczy sie bledem,
-a nie niepelna lista, bo niepelna lista wycofalaby cudze maszyny.
+Lista hypervisorów i serwery wszystkich projektów wymagają w Novie roli
+admin (albo własnej reguły polityki) - bez nich odczyt kończy się błędem,
+a nie niepełna lista, bo niepełna lista wycofałaby cudze maszyny.
 """
 from __future__ import annotations
 
@@ -52,8 +52,8 @@ LIMIT_CZASU = 30
 STRONA = 1000
 MAKS_OBIEKTOW = 20000  # ten sam limit przyjmuje serwer
 
-# 2.53 (Pike): identyfikatory hypervisorow to UUID i dzialaja marker/limit.
-# Nowszych nie pytamy, bo od 2.88 hypervisor nie podaje juz CPU ani RAM.
+# 2.53 (Pike): identyfikatory hypervisorów to UUID i działają marker/limit.
+# Nowszych nie pytamy, bo od 2.88 hypervisor nie podaje już CPU ani RAM.
 MIKROWERSJA = "2.53"
 
 STANY = {"ACTIVE": "ON", "SHUTOFF": "OFF", "SUSPENDED": "SUSPENDED", "PAUSED": "SUSPENDED",
@@ -62,7 +62,7 @@ INTERFEJSY = ("public", "internal")
 
 
 class BladOpenstack(BladPrism):
-    """Odczyt sie nie udal - komunikat trafia do panelu, wiec bez hasel."""
+    """Odczyt się nie udał - komunikat trafia do panelu, więc bez haseł."""
 
 
 class _BezPrzekierowan(urllib.request.HTTPRedirectHandler):
@@ -71,7 +71,7 @@ class _BezPrzekierowan(urllib.request.HTTPRedirectHandler):
 
 
 def _opis_bledu(exc: urllib.error.HTTPError) -> str:
-    """Komunikat z tresci - Keystone i Nova podaja go w {"error"|"<typ>": {"message": ...}}."""
+    """Komunikat z treści - Keystone i Nova podają go w {"error"|"<typ>": {"message": ...}}."""
     try:
         dane = json.loads(exc.read(4096).decode("utf-8", "replace") or "{}")
     except Exception:
@@ -85,7 +85,7 @@ def _opis_bledu(exc: urllib.error.HTTPError) -> str:
 
 
 def _wersja_hipernadzorcy(typ, wersja) -> str | None:
-    """Nova podaje wersje jako liczbe: 6002000 to 6.2.0."""
+    """Nova podaje wersje jako liczbę: 6002000 to 6.2.0."""
     numer = _liczba(wersja)
     if numer and numer > 0:
         wersja = f"{numer // 1_000_000}.{numer // 1000 % 1000}.{numer % 1000}"
@@ -110,7 +110,7 @@ class Openstack:
         self.uzytkownik, self.domena, self.projekt = uzytkownik, domena, projekt
         self._haslo = haslo
         self.bez_tls = bez_tls
-        # Sam host:port (bez sciezki) to w Novie i Cinderze tylko lista wersji API.
+        # Sam host:port (bez ścieżki) to w Novie i Cinderze tylko lista wersji API.
         self.adres_compute = _z_wersja(adres_compute, "/v2.1")
         self.adres_volumes = _z_wersja(adres_volumes, "/v3")
         self.projekt_id = ""
@@ -118,7 +118,7 @@ class Openstack:
         kontekst.minimum_version = ssl.TLSVersion.TLSv1_2
         kontekst.check_hostname = True
         kontekst.verify_mode = ssl.CERT_REQUIRED
-        # Bez przekierowan: przekierowanie mogloby zaniesc token na inny host.
+        # Bez przekierowań: przekierowanie mogłoby zanieść token na inny host.
         self._opener = urllib.request.build_opener(
             urllib.request.HTTPSHandler(context=kontekst), _BezPrzekierowan())
         self.limit_czasu = limit_czasu
@@ -155,7 +155,7 @@ class Openstack:
         self.katalog = [u for u in _z(odpowiedz, "token.catalog") or [] if isinstance(u, dict)]
         self.projekt_id = str(_z(odpowiedz, "token.project.id") or "")
         if not self.katalog and not self.adres_compute:
-            self.wyloguj()  # wyjatek z __enter__ omija __exit__
+            self.wyloguj()  # wyjątek z __enter__ omija __exit__
             raise BladOpenstack("token bez katalogu usług - konto nie ma roli w projekcie"
                                 " albo application credential nie ma zakresu")
 
@@ -165,8 +165,8 @@ class Openstack:
         try:
             self._zadanie(self.adres + "/auth/tokens", "DELETE",
                           naglowki={"X-Subject-Token": self.token})
-        except Exception as exc:  # token i tak wygasnie sam
-            log.debug("uniewaznienie tokenu OpenStack: %s", exc)
+        except Exception as exc:  # token i tak wygaśnie sam
+            log.debug("unieważnienie tokenu OpenStack: %s", exc)
         self.token = None
 
     # --- zapytania ---
@@ -178,7 +178,7 @@ class Openstack:
             raise BladOpenstack(f"adres bez https ({adres.split('?')[0]}) - token nie może iść otwartym"
                                 " tekstem; zezwól na połączenie bez TLS w konfiguracji albo użyj https")
         wszystkie = {"Accept": "application/json", "User-Agent": f"cmdb-agent/{__version__}"}
-        if nova:  # mikrowersja Novy - innym uslugom nic do niej (Cinder odpowiadal 400)
+        if nova:  # mikrowersja Novy - innym usługom nic do niej (Cinder odpowiadał 400)
             wszystkie.update({"OpenStack-API-Version": f"compute {MIKROWERSJA}",
                               "X-OpenStack-Nova-API-Version": MIKROWERSJA})
         if tresc is not None:
@@ -253,11 +253,11 @@ class Openstack:
             marker = dane[-1]["id"]
 
     def uslugi(self) -> tuple[dict[str, str], dict[str, str]]:
-        """Region -> adres Novy i region -> adres Cindera, z recznymi adresami z panelu.
+        """Region -> adres Novy i region -> adres Cindera, z ręcznymi adresami z panelu.
 
-        Reczny adres to jeden region: pierwszy z katalogu (albo "RegionOne",
+        Ręczny adres to jeden region: pierwszy z katalogu (albo "RegionOne",
         gdy katalog go nie podaje). Cinder v3 przed Yoga chce ID projektu
-        w sciezce - adres konczacy sie na /v3 dostaje je z tokenu.
+        w ścieżce - adres kończący się na /v3 dostaje je z tokenu.
         """
         compute = self.punkty("compute")
         wolumeny = self.punkty("volumev3", "block-storage", "volumev2")
@@ -272,7 +272,7 @@ class Openstack:
         return compute, wolumeny
 
     def punkty(self, *typy: str) -> dict[str, str]:
-        """Region -> adres uslugi danego typu (pierwszy pasujacy typ, public przed internal)."""
+        """Region -> adres usługi danego typu (pierwszy pasujący typ, public przed internal)."""
         wynik: dict[str, str] = {}
         for typ in typy:
             for usluga in self.katalog:
@@ -286,7 +286,7 @@ class Openstack:
         return wynik
 
 
-# --- splaszczenie ------------------------------------------------------------
+# --- spłaszczenie ------------------------------------------------------------
 
 def klaster(region: str, wersja: str | None = None, hosty: list[dict] | None = None,
             magazyny: list[dict] | None = None) -> dict:
@@ -309,8 +309,8 @@ _FSID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 def magazyny_cindera(pule: list[dict] | None) -> list[dict]:
     """Klastry Ceph pod backendami Cindera (RBD).
 
-    Sterownik RBD podaje w location_info "ceph:<conf>:<fsid>:<uzytkownik>:<pula>"
-    - fsid wskazuje klaster Cepha, ktory serwer polaczy z regionem.
+    Sterownik RBD podaje w location_info "ceph:<conf>:<fsid>:<użytkownik>:<pula>"
+    - fsid wskazuje klaster Cepha, który serwer połączy z regionem.
     """
     wynik, widziane = [], set()
     for p in pule or []:
@@ -428,7 +428,7 @@ def _wersja_novy(chmura: Openstack, adres: str) -> str | None:
 
 
 def _strefy(chmura: Openstack, adres: str) -> dict[str, str]:
-    """Host uslugi nova-compute -> strefa dostepnosci (tylko gdy konto to widzi)."""
+    """Host usługi nova-compute -> strefa dostępności (tylko gdy konto to widzi)."""
     dane = chmura.get(adres + "/os-availability-zone/detail", opcjonalne=True) or {}
     wynik = {}
     for strefa in dane.get("availabilityZoneInfo") or []:
@@ -439,14 +439,14 @@ def _strefy(chmura: Openstack, adres: str) -> dict[str, str]:
 
 
 def _projekty(chmura: Openstack) -> dict[str, str]:
-    """ID projektu -> nazwa; konto bez uprawnien do listy projektow dostaje same ID."""
+    """ID projektu -> nazwa; konto bez uprawnień do listy projektów dostaje same ID."""
     dane = chmura.get(chmura.adres + "/projects", opcjonalne=True) or {}
     return {str(p["id"]): str(p.get("name") or p["id"]) for p in dane.get("projects") or []
             if isinstance(p, dict) and p.get("id")}
 
 
 def wykonaj(chmura: Openstack, rodzaj: str) -> dict:
-    """Test (token + regiony) albo pelny odczyt. Zwraca tresc wyniku."""
+    """Test (token + regiony) albo pełny odczyt. Zwraca treść wyniku."""
     start = time.monotonic()
     with chmura:
         compute, wolumeny_url = chmura.uslugi()
@@ -471,12 +471,12 @@ def wykonaj(chmura: Openstack, rodzaj: str) -> dict:
                 hosty.extend(w_regionie)
                 wolumeny, magazyny = {}, []
                 if region in wolumeny_url:
-                    # Wolumeny tylko uzupelniaja dyski VM - ich blad nie przerywa odczytu.
+                    # Wolumeny tylko uzupełniają dyski VM - ich błąd nie przerywa odczytu.
                     try:
                         lista_wolumenow = chmura.lista(wolumeny_url[region] + "/volumes/detail", "volumes",
                                                        {"all_tenants": 1}, opcjonalne=True, nova=False)
                     except BladOpenstack as exc:
-                        log.warning("OpenStack: lista wolumenow niedostepna, dyski bez wolumenow: %s", exc)
+                        log.warning("OpenStack: lista wolumenów niedostępna, dyski bez wolumenów: %s", exc)
                         lista_wolumenow = None
                     wolumeny = {str(w["id"]): w for w in lista_wolumenow or [] if w.get("id")}
                     # Pule Cindera z fsid Cepha - do relacji region -> klaster Ceph.
@@ -485,7 +485,7 @@ def wykonaj(chmura: Openstack, rodzaj: str) -> dict:
                                           {"detail": "true"}, opcjonalne=True, nova=False)
                         magazyny = magazyny_cindera((pule or {}).get("pools"))
                     except BladOpenstack as exc:
-                        log.warning("OpenStack: pule Cindera niedostepne: %s", exc)
+                        log.warning("OpenStack: pule Cindera niedostępne: %s", exc)
                 klastry.append(klaster(region, wersje[region], w_regionie, magazyny))
                 for s in chmura.lista(adres + "/servers/detail", "servers", {"all_tenants": 1}):
                     nazwa_hosta = s.get("OS-EXT-SRV-ATTR:hypervisor_hostname") or s.get("OS-EXT-SRV-ATTR:host")
@@ -499,7 +499,7 @@ def wykonaj(chmura: Openstack, rodzaj: str) -> dict:
     return wynik
 
 
-# --- praca w petli monitora -------------------------------------------------
+# --- praca w pętli monitora -------------------------------------------------
 
 class CzytnikOpenstack(CzytnikNutanix):
     nazwa = "OpenStack"

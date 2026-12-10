@@ -3,21 +3,21 @@
 #   cd ~/CMDB-dev
 #   docker compose -p cmdb-dev -f deploy/docker-compose.dev.yml up -d --build
 #
-# Rozni sie od produkcyjnej trzema rzeczami i tylko nimi:
+# Różni się od produkcyjnej trzema rzeczami i tylko nimi:
 #
-# 1. NIE MA WLASNEGO NGINX. Porty 80 i 443 trzyma nginx instancji produkcyjnej;
-#    ten stos dolacza sie do jego sieci i jest widoczny pod aliasem "cmdb-dev".
-#    Dwa procesy nie moga trzymac tego samego portu, wiec drugiego proxy
-#    postawic sie nie da - i nie trzeba.
-# 2. CMDB_ENV=dev, wiec oznaczenie instancji wlacza sie samo (pasek u gory
+# 1. NIE MA WŁASNEGO NGINX. Porty 80 i 443 trzyma nginx instancji produkcyjnej;
+#    ten stos dołącza się do jego sieci i jest widoczny pod aliasem "cmdb-dev".
+#    Dwa procesy nie mogą trzymać tego samego portu, więc drugiego proxy
+#    postawić się nie da - i nie trzeba.
+# 2. CMDB_ENV=dev, więc oznaczenie instancji włącza się samo (pasek u góry
 #    i prefiks w tytule karty), nawet gdy CMDB_INSTANCJA zostanie puste.
-# 3. Skrzynka, monitorowanie i import wydan sa wylaczone. To NIE jest ostroznosc
-#    na wyrost: dev z odtworzona kopia produkcji ma te same haslo do skrzynki
-#    i te sama petle IMAP. Pobralby maila klienta, oznaczyl jako przeczytany,
-#    zalozyl zgloszenie u siebie - a produkcja tego maila juz by nie zobaczyla.
+# 3. Skrzynka, monitorowanie i import wydań są wyłączone. To NIE jest ostrożność
+#    na wyrost: dev z odtworzoną kopią produkcji ma te same hasło do skrzynki
+#    i tę samą pętlę IMAP. Pobrałby maila klienta, oznaczył jako przeczytany,
+#    założył zgłoszenie u siebie - a produkcja tego maila już by nie zobaczyła.
 #
-# Wlasny plik .env, wlasny katalog repozytorium, wlasna galaz. Cala reszta -
-# baza, wolumeny, siec wewnetrzna - jest osobna, bo osobna jest nazwa projektu.
+# Własny plik .env, własny katalog repozytorium, własna gałąź. Cała reszta -
+# baza, wolumeny, sieć wewnętrzna - jest osobna, bo osobna jest nazwa projektu.
 services:
   db:
     image: postgres:16-alpine
@@ -62,11 +62,11 @@ services:
       CMDB_KOPIE_DIR: /app/kopie
 
       # Oznaczenie instancji. Puste CMDB_INSTANCJA wystarcza - przy CMDB_ENV=dev
-      # pasek i tak sie pokaze z napisem DEVELOPMENT.
+      # pasek i tak się pokaże z napisem DEVELOPMENT.
       CMDB_INSTANCJA: ${CMDB_INSTANCJA:-}
       CMDB_INSTANCJA_BARWA: ${CMDB_INSTANCJA_BARWA:-bursztyn}
 
-      # Wylaczone na instancji testowej - patrz komentarz na gorze pliku.
+      # Wyłączone na instancji testowej - patrz komentarz na górze pliku.
       CMDB_MONITORING_ENABLED: "false"
       CMDB_RELEASE_IMPORT_ENABLED: "false"
 
@@ -76,7 +76,7 @@ services:
       CMDB_LOGIN_MAX_FAILURES: ${CMDB_LOGIN_MAX_FAILURES:-3}
       CMDB_LOGIN_LOCKOUT_HOURS: ${CMDB_LOGIN_LOCKOUT_HOURS:-24}
       # Logowanie: weryfikacja dwuetapowa superadmina, linki jednorazowe
-      # i konta zewnetrzne (docs/autoryzacja.md).
+      # i konta zewnętrzne (docs/autoryzacja.md).
       CMDB_MFA_SUPERADMIN: ${CMDB_MFA_SUPERADMIN:-false}
       CMDB_ZAPROSZENIE_DNI: ${CMDB_ZAPROSZENIE_DNI:-7}
       CMDB_RESET_HASLA_MINUT: ${CMDB_RESET_HASLA_MINUT:-60}
@@ -104,9 +104,9 @@ services:
 networks:
   backend:
     internal: true
-  # Siec zalozona przez stos produkcyjny. "external" znaczy: nie zakladaj jej,
-  # tylko sie podlacz - inaczej powstalaby druga siec o tej samej roli i nginx
-  # nie mialby jak tu trafic.
+  # Sieć założona przez stos produkcyjny. "external" znaczy: nie zakładaj jej,
+  # tylko się podłącz - inaczej powstałaby druga sieć o tej samej roli i nginx
+  # nie miałby jak tu trafić.
   wejscie:
     external: true
     name: ${CMDB_SIEC_WEJSCIOWA:-cmdb-ingress}

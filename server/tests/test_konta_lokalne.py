@@ -1,4 +1,4 @@
-"""Konta lokalne: zaproszenia, reset hasla, weryfikacja dwuetapowa, domeny AD."""
+"""Konta lokalne: zaproszenia, reset hasła, weryfikacja dwuetapowa, domeny AD."""
 from __future__ import annotations
 
 import re
@@ -76,7 +76,7 @@ def test_zaproszenie_zaklada_konto_z_haslem_ustawionym_przez_osobe(superadmin, c
     konto = _konto("serwis@drukpol.pl")
     assert konto.tenant_id == tenant_a["id"] and konto.role == "viewer"
     assert konto.zrodlo == "lokalne"
-    # Link dziala raz.
+    # Link działa raz.
     client.cookies.clear()
     assert client.get(sciezka).status_code == 404
     _login(client, "serwis@drukpol.pl", "haslo-serwisu-123")
@@ -110,7 +110,7 @@ def test_odwolane_zaproszenie_nie_dziala(superadmin, client):
     assert client.get(sciezka).status_code == 404
 
 
-# --- reset hasla ------------------------------------------------------------
+# --- reset hasła ------------------------------------------------------------
 
 def test_zapomniane_haslo_ta_sama_odpowiedz_dla_kazdego_adresu(client, tenant_a, make_user):
     make_user(tenant_a["id"], "ktos@firma-a.pl", "stare-haslo-12345")

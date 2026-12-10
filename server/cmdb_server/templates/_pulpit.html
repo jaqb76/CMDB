@@ -1,4 +1,4 @@
-{# Ikony rysowane kreska w kolorze tekstu - bez plikow i bez czcionek ikon,
+{# Ikony rysowane kreska w kolorze tekstu - bez plików i bez czcionek ikon,
    bo CSP dopuszcza tylko zasoby z tego serwera. #}
 {% macro ikona(nazwa) -%}
 <svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -76,8 +76,8 @@
 {% endmacro %}
 
 
-{# Lista maszyn z najwieksza liczba podatnosci. firmy (id -> Tenant) dokladamy
-   w panelu administratora: kolumna firmy i przejscie do niej. #}
+{# Lista maszyn z największą liczbą podatności. firmy (id -> Tenant) dokładamy
+   w panelu administratora: kolumna firmy i przejście do niej. #}
 {% macro tabela_podatnych(podatne, odswiez, firmy=none, tytul='Najbardziej podatne maszyny') %}
     <section class="panel pulpit-panel">
       <div class="pulpit-panel-naglowek">

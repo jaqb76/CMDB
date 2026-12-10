@@ -19,8 +19,8 @@ def store_discovery(db, ctx, scanner, report):
     status.details = report.model_dump(mode="json", exclude={"devices"})
     existing = {row.ip: row for row in db.execute(select(DiscoveryDevice).where(
         DiscoveryDevice.scanner_id == scanner.id, DiscoveryDevice.tenant_id == ctx.tenant_id)).scalars()}
-    # Katalog adresow zgloszonych przez same maszyny - budowany raz na skan,
-    # nie raz na urzadzenie.
+    # Katalog adresów zgłoszonych przez same maszyny - budowany raz na skan,
+    # nie raz na urządzenie.
     katalog = dopasowanie.indeks(db, ctx.tenant_id)
     for device in report.devices:
         ip, mac = str(device.ip), device.mac.lower()
@@ -42,8 +42,8 @@ def store_discovery(db, ctx, scanner, report):
         row.last_seen = observed
         row.observation = device.model_dump(mode="json")
 
-        # Wiazemy tylko to, co jeszcze nie ma przypisania. Decyzja czlowieka
-        # zostaje decyzja czlowieka - automat jej nie zmienia ani nie cofa.
+        # Wiążemy tylko to, co jeszcze nie ma przypisania. Decyzja człowieka
+        # zostaje decyzja człowieka - automat jej nie zmienia ani nie cofa.
         if row.asset_id is None:
             asset_id, sposob, powod = dopasowanie.dopasuj(katalog, mac, ip)
             row.link_reason = powod or None

@@ -1,4 +1,4 @@
-"""Punkt wejscia aplikacji FastAPI."""
+"""Punkt wejścia aplikacji FastAPI."""
 from __future__ import annotations
 
 import asyncio
@@ -38,14 +38,14 @@ log = logging.getLogger("cmdb")
 
 
 def _silence_windows_disconnect_noise() -> None:
-    """Wycisza halas asyncio na Windows przy zerwanym polaczeniu klienta.
+    """Wycisza hałas asyncio na Windows przy zerwanym połączeniu klienta.
 
-    Petla ProactorEventLoop zglasza ConnectionResetError (WinError 10054) jako
+    Pętla ProactorEventLoop zgłasza ConnectionResetError (WinError 10054) jako
     "Exception in callback _ProactorBasePipeTransport._call_connection_lost"
-    z pelnym sladem stosu, gdy przegladarka albo agent zamknie polaczenie bez
-    ceregieli - co jest calkowicie normalne. Trace w logu wyglada jak awaria,
-    a nia nie jest, wiec przy tym jednym przypadku milczymy. Kazdy inny wyjatek
-    trafia do domyslnej obslugi.
+    z pełnym śladem stosu, gdy przeglądarka albo agent zamknie połączenie bez
+    ceregieli - co jest całkowicie normalne. Trace w logu wygląda jak awaria,
+    a nią nie jest, więc przy tym jednym przypadku milczymy. Każdy inny wyjątek
+    trafia do domyślnej obsługi.
     """
     if sys.platform != "win32":
         return
@@ -57,7 +57,7 @@ def _silence_windows_disconnect_noise() -> None:
         exception = context.get("exception")
         message = str(context.get("message", ""))
         if isinstance(exception, ConnectionResetError) and "_call_connection_lost" in message:
-            log.debug("klient zerwal polaczenie (WinError 10054) - pomijam")
+            log.debug("klient zerwał połączenie (WinError 10054) - pomijam")
             return
         if previous is not None:
             previous(active_loop, context)
@@ -78,27 +78,27 @@ async def lifespan(app: FastAPI):
     _silence_windows_disconnect_noise()
     init_db()
     _odswiez_paczke_agenta(settings)
-    log.info("CMDB wystartowal (env=%s, db=%s)", settings.env, settings.database_url.split("@")[-1])
+    log.info("CMDB wystartował (env=%s, db=%s)", settings.env, settings.database_url.split("@")[-1])
 
     from .services.harmonogram import petla, petla_podatnosci
 
     zadanie = asyncio.create_task(petla())
-    # Dane o podatnosciach pobieraja sie same. Wczesniej trzeba bylo pamietac
-    # o przycisku, a dane sprzed miesiaca pokazuja flote zdrowsza, niz jest.
+    # Dane o podatnościach pobierają się same. Wcześniej trzeba było pamiętać
+    # o przycisku, a dane sprzed miesiąca pokazują flotę zdrowsza, niż jest.
     podatnosci_job = asyncio.create_task(petla_podatnosci())
     from .services.release_import import loop as release_loop
     import_job = asyncio.create_task(release_loop())
-    # Poczta helpdesku ma wlasna petle, bo chodzi w innym rytmie: skrzynke
-    # sprawdza sie co dwie minuty, a raporty ida raz na dobe. Doklejenie jej
-    # do harmonogramu raportow znaczyloby zgloszenia zauwazane co kwadrans.
+    # Poczta helpdesku ma własną pętlę, bo chodzi w innym rytmie: skrzynkę
+    # sprawdza się co dwie minuty, a raporty idą raz na dobę. Doklejenie jej
+    # do harmonogramu raportów znaczyłoby zgłoszenia zauważane co kwadrans.
     from .services.helpdesk_imap import petla as petla_helpdesku
     poczta_job = asyncio.create_task(petla_helpdesku())
-    # Monitorowanie NIE ma tu wlasnej petli: sonduje agent, a serwer tylko
-    # przyjmuje wyniki. Sprzatanie starych okien i przerw jedzie z istniejacym
-    # harmonogramem raportow - to jedyna praca w tle, jaka po nim zostaje.
+    # Monitorowanie NIE ma tu własnej pętli: sonduje agent, a serwer tylko
+    # przyjmuje wyniki. Sprzątanie starych okien i przerw jedzie z istniejącym
+    # harmonogramem raportów - to jedyna praca w tle, jaka po nim zostaje.
     zadania = (zadanie, import_job, poczta_job, podatnosci_job)
-    # Statystyki ruchu zapisuje osobny watek: zapis nie moze czekac na
-    # petle zdarzen zajeta obsluga zapytan, ktore wlasnie mierzymy.
+    # Statystyki ruchu zapisuje osobny wątek: zapis nie może czekać na
+    # pętle zdarzeń zajęta obsługa zapytań, które właśnie mierzymy.
     stop_ruchu = threading.Event()
     watek_ruchu = threading.Thread(target=ruch.petla, args=(stop_ruchu,),
                                    name="statystyki-ruchu", daemon=True)
@@ -115,22 +115,22 @@ async def lifespan(app: FastAPI):
                 await tlo
 
 
-# Endpoint zywotnosci: bez tokenu, bez danych, odpytywany lokalnie.
+# Endpoint żywotności: bez tokenu, bez danych, odpytywany lokalnie.
 SCIEZKA_ZDROWIA = "/api/v1/health"
 
 
 def _odswiez_paczke_agenta(settings) -> None:
-    """Przygotowuje paczke zrodel agenta do wydawania po HTTPS.
+    """Przygotowuje paczkę źródeł agenta do wydawania po HTTPS.
 
-    Dwie osobne sprawy, ktore latwo pomylic:
+    Dwie osobne sprawy, które łatwo pomylić:
 
-    1. BUDOWANIE paczki ma sens tylko tam, gdzie leza zrodla agenta, czyli
-       w repozytorium. W obrazie produkcyjnym zrodel nie ma - paczka jest tam
+    1. BUDOWANIE paczki ma sens tylko tam, gdzie leżą źródła agenta, czyli
+       w repozytorium. W obrazie produkcyjnym źródeł nie ma - paczka jest tam
        budowana przy tworzeniu obrazu.
-    2. REJESTRACJA paczki jako wydania musi sie dziac ZAWSZE, niezaleznie od
-       tego, skad paczka pochodzi. Dopoki nie ma jej w magazynie wydan,
-       instalacja jednym poleceniem zwraca 503 - a wlasnie tak zachowywal sie
-       obraz produkcyjny, w ktorym plik lezal na dysku, ale nikt go nie wpisal.
+    2. REJESTRACJA paczki jako wydania musi się dziać ZAWSZE, niezależnie od
+       tego, skąd paczka pochodzi. Dopóki nie ma jej w magazynie wydań,
+       instalacja jednym poleceniem zwraca 503 - a właśnie tak zachowywał się
+       obraz produkcyjny, w którym plik leżał na dysku, ale nikt go nie wpisał.
     """
     if settings.release_import_enabled:
         return  # signed CI package, not a second independently rebuilt release
@@ -145,8 +145,8 @@ def _odswiez_paczke_agenta(settings) -> None:
 
     if metadane is None:
         log.warning(
-            "nie ma paczki zrodel agenta w %s - instalacja po HTTPS bedzie "
-            "zwracac blad", katalog,
+            "nie ma paczki źródeł agenta w %s - instalacja po HTTPS będzie "
+            "zwracać błąd", katalog,
         )
         return
 
@@ -172,8 +172,8 @@ def create_app() -> FastAPI:
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon() -> Response:
-        """Przegladarki pytaja o /favicon.ico niezaleznie od tego, co jest
-        w naglowku strony - bez tej trasy kazde wejscie zostawialo w logu 404."""
+        """Przeglądarki pytają o /favicon.ico niezależnie od tego, co jest
+        w nagłówku strony - bez tej trasy każde wejście zostawiało w logu 404."""
         return FileResponse(
             static_dir / "favicon.ico",
             media_type="image/x-icon",
@@ -206,23 +206,23 @@ def create_app() -> FastAPI:
     from .api import wiedza_ui
     app.include_router(wiedza_ui.router)
 
-    # Agenci wysylaja raporty spakowane gzipem - rozpakowujemy z limitem.
+    # Agenci wysyłają raporty spakowane gzipem - rozpakowujemy z limitem.
     app.add_middleware(GzipRequestMiddleware, max_bytes=settings.max_report_bytes)
 
     @app.middleware("http")
     async def guard_and_harden(request: Request, call_next):
         settings = get_settings()
 
-        # 1. Wymuszenie HTTPS - agenci wysylaja tokeny w naglowku, wiec czysty
-        #    HTTP nie moze byc nawet przekierowany dla API (token juz wyciekl).
+        # 1. Wymuszenie HTTPS - agenci wysyłają tokeny w nagłówku, więc czysty
+        #    HTTP nie może być nawet przekierowany dla API (token już wyciekł).
         if settings.require_https and request.url.path != SCIEZKA_ZDROWIA:
-            # Sprawdzenie zywotnosci idzie po HTTP z wnetrza kontenera, przed
-            # nginx - nie niesie tokenu ani danych, wiec wymaganie od niego
-            # HTTPS oznaczaloby kontener na zawsze uznawany za niesprawny.
+            # Sprawdzenie żywotności idzie po HTTP z wnętrza kontenera, przed
+            # nginx - nie niesie tokenu ani danych, więc wymaganie od niego
+            # HTTPS oznaczałoby kontener na zawsze uznawany za niesprawny.
             proto = request.url.scheme
             if proto != "https":
-                # Zadania z tokenem nie przekierowujemy, tylko odrzucamy:
-                # naglowek juz doszedl po czystym HTTP, wiec token juz wyciekl
+                # Żądania z tokenem nie przekierowujemy, tylko odrzucamy:
+                # nagłówek już doszedł po czystym HTTP, więc token już wyciekł
                 # i przekierowanie niczego nie ratuje - jedynie ukrywa problem.
                 niesie_token = "authorization" in request.headers
                 if request.url.path.startswith("/api/") or niesie_token:
@@ -234,20 +234,20 @@ def create_app() -> FastAPI:
                     request.url.replace(scheme="https"), status_code=status.HTTP_308_PERMANENT_REDIRECT
                 )
 
-        # 2. Limit rozmiaru zadania - odrzucamy przed zbudowaniem ciala w pamieci.
-        #    Wgrywanie wersji agenta ma osobny, znacznie wyzszy limit: raport
+        # 2. Limit rozmiaru żądania - odrzucamy przed zbudowaniem ciała w pamięci.
+        #    Wgrywanie wersji agenta ma osobny, znacznie wyższy limit: raport
         #    to kilkaset kB tekstu, a agent spakowany PyInstallerem ~30 MB.
         content_length = request.headers.get("content-length")
         if content_length and content_length.isdigit():
             sciezka = request.url.path
             if sciezka.startswith("/admin/releases") or sciezka == "/admin/mobilna":
                 # APK aplikacji Android podlega temu samemu limitowi co plik
-                # agenta - wersja debug ma kilkadziesiat MB, a limit raportu
-                # (8 MB) odrzucal ja kodem 413.
+                # agenta - wersja debug ma kilkadziesiąt MB, a limit raportu
+                # (8 MB) odrzucał ją kodem 413.
                 limit = settings.max_release_bytes
             elif sciezka == "/admin/kopie/przywroc":
-                # Archiwum kopii to zrzut calej bazy razem z zalacznikami -
-                # bywa wielokrotnie wieksze od pliku agenta.
+                # Archiwum kopii to zrzut całej bazy razem z załącznikami -
+                # bywa wielokrotnie większe od pliku agenta.
                 limit = settings.max_kopia_bytes
             else:
                 limit = settings.max_report_bytes
@@ -260,7 +260,7 @@ def create_app() -> FastAPI:
         start = time.perf_counter()
         response: Response = await call_next(request)
         if request.url.path != SCIEZKA_ZDROWIA:
-            # Sprawdzenie zywotnosci co kilka sekund zaszumiloby statystyki.
+            # Sprawdzenie żywotności co kilka sekund zaszumiłoby statystyki.
             ruch.zanotuj(request.url.path, response.status_code,
                          (time.perf_counter() - start) * 1000)
 

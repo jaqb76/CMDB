@@ -166,9 +166,9 @@ import pl.hubzso.cmdb.data.TicketAttachment
 import pl.hubzso.cmdb.data.WybranyPlik
 
 // Barwy marki Nexassert (te same w app.css portalu i w agencie). Granat niesie
-// pasek gorny, niebieski - przyciski i zaznaczenia, turkus - akcent drugiego
+// pasek górny, niebieski - przyciski i zaznaczenia, turkus - akcent drugiego
 // planu. W motywie ciemnym niebieski marki jest za ciemny na granatowym tle,
-// wiec role wiodaca przejmuje jego rozjasniona wersja.
+// więc role wiodąca przejmuje jego rozjaśniona wersja.
 internal val BrandNavy = Color(0xFF142A43)
 internal val BrandBlue = Color(0xFF167CBA)
 internal val BrandBlueLight = Color(0xFF4EA7E3)
@@ -182,9 +182,9 @@ private val DarkBackground = Color(0xFF0C1828)
 private val DarkSurface = Color(0xFF132339)
 
 /**
- * Barwy, ktorych Material nie ma w swoim schemacie, a ktore musza byc inne w
- * kazdym z motywow. Trzymamy je obok schematu zamiast liczyc jasnosc tla w
- * miejscu uzycia - inaczej ta sama kropka statusu wyszlaby raz zielona, raz
+ * Barwy, których Material nie ma w swoim schemacie, a które muszą być inne w
+ * każdym z motywów. Trzymamy je obok schematu zamiast liczyć jasność tła w
+ * miejscu użycia - inaczej ta sama kropka statusu wyszłaby raz zielona, raz
  * ledwo widoczna.
  */
 internal data class CmdbColors(
@@ -261,8 +261,8 @@ internal fun CmdbVisualTheme(darkMode: Boolean, content: @Composable () -> Unit)
     if (!view.isInEditMode) SideEffect {
         val window = view.context.aktywnosc()?.window ?: return@SideEffect
         val kontroler = WindowCompat.getInsetsController(window, view)
-        // Pasek gorny aplikacji jest ciemny w obu motywach, wiec ikony stanu
-        // zawsze jasne. Pasek nawigacji siedzi juz na tle strony.
+        // Pasek górny aplikacji jest ciemny w obu motywach, więc ikony stanu
+        // zawsze jasne. Pasek nawigacji siedzi już na tle strony.
         kontroler.isAppearanceLightStatusBars = false
         kontroler.isAppearanceLightNavigationBars = !darkMode
     }
@@ -318,10 +318,10 @@ internal fun ModernLoginScreen(
         containerColor = LocalCmdbColors.current.loginBackground,
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        // Formularz ma byc na srodku ekranu, ale musi dac sie przewinac, gdy
-        // klawiatura zabierze pol wysokosci. Samo verticalScroll odbiera
-        // kolumnie ograniczenie wysokosci i Arrangement.Center przestaje cokolwiek
-        // znaczyc - stad wymuszona wysokosc minimalna rowna widocznemu obszarowi.
+        // Formularz ma być na środku ekranu, ale musi dać się przewinąć, gdy
+        // klawiatura zabierze pół wysokości. Samo verticalScroll odbiera
+        // kolumnie ograniczenie wysokości i Arrangement.Center przestaje cokolwiek
+        // znaczyć - stąd wymuszona wysokość minimalna równa widocznemu obszarowi.
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val widok = maxHeight
             Column(
@@ -358,7 +358,7 @@ internal fun ModernLoginScreen(
                 )
                 Spacer(Modifier.height(44.dp))
                 if (mfaRequired) {
-                    // Drugi krok: kod z aplikacji uwierzytelniajacej.
+                    // Drugi krok: kod z aplikacji uwierzytelniającej.
                     LoginLabel("Kod z aplikacji uwierzytelniającej")
                     ModernInput(
                         value = code,
@@ -457,7 +457,7 @@ internal fun ModernLoginScreen(
     }
 }
 
-/** Ekran blokady: aplikacja czeka na odcisk palca. Tresc jest niewidoczna. */
+/** Ekran blokady: aplikacja czeka na odcisk palca. Treść jest niewidoczna. */
 @Composable
 internal fun ModernLockScreen(
     email: String,
@@ -571,14 +571,14 @@ internal fun ModernTenantScreen(state: AppState, onSelect: (pl.hubzso.cmdb.data.
     }
 }
 
-// Dolny pasek ma cztery pozycje: trzy stale i helpdesk, ktory pojawia sie
-// tylko kontu obslugujacemu zgloszenia. Reszta ekranow wchodzi przez "Więcej" -
-// wiecej podpisow nie miesci sie bez scinania.
+// Dolny pasek ma cztery pozycje: trzy stale i helpdesk, który pojawia się
+// tylko kontu obsługującemu zgłoszenia. Reszta ekranów wchodzi przez "Więcej" -
+// więcej podpisów nie mieści się bez ścinania.
 /**
- * Zakladka, od ktorej startuje ekran glowny i karta maszyny.
+ * Zakładka, od której startuje ekran główny i karta maszyny.
  *
- * W aplikacji zawsze 0 - pulpit i podsumowanie. Inna wartosc podaje wylacznie
- * test zrzutow ekranu (ZrzutyEkranow), ktory rysuje ekrany bez klikania.
+ * W aplikacji zawsze 0 - pulpit i podsumowanie. Inna wartość podaje wyłącznie
+ * test zrzutów ekranu (ZrzutyEkranow), który rysuje ekrany bez klikania.
  */
 internal val LocalZakladkaStartowa = staticCompositionLocalOf { 0 }
 internal val LocalZakladkaKartyStartowa = staticCompositionLocalOf { 0 }
@@ -591,10 +591,10 @@ private enum class ModernTab(val label: String, val icon: ImageVector) {
 }
 
 /**
- * Czynnosci helpdesku podane ekranom jednym pakietem.
+ * Czynności helpdesku podane ekranom jednym pakietem.
  *
- * Zakladka ma ich kilkanascie i wypisanie kazdej osobnym parametrem zamienia
- * naglowek ekranu glownego w liste, w ktorej nie widac juz reszty aplikacji.
+ * Zakładka ma ich kilkanaście i wypisanie każdej osobnym parametrem zamienia
+ * nagłówek ekranu głównego w listę, w której nie widać już reszty aplikacji.
  */
 internal data class HelpdeskActions(
     val onOpen: (String) -> Unit,
@@ -610,7 +610,7 @@ internal data class HelpdeskActions(
     val onAsset: (String, String, String) -> Unit,
     val onSearchAssets: (String, String) -> Unit,
     val onOpenAttachment: (TicketAttachment) -> Unit,
-    // Zgloszenie z powiadomienia - otwierane, gdy helpdesk jest juz dostepny.
+    // Zgłoszenie z powiadomienia - otwierane, gdy helpdesk jest już dostępny.
     val pendingTicket: String? = null,
     val onPendingShown: () -> Unit = {},
 )
@@ -656,8 +656,8 @@ internal fun ModernMainScreen(
     val kolory = LocalCmdbColors.current
     val detail = state.selectedAsset
     val zgloszenie = state.helpdesk.detail
-    // Zakladka helpdesku ma wlasna nawigacje w glab (lista -> karta -> rozmowa),
-    // wiec wstecz musi ja odwijac krok po kroku, a nie wychodzic z aplikacji.
+    // Zakładka helpdesku ma własną nawigację w głąb (lista -> karta -> rozmowa),
+    // więc wstecz musi ją odwijać krok po kroku, a nie wychodzić z aplikacji.
     val helpdeskWGlebi = tab == ModernTab.HELPDESK && helpdeskView != HelpdeskView.LIST
     val cofnijHelpdesk = {
         when (helpdeskView) {
@@ -671,16 +671,16 @@ internal fun ModernMainScreen(
     else if (page != null) BackHandler(enabled = !state.saving) { page = null }
     LaunchedEffect(state.error) { state.error?.let { snackbar.showSnackbar(it); onErrorShown() } }
     LaunchedEffect(state.notice) { state.notice?.let { snackbar.showSnackbar(it); onNoticeShown() } }
-    // Konto moze stracic dostep do helpdesku miedzy odswiezeniami (odebrana
-    // firma). Zakladka znika z paska, wiec nie wolno na niej zostawic ekranu.
+    // Konto może stracić dostęp do helpdesku między odświeżeniami (odebrana
+    // firma). Zakładka znika z paska, więc nie wolno na niej zostawić ekranu.
     LaunchedEffect(state.helpdesk.available) {
         if (!state.helpdesk.available && tab == ModernTab.HELPDESK) {
             tab = ModernTab.DASHBOARD
             helpdeskView = HelpdeskView.LIST
         }
     }
-    // Stukniecie w powiadomienie: prosto na karte zgloszenia. Czekamy, az
-    // katalog helpdesku potwierdzi dostep - zaraz po starcie jeszcze go nie ma.
+    // Stukniecie w powiadomienie: prosto na kartę zgłoszenia. Czekamy, aż
+    // katalog helpdesku potwierdzi dostęp - zaraz po starcie jeszcze go nie ma.
     LaunchedEffect(helpdesk.pendingTicket, state.helpdesk.available) {
         val id = helpdesk.pendingTicket ?: return@LaunchedEffect
         if (!state.helpdesk.available) return@LaunchedEffect
@@ -691,8 +691,8 @@ internal fun ModernMainScreen(
         helpdesk.onOpen(id)
         helpdesk.onPendingShown()
     }
-    // Android 13+ pyta o zgode na powiadomienia. Pytamy dopiero wtedy, gdy
-    // konto ma helpdesk - bez niego aplikacja nie ma o czym powiadamiac.
+    // Android 13+ pyta o zgodę na powiadomienia. Pytamy dopiero wtedy, gdy
+    // konto ma helpdesk - bez niego aplikacja nie ma o czym powiadamiać.
     val kontekst = LocalContext.current
     val prosbaOPowiadomienia = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(state.helpdesk.available) {
@@ -700,8 +700,8 @@ internal fun ModernMainScreen(
             ContextCompat.checkSelfPermission(kontekst, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) prosbaOPowiadomienia.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
-    // Zalozone zgloszenie otwiera sie samo: technik wlasnie je opisal i chce
-    // zobaczyc numer, a nie wrocic na liste i go szukac.
+    // Założone zgłoszenie otwiera się samo: technik właśnie je opisał i chce
+    // zobaczyć numer, a nie wrócić na listę i go szukać.
     LaunchedEffect(zgloszenie?.ticket?.id) {
         if (zgloszenie != null && helpdeskView == HelpdeskView.NEW) helpdeskView = HelpdeskView.TICKET
     }
@@ -746,8 +746,8 @@ internal fun ModernMainScreen(
                     ) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Wstecz") }
                 },
                 actions = {
-                    // Pasek ma akcje tylko dla zakladek. Karta maszyny i ekrany
-                    // z "Więcej" maja strzalke wstecz i nic wiecej.
+                    // Pasek ma akcje tylko dla zakładek. Karta maszyny i ekrany
+                    // z "Więcej" mają strzałkę wstecz i nic więcej.
                     val zakladka = if (detail != null || page != null || helpdeskWGlebi) null else tab
                     when (zakladka) {
                         // Dzwonek zbiera to, co na pulpicie jest na czerwono i
@@ -821,9 +821,9 @@ internal fun ModernMainScreen(
             )
         },
         bottomBar = {
-            // Karta maszyny i wnetrze helpdesku (zgloszenie, rozmowa, formularz)
-            // zajmuja caly ekran - pasek wrocilby tam tylko po to, zeby zabrac
-            // miejsce polu wiadomosci.
+            // Karta maszyny i wnętrze helpdesku (zgłoszenie, rozmowa, formularz)
+            // zajmują cały ekran - pasek wróciłby tam tylko po to, żeby zabrać
+            // miejsce polu wiadomości.
             if (detail == null && !helpdeskWGlebi) Column {
                 HorizontalDivider(color = LocalCmdbColors.current.cardBorder)
                 NavigationBar(
@@ -832,8 +832,8 @@ internal fun ModernMainScreen(
                 ) {
                     val czeka = state.helpdesk.catalog?.waiting ?: state.helpdesk.counters.waiting
                     ModernTab.entries.filter {
-                        // Zgloszenia sa osobnym uprawnieniem - konto bez dostepu
-                        // nie dostaje zakladki, ktora i tak odpowie odmowa.
+                        // Zgłoszenia są osobnym uprawnieniem - konto bez dostępu
+                        // nie dostaje zakładki, która i tak odpowie odmowa.
                         it != ModernTab.HELPDESK || state.helpdesk.available
                     }.forEach { item ->
                         NavigationBarItem(
@@ -1032,8 +1032,8 @@ private fun opisMotywu(theme: String) = when (theme) {
 }
 
 /**
- * Pierscien z udzialem procentowym wpisanym w wycinek. Podpisy ponizej progu
- * pomijamy - na 40 dp luku i tak by sie nie zmiescily.
+ * Pierścień z udziałem procentowym wpisanym w wycinek. Podpisy poniżej progu
+ * pomijamy - na 40 dp luku i tak by się nie zmieściły.
  */
 @Composable private fun OsDonut(items: List<CountItem>, modifier: Modifier) {
     val total = items.sumOf { it.count }.coerceAtLeast(1)
@@ -1047,8 +1047,8 @@ private fun opisMotywu(theme: String) = when (theme) {
         val promien = bok / 2f
         val srodek = Offset(size.width / 2f, size.height / 2f)
         var kat = -90f
-        // Wlosowa przerwa miedzy wycinkami. Przy jednym systemie odpuszczamy,
-        // zeby pelny pierscien nie mial wyszczerbienia bez powodu.
+        // Włosowa przerwa między wycinkami. Przy jednym systemie odpuszczamy,
+        // żeby pełny pierścień nie miał wyszczerbienia bez powodu.
         val przerwa = if (widoczne.size > 1) 1.5f else 0f
         widoczne.forEachIndexed { index, item ->
             val udzial = item.count.toFloat() / total
@@ -1102,7 +1102,7 @@ private fun opisMotywu(theme: String) = when (theme) {
     }
 }
 
-/** Wiersz na pulpicie: bez opiekuna i bez strzalki, bo pulpit ma byc skrotem. */
+/** Wiersz na pulpicie: bez opiekuna i bez strzałki, bo pulpit ma być skrótem. */
 @Composable private fun RecentRow(asset: AssetSummary, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 15.dp, vertical = 11.dp),
@@ -1132,9 +1132,9 @@ private fun opisMotywu(theme: String) = when (theme) {
     val kolory = LocalCmdbColors.current
     val lista = rememberLazyListState()
     val fokus = remember { FocusRequester() }
-    // Lupa w pasku gornym nie otwiera osobnego ekranu - pole jest juz na liscie,
-    // wiec przewijamy je na wierzch i ustawiamy kursor. Licznik zapamietany przy
-    // wejsciu na zakladke sprawia, ze samo wrocenie na nia nie wyrzuca klawiatury.
+    // Lupa w pasku górnym nie otwiera osobnego ekranu - pole jest już na liście,
+    // więc przewijamy je na wierzch i ustawiamy kursor. Licznik zapamiętany przy
+    // wejściu na zakładkę sprawia, że samo wrócenie na nią nie wyrzuca klawiatury.
     var obsluzone by remember { mutableIntStateOf(focusSearch) }
     LaunchedEffect(focusSearch) {
         if (focusSearch != obsluzone) {
@@ -1342,9 +1342,9 @@ private fun opisMotywu(theme: String) = when (theme) {
 }
 
 /**
- * Kropka i kolor czasu mowia o swiezosci danych, a nie o polityce firmy.
- * Prog "bez kontaktu" liczy serwer wedlug ustawien najemcy i pokazujemy go
- * osobno na kafelku - te dwie liczby nie musza sie zgadzac i nie udajemy, ze sa
+ * Kropka i kolor czasu mówią o świeżości danych, a nie o polityce firmy.
+ * Próg "bez kontaktu" liczy serwer według ustawień najemcy i pokazujemy go
+ * osobno na kafelku - te dwie liczby nie muszą się zgadzać i nie udajemy, że są
  * tym samym.
  */
 @Composable private fun kolorStanu(asset: AssetSummary): Color {
@@ -1359,10 +1359,10 @@ private fun opisMotywu(theme: String) = when (theme) {
 }
 
 /**
- * Ikona po rodzinie systemu, a w razie potrzeby po typie zasobu. Kolejnosc jest
- * istotna: "Cisco IOS 15.2" to przelacznik, a nie iPhone, wiec sprzet sieciowy
- * musi byc sprawdzony przed Apple. Z tego samego powodu nie szukamy golego
- * "mac" ani "ios" - za latwo trafiaja w cudze nazwy.
+ * Ikona po rodzinie systemu, a w razie potrzeby po typie zasobu. Kolejność jest
+ * istotna: "Cisco IOS 15.2" to przełącznik, a nie iPhone, więc sprzęt sieciowy
+ * musi być sprawdzony przed Apple. Z tego samego powodu nie szukamy gołego
+ * "mac" ani "ios" - za łatwo trafiają w cudze nazwy.
  */
 private fun osIkona(os: String?, typ: String?): Int {
     val tekst = "${os.orEmpty()} ${typ.orEmpty()}".lowercase()
@@ -1436,8 +1436,8 @@ private fun osColor(os: String?): Color = when {
             }
         }
         item {
-            // Szesc zakladek nie miesci sie na szerokosc telefonu - pasek sie
-            // przewija, zamiast ucinac nazwy ("Podsumow").
+            // Sześć zakładek nie mieści się na szerokość telefonu - pasek się
+            // przewija, zamiast ucinać nazwy ("Podsumow").
             val tabs = listOf("Podsumowanie", "Sprzęt", "Podatności", "Aktualizacje", "System", "Sieć")
             ScrollableTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.surface, edgePadding = 8.dp) {
                 tabs.forEachIndexed { index, title -> Tab(selected = tab == index, onClick = { tab = index }, text = { Text(title, maxLines = 1) }) }

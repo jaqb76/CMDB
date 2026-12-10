@@ -1,32 +1,32 @@
-"""Monitorowanie ciaglosci uslug i certyfikatow - strona agenta.
+"""Monitorowanie ciągłości usług i certyfikatów - strona agenta.
 
-**To agent sonduje, nie serwer.** Usluga zyje w sieci klienta, za NAT-em
-i firewallem; serwer CMDB tej sieci zwykle nie widzi, a gdyby widzial sieci
-wszystkich firm naraz, bylby jednym miejscem, z ktorego da sie zajrzec do
-kazdej z nich. Agent juz tam stoi - i mierzy dokladnie to, co zobaczy
-uzytkownik uslugi.
+**To agent sonduje, nie serwer.** Usługa żyje w sieci klienta, za NAT-em
+i firewallem; serwer CMDB tej sieci zwykle nie widzi, a gdyby widział sieci
+wszystkich firm naraz, byłby jednym miejscem, z którego da się zajrzeć do
+każdej z nich. Agent już tam stoi - i mierzy dokładnie to, co zobaczy
+użytkownik usługi.
 
-Modul jest samodzielny: chodzi na samej bibliotece standardowej, nie zaglada
-do kolektorow ani do raportu inwentaryzacji i rozmawia ze swiatem przez dwie
-rzeczy podane mu z zewnatrz - klienta HTTP i polityke. Dzieki temu da sie go
-w przyszlosci dostarczyc jako osobny modul rozszerzen.
+Moduł jest samodzielny: chodzi na samej bibliotece standardowej, nie zagląda
+do kolektorów ani do raportu inwentaryzacji i rozmawia ze światem przez dwie
+rzeczy podane mu z zewnątrz - klienta HTTP i politykę. Dzięki temu da się go
+w przyszłości dostarczyć jako osobny moduł rozszerzeń.
 
-Dwa rytmy, ktore trzeba trzymac osobno:
+Dwa rytmy, które trzeba trzymać osobno:
 
-* **sonda** idzie we wlasnym odstepie kazdego celu - "czy odpowiada" ma sens
-  co minute, "do kiedy wazny certyfikat" raz na dobe;
+* **sonda** idzie we własnym odstępie każdego celu - "czy odpowiada" ma sens
+  co minutę, "do kiedy ważny certyfikat" raz na dobę;
 * **raport** idzie co kwadrans i nie zawiera sond, tylko ich podsumowanie
-  ("15 sond, 15 udanych") oraz to, czego brakowalo ("12:34:34 - 12:40:22").
-  Doba monitorowania co minute to 96 wierszy zamiast 1440.
+  ("15 sond, 15 udanych") oraz to, czego brakowało ("12:34:34 - 12:40:22").
+  Doba monitorowania co minutę to 96 wierszy zamiast 1440.
 
-Wyjatkiem od kwadransa sa **zdarzenia**: poczatek i koniec potwierdzonej
-awarii ida natychmiast, osobnym malym zadaniem. Redukcja ruchu dotyczy
-potwierdzen, ze wszystko dziala - alarm, ktory czeka kwadrans, przestaje byc
+Wyjątkiem od kwadransa są **zdarzenia**: początek i koniec potwierdzonej
+awarii idą natychmiast, osobnym małym zadaniem. Redukcja ruchu dotyczy
+potwierdzeń, że wszystko działa - alarm, który czeka kwadrans, przestaje być
 alarmem.
 
 Certyfikatu agent nie rozbiera: w bibliotece standardowej nie ma parsera
-X.509. Liczy jego odcisk SHA-256 i wysyla CALY certyfikat wylacznie wtedy,
-gdy odcisk rozni sie od znanego serwerowi. Rozbiera go serwer.
+X.509. Liczy jego odcisk SHA-256 i wysyła CAŁY certyfikat wyłącznie wtedy,
+gdy odcisk różni się od znanego serwerowi. Rozbiera go serwer.
 """
 from __future__ import annotations
 
@@ -44,14 +44,14 @@ from datetime import datetime, timezone
 
 log = logging.getLogger(__name__)
 
-# Ile znakow odpowiedzi HTTP wolno wczytac. Interesuje nas wylacznie linia
+# Ile znaków odpowiedzi HTTP wolno wczytać. Interesuje nas wyłącznie linia
 # statusu - reszta strony nie jest nam do niczego potrzebna i nie ma powodu
-# wciagac jej do pamieci maszyny klienta.
+# wciągać jej do pamięci maszyny klienta.
 LIMIT_ODPOWIEDZI = 4096
 
-# Granice, ktorych nie przyjmiemy nawet z podpisanej polityki. Serwer sprawdza
-# je u siebie, ale agent nie moze na tym polegac: to on wykonuje polaczenia
-# i to jego maszyne obciazy odstep ustawiony na sekunde.
+# Granice, których nie przyjmiemy nawet z podpisanej polityki. Serwer sprawdza
+# je u siebie, ale agent nie może na tym polegać: to on wykonuje połączenia
+# i to jego maszynę obciąży odstęp ustawiony na sekundę.
 MIN_INTERWAL = 60
 MAKS_INTERWAL = 86400
 MIN_INTERWAL_CERT = 3600
@@ -64,19 +64,19 @@ PROTOKOLY = ("tcp", "tls", "http", "https")
 PROTOKOLY_Z_TLS = ("tls", "https")
 PROTOKOLY_Z_HTTP = ("http", "https")
 
-# Co ile agent siega po polityke. Krocej niz odstep raportu, zeby cel dodany
-# w panelu zaczal byc sprawdzany w rozsadnym czasie, a cel odebrany przestal.
+# Co ile agent sięga po politykę. Krócej niż odstęp raportu, żeby cel dodany
+# w panelu zaczął być sprawdzany w rozsądnym czasie, a cel odebrany przestał.
 ODSTEP_POLITYKI = 300
 
-# Pierwszy raport po starcie idzie szybko, a nie po pelnym kwadransie.
-# Przez te 15 minut dzialajacy monitor byl w panelu nie do odroznienia od
-# martwego: zero sond, stan "nieznany" i nic, co pozwoliloby stwierdzic, ze
-# maszyna w ogole zaczela pracowac. Kosztuje to jeden maly raport na restart.
+# Pierwszy raport po starcie idzie szybko, a nie po pełnym kwadransie.
+# Przez te 15 minut działający monitor był w panelu nie do odróżnienia od
+# martwego: zero sond, stan "nieznany" i nic, co pozwoliłoby stwierdzić, że
+# maszyna w ogóle zaczęła pracować. Kosztuje to jeden mały raport na restart.
 PIERWSZY_RAPORT = 60
 
 
 class BladCelu(RuntimeError):
-    """Celu nie da sie sprawdzic - zly adres albo adres zabroniony."""
+    """Celu nie da się sprawdzić - zły adres albo adres zabroniony."""
 
 
 def _teraz() -> datetime:
@@ -90,19 +90,19 @@ def _iso(chwila: datetime) -> str:
 # --- adresy -----------------------------------------------------------------
 
 def powod_odmowy(adres: str) -> str | None:
-    """Dlaczego agent nie pojdzie pod ten adres. None znaczy "wolno".
+    """Dlaczego agent nie pójdzie pod ten adres. None znaczy "wolno".
 
-    Cel wpisuje czlowiek w panelu, a polaczenie nawiazuje agent na maszynie
-    klienta. Adres 169.254.169.254 znaczy w chmurze "usluga metadanych
+    Cel wpisuje człowiek w panelu, a połączenie nawiązuje agent na maszynie
+    klienta. Adres 169.254.169.254 znaczy w chmurze "usługa metadanych
     instancji" i agent bywa maszyna wirtualna u dostawcy - to jedyny adres,
-    pod ktorym cel monitorowania moglby wyciagnac cos, czego nie powinien.
+    pod którym cel monitorowania mógłby wyciągnąć coś, czego nie powinien.
     """
     try:
         ip = ipaddress.ip_address(adres)
     except ValueError:
         return "nieczytelny adres"
     # Adres IPv4 zapisany jako IPv6 (::ffff:169.254.169.254) to ten sam adres -
-    # sprawdzanie samej postaci zapisu przepuscilo by go bez pytania.
+    # sprawdzanie samej postaci zapisu przepuściłoby go bez pytania.
     zmapowany = getattr(ip, "ipv4_mapped", None)
     if zmapowany is not None:
         ip = zmapowany
@@ -118,11 +118,11 @@ def powod_odmowy(adres: str) -> str | None:
 
 
 def rozwiaz(host: str, port: int) -> tuple[int, tuple]:
-    """Zwraca (rodzina, sockaddr) pierwszego dozwolonego adresu pod nazwa.
+    """Zwraca (rodzina, sockaddr) pierwszego dozwolonego adresu pod nazwą.
 
-    Laczymy sie potem z TYM adresem, a nie ponownie z nazwa: inaczej miedzy
-    sprawdzeniem a polaczeniem odpowiedz DNS moglaby sie zmienic i agent
-    poszedlby pod adres, ktorego nikt nie sprawdzil.
+    Łączymy się potem z TYM adresem, a nie ponownie z nazwą: inaczej między
+    sprawdzeniem a połączeniem odpowiedź DNS mogłaby się zmienić i agent
+    poszedłby pod adres, którego nikt nie sprawdził.
     """
     try:
         wyniki = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
@@ -151,8 +151,8 @@ class Wynik:
     kod: int | None = None
     blad: str | None = None
     adres: str | None = None
-    # Czy uscisk dloni TLS doszedl do skutku. Nie wynika z samego certyfikatu:
-    # uscisk moze sie udac, a certyfikat okazac sie nie do odczytania.
+    # Czy uścisk dłoni TLS doszedł do skutku. Nie wynika z samego certyfikatu:
+    # uścisk może się udać, a certyfikat okazać się nie do odczytania.
     tls_zestawione: bool = False
     odcisk: str | None = None
     pem: str | None = None
@@ -163,20 +163,20 @@ class Wynik:
 def _kontekst(weryfikuj: bool) -> ssl.SSLContext:
     kontekst = ssl.create_default_context()
     if not weryfikuj:
-        # Certyfikat zdejmujemy z bajtow, wiec brak weryfikacji nie oznacza
-        # tu zaufania - oznacza tylko tyle, ze uscisk dloni ma sie udac takze
-        # z certyfikatem wlasnego urzedu firmy, ktorego agent nie zna.
+        # Certyfikat zdejmujemy z bajtów, więc brak weryfikacji nie oznacza
+        # tu zaufania - oznacza tylko tyle, że uścisk dłoni ma się udać także
+        # z certyfikatem własnego urzędu firmy, którego agent nie zna.
         kontekst.check_hostname = False
         kontekst.verify_mode = ssl.CERT_NONE
     return kontekst
 
 
 def _linia_statusu(gniazdo, cel: dict) -> int:
-    """Wysyla zadanie HTTP i zwraca kod odpowiedzi.
+    """Wysyła żądanie HTTP i zwraca kod odpowiedzi.
 
-    Piszemy to recznie zamiast uzyc klienta HTTP z biblioteki standardowej:
-    klient poszedlby za przekierowaniem, a przekierowanie prowadzi pod adres,
-    ktorego nikt nie sprawdzil. Tresci odpowiedzi nie czytamy - pytanie brzmi
+    Piszemy to ręcznie zamiast użyć klienta HTTP z biblioteki standardowej:
+    klient poszedłby za przekierowaniem, a przekierowanie prowadzi pod adres,
+    którego nikt nie sprawdził. Treści odpowiedzi nie czytamy - pytanie brzmi
     "czy aplikacja odpowiada", a nie "co odpowiada".
     """
     naglowek = cel.get("nazwa_tls") or cel["host"]
@@ -209,22 +209,22 @@ def _linia_statusu(gniazdo, cel: dict) -> int:
 
 
 def _po_tls(gniazdo, cel: dict, wynik: Wynik, rodzina: int, sockaddr: tuple, zdejmij_cert: bool):
-    """Zestawia TLS i zapisuje w wyniku certyfikat oraz ocene lancucha."""
+    """Zestawia TLS i zapisuje w wyniku certyfikat oraz ocenę łańcucha."""
     serwer = cel.get("nazwa_tls") or cel["host"]
     weryfikuj = bool(cel.get("weryfikuj_lancuch"))
     try:
         tunel = _kontekst(weryfikuj).wrap_socket(gniazdo, server_hostname=serwer)
         wynik.cert_zaufany = True if weryfikuj else None
     except ssl.SSLCertVerificationError as exc:
-        # Niezaufany lancuch nie konczy sondy: certyfikat nadal chcemy
-        # zobaczyc, bo to on odpowiada na pytanie "do kiedy wazny". Powtorka
-        # bez weryfikacji jest jedynym sposobem, zeby go zdjac - i kosztuje
-        # drugie polaczenie tylko wtedy, gdy naprawde cos jest nie tak.
+        # Niezaufany łańcuch nie kończy sondy: certyfikat nadal chcemy
+        # zobaczyć, bo to on odpowiada na pytanie "do kiedy ważny". Powtórka
+        # bez weryfikacji jest jedynym sposobem, żeby go zdjąć - i kosztuje
+        # drugie połączenie tylko wtedy, gdy naprawdę coś jest nie tak.
         wynik.cert_zaufany = False
         wynik.cert_blad = str(getattr(exc, "verify_message", None) or exc)[:500]
         gniazdo.close()
-        # Ten sam adres co za pierwszym razem, a nie ponowne rozwiazanie nazwy:
-        # opisujemy certyfikat serwera, ktory wlasnie odmowil.
+        # Ten sam adres co za pierwszym razem, a nie ponowne rozwiązanie nazwy:
+        # opisujemy certyfikat serwera, który właśnie odmówił.
         gniazdo = socket.socket(rodzina, socket.SOCK_STREAM)
         gniazdo.settimeout(cel["limit_sekund"])
         gniazdo.connect(sockaddr)
@@ -236,7 +236,7 @@ def _po_tls(gniazdo, cel: dict, wynik: Wynik, rodzina: int, sockaddr: tuple, zde
         wynik.cert_blad = wynik.cert_blad or "serwer nie przedstawił certyfikatu"
         return tunel
     # Odcisk liczymy zawsze - to po nim poznajemy, czy jest sens cokolwiek
-    # wysylac. Sam certyfikat dokladamy wylacznie przy zmianie.
+    # wysyłać. Sam certyfikat dokładamy wyłącznie przy zmianie.
     wynik.odcisk = hashlib.sha256(der).hexdigest()
     if zdejmij_cert:
         wynik.pem = ssl.DER_cert_to_PEM_cert(der)
@@ -244,7 +244,7 @@ def _po_tls(gniazdo, cel: dict, wynik: Wynik, rodzina: int, sockaddr: tuple, zde
 
 
 def sonduj(cel: dict, zdejmij_cert: bool = False) -> Wynik:
-    """Jedno sprawdzenie celu. Bez dysku, bez stanu, bez polaczenia z CMDB."""
+    """Jedno sprawdzenie celu. Bez dysku, bez stanu, bez połączenia z CMDB."""
     wynik = Wynik(dostepna=False)
     start = time.monotonic()
     gniazdo = None
@@ -271,10 +271,10 @@ def sonduj(cel: dict, zdejmij_cert: bool = False) -> Wynik:
     except socket.timeout:
         wynik.blad = f"brak odpowiedzi w {cel['limit_sekund']} s"
     except OSError as exc:
-        # Komunikat systemu ("Connection refused") mowi wiecej niz nazwa klasy.
+        # Komunikat systemu ("Connection refused") mówi więcej niż nazwa klasy.
         wynik.blad = f"{exc.strerror or exc}"[:500]
-    except Exception as exc:  # zaden cel nie moze wywrocic calej petli
-        log.exception("sonda celu %s zakonczyla sie bledem", cel.get("id"))
+    except Exception as exc:  # żaden cel nie może wywrócić całej pętli
+        log.exception("sonda celu %s zakończyła się błędem", cel.get("id"))
         wynik.blad = f"{type(exc).__name__}: {exc}"[:500]
     finally:
         if gniazdo is not None:
@@ -286,19 +286,19 @@ def sonduj(cel: dict, zdejmij_cert: bool = False) -> Wynik:
     return wynik
 
 
-# --- stan celu miedzy sondami -----------------------------------------------
+# --- stan celu między sondami -----------------------------------------------
 
 @dataclass
 class StanCelu:
-    """Co agent pamieta o jednym celu miedzy sondami.
+    """Co agent pamięta o jednym celu między sondami.
 
     Tu powstaje redukcja ruchu: zamiast listy sond trzymamy liczniki i jedna
-    otwarta przerwe. Wysylka zabiera to, co sie uzbieralo, i zeruje liczniki.
+    otwartą przerwę. Wysyłka zabiera to, co się uzbierało, i zeruje liczniki.
     """
 
     id: str
-    # Kiedy nastepna sonda i kiedy nastepne zdjecie certyfikatu. Osobno, bo
-    # to dwa rozne pytania o dwoch roznych rytmach.
+    # Kiedy następna sonda i kiedy następne zdjęcie certyfikatu. Osobno, bo
+    # to dwa różne pytania o dwóch różnych rytmach.
     nastepna_sonda: float = 0.0
     nastepny_certyfikat: float = 0.0
 
@@ -307,7 +307,7 @@ class StanCelu:
     udanych: int = 0
     kolejne_bledy: int = 0
 
-    # Przerwy zamkniete w tym okresie i ta, ktora trwa nadal.
+    # Przerwy zamknięte w tym okresie i ta, która trwa nadal.
     zamkniete: list = field(default_factory=list)
     otwarta: dict | None = None
 
@@ -316,10 +316,10 @@ class StanCelu:
     znany_odcisk: str = ""
 
     def zapisz(self, wynik: Wynik, liczba_prob: int, teraz: datetime) -> str | None:
-        """Wciaga wynik sondy. Zwraca "awaria"/"powrot" przy zmianie, inaczej None.
+        """Wciąga wynik sondy. Zwraca "awaria"/"powrot" przy zmianie, inaczej None.
 
-        Zwrocona zmiana jest powodem, dla ktorego raport pojdzie natychmiast
-        zamiast czekac na koniec okresu.
+        Zwrócona zmiana jest powodem, dla którego raport pójdzie natychmiast
+        zamiast czekać na koniec okresu.
         """
         self.sond += 1
         self.ostatnia_sonda = {
@@ -334,8 +334,8 @@ class StanCelu:
         if wynik.tls_zestawione and wynik.odcisk:
             self.tls = {"odcisk": wynik.odcisk, "zaufany": wynik.cert_zaufany,
                         "blad": wynik.cert_blad}
-            # Caly certyfikat tylko przy zmianie - certyfikat wazny rok nie ma
-            # po co jechac przez siec co dobe.
+            # Cały certyfikat tylko przy zmianie - certyfikat ważny rok nie ma
+            # po co jechać przez sieć co dobę.
             if wynik.pem and wynik.odcisk != self.znany_odcisk:
                 self.tls["pem"] = wynik.pem
 
@@ -344,7 +344,7 @@ class StanCelu:
             self.kolejne_bledy = 0
             if self.otwarta is not None:
                 # Koniec przerwy to chwila OSTATNIEJ nieudanej sondy, a nie ta
-                # udana: miedzy nimi uslugi nie bylo, a po niej juz byla.
+                # udana: między nimi usługi nie było, a po niej już była.
                 self.otwarta["do"] = self.otwarta.get("ostatni_blad_o") or _iso(teraz)
                 self.otwarta.pop("ostatni_blad_o", None)
                 self.zamkniete.append(self.otwarta)
@@ -356,20 +356,20 @@ class StanCelu:
         potwierdzona = self.kolejne_bledy >= liczba_prob
         self.ostatnia_sonda["potwierdzona_awaria"] = potwierdzona
         if self.otwarta is None:
-            # Przerwa zaczyna sie przy PIERWSZYM bledzie, nie przy
-            # potwierdzeniu - inaczej z sesnu przerwy zniknelaby ta jej czesc,
-            # w ktorej usluga juz nie dzialala, a agent jeszcze nie mial pewnosci.
+            # Przerwa zaczyna się przy PIERWSZYM błędzie, nie przy
+            # potwierdzeniu - inaczej z sensu przerwy zniknęłaby ta jej część,
+            # w której usługa już nie działała, a agent jeszcze nie miał pewności.
             self.otwarta = {"od": _iso(teraz), "blad": wynik.blad, "sond": 0}
         self.otwarta["sond"] += 1
         self.otwarta["blad"] = wynik.blad
         self.otwarta["ostatni_blad_o"] = _iso(teraz)
-        # Zdarzeniem jest dopiero potwierdzenie: jedna zgubiona odpowiedz
-        # zdarza sie w kazdej sieci, a powiadomienie o niej uczy ludzi
-        # ignorowania powiadomien.
+        # Zdarzeniem jest dopiero potwierdzenie: jedna zgubiona odpowiedź
+        # zdarza się w każdej sieci, a powiadomienie o niej uczy ludzi
+        # ignorowania powiadomień.
         return "awaria" if self.kolejne_bledy == liczba_prob else None
 
     def do_wyslania(self, teraz: datetime) -> dict | None:
-        """Sklada wpis raportu i zeruje liczniki. None, gdy nie ma o czym mowic."""
+        """Składa wpis raportu i zeruje liczniki. None, gdy nie ma o czym mówić."""
         if not self.sond and not self.zamkniete and self.otwarta is None:
             return None
         przerwy = list(self.zamkniete)
@@ -392,7 +392,7 @@ class StanCelu:
         return wpis
 
     def potwierdz_wyslanie(self, wpis: dict) -> None:
-        """Zapamietuje odcisk, ktory serwer juz zna - po udanej wysylce."""
+        """Zapamiętuje odcisk, który serwer już zna - po udanej wysyłce."""
         tls = wpis.get("tls")
         if tls and tls.get("pem"):
             self.znany_odcisk = tls["odcisk"]
@@ -403,14 +403,14 @@ class StanCelu:
 def sprawdz_cel(surowy: dict) -> dict:
     """Sprawdza jeden cel z polityki. Rzuca ValueError.
 
-    Polityka przychodzi z serwera po uwierzytelnionym HTTPS, ale i tak ja
-    sprawdzamy: to agent wykonuje polaczenia i to jego maszyne obciazy
-    odstep ustawiony na sekunde albo tysiac celow naraz.
+    Polityka przychodzi z serwera po uwierzytelnionym HTTPS, ale i tak ją
+    sprawdzamy: to agent wykonuje połączenia i to jego maszynę obciąży
+    odstęp ustawiony na sekundę albo tysiąc celów naraz.
     """
     cel = {
         "id": str(surowy["id"])[:36],
-        # Nazwa sluzy wylacznie do pokazania na maszynie, co jest sprawdzane.
-        # Starszy serwer jej nie przysyla i to nie jest blad - wtedy w statusie
+        # Nazwa służy wyłącznie do pokazania na maszynie, co jest sprawdzane.
+        # Starszy serwer jej nie przysyła i to nie jest błąd - wtedy w statusie
         # zostaje sam adres.
         "nazwa": str(surowy.get("nazwa") or "").strip()[:200],
         "host": str(surowy["host"]).strip()[:255],
@@ -447,11 +447,11 @@ def sprawdz_cel(surowy: dict) -> dict:
 
 
 def pobierz_polityke(client, state) -> dict:
-    """Swieza, zwiazana z jednorazowa wartoscia polityka monitorowania.
+    """Świeża, związana z jednorazową wartością polityka monitorowania.
 
     Ta sama zasada co przy skanowaniu sieci: zapisany stan NIGDY nie jest
-    upowaznieniem. Bez tego odebranie celu w panelu nie odbieraloby go
-    naprawde - agent chodzilby dalej po ostatniej znanej liscie.
+    upoważnieniem. Bez tego odebranie celu w panelu nie odbierałoby go
+    naprawdę - agent chodziłby dalej po ostatniej znanej liście.
     """
     if client is None or not state.is_enrolled:
         raise ValueError("brak uwierzytelnionego połączenia z CMDB")
@@ -476,7 +476,7 @@ def pobierz_polityke(client, state) -> dict:
         try:
             cele.append(sprawdz_cel(surowy))
         except (ValueError, KeyError, TypeError) as exc:
-            # Jeden bledny cel nie moze wylaczyc monitorowania pozostalych.
+            # Jeden błędny cel nie może wyłączyć monitorowania pozostałych.
             log.warning("pomijam cel z polityki: %s", exc)
     odstep = int(polityka.get("interwal_raportu") or 900)
     return {
@@ -486,24 +486,24 @@ def pobierz_polityke(client, state) -> dict:
     }
 
 
-# --- petla ------------------------------------------------------------------
+# --- pętla ------------------------------------------------------------------
 
 class Monitor:
-    """Ciagle monitorowanie celow przypisanych tej maszynie.
+    """Ciągle monitorowanie celów przypisanych tej maszynie.
 
-    Jedna instancja na proces. Nie wspoldzieli niczego z inwentaryzacja:
-    ta chodzi raz na kilka godzin i konczy sie, a ta petla musi zyc miedzy
-    jej przebiegami, bo inaczej nie ma mowy o sondzie co minute.
+    Jedna instancja na proces. Nie współdzieli niczego z inwentaryzacją:
+    ta chodzi raz na kilka godzin i kończy się, a ta pętla musi żyć między
+    jej przebiegami, bo inaczej nie ma mowy o sondzie co minutę.
     """
 
     def __init__(self, client, state, sciezka_stanu=None, sciezka_statusu=None):
         self.client = client
         self.state = state
         self.sciezka_stanu = sciezka_stanu
-        # Plik czytany przez "cmdb-agent status" i ikone w zasobniku. Osobny od
-        # status.json, bo monitorowanie to inny proces niz inwentaryzacja -
-        # obie strony zapisuja caly dokument i pisanie do jednego pliku
-        # konczyloby sie kasowaniem swoich wpisow nawzajem.
+        # Plik czytany przez "cmdb-agent status" i ikonę w zasobniku. Osobny od
+        # status.json, bo monitorowanie to inny proces niż inwentaryzacja -
+        # obie strony zapisują cały dokument i pisanie do jednego pliku
+        # kończyłoby się kasowaniem swoich wpisów nawzajem.
         self.sciezka_statusu = sciezka_statusu
         self.cele: dict[str, dict] = {}
         self.stany: dict[str, StanCelu] = {}
@@ -515,14 +515,14 @@ class Monitor:
         self.ostatnia_sonda_o = ""
         self.ostatni_raport_o = ""
         self.ostatni_raport_powod = ""
-        # Cele, ktorych wynik ma wrocic do panelu NATYCHMIAST po sondzie.
-        # Zlecenie "sprawdz teraz" obiecuje odpowiedz, a nie miejsce w kolejce.
+        # Cele, których wynik ma wrócić do panelu NATYCHMIAST po sondzie.
+        # Zlecenie "sprawdź teraz" obiecuje odpowiedź, a nie miejsce w kolejce.
         self.pilne: set[str] = set()
         self.przyjeto = self.pominieto = 0
         self.zatrzymaj = threading.Event()
         # Odczyt Nutanix Prism Central, VMware vCenter, OpenStack, Proxmox i Ceph jedzie
-        # na tej samej petli: ta usluga zyje caly czas, wiec zlecony z panelu
-        # test wraca w kilka minut, a nie przy nastepnej inwentaryzacji.
+        # na tej samej pętli: ta usługa żyje cały czas, więc zlecony z panelu
+        # test wraca w kilka minut, a nie przy następnej inwentaryzacji.
         from .ceph import CzytnikCeph
         from .netapp import CzytnikNetapp
         from .nutanix import CzytnikNutanix
@@ -539,13 +539,13 @@ class Monitor:
         self.netapp = CzytnikNetapp(client, state)
         self._wczytaj_stan()
 
-    # --- trwalosc miedzy uruchomieniami ---
+    # --- trwałość między uruchomieniami ---
 
     def _wczytaj_stan(self) -> None:
         """Wczytuje otwarte przerwy i znane odciski z poprzedniego uruchomienia.
 
-        Bez tego restart maszyny gubilby trwajaca awarie (przerwa zaczelaby
-        sie od nowa) i wysylalby ponownie wszystkie certyfikaty.
+        Bez tego restart maszyny gubiłby trwającą awarię (przerwa zaczęłaby
+        się od nowa) i wysyłałby ponownie wszystkie certyfikaty.
         """
         if self.sciezka_stanu is None:
             return
@@ -577,7 +577,7 @@ class Monitor:
             tymczasowy.write_text(json.dumps(zapis, ensure_ascii=False), encoding="utf-8")
             tymczasowy.replace(self.sciezka_stanu)
         except OSError as exc:
-            log.debug("nie moge zapisac stanu monitorowania: %s", exc)
+            log.debug("nie mogę zapisać stanu monitorowania: %s", exc)
 
     # --- polityka ---
 
@@ -585,11 +585,11 @@ class Monitor:
         try:
             polityka = pobierz_polityke(self.client, self.state)
         except Exception as exc:
-            # Nieudane pobranie nie wylacza monitorowania i NIE przedluza
-            # waznosci poprzedniej polityki - po prostu sondujemy dalej to,
-            # co juz mamy, i probujemy ponownie za chwile.
+            # Nieudane pobranie nie wyłącza monitorowania i NIE przedłuża
+            # ważności poprzedniej polityki - po prostu sondujemy dalej to,
+            # co już mamy, i próbujemy ponownie za chwile.
             self.ostatni_blad = str(exc)[:500]
-            log.warning("polityka monitorowania niedostepna: %s", exc)
+            log.warning("polityka monitorowania niedostępna: %s", exc)
             return False
 
         self.ostatni_blad = ""
@@ -597,8 +597,8 @@ class Monitor:
         self.interwal_raportu = polityka["interwal_raportu"]
         nowe = {cel["id"]: cel for cel in polityka["cele"]} if polityka["enabled"] else {}
 
-        # Cel odebrany w panelu przestaje byc sondowany od razu - razem ze
-        # swoim stanem, zeby jego ponowne dodanie zaczynalo od czystej karty.
+        # Cel odebrany w panelu przestaje być sondowany od razu - razem ze
+        # swoim stanem, żeby jego ponowne dodanie zaczynało od czystej karty.
         for zniknięty in set(self.stany) - set(nowe):
             self.stany.pop(zniknięty, None)
 
@@ -608,8 +608,8 @@ class Monitor:
             if stan is None:
                 stan = StanCelu(id=identyfikator)
                 self.stany[identyfikator] = stan
-            # Odcisk znany SERWEROWI, nie agentowi: gdy serwer stracil zapis,
-            # agent musi przyslac certyfikat ponownie, choc sam go zna.
+            # Odcisk znany SERWEROWI, nie agentowi: gdy serwer stracił zapis,
+            # agent musi przysłać certyfikat ponownie, choć sam go zna.
             stan.znany_odcisk = cel["znany_odcisk"]
             poprzedni = self.cele.get(identyfikator)
             if cel["wymus"] or poprzedni is None or _rytm_zmieniony(poprzedni, cel):
@@ -617,10 +617,10 @@ class Monitor:
                 if cel["protokol"] in PROTOKOLY_Z_TLS:
                     stan.nastepny_certyfikat = teraz
             if cel["wymus"]:
-                # Sonda poza kolejnoscia to za malo: bez tego udany wynik
-                # lezalby do konca kwadransa, a panel obiecuje go "przy
-                # najblizszym cyklu". Awarie i tak jada od razu jako zdarzenie,
-                # wiec bez tego wpisu natychmiastowe bylo TYLKO zle.
+                # Sonda poza kolejnością to za mało: bez tego udany wynik
+                # leżałby do końca kwadransa, a panel obiecuje go "przy
+                # najbliższym cyklu". Awarie i tak jadą od razu jako zdarzenie,
+                # więc bez tego wpisu natychmiastowe było TYLKO źle.
                 self.pilne.add(identyfikator)
         self.cele = nowe
         return True
@@ -628,7 +628,7 @@ class Monitor:
     # --- sondowanie ---
 
     def sonduj_zalegle(self) -> list[str]:
-        """Sonduje cele, ktorych termin minal. Zwraca powody natychmiastowej wysylki."""
+        """Sonduje cele, których termin minął. Zwraca powody natychmiastowej wysyłki."""
         teraz = time.monotonic()
         chwila = _teraz()
         zdarzenia = []
@@ -654,7 +654,7 @@ class Monitor:
     # --- raportowanie ---
 
     def wyslij(self, powod: str = "okresowy") -> bool:
-        """Wysyla podsumowanie i przerwy. Zwraca True, gdy serwer przyjal."""
+        """Wysyła podsumowanie i przerwy. Zwraca True, gdy serwer przyjął."""
         teraz = _teraz()
         wpisy = []
         for identyfikator in self.cele:
@@ -673,13 +673,13 @@ class Monitor:
             odpowiedz = self.client.post("/api/v1/agent/monitoring",
                                          self.state.agent_token, raport)
         except Exception as exc:
-            # Wysylka sie nie udala - liczniki juz wyzerowalismy, wiec ten
-            # okres przepadl. Swiadomie: alternatywa jest kolejka rosnaca bez
-            # ograniczen na maszynie klienta, ktora przy dluzszej awarii
-            # laczy zjadlaby dysk. Przerwa OTWARTA nie przepada, bo zyje
-            # w stanie celu i pojdzie z nastepnym raportem.
+            # Wysyłka się nie udała - liczniki już wyzerowaliśmy, więc ten
+            # okres przepadł. Świadomie: alternatywa jest kolejka rosnąca bez
+            # ograniczeń na maszynie klienta, która przy dłuższej awarii
+            # łączy zjadłaby dysk. Przerwa OTWARTA nie przepada, bo żyje
+            # w stanie celu i pójdzie z następnym raportem.
             self.ostatni_blad = str(exc)[:500]
-            log.warning("raport monitorowania nie poszedl: %s", exc)
+            log.warning("raport monitorowania nie poszedł: %s", exc)
             return False
 
         self.ostatni_raport_o = _iso(teraz)
@@ -689,30 +689,30 @@ class Monitor:
         if isinstance(odpowiedz, dict) and odpowiedz.get("interwal_raportu"):
             self.interwal_raportu = max(60, min(3600, int(odpowiedz["interwal_raportu"])))
 
-        # HTTP 200 nie znaczy jeszcze, ze cokolwiek wyladowalo w panelu. Serwer
-        # pomija cele, ktore w miedzyczasie zniknely albo dostaly innego
-        # wykonawce - i az do tej pory agent tego NIE widzial: raport odrzucony
-        # w calosci wygladal u niego dokladnie tak samo jak przyjety, a w panelu
-        # zostawala cisza nie do wytlumaczenia z zadnej strony.
+        # HTTP 200 nie znaczy jeszcze, że cokolwiek wylądowało w panelu. Serwer
+        # pomija cele, które w międzyczasie zniknęły albo dostały innego
+        # wykonawce - i aż do tej pory agent tego NIE widział: raport odrzucony
+        # w całości wyglądał u niego dokładnie tak samo jak przyjęty, a w panelu
+        # zostawała cisza nie do wytłumaczenia z żadnej strony.
         self.przyjeto = int((odpowiedz or {}).get("przyjeto") or 0)
         self.pominieto = int((odpowiedz or {}).get("pominieto") or 0)
         if self.pominieto and not self.przyjeto:
             self.ostatni_blad = (
                 f"serwer pominął wszystkie cele ({self.pominieto}) - "
                 "nie jestem już ich wykonawcą albo zostały wyłączone")
-            log.warning("raport monitorowania przyjety, ale %s", self.ostatni_blad)
+            log.warning("raport monitorowania przyjęty, ale %s", self.ostatni_blad)
         else:
             self.ostatni_blad = ""
             if self.pominieto:
-                log.info("raport monitorowania: przyjeto %d, pominieto %d",
+                log.info("raport monitorowania: przyjęto %d, pominięto %d",
                          self.przyjeto, self.pominieto)
         self._zapisz_stan()
         return True
 
-    # --- petla ---
+    # --- pętla ---
 
     def krok(self) -> None:
-        """Jeden obrot petli. Wydzielony, zeby dalo sie go przetestowac."""
+        """Jeden obrót pętli. Wydzielony, żeby dało się go przetestować."""
         teraz = time.monotonic()
         if teraz >= self.nastepna_polityka:
             self.odswiez_polityke()
@@ -721,41 +721,41 @@ class Monitor:
             try:
                 czytnik.krok(teraz)
             except Exception as exc:
-                # Dodatkowa funkcja nie moze zatrzymac monitorowania uslug.
+                # Dodatkowa funkcja nie może zatrzymać monitorowania usług.
                 log.warning("krok odczytu %s: %s", czytnik.nazwa, exc)
         zdarzenia = self.sonduj_zalegle()
         if zdarzenia:
-            # Poczatek i koniec potwierdzonej awarii ida natychmiast. Redukcja
-            # ruchu dotyczy potwierdzen, ze wszystko dziala - alarm, ktory
-            # czeka kwadrans, przestaje byc alarmem.
+            # Początek i koniec potwierdzonej awarii idą natychmiast. Redukcja
+            # ruchu dotyczy potwierdzeń, że wszystko działa - alarm, który
+            # czeka kwadrans, przestaje być alarmem.
             log.info("monitorowanie: zdarzenia %s", ", ".join(zdarzenia))
             self.wyslij(powod="zdarzenie")
             self.nastepny_raport = time.monotonic() + self.interwal_raportu
         elif time.monotonic() >= self.nastepny_raport:
             self.wyslij()
             self.nastepny_raport = time.monotonic() + self.interwal_raportu
-        # Na koncu obrotu, zeby swiezosc tego pliku byla dowodem, ze petla
-        # zyje. Status starszy niz kilka obrotow znaczy "monitor nie chodzi".
+        # Na końcu obrotu, żeby świeżość tego pliku była dowodem, że pętla
+        # żyje. Status starszy niż kilka obrotów znaczy "monitor nie chodzi".
         self.opublikuj_status()
 
     def petla(self, odstep_petli: int = 5) -> None:
-        """Chodzi do zatrzymania. Blad jednego obrotu nie konczy monitorowania."""
-        log.info("monitorowanie wystartowalo")
+        """Chodzi do zatrzymania. Błąd jednego obrotu nie kończy monitorowania."""
+        log.info("monitorowanie wystartowało")
         self.nastepny_raport = time.monotonic() + PIERWSZY_RAPORT
-        # Zaraz po starcie, zeby "cmdb-agent status" mial co pokazac jeszcze
-        # przed pierwsza sonda.
+        # Zaraz po starcie, żeby "cmdb-agent status" miał co pokazać jeszcze
+        # przed pierwszą sondą.
         self.opublikuj_status()
         while not self.zatrzymaj.is_set():
             try:
                 self.krok()
             except Exception as exc:
-                # Petla monitorowania nie moze umrzec na bledzie jednego
-                # obrotu: to jedyne zrodlo wiedzy o dostepnosci, a jej cisza
-                # wyglada tak samo jak sprawna usluga.
-                log.exception("blad obrotu monitorowania: %s", exc)
+                # Pętla monitorowania nie może umrzeć na błędzie jednego
+                # obrotu: to jedyne źródło wiedzy o dostępności, a jej cisza
+                # wygląda tak samo jak sprawna usługa.
+                log.exception("błąd obrotu monitorowania: %s", exc)
             self.zatrzymaj.wait(odstep_petli)
-        # Ostatnia wysylka przy zatrzymaniu: inaczej kwadrans pomiarow
-        # przepadalby przy kazdym restarcie uslugi.
+        # Ostatnia wysyłka przy zatrzymaniu: inaczej kwadrans pomiarów
+        # przepadałby przy każdym restarcie usługi.
         try:
             self.wyslij(powod="okresowy")
         except Exception:
@@ -764,18 +764,18 @@ class Monitor:
         self.opublikuj_status()
         log.info("monitorowanie zatrzymane")
 
-    # --- co widac na maszynie ---
+    # --- co widać na maszynie ---
 
     def status(self) -> dict:
-        """Pelny obraz monitorowania dla polecenia status i ikony w zasobniku.
+        """Pełny obraz monitorowania dla polecenia status i ikony w zasobniku.
 
-        Operator stojacy przy maszynie musi umiec odpowiedziec na dwa pytania
-        bez wchodzenia do panelu: CO ta maszyna sprawdza i czy to w ogole
-        chodzi. Sam brak wpisow w panelu tego nie rozstrzyga - wyglada tak samo,
-        gdy nikt nie przypisal celow i gdy usluga monitorowania nie wstala.
+        Operator stojący przy maszynie musi umieć odpowiedzieć na dwa pytania
+        bez wchodzenia do panelu: CO ta maszyna sprawdza i czy to w ogóle
+        chodzi. Sam brak wpisów w panelu tego nie rozstrzyga - wygląda tak samo,
+        gdy nikt nie przypisał celów i gdy usługa monitorowania nie wstała.
 
-        Nie publikujemy tu certyfikatow ani tokenow: plik jest czytelny dla
-        kazdego zalogowanego uzytkownika, bo czyta go ikona w zasobniku.
+        Nie publikujemy tu certyfikatów ani tokenów: plik jest czytelny dla
+        każdego zalogowanego użytkownika, bo czyta go ikona w zasobniku.
         """
         lista = []
         for identyfikator, cel in self.cele.items():
@@ -797,9 +797,9 @@ class Monitor:
         return {
             "opublikowano": _iso(_teraz()),
             "cele": len(self.cele),
-            # Liczymy przerwy POTWIERDZONE. Otwarta przerwa powstaje juz przy
-            # pierwszym bledzie (zeby nie zgubic jej poczatku), ale pojedyncza
-            # zgubiona odpowiedz zdarza sie w kazdej sieci i nie jest awaria.
+            # Liczymy przerwy POTWIERDZONE. Otwarta przerwa powstaje już przy
+            # pierwszym błędzie (żeby nie zgubić jej początku), ale pojedyncza
+            # zgubiona odpowiedź zdarza się w każdej sieci i nie jest awaria.
             "otwarte_przerwy": sum(
                 1 for s in self.stany.values()
                 if s.otwarta and (s.ostatnia_sonda or {}).get("potwierdzona_awaria")
@@ -823,7 +823,7 @@ class Monitor:
         }
 
     def opublikuj_status(self) -> None:
-        """Zapisuje status atomowo. Blad zapisu nie moze zatrzymac sondowania."""
+        """Zapisuje status atomowo. Błąd zapisu nie może zatrzymać sondowania."""
         if self.sciezka_statusu is None:
             return
         try:
@@ -834,17 +834,17 @@ class Monitor:
                 encoding="utf-8",
             )
             try:
-                # Plik czyta ikona w zasobniku, czyli zalogowany uzytkownik,
+                # Plik czyta ikona w zasobniku, czyli zalogowany użytkownik,
                 # a monitor chodzi jako SYSTEM/root.
                 tymczasowy.chmod(0o644)
             except OSError:
                 pass
             tymczasowy.replace(self.sciezka_statusu)
         except OSError as exc:
-            log.debug("nie moge opublikowac statusu monitorowania: %s", exc)
+            log.debug("nie mogę opublikować statusu monitorowania: %s", exc)
 
 
 def _rytm_zmieniony(poprzedni: dict, nowy: dict) -> bool:
-    """Czy zmienilo sie cos, co kaze sondowac od razu zamiast czekac."""
+    """Czy zmieniło się coś, co każe sondować od razu zamiast czekać."""
     return any(poprzedni.get(pole) != nowy.get(pole) for pole in
                ("host", "port", "protokol", "sciezka", "nazwa_tls", "interwal_sekund"))

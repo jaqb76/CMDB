@@ -1,6 +1,6 @@
-"""Izolacja firm - najwazniejsza wlasciwosc bezpieczenstwa systemu.
+"""Izolacja firm - najważniejsza właściwość bezpieczeństwa systemu.
 
-Sprawdzamy zarowno sciezke agenta (token firmowy), jak i panelu (sesja).
+Sprawdzamy zarówno ścieżkę agenta (token firmowy), jak i panelu (sesja).
 """
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def test_agents_of_two_tenants_land_in_separate_scopes(client, tenant_a, tenant_
 
 
 def test_agent_cannot_hijack_machine_of_other_tenant(client, tenant_a, tenant_b):
-    """Ten sam machine_id w dwoch firmach to dwie odrebne maszyny."""
+    """Ten sam machine_id w dwóch firmach to dwie odrębne maszyny."""
     token_a = enroll(client, tenant_a["token"], machine_id="wspolny-id-0001").json()["agent_token"]
     token_b = enroll(client, tenant_b["token"], machine_id="wspolny-id-0001").json()["agent_token"]
 
@@ -100,7 +100,7 @@ def test_portal_user_sees_only_own_company(client, tenant_a, tenant_b, make_user
             select(Asset).where(Asset.tenant_id == tenant_b["id"])
         ).scalar_one()
 
-    # Bezposrednie wejscie na URL cudzej maszyny: 404, nie 403 - nie zdradzamy istnienia.
+    # Bezpośrednie wejście na URL cudzej maszyny: 404, nie 403 - nie zdradzamy istnienia.
     assert client.get(f"/assets/{asset_b.id}").status_code == 404
     assert client.get(f"/assets/{asset_b.id}/raw.json").status_code == 404
 

@@ -15,7 +15,7 @@ from tests.test_nutanix import STAN, KlientPolityki, _certyfikat, odpowiedz, prz
 
 FSID = "6f1c2a3e-5b7d-11ef-9c1a-0242ac120002"
 
-# Ksztalt odpowiedzi jak w Ceph Dashboard API v1.0 (Reef).
+# Kształt odpowiedzi jak w Ceph Dashboard API v1.0 (Reef).
 PODSUMOWANIE = {"health_status": "HEALTH_WARN", "mgr_host": "https://ceph-mon01:8443/",
                 "version": "ceph version 18.2.4 (e7ad5345525c7aa95470c26863873b581076945d) reef (stable)"}
 MINIMAL = {
@@ -123,7 +123,7 @@ def falszywy_dashboard(tmp_path, haslo="tajne", tls=True, bez_fsid_w_minimal=Fal
                     "/api/rgw/bucket": BUCKETY, "/api/rgw/user": ["ru-prod-tempo"],
                     "/api/rgw/user/ru-prod-tempo": UZYTKOWNIK, "/api/rgw/daemon": DEMONY,
                     "/api/cephfs": CEPHFS,
-                    # Urzadzenia hosta: osd.0 tutaj; osd.1 tylko przez /api/osd/1/devices.
+                    # Urządzenia hosta: osd.0 tutaj; osd.1 tylko przez /api/osd/1/devices.
                     "/api/host/ceph-osd01/devices": [
                         {"devid": "SAMSUNG_MZILT7T6HALA0D3_S5YTNE0R903389",
                          "location": [{"host": "ceph-osd01", "dev": "sdc"}], "daemons": ["osd.0"]},
@@ -170,7 +170,7 @@ def test_pelny_odczyt_klastra(tmp_path):
     assert k["uzytkownicy_rgw"] == [{"uid": "ru-prod-tempo", "nazwa": "Tempo", "email": None, "zawieszony": False,
                                      "max_bucketow": 1, "kwota_bajty": 85899345920, "klucze_s3": 1, "klucze_swift": 0,
                                      "admin": False}]
-    # Klucze S3 nigdy nie opuszczaja agenta - tylko ich liczba.
+    # Klucze S3 nigdy nie opuszczają agenta - tylko ich liczba.
     assert "SEKRETNY" not in json.dumps(wynik) and "AKIA" not in json.dumps(wynik)
     assert k["bramy_rgw"] == [{"id": "coi.pod2-ceph011.wwsvtj", "host": "pod2-ceph011", "strefa": "data1",
                                "grupa_stref": "pod2", "realm": "coi", "port": 8080}]
@@ -207,7 +207,7 @@ def test_bledy_i_http(tmp_path):
     with falszywy_dashboard(tmp_path, tls=False) as (adres, _, zapytania, _t):
         with pytest.raises(ceph.BladCeph, match="bez https"):
             ceph.wykonaj(ceph.CephDashboard(adres, "cmdb-ro", "tajne"), "test")
-        assert not zapytania  # haslo nie wyszlo
+        assert not zapytania  # hasło nie wyszło
         assert ceph.wykonaj(ceph.CephDashboard(adres, "cmdb-ro", "tajne", bez_tls=True), "odczyt")["ok"]
 
 
@@ -248,7 +248,7 @@ def test_fsid_cepha_z_pul_cindera():
 
 
 def test_przypiety_certyfikat_bez_zgodnej_nazwy(tmp_path):
-    """Domyslny certyfikat Dashboardu (CN "ceph-dashboard", bez SAN) - przypiety przechodzi."""
+    """Domyślny certyfikat Dashboardu (CN "ceph-dashboard", bez SAN) - przypięty przechodzi."""
     with falszywy_dashboard(tmp_path) as (adres, pem, _, _t):
         po_ip = adres.replace("localhost", "127.0.0.1")  # certyfikat jest tylko na "localhost"
         assert ceph.wykonaj(ceph.CephDashboard(po_ip, "cmdb-ro", "tajne", pem), "test")["ok"]
@@ -262,7 +262,7 @@ def test_kontekst_tls_wymaga_nazwy_przy_zwyklym_ca(tmp_path):
     from cmdb_agent import nutanix
     with falszywy_dashboard(tmp_path) as (adres, pem, _, _t):
         assert nutanix.kontekst_tls(adres.replace("localhost", "127.0.0.1"), pem).check_hostname is False
-        # Wklejony certyfikat nie jest tym, ktory pokazuje serwer - nazwa hosta dalej sprawdzana.
+        # Wklejony certyfikat nie jest tym, który pokazuje serwer - nazwa hosta dalej sprawdzana.
         inny, _ = _certyfikat()
         assert nutanix.kontekst_tls(adres, inny).check_hostname is True
         assert nutanix.kontekst_tls(adres, "").check_hostname is True
@@ -278,7 +278,7 @@ def test_standby_mgr_przekierowuje_na_aktywny(tmp_path):
             wynik = ceph.wykonaj(klient, "odczyt")
     assert wynik["ok"] and wynik["klastry"][0]["ext_id"] == FSID
     assert klient.przekierowano_na == aktywny
-    assert w_standby == [("POST", "/api/auth")]  # standby nie dostal juz nic wiecej
+    assert w_standby == [("POST", "/api/auth")]  # standby nie dostał już nic więcej
     assert ("POST", "/api/auth/logout") in zapytania and not tokeny
 
 

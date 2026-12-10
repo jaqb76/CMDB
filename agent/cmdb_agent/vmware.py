@@ -1,24 +1,24 @@
 """Odczyt VMware vCenter (REST API, vSphere 7.0 U2 i nowsze) - strona agenta.
 
-Te same zasady co przy Prism Central (patrz nutanix.py): laczy sie agent,
-nie serwer; konto wystarczy z rola Read-only; haslo tylko w pamieci;
-certyfikat weryfikowany zawsze; ksztalt API zostaje w tym pliku, a serwer
-dostaje te same plaskie pola co z Nutanixa.
+Te same zasady co przy Prism Central (patrz nutanix.py): łączy się agent,
+nie serwer; konto wystarczy z rolą Read-only; hasło tylko w pamięci;
+certyfikat weryfikowany zawsze; kształt API zostaje w tym pliku, a serwer
+dostaje te same płaskie pola co z Nutanixa.
 
 Jedyny zapis po stronie vCenter to sesje: POST /api/session i logowanie
-VI/JSON zakladaja je (to wymog API - bez nich nie ma odczytu), na koncu
-obie sa zamykane.
-Wszystko pozostale to GET.
+VI/JSON zakładają je (to wymóg API - bez nich nie ma odczytu), na końcu
+obie są zamykane.
+Wszystko pozostałe to GET.
 
-Hosty uzupelnia VI/JSON API (vSphere 8.0 U1+): REST podaje o nich tylko
-nazwe i stan, a sprzet, numer seryjny i wersja ESXi sa tylko tam. Gdy
-VI/JSON nie ma (starszy vCenter), hosty zostaja z samym REST - bez bledu.
+Hosty uzupełnia VI/JSON API (vSphere 8.0 U1+): REST podaje o nich tylko
+nazwę i stan, a sprzęt, numer seryjny i wersja ESXi są tylko tam. Gdy
+VI/JSON nie ma (starszy vCenter), hosty zostają z samym REST - bez błędu.
 
-Kolejnosc odczytu omija limity list vCenter (lista VM odmawia powyzej
-kilku tysiecy wynikow): klastry, hosty kazdego klastra, a VM - osobno
-dla kazdego hosta. Szczegoly VM (UUID z BIOS-u, dyski, karty) to jedno
-zapytanie na maszyne, a adresy IP i system wg VMware Tools - jeszcze
-dwa, tylko dla wlaczonych.
+Kolejność odczytu omija limity list vCenter (lista VM odmawia powyżej
+kilku tysięcy wyników): klastry, hosty każdego klastra, a VM - osobno
+dla każdego hosta. Szczegóły VM (UUID z BIOS-u, dyski, karty) to jedno
+zapytanie na maszynę, a adresy IP i system wg VMware Tools - jeszcze
+dwa, tylko dla włączonych.
 """
 from __future__ import annotations
 
@@ -42,13 +42,13 @@ LIMIT_CZASU = 30
 MAKS_VM = 20000  # ten sam limit przyjmuje serwer
 
 STANY = {"POWERED_ON": "ON", "POWERED_OFF": "OFF", "SUSPENDED": "SUSPENDED"}
-# VI/JSON API: najstarsza wersja z tym API (8.0 U1) - nowsze vCentry ja obsluguja.
+# VI/JSON API: najstarsza wersja z tym API (8.0 U1) - nowsze vCentry ją obsługują.
 VI_JSON = "/sdk/vim25/8.0.1.0"
 _TYPY_SERIALA = ("SerialNumberTag", "ServiceTag", "EnclosureSerialNumberTag")
 
 
 class BladVcenter(BladPrism):
-    """Odczyt sie nie udal - komunikat trafia do panelu, wiec bez hasel."""
+    """Odczyt się nie udał - komunikat trafia do panelu, więc bez haseł."""
 
 
 class _BezPrzekierowan(urllib.request.HTTPRedirectHandler):
@@ -57,8 +57,8 @@ class _BezPrzekierowan(urllib.request.HTTPRedirectHandler):
 
 
 def _opis_bledu(exc: urllib.error.HTTPError) -> str:
-    """Nazwa bledu z tresci odpowiedzi - VI/JSON zglasza kazdy blad jako HTTP 500
-    z typem w tresci (np. InvalidLogin, NoPermission), REST - jako error_type."""
+    """Nazwa błędu z treści odpowiedzi - VI/JSON zgłasza każdy błąd jako HTTP 500
+    z typem w treści (np. InvalidLogin, NoPermission), REST - jako error_type."""
     try:
         dane = json.loads(exc.read(4096).decode("utf-8", "replace") or "{}")
     except Exception:
@@ -75,23 +75,23 @@ def _opis_bledu(exc: urllib.error.HTTPError) -> str:
 
 
 class VCenter:
-    """Minimalny klient REST: sesja z Basic, potem GET z naglowkiem sesji."""
+    """Minimalny klient REST: sesja z Basic, potem GET z nagłówkiem sesji."""
 
     def __init__(self, adres: str, uzytkownik: str, haslo: str, ca_pem: str = "",
                  limit_czasu: int = LIMIT_CZASU):
         self.adres = adres.rstrip("/")
         self._basic = "Basic " + base64.b64encode(
             f"{uzytkownik}:{haslo}".encode("utf-8")).decode("ascii")
-        # VI/JSON (szczegoly hostow) ma wlasne logowanie - dane zostaja w
-        # pamieci tylko do konca tego odczytu.
+        # VI/JSON (szczegóły hostów) ma własne logowanie - dane zostają w
+        # pamięci tylko do końca tego odczytu.
         self._konto = (uzytkownik, haslo)
-        self._vi: str | None | bool = None  # None - jeszcze nie probowano, False - niedostepne
+        self._vi: str | None | bool = None  # None - jeszcze nie próbowano, False - niedostępne
         self._vi_wspolna = False
         kontekst = ssl.create_default_context(cadata=ca_pem or None)
         kontekst.minimum_version = ssl.TLSVersion.TLSv1_2
         kontekst.check_hostname = True
         kontekst.verify_mode = ssl.CERT_REQUIRED
-        # Bez przekierowan: przekierowanie mogloby zaniesc haslo albo
+        # Bez przekierowań: przekierowanie mogłoby zanieść hasło albo
         # identyfikator sesji na inny host.
         self._opener = urllib.request.build_opener(
             urllib.request.HTTPSHandler(context=kontekst), _BezPrzekierowan())
@@ -109,7 +109,7 @@ class VCenter:
         return self
 
     def __exit__(self, *exc) -> None:
-        # Wspolnej sesji nie zamykamy osobno - zamyka ja DELETE /api/session.
+        # Wspólnej sesji nie zamykamy osobno - zamyka ją DELETE /api/session.
         if isinstance(self._vi, str) and not self._vi_wspolna:
             try:
                 self._zadanie("POST", f"{VI_JSON}/SessionManager/SessionManager/Logout",
@@ -121,14 +121,14 @@ class VCenter:
         if self._sesja:
             try:
                 self._zadanie("DELETE", "/api/session")
-            except Exception:  # sesja i tak wygasnie sama
+            except Exception:  # sesja i tak wygaśnie sama
                 pass
             self._sesja = None
 
     # --- zapytania ---
 
     def get(self, sciezka: str, parametry: dict | None = None, opcjonalne: bool = False):
-        """GET; przy opcjonalne=True brak danych (np. VMware Tools nie dziala) daje None."""
+        """GET; przy opcjonalne=True brak danych (np. VMware Tools nie działa) daje None."""
         try:
             return self._zadanie("GET", sciezka, parametry)
         except BladVcenter:
@@ -137,9 +137,9 @@ class VCenter:
             raise
 
     def vi_json(self, sciezka: str):
-        """GET w VI/JSON API (vSphere 8.0 U1+) - dane, ktorych REST nie ma.
+        """GET w VI/JSON API (vSphere 8.0 U1+) - dane, których REST nie ma.
 
-        Zawsze opcjonalne: starszy vCenter albo brak uprawnien daje None,
+        Zawsze opcjonalne: starszy vCenter albo brak uprawnień daje None,
         a odczyt idzie dalej z tym, co dal REST.
         """
         if self._vi is None:
@@ -152,7 +152,7 @@ class VCenter:
             return None
 
     def _sesja_vi(self, sciezka: str) -> str | bool:
-        """Sesja VI/JSON: najpierw ta sama co REST (vCenter 8 ja przyjmuje),
+        """Sesja VI/JSON: najpierw ta sama co REST (vCenter 8 ją przyjmuje),
         a gdy nie - osobne logowanie tym samym kontem."""
         try:
             self._zadanie("GET", f"{VI_JSON}/{sciezka}")
@@ -167,7 +167,7 @@ class VCenter:
                 tresc={"userName": uzytkownik, "password": haslo}, z_naglowkami=True)
             return naglowki.get("vmware-api-session-id") or False
         except BladVcenter as exc:
-            log.info("VI/JSON niedostepne (%s) - hosty tylko z REST API", exc)
+            log.info("VI/JSON niedostępne (%s) - hosty tylko z REST API", exc)
             return False
 
     def _zadanie(self, metoda: str, sciezka: str, parametry: dict | None = None,
@@ -219,7 +219,7 @@ class VCenter:
         return [x for x in wynik if isinstance(x, dict)]
 
 
-# --- splaszczenie odpowiedzi -------------------------------------------------
+# --- spłaszczenie odpowiedzi -------------------------------------------------
 
 def klaster(d: dict, liczba_hostow: int | None = None) -> dict:
     return {
@@ -246,13 +246,13 @@ def host(d: dict, klaster_id: str | None) -> dict:
         "nazwa": nazwa,
         "klaster_id": klaster_id,
         "hipernadzorca": "VMware ESXi",
-        # vCenter zna host po nazwie albo adresie, z ktorym go dodano.
+        # vCenter zna host po nazwie albo adresie, z którym go dodano.
         "ip": nazwa if _czy_ip(nazwa) else None,
     }
 
 
 def szczegoly_hosta(vc: VCenter, ident: str) -> dict:
-    """Sprzet i ESXi hosta z VI/JSON. Pusty slownik, gdy API niedostepne."""
+    """Sprzęt i ESXi hosta z VI/JSON. Pusty słownik, gdy API niedostępne."""
     ident = urllib.parse.quote(ident, safe="")
     podsumowanie = vc.vi_json(f"HostSystem/{ident}/summary")
     if not isinstance(podsumowanie, dict):
@@ -284,7 +284,7 @@ def szczegoly_hosta(vc: VCenter, ident: str) -> dict:
 
 
 def _adres_zarzadzania(konfiguracja) -> str | None:
-    """IP interfejsu zarzadzania (vmk z ruchem "management", zwykle vmk0)."""
+    """IP interfejsu zarządzania (vmk z ruchem "management", zwykle vmk0)."""
     if not isinstance(konfiguracja, dict):
         return None
     karty = [k for k in (_z(konfiguracja, "network.vnic") or []) if isinstance(k, dict)]
@@ -309,7 +309,7 @@ def _magazyn(plik: str | None) -> str | None:
 
 
 def _system(kod: str | None) -> str | None:
-    """Kod guest_OS ("RHEL_8_64") w czytelnej postaci, gdy Tools nic nie mowia."""
+    """Kod guest_OS ("RHEL_8_64") w czytelnej postaci, gdy Tools nic nie mówią."""
     return _tekst(kod.replace("_", " ")) if kod else None
 
 
@@ -338,7 +338,7 @@ def vm(podsumowanie: dict, szczegoly: dict | None, host_id: str | None, klaster_
         mac = str(interfejs.get("mac_address") or "").lower()
         for wpis in _z(interfejs, "ip.ip_addresses") or []:
             adres = wpis.get("ip_address") if isinstance(wpis, dict) else None
-            # Adresy lokalne lacza nic nie mowia o tym, gdzie maszyna stoi.
+            # Adresy lokalne łącza nic nie mówią o tym, gdzie maszyna stoi.
             if adres and not str(adres).lower().startswith("fe80"):
                 adresy_wg_mac.setdefault(mac, []).append(str(adres))
     karty = []
@@ -367,7 +367,7 @@ def vm(podsumowanie: dict, szczegoly: dict | None, host_id: str | None, klaster_
         "ram_bajty": ram_mib * 1024 * 1024 if ram_mib else None,
         "dyski": dyski[:64],
         "karty": karty[:32],
-        # Tozsamosc goscia jest tylko wtedy, gdy dzialaja VMware Tools.
+        # Tożsamość gościa jest tylko wtedy, gdy działają VMware Tools.
         "ngt": True if tozsamosc else None,
         "system": _tekst(_z(tozsamosc or {}, "full_name.default_message"))
                   or _system(szczegoly.get("guest_OS")),
@@ -381,7 +381,7 @@ def _bez_pustych(lista: list[dict]) -> list[dict]:
 
 
 def _wersja(vc: VCenter) -> str | None:
-    """Wersja vCenter - nie kazde konto ja widzi, wiec bez niej tez sie da."""
+    """Wersja vCenter - nie każde konto ją widzi, więc bez niej też się da."""
     dane = vc.get("/api/appliance/system/version", opcjonalne=True)
     if isinstance(dane, dict) and dane.get("version"):
         return _tekst(f"{dane['version']}" + (f" (build {dane['build']})" if dane.get("build") else ""), 128)
@@ -389,7 +389,7 @@ def _wersja(vc: VCenter) -> str | None:
 
 
 def wykonaj(vc: VCenter, rodzaj: str) -> dict:
-    """Test (sesja + lista klastrow) albo pelny odczyt. Zwraca tresc wyniku."""
+    """Test (sesja + lista klastrów) albo pełny odczyt. Zwraca treść wyniku."""
     start = time.monotonic()
     with vc:
         surowe_klastry = vc.lista("/api/vcenter/cluster")
@@ -435,7 +435,7 @@ def _maszyna(vc: VCenter, podsumowanie: dict, h: dict) -> dict:
               interfejsy if isinstance(interfejsy, list) else None)
 
 
-# --- praca w petli monitora -------------------------------------------------
+# --- praca w pętli monitora -------------------------------------------------
 
 class CzytnikVmware(CzytnikNutanix):
     nazwa = "VMware"

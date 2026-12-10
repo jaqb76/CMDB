@@ -97,7 +97,7 @@
         {% if f.cpu_threads %}{{ f.cpu_threads }} vCPU{% endif %}
         {% if f.memory_gb %} &middot; {{ f.memory_gb }} GB RAM{% endif %}
         {% if f.storage_gb %} &middot; {{ f.storage_gb }} GB{% endif %}
-        {% elif w %}{# bez raportu agenta - to, co przydzielil hypervisor #}
+        {% elif w %}{# bez raportu agenta - to, co przydzielił hypervisor #}
         {% if w.vcpu %}{{ w.vcpu }} vCPU{% endif %}
         {% if w.ram_bajty %} &middot; {{ w.ram_bajty | bytes }} RAM{% endif %}
         {% if w.dysk_bajty %} &middot; {{ w.dysk_bajty | bytes }}{% endif %}

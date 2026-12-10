@@ -1,16 +1,16 @@
-"""Zestawienia "pierwsza dziesiatka" - maszyny wymagajace uwagi.
+"""Zestawienia "pierwsza dziesiątka" - maszyny wymagające uwagi.
 
-Raport odpowiada na pytanie "od czego zaczac", wiec kazde zestawienie jest
-krotkie i uszeregowane. Dziesiec pozycji to swiadomy limit: lista, ktora nie
-miesci sie na ekranie, przestaje byc lista rzeczy do zrobienia, a staje sie
-kolejnym raportem do przejrzenia kiedys.
+Raport odpowiada na pytanie "od czego zacząć", więc każde zestawienie jest
+krótkie i uszeregowane. Dziesięć pozycji to świadomy limit: lista, która nie
+mieści się na ekranie, przestaje być lista rzeczy do zrobienia, a staje się
+kolejnym raportem do przejrzenia kiedyś.
 
-Rozroznienie, ktore przewija sie przez caly modul: **stan** kontra **tempo**.
-Zajetosc pamieci i dysku to stan - pomiar z dowolnej chwili jest o nich
-prawdziwy. Obciazenie procesora to tempo, a agent raportuje raz na kilka
-godzin, wiec jego odczyt opisuje jedna chwile, nie caly okres. Na Linuksie
-lagodzi to srednia z pietnastu minut; na Windows zostaje probka. Kazde
-zestawienie mowi wprost, na czym sie opiera.
+Rozróżnienie, które przewija się przez cały moduł: **stan** kontra **tempo**.
+Zajętość pamięci i dysku to stan - pomiar z dowolnej chwili jest o nich
+prawdziwy. Obciążenie procesora to tempo, a agent raportuje raz na kilka
+godzin, więc jego odczyt opisuje jedną chwilę, nie cały okres. Na Linuksie
+łagodzi to średnia z piętnastu minut; na Windows zostaje próbka. Każde
+zestawienie mówi wprost, na czym się opiera.
 """
 from __future__ import annotations
 
@@ -26,14 +26,14 @@ log = logging.getLogger(__name__)
 
 ILE = 10
 
-# Progi, powyzej ktorych wartosc jest wyrozniana. Nie sa regula sztuki,
-# tylko poziomem, przy ktorym warto spojrzec.
+# Progi, powyżej których wartość jest wyróżniana. Nie są reguła sztuki,
+# tylko poziomem, przy którym warto spojrzeć.
 PROG_UWAGI = 75.0
 PROG_ALARMU = 90.0
 
-# Po ilu dniach bez restartu maszyna trafia na liste. Czesc poprawek jadra
-# i bibliotek systemowych zaczyna dzialac dopiero po ponownym uruchomieniu,
-# wiec dlugi czas pracy jest sygnalem, a nie powodem do dumy.
+# Po ilu dniach bez restartu maszyna trafia na listę. Część poprawek jądra
+# i bibliotek systemowych zaczyna działać dopiero po ponownym uruchomieniu,
+# więc długi czas pracy jest sygnałem, a nie powodem do dumy.
 DNI_BEZ_RESTARTU = 60
 
 
@@ -46,10 +46,10 @@ def _procent_pamieci(raport: dict) -> float | None:
 
 
 def _najpelniejszy_dysk(raport: dict) -> dict | None:
-    """Najbardziej zapelniony wolumen maszyny.
+    """Najbardziej zapełniony wolumen maszyny.
 
-    Bierzemy najgorszy, a nie srednia: maszyna z zapelnionym dyskiem
-    systemowym i pustym dyskiem danych ma problem, ktorego srednia nie widzi.
+    Bierzemy najgorszy, a nie średnia: maszyna z zapełnionym dyskiem
+    systemowym i pustym dyskiem danych ma problem, którego średnia nie widzi.
     """
     najgorszy = None
     for wolumen in kolumny.sciezka(raport, "hardware", "storage", "logical_disks") or []:
@@ -97,8 +97,8 @@ def _wpis(maszyna, wartosc, opis: str, jednostka: str = "%") -> dict:
 def zbierz(db: Session, maszyny: list, ostatni_raport) -> dict:
     """Wszystkie zestawienia naraz.
 
-    Raporty agenta czytamy RAZ na maszyne i liczymy z nich wszystko - kazde
-    zestawienie osobno oznaczaloby kilkukrotne czytanie tych samych danych.
+    Raporty agenta czytamy RAZ na maszynę i liczymy z nich wszystko - każde
+    zestawienie osobno oznaczałoby kilkukrotne czytanie tych samych danych.
     """
     pamiec, dyski, procesor, restarty = [], [], [], []
     podatnosci, aktualizacje, administratorzy, bez_kontaktu = [], [], [], []
@@ -152,7 +152,7 @@ def zbierz(db: Session, maszyny: list, ostatni_raport) -> dict:
                     f"w tym {wynik['critical_count']} poważnych (CVSS >= 7)", "szt.",
                 ))
 
-        # Wpis reczny nie ma agenta - cisza jest tu stanem normalnym.
+        # Wpis ręczny nie ma agenta - cisza jest tu stanem normalnym.
         ostatni = as_utc(maszyna.last_seen)
         if maszyna.zrodlo == ZRODLO_AGENT and (
             ostatni is None or teraz - ostatni > timedelta(hours=48)
@@ -190,10 +190,10 @@ def _opis_pamieci(raport: dict) -> str:
 
 
 def _opis_obciazenia(obciazenie: dict) -> str:
-    """Opis mowi, na czym oparta jest liczba - to nie jest ozdoba.
+    """Opis mówi, na czym oparta jest liczba - to nie jest ozdoba.
 
-    Srednia z pietnastu minut i trzysekundowa probka to dwie rozne rzeczy,
-    a w jednej kolumnie wygladaja tak samo.
+    Średnia z piętnastu minut i trzysekundowa próbka to dwie różne rzeczy,
+    a w jednej kolumnie wyglądają tak samo.
     """
     if obciazenie.get("source") == "loadavg-15min":
         rdzenie = obciazenie.get("cores")

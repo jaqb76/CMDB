@@ -1,10 +1,10 @@
-"""Stan samego portalu: ruch, wydajnosc, zasoby serwera, baza i bezpieczenstwo.
+"""Stan samego portalu: ruch, wydajność, zasoby serwera, baza i bezpieczeństwo.
 
-Wszystko czytane na zadanie, bez osobnego zbierania w tle - poza ruchem,
-ktory liczy services.ruch. Zasoby serwera czytamy wprost z /proc i cgroup,
+Wszystko czytane na żądanie, bez osobnego zbierania w tle - poza ruchem,
+który liczy services.ruch. Zasoby serwera czytamy wprost z /proc i cgroup,
 bez dodatkowej biblioteki: portal chodzi w kontenerze Linuksa, a tam te
-pliki sa zawsze. Gdzie ich nie ma (testy na innym systemie), pozycja jest
-pusta zamiast wywracac strone.
+pliki są zawsze. Gdzie ich nie ma (testy na innym systemie), pozycja jest
+pusta zamiast wywracać stronę.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from . import ruch
 START_PROCESU = time.time()
 
 
-# --- ruch i wydajnosc -------------------------------------------------------
+# --- ruch i wydajność -------------------------------------------------------
 
 def _zsumuj(wiersze) -> dict:
     wynik = {"liczba": 0, "bledy_4xx": 0, "bledy_5xx": 0, "suma_ms": 0.0, "maks_ms": 0.0,
@@ -55,11 +55,11 @@ def statystyki_ruchu(db: Session, godzin: int = 24) -> dict:
     for nazwa in ruch.NAZWY_GRUP:
         grupy[nazwa] = _zsumuj(wedlug_grupy.get(nazwa, []))
         grupy[nazwa]["nazwa"] = ruch.NAZWY_GRUP[nazwa]
-    # Bez plikow statycznych - ich czas to czas dysku, nie aplikacji.
+    # Bez plików statycznych - ich czas to czas dysku, nie aplikacji.
     aplikacja = [w for w in wiersze if w.grupa != "statyczne"]
 
-    # Jeden przebieg po wierszach zamiast przegladania wszystkich dla kazdej
-    # godziny - przy 30 dniach to byly setki milionow porownan.
+    # Jeden przebieg po wierszach zamiast przeglądania wszystkich dla każdej
+    # godziny - przy 30 dniach to były setki milionów porównań.
     wedlug_godziny: dict = {}
     for w in aplikacja:
         wedlug_godziny.setdefault(as_utc(w.minuta).replace(minute=0), []).append(w)
@@ -97,7 +97,7 @@ def _czytaj(sciezka: str) -> str | None:
 
 
 def _pamiec() -> dict | None:
-    """Pamiec kontenera z cgroup v2, a gdy jej nie ma - calej maszyny."""
+    """Pamięć kontenera z cgroup v2, a gdy jej nie ma - całej maszyny."""
     uzyte, limit = _czytaj("/sys/fs/cgroup/memory.current"), _czytaj("/sys/fs/cgroup/memory.max")
     info = _czytaj("/proc/meminfo")
     calosc = dostepne = None
@@ -134,7 +134,7 @@ def zasoby() -> dict:
     return {
         "procesory": procesory,
         "obciazenie": [round(o, 2) for o in obciazenie] if obciazenie else None,
-        # Obciazenie z minuty w stosunku do liczby rdzeni - 100% to pelne.
+        # Obciążenie z minuty w stosunku do liczby rdzeni - 100% to pełne.
         "obciazenie_proc": round(obciazenie[0] * 100 / procesory) if obciazenie else None,
         "pamiec": _pamiec(),
         "dysk": dysk,
@@ -169,7 +169,7 @@ def baza(db: Session) -> dict:
     return wynik
 
 
-# --- bezpieczenstwo -------------------------------------------------------------
+# --- bezpieczeństwo -------------------------------------------------------------
 
 def bezpieczenstwo(db: Session) -> dict:
     teraz = utcnow()
@@ -195,8 +195,8 @@ def bezpieczenstwo(db: Session) -> dict:
         "blokady": [wiersz(b) for b in aktywne],
         "zablokowane_konta": sum(1 for b in aktywne if b.klucz.startswith("konto:")),
         "zablokowane_adresy": sum(1 for b in aktywne if b.klucz.startswith("ip:")),
-        # Nieudane proby z doby liczone po adresach - konto i adres to te
-        # same proby widziane z dwoch stron, wiec suma bylaby podwojna.
+        # Nieudane próby z doby liczone po adresach - konto i adres to te
+        # same próby widziane z dwóch stron, więc suma byłaby podwójna.
         "nieudane_proby": sum(b.licznik for b in proby if b.klucz.startswith("ip:")),
         "podejrzane_adresy": [wiersz(b) for b in proby
                               if b.klucz.startswith("ip:") and b not in aktywne][:10],

@@ -1,6 +1,6 @@
-{# Odznaka stanu celu. Jedno miejsce, bo stan pokazujemy na liscie, na
-   stronie celu i na karcie zasobu - trzy rozne kolory dla tej samej
-   wartosci to najprostszy sposob, zeby nikt juz nie ufal zadnemu. #}
+{# Odznaka stanu celu. Jedno miejsce, bo stan pokazujemy na liście, na
+   stronie celu i na karcie zasobu - trzy różne kolory dla tej samej
+   wartości to najprostszy sposób, żeby nikt już nie ufał żadnemu. #}
 {% macro odznaka(stan) %}
   {%- if stan == 'ok' -%}<span class="badge badge-ok">działa</span>
   {%- elif stan == 'ostrzezenie' -%}<span class="badge badge-warn">ostrzeżenie</span>
@@ -10,13 +10,13 @@
   {%- endif -%}
 {% endmacro %}
 
-{# Cisza agenta to nie jest sprawna usluga ani awaria uslugi - to brak
-   wiedzy, i naprawia sie go gdzie indziej: przy agencie, a nie przy usludze. #}
+{# Cisza agenta to nie jest sprawna usługa ani awaria usługi - to brak
+   wiedzy, i naprawia się go gdzie indziej: przy agencie, a nie przy usłudze. #}
 {% macro milczenie(monitor) %}
   <span class="badge badge-warn" title="Agent przestał raportować — ostatni stan pochodzi sprzed jego milczenia">brak raportów</span>
 {% endmacro %}
 
-{# Waznosc certyfikatu w dniach - z barwa odpowiadajaca progom celu. #}
+{# Ważność certyfikatu w dniach - z barwą odpowiadającą progom celu. #}
 {% macro certyfikat(monitor, dni) %}
   {%- if monitor.protokol not in ('tls', 'https') -%}
     <span class="muted">nie dotyczy</span>
@@ -36,7 +36,7 @@
   {%- endif -%}
 {% endmacro %}
 
-{# Ile trwala przerwa. None znaczy "trwa nadal" - a nie "zero sekund". #}
+{# Ile trwała przerwa. None znaczy "trwa nadal" - a nie "zero sekund". #}
 {% macro trwanie(sekundy) %}
   {%- if sekundy is none -%}<span class="badge badge-danger">trwa</span>
   {%- elif sekundy < 60 -%}{{ sekundy }} s

@@ -35,8 +35,8 @@ def signed_release(tmp_path, monkeypatch, request):
             entry = tarfile.TarInfo(name)
             entry.size = len(content)
             archive.addfile(entry, io.BytesIO(content))
-    # Wydanie moze obejmowac jeden system - test wskazuje wtedy, ktore pliki
-    # w nim sa. Domyslnie sa wszystkie, tak jak przy zmianie wspolnego kodu.
+    # Wydanie może obejmować jeden system - test wskazuje wtedy, które pliki
+    # w nim są. Domyślnie są wszystkie, tak jak przy zmianie wspólnego kodu.
     rodzaje = getattr(request, "param", ("worker", "setup", "source"))
     contents = {"worker": _plik_gui(), "setup": _plik_gui() + b"setup", "source": stream.getvalue()}
     contents = {kind: tresc for kind, tresc in contents.items() if kind in rodzaje}
@@ -72,7 +72,7 @@ def signed_release(tmp_path, monkeypatch, request):
 
 def test_import_is_atomic_idempotent_and_does_not_select_any_target(signed_release):
     # Piata pozycja to podpisany manifest - bez niej ostatnie sprawdzenie
-    # odwolywalo sie do nazwy, ktorej w tym zasiegu nie ma.
+    # odwoływało się do nazwy, której w tym zasięgu nie ma.
     settings, row, github, _, payload, _ = signed_release
     with SessionLocal() as db:
         assert release_import.import_release(db, row, github, settings) == 2
@@ -213,20 +213,20 @@ def test_redirect_never_forwards_repository_token():
             handler.redirect_request(request, None, 302, "found", {}, target)
 
 
-# --- wydanie dotyczace jednego systemu --------------------------------------
+# --- wydanie dotyczące jednego systemu --------------------------------------
 
 @pytest.mark.parametrize("signed_release", [("source",)], indirect=True)
 def test_wydanie_tylko_dla_linuksa_wchodzi_do_katalogu(signed_release):
     """Zmiana w skryptach Linuksa nie tworzy nowego pliku dla Windows. Wydanie
-    zawiera wtedy sama paczke zrodel - i ma sie zaimportowac, zamiast czekac
-    na plik, ktory nie mial powodu powstac."""
+    zawiera wtedy samą paczkę źródeł - i ma się zaimportować, zamiast czekać
+    na plik, który nie miał powodu powstać."""
     settings, row, github, _, payload, _ = signed_release
     with SessionLocal() as db:
         assert release_import.import_release(db, row, github, settings) == 2
         wydania = db.scalars(select(AgentRelease)).all()
         assert [w.os_family for w in wydania] == ["linux"]
         assert release_trust.distributable(wydania[0])
-        # Zaden cel dystrybucji nie zmienia sie przy imporcie - takze tutaj.
+        # Żaden cel dystrybucji nie zmienia się przy imporcie - także tutaj.
         assert db.scalar(select(func.count(GlobalAgentTarget.id))) == 0
 
 
@@ -242,9 +242,9 @@ def test_wydanie_tylko_dla_windows_wchodzi_do_katalogu(signed_release):
 
 @pytest.mark.parametrize("brakujacy", ["setup", "worker"])
 def test_windows_wystepuje_tylko_w_parze(signed_release, brakujacy):
-    """Worker bez instalatora nie ma jak trafic na maszyne, a instalator bez
-    workera nie ma czego zainstalowac. Takiego manifestu nie da sie nawet
-    podpisac - odmowa zapada przed publikacja, nie dopiero przy imporcie."""
+    """Worker bez instalatora nie ma jak trafić na maszynę, a instalator bez
+    workera nie ma czego zainstalować. Takiego manifestu nie da się nawet
+    podpisać - odmowa zapada przed publikacją, nie dopiero przy imporcie."""
     from cmdb_server.release_manifest import ManifestError, validate
 
     _, _, _, _, payload, _ = signed_release

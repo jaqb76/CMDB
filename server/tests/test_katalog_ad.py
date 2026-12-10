@@ -1,8 +1,8 @@
 """Logowanie kontem AD i uprawnienia z grup.
 
-Prawdziwego AD w testach nie ma - klienta katalogu zastepuje atrapa. Testujemy
-logike CMDB: rozpoznanie katalogu po domenie, role z grup, granice firmy,
-zakladanie kont i ich synchronizacje.
+Prawdziwego AD w testach nie ma - klienta katalogu zastępuje atrapa. Testujemy
+logikę CMDB: rozpoznanie katalogu po domenie, role z grup, granice firmy,
+zakładanie kont i ich synchronizacje.
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ SID_HD = "S-1-5-21-9000-9000-9000-600"
 
 
 class AtrapaKatalogu:
-    """Katalog w pamieci: login -> (haslo, wpis)."""
+    """Katalog w pamięci: login -> (hasło, wpis)."""
 
     osoby: dict[str, tuple[str, WpisKatalogu]] = {}
     awaria = False
@@ -164,7 +164,7 @@ def test_pierwsze_logowanie_zaklada_konto_z_rola_z_grupy(client, katalog_abc, te
     assert konto.zrodlo == "ad" and konto.zewnetrzny_id == "g-jan"
     assert konto.role == "admin" and konto.tenant_id == tenant_a["id"]
     assert not konto.is_superadmin
-    # Konto z AD nie ma hasla CMDB - lokalnie nie zaloguje sie niczym.
+    # Konto z AD nie ma hasła CMDB - lokalnie nie zaloguje się niczym.
     assert konto.password_hash == "!"
     assert client.get("/").status_code == 200
 
@@ -251,7 +251,7 @@ def test_logowanie_lokalne_wylaczone_w_firmie(client, katalog_abc, tenant_a, mak
                                       "password": "haslo-serwisu-12345"}, follow_redirects=False)
     assert odp.status_code == 403
     assert "wyłącznie kontem domenowym" in odp.text
-    # Superadmin nie nalezy do firmy - jego to nie dotyczy.
+    # Superadmin nie należy do firmy - jego to nie dotyczy.
     _login(client, "root@operator.pl", "haslo-superadmina-1")
 
 
@@ -269,7 +269,7 @@ def test_logowanie_mobilne_przez_ad(client, katalog_abc):
 # --- granica firmy ----------------------------------------------------------
 
 def test_katalog_firmy_nie_daje_superadmina_nawet_z_bazy(client, tenant_a):
-    # Mapowanie, ktorego panel by nie przepuscil, wstawione wprost do bazy.
+    # Mapowanie, którego panel by nie przepuścił, wstawione wprost do bazy.
     _katalog(tenant_a["id"], ["abc.pl"], [(SID_SUPER, "superadmin"), (SID_IT, "viewer")])
     osoba("cwaniak", "g-cw", [SID_SUPER, SID_IT])
     _login(client, "cwaniak@abc.pl", "Haslo-AD-1")

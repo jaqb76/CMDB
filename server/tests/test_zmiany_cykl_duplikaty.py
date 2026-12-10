@@ -1,8 +1,8 @@
-"""Historia zmian, cykl zycia zasobu i wykrywanie duplikatow.
+"""Historia zmian, cykl życia zasobu i wykrywanie duplikatów.
 
-To sa trzy rzeczy, ktore odrozniaja CMDB od zwyklego spisu sprzetu:
-wiadomo co sie zmienilo, wiadomo co jeszcze jest w uzyciu i wiadomo,
-kiedy ta sama maszyna zglosila sie dwa razy.
+To są trzy rzeczy, które odróżniają CMDB od zwykłego spisu sprzętu:
+wiadomo co się zmieniło, wiadomo co jeszcze jest w użyciu i wiadomo,
+kiedy ta sama maszyna zgłosiła się dwa razy.
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def _zarejestruj(client, tenant, machine_id="maszyna-1", hostname="WS-01"):
 
 
 def _kolejny_raport(machine_id="maszyna-1", hostname="WS-01"):
-    """Raport tej samej maszyny - machine_id musi zgadzac sie z poswiadczeniem."""
+    """Raport tej samej maszyny - machine_id musi zgadzać się z poświadczeniem."""
     return build_report(machine_id=machine_id, hostname=hostname)
 
 
@@ -46,11 +46,11 @@ def _wyslij(client, token, raport):
     )
 
 
-# --- wykrywanie roznic (bez bazy) -------------------------------------------
+# --- wykrywanie różnic (bez bazy) -------------------------------------------
 
 def test_pierwszy_raport_nie_jest_rozpisywany_na_zmiany():
-    """Rozpisanie kilkuset zainstalowanych programow na osobne wpisy "dodano"
-    nie niesie informacji - to, ze maszyna sie pojawila, widac po first_seen."""
+    """Rozpisanie kilkuset zainstalowanych programów na osobne wpisy "dodano"
+    nie niesie informacji - to, że maszyna się pojawiła, widać po first_seen."""
     assert wykryj_zmiany(None, build_report()) == []
 
 
@@ -75,7 +75,7 @@ def test_wykrywa_instalacje_i_usuniecie_programu():
 
 
 def test_wykrywa_dodanie_administratora():
-    """Najwazniejszy pojedynczy sygnal w calej historii zmian."""
+    """Najważniejszy pojedynczy sygnał w całej historii zmian."""
     stary = build_report()
     nowy = copy.deepcopy(stary)
     nowy["users"]["administrators"].append({"name": "FIRMA-nowy-admin", "type": "uzytkownik"})
@@ -96,8 +96,8 @@ def test_wykrywa_zmiane_sprzetu():
 
 
 def test_procesy_i_sesje_nie_zasmiecaja_historii():
-    """Lista procesow zmienia sie przy kazdym odczycie - gdyby liczyla sie
-    jako zmiana, historia bylaby bezuzyteczna."""
+    """Lista procesów zmienia się przy każdym odczycie - gdyby liczyła się
+    jako zmiana, historia byłaby bezużyteczna."""
     stary = build_report()
     nowy = copy.deepcopy(stary)
     nowy["software"]["processes"] = [{"name": "cokolwiek.exe", "pid": 999}]
@@ -157,7 +157,7 @@ def test_widok_zmian_filtruje_po_rodzaju(client, tenant_a, make_user):
     assert "ProgramTestowy" not in tylko_sprzet
 
 
-# --- cykl zycia zasobu ------------------------------------------------------
+# --- cykl życia zasobu ------------------------------------------------------
 
 def test_nowa_maszyna_jest_aktywna(client, tenant_a):
     _zarejestruj(client, tenant_a)
@@ -166,8 +166,8 @@ def test_nowa_maszyna_jest_aktywna(client, tenant_a):
 
 
 def test_wycofanie_zachowuje_zasob_i_historie(client, tenant_a, make_user):
-    """Wycofany zasob znika z list, ale nie z systemu - inwentarz ma pamietac,
-    co bylo, a nie tylko co jest."""
+    """Wycofany zasób znika z list, ale nie z systemu - inwentarz ma pamiętać,
+    co było, a nie tylko co jest."""
     token = _zarejestruj(client, tenant_a)
     drugi = _kolejny_raport()
     drugi["software"]["packages"].append({"name": "SladWHistorii", "version": "1.0"})
@@ -191,10 +191,10 @@ def test_wycofanie_zachowuje_zasob_i_historie(client, tenant_a, make_user):
         assert maszyna.lifecycle == LIFECYCLE_WYCOFANY
         assert maszyna.retired_by == "admin@firma-a.pl"
         assert "utylizacji" in maszyna.retired_reason
-        # Historia zostaje nietknieta.
+        # Historia zostaje nietknięta.
         assert db.execute(select(AssetChange)).scalars().all()
 
-    # Domyslna lista pomija wycofane, ale mozna je pokazac.
+    # Domyślna lista pomija wycofane, ale można je pokazać.
     assert "WS-01" not in client.get("/assets").text
     assert "WS-01" in client.get("/assets?lifecycle=wycofany").text
     assert "WS-01" in client.get("/assets?lifecycle=wszystkie").text
@@ -238,7 +238,7 @@ def test_viewer_nie_wycofa_zasobu(client, tenant_a, make_user):
 
 
 def test_wycofana_maszyna_nie_liczy_sie_w_zestawieniu(client, tenant_a, make_user):
-    """Superadmin nie powinien widziec wycofanego sprzetu jako nieaktywnych agentow."""
+    """Superadmin nie powinien widzieć wycofanego sprzętu jako nieaktywnych agentów."""
     _zarejestruj(client, tenant_a)
     make_user(tenant_a["id"], "admin@firma-a.pl", "bardzo-dlugie-haslo")
     _login(client, "admin@firma-a.pl", "bardzo-dlugie-haslo")
@@ -259,7 +259,7 @@ def test_wycofana_maszyna_nie_liczy_sie_w_zestawieniu(client, tenant_a, make_use
 # --- duplikaty --------------------------------------------------------------
 
 def test_wykrywa_maszyny_o_tym_samym_numerze_seryjnym(client, tenant_a, make_user):
-    """Sklonowana maszyna wirtualna dziedziczy numer seryjny oryginalu."""
+    """Sklonowana maszyna wirtualna dziedziczy numer seryjny oryginału."""
     _zarejestruj(client, tenant_a, "maszyna-1", "ORYGINAL")
     _zarejestruj(client, tenant_a, "maszyna-2", "KLON")
 
@@ -268,7 +268,7 @@ def test_wykrywa_maszyny_o_tym_samym_numerze_seryjnym(client, tenant_a, make_use
 
     strona = client.get("/duplikaty").text
     assert "ORYGINAL" in strona and "KLON" in strona
-    assert "SN-ABC-123" in strona          # wspolny numer seryjny z raportu testowego
+    assert "SN-ABC-123" in strona          # wspólny numer seryjny z raportu testowego
 
 
 def test_wycofanie_usuwa_zgloszenie_duplikatu(client, tenant_a, make_user):
@@ -291,7 +291,7 @@ def test_wycofanie_usuwa_zgloszenie_duplikatu(client, tenant_a, make_user):
 
 
 def test_maszyny_roznych_firm_nie_sa_duplikatami(client, tenant_a, tenant_b, make_user):
-    """Ten sam numer seryjny w dwoch firmach to dwa odrebne zasoby."""
+    """Ten sam numer seryjny w dwóch firmach to dwa odrębne zasoby."""
     _zarejestruj(client, tenant_a, "maszyna-a", "A-01")
     _zarejestruj(client, tenant_b, "maszyna-b", "B-01")
 
@@ -303,10 +303,10 @@ def test_maszyny_roznych_firm_nie_sa_duplikatami(client, tenant_a, tenant_b, mak
     assert "Nie znaleziono" in strona
 
 
-# --- historia jako lista raportow -------------------------------------------
+# --- historia jako lista raportów -------------------------------------------
 
 def _raport_z_wieloma_zmianami(machine_id="maszyna-1", hostname="WS-01"):
-    """Jeden raport, ktory zmienia naraz kilka rzeczy w kilku sekcjach."""
+    """Jeden raport, który zmienia naraz kilka rzeczy w kilku sekcjach."""
     raport = build_report(machine_id=machine_id, hostname=hostname)
     raport["agent"]["version"] = "0.5.6"
     raport["software"]["packages"].append(
@@ -326,8 +326,8 @@ def _raport_z_wieloma_zmianami(machine_id="maszyna-1", hostname="WS-01"):
 def test_zmiany_z_jednego_raportu_sa_jednym_wpisem(client, tenant_a, make_user):
     """Podniesiona wersja agenta razem z paroma interfejsami to jedno zdarzenie.
 
-    Rozpisane na osobne wiersze wygladalo jak kilkanascie zdarzen i topilo
-    zmiane, na ktorej komus zalezy, w szumie.
+    Rozpisane na osobne wiersze wyglądało jak kilkanaście zdarzeń i topiło
+    zmianę, na której komuś zależy, w szumie.
     """
     token = _zarejestruj(client, tenant_a)
     _wyslij(client, token, _raport_z_wieloma_zmianami())
@@ -338,13 +338,13 @@ def test_zmiany_z_jednego_raportu_sa_jednym_wpisem(client, tenant_a, make_user):
     with SessionLocal() as db:
         ile_zmian = len(db.execute(select(AssetChange)).scalars().all())
         asset_id = db.execute(select(Asset)).scalar_one().id
-    assert ile_zmian > 1, "raport testowy ma zmieniac kilka rzeczy naraz"
+    assert ile_zmian > 1, "raport testowy ma zmieniać kilka rzeczy naraz"
 
     strona = client.get("/zmiany").text
-    # Jeden raport = jeden rozwijany wpis, mimo wielu zmian w srodku.
+    # Jeden raport = jeden rozwijany wpis, mimo wielu zmian w środku.
     assert strona.count('<details class="raport">') == 1
     assert f"{ile_zmian} zmian" in strona or f"{ile_zmian} zmiany" in strona
-    # Szczegoly sa na stronie od razu, tylko zwiniete - bez dodatkowego zadania.
+    # Szczegóły są na stronie od razu, tylko zwinięte - bez dodatkowego żądania.
     assert "wersja agenta" in strona
 
     karta = client.get(f"/assets/{asset_id}").text
@@ -366,7 +366,7 @@ def test_kazdy_raport_to_osobny_wpis(client, tenant_a, make_user):
 
 
 def test_liczebnik_zmian_po_polsku():
-    """"1 zmian" w podsumowaniu wyglada jak usterka, a trafialoby sie najczesciej."""
+    """"1 zmian" w podsumowaniu wygląda jak usterka, a trafiałoby się najczęściej."""
     from cmdb_server.services.changes import odmiana_zmian
 
     assert odmiana_zmian(1) == "1 zmiana"

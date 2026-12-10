@@ -1,4 +1,4 @@
-"""Pomocnicze funkcje kolektorow - uruchamianie polecen i konwersje."""
+"""Pomocnicze funkcje kolektorów - uruchamianie poleceń i konwersje."""
 from __future__ import annotations
 
 import logging
@@ -14,7 +14,7 @@ class CommandError(RuntimeError):
 
 
 def run_command(args: list[str], timeout: int = 120, check: bool = True) -> str:
-    """Uruchamia proces bez powloki i zwraca stdout jako tekst."""
+    """Uruchamia proces bez powłoki i zwraca stdout jako tekst."""
     stdout, kod, stderr = _uruchom(args, timeout)
     if check and kod != 0:
         raise CommandError(f"{args[0]} zakończył się kodem {kod}: {stderr.strip()[:300]}")
@@ -22,11 +22,11 @@ def run_command(args: list[str], timeout: int = 120, check: bool = True) -> str:
 
 
 def run_command_with_code(args: list[str], timeout: int = 120) -> tuple[str, int]:
-    """Stdout wraz z kodem wyjscia.
+    """Stdout wraz z kodem wyjścia.
 
-    Nie kazdy kod rozny od zera oznacza blad: "dnf check-update" zwraca 100,
-    gdy sa aktualizacje do zainstalowania, a "apt-get -s" rozroznia kodami
-    brak blokady od faktycznej awarii. Bez kodu nie da sie tego odczytac.
+    Nie każdy kod różny od zera oznacza błąd: "dnf check-update" zwraca 100,
+    gdy są aktualizacje do zainstalowania, a "apt-get -s" rozróżnia kodami
+    brak blokady od faktycznej awarii. Bez kodu nie da się tego odczytać.
     """
     stdout, kod, _ = _uruchom(args, timeout)
     return stdout, kod
@@ -35,7 +35,7 @@ def run_command_with_code(args: list[str], timeout: int = 120) -> tuple[str, int
 def _uruchom(args: list[str], timeout: int) -> tuple[str, int, str]:
     creationflags = 0
     if sys.platform == "win32":
-        # Bez migajacego okna konsoli, gdy agent chodzi jako zadanie interaktywne.
+        # Bez migającego okna konsoli, gdy agent chodzi jako zadanie interaktywne.
         creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
         completed = subprocess.run(
@@ -77,7 +77,7 @@ def to_bool(value, default=None):
 
 
 def clean(value):
-    """Puste stringi i typowe smieci z WMI zamieniamy na None."""
+    """Puste stringi i typowe śmieci z WMI zamieniamy na None."""
     if value is None:
         return None
     text = str(value).strip()

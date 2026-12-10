@@ -37,9 +37,9 @@ def test_scan_schedule_and_errors_are_in_report(monkeypatch, tmp_path):
     config, state, report = AgentConfig(discovery_enabled=True, data_dir=tmp_path), AgentState(), {}
     monkeypatch.setattr(discovery, "authorized_config", lambda *args: (config, "policy-1"))
     discovery.attach_discovery(config, state, report)
-    # Klucz musi byc ten sam co w BaseCollector.record_error: panel czyta jedna
-    # liste bledow i wypisuje "collector". Przy "section" karta zasobu
-    # pokazywala sam dwukropek i komunikat bez nazwy zrodla.
+    # Klucz musi być ten sam co w BaseCollector.record_error: panel czyta jedna
+    # listę błędów i wypisuje "collector". Przy "section" karta zasobu
+    # pokazywała sam dwukropek i komunikat bez nazwy źródła.
     assert report["errors"][0] == {"collector": "network_discovery",
                                    "message": "limit czasu"}
     assert state.last_discovery_at
@@ -154,7 +154,7 @@ def test_large_banners_cannot_fill_inventory_report():
     assert len(json.dumps(limited).encode()) <= 1024 * 1024
 
 
-# --- wlasne adresy skanera ---------------------------------------------------
+# --- własne adresy skanera ---------------------------------------------------
 
 def _config(cidrs, max_hosts):
     return AgentConfig(discovery_enabled=True, discovery_auto_subnets=False,
@@ -163,9 +163,9 @@ def _config(cidrs, max_hosts):
 
 
 def test_wlasny_adres_dostaje_mac_z_interfejsu(monkeypatch):
-    """Host nie pyta ARP o samego siebie, wiec jego wlasny adres nigdy nie
-    trafia do tablicy sasiadow - skaner zostawal bez MAC-a maszyny, na ktorej
-    sam stoi, mimo ze zna go bezposrednio z karty sieciowej."""
+    """Host nie pyta ARP o samego siebie, więc jego własny adres nigdy nie
+    trafia do tablicy sąsiadów - skaner zostawał bez MAC-a maszyny, na której
+    sam stoi, mimo że zna go bezpośrednio z karty sieciowej."""
     from cmdb_agent import discovery
 
     monkeypatch.setattr(discovery, "neighbors", lambda: {})
@@ -184,7 +184,7 @@ def test_wlasny_adres_dostaje_mac_z_interfejsu(monkeypatch):
 
 
 def test_wlasny_interfejs_wygrywa_z_tablica_arp(monkeypatch):
-    """Dla wlasnego adresu karta sieciowa jest pewniejszym zrodlem niz ARP."""
+    """Dla własnego adresu karta sieciowa jest pewniejszym źródłem niż ARP."""
     from cmdb_agent import discovery
 
     monkeypatch.setattr(discovery, "neighbors",
@@ -202,7 +202,7 @@ def test_wlasny_interfejs_wygrywa_z_tablica_arp(monkeypatch):
 
 
 def test_blad_odczytu_interfejsow_nie_przerywa_skanu(monkeypatch):
-    """Skan bez adresow MAC jest gorszy, ale nadal uzyteczny."""
+    """Skan bez adresów MAC jest gorszy, ale nadal użyteczny."""
     from cmdb_agent import discovery
 
     def wybuch():
@@ -220,15 +220,15 @@ def test_blad_odczytu_interfejsow_nie_przerywa_skanu(monkeypatch):
     assert wynik["devices"][0]["mac"] == ""
 
 
-# --- jednoelementowa odpowiedz PowerShella -----------------------------------
+# --- jednoelementowa odpowiedź PowerShella -----------------------------------
 #
-# Zgloszenie z maszyny CP-KRK3: karta zasobu pokazywala "Kolektory zglosily
-# bledy (1): 'str' object has no attribute 'get'" i ani jednego urzadzenia.
+# Zgłoszenie z maszyny CP-KRK3: karta zasobu pokazywała "Kolektory zgłosiły
+# błędy (1): 'str' object has no attribute 'get'" i ani jednego urządzenia.
 #
-# `@(cokolwiek) | ConvertTo-Json` rozpakowuje liste w potoku, wiec przy JEDNYM
-# wyniku oddaje pojedynczy obiekt. `for r in rows` iterowalo wtedy po kluczach
-# slownika - czyli po napisach - i `r.get(...)` wybuchalo. Maszyna z jednym
-# adresem albo jednym sasiadem ARP nie miala jak wykonac skanu sieci.
+# `@(cokolwiek) | ConvertTo-Json` rozpakowuje listę w potoku, więc przy JEDNYM
+# wyniku oddaje pojedynczy obiekt. `for r in rows` iterowało wtedy po kluczach
+# słownika - czyli po napisach - i `r.get(...)` wybuchało. Maszyna z jednym
+# adresem albo jednym sąsiadem ARP nie miała jak wykonać skanu sieci.
 
 
 def test_wiersze_normalizuja_pojedynczy_obiekt():
@@ -236,17 +236,17 @@ def test_wiersze_normalizuja_pojedynczy_obiekt():
 
     assert discovery.wiersze([{"a": 1}, {"a": 2}]) == [{"a": 1}, {"a": 2}]
     assert discovery.wiersze({"a": 1}) == [{"a": 1}]   # jeden wynik
-    assert discovery.wiersze(None) == []               # zero wynikow
+    assert discovery.wiersze(None) == []               # zero wyników
     assert discovery.wiersze([]) == []
 
 
 @pytest.fixture
 def powershell(monkeypatch):
-    """Podstawiamy sie POD _powershell, nie za niego.
+    """Podstawiamy się POD _powershell, nie za niego.
 
-    Sedno usterki siedzi w parsowaniu odpowiedzi, wiec test musi podac surowy
-    napis, ktory naprawde wychodzi z ConvertTo-Json - inaczej sprawdza kod,
-    ktorego nie ma na maszynie klienta.
+    Sedno usterki siedzi w parsowaniu odpowiedzi, więc test musi podać surowy
+    napis, który naprawdę wychodzi z ConvertTo-Json - inaczej sprawdza kod,
+    którego nie ma na maszynie klienta.
     """
     from cmdb_agent import discovery
     from cmdb_agent.collectors import windows
@@ -261,7 +261,7 @@ def powershell(monkeypatch):
 
 
 def test_jeden_sasiad_arp_nie_wywraca_odczytu(powershell):
-    """Jeden sasiad w tablicy ARP - ConvertTo-Json oddaje obiekt, nie tablice."""
+    """Jeden sąsiad w tablicy ARP - ConvertTo-Json oddaje obiekt, nie tablice."""
     from cmdb_agent import discovery
 
     powershell('{"IPAddress":"10.0.0.1","LinkLayerAddress":"AA-BB-CC-DD-EE-FF",'
@@ -285,7 +285,7 @@ def test_jedna_podsiec_nie_wywraca_odczytu(powershell):
 
 
 def test_brak_wynikow_to_pusta_lista(powershell):
-    """Zero dopasowan to pusty wydruk, a nie "[]" - json.loads by sie wywrocil."""
+    """Zero dopasowań to pusty wydruk, a nie "[]" - json.loads by się wywrócił."""
     from cmdb_agent import discovery
 
     powershell("   \r\n")
@@ -293,12 +293,12 @@ def test_brak_wynikow_to_pusta_lista(powershell):
 
 
 def test_niespodziewany_blad_odczytu_mac_nie_zabiera_skanu(monkeypatch):
-    """Wariant tego, co zdarzylo sie u klienta.
+    """Wariant tego, co zdarzyło się u klienta.
 
-    Poprzedni test lapal tylko OSError, bo tyle wymienial `except`. Wyjatek
-    innego rodzaju - a taki wlasnie leci z rozjechanego JSON-a - przechodzil
-    wyzej i ogolna lapanka w run_discovery podmieniala CALY wynik na pusty.
-    Skan bez adresow MAC jest gorszy; skan bez urzadzen jest bezuzyteczny.
+    Poprzedni test łapał tylko OSError, bo tyle wymieniał `except`. Wyjątek
+    innego rodzaju - a taki właśnie leci z rozjechanego JSON-a - przechodził
+    wyżej i ogólna łapanka w run_discovery podmieniała CAŁY wynik na pusty.
+    Skan bez adresów MAC jest gorszy; skan bez urządzeń jest bezużyteczny.
     """
     from cmdb_agent import discovery
 

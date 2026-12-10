@@ -1,16 +1,16 @@
-"""Panel monitorowania uslug i certyfikatow.
+"""Panel monitorowania usług i certyfikatów.
 
-Osobny modul z tego samego powodu co panel raportow: ui.py urosl juz do
-rozmiaru, w ktorym dokladanie kolejnych tras utrudnia czytanie. Trasy dziela
-z reszta panelu kontekst dzierzawcy i sposob renderowania.
+Osobny moduł z tego samego powodu co panel raportów: ui.py urósł już do
+rozmiaru, w którym dokładanie kolejnych tras utrudnia czytanie. Trasy dzielą
+z resztą panelu kontekst dzierżawcy i sposób renderowania.
 
-Kazde zapytanie o cel przechodzi przez ``_cel``, ktore wymusza tenant_id.
-Nie ma tu sciezki czytajacej cel bez tego filtra - identyfikator z cudzego
-panelu nie moze wystarczyc do obejrzenia ani skasowania cudzej uslugi.
+Każde zapytanie o cel przechodzi przez ``_cel``, które wymusza tenant_id.
+Nie ma tu ścieżki czytającej cel bez tego filtra - identyfikator z cudzego
+panelu nie może wystarczyć do obejrzenia ani skasowania cudzej usługi.
 
-Panel niczego nie sonduje: zapisuje ZAMIAR (co, jak czesto, z ktorej maszyny),
-a sprawdza agent. "Sprawdz teraz" jest wiec zadaniem zlozonym agentowi,
-a nie odpowiedzia - i tak jest opisane w interfejsie.
+Panel niczego nie sonduje: zapisuje ZAMIAR (co, jak często, z której maszyny),
+a sprawdza agent. "Sprawdź teraz" jest więc zadaniem złożonym agentowi,
+a nie odpowiedzią - i tak jest opisane w interfejsie.
 """
 from __future__ import annotations
 
@@ -45,13 +45,13 @@ from .ui import render, resolve_tenant
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["monitorowanie"])
 
-# Ile ostatnich przerw pokazujemy na stronie celu. Historia siega dalej -
-# to tylko tyle, ile da sie objac wzrokiem bez przewijania w nieskonczonosc.
+# Ile ostatnich przerw pokazujemy na stronie celu. Historia sięga dalej -
+# to tylko tyle, ile da się objąć wzrokiem bez przewijania w nieskończoność.
 PRZERW_NA_STRONIE = 50
 
 # Pola formularza celu. Jedna lista, bo formularz dodawania i edycji jest ten
-# sam - a ustawienie, ktorego nie da sie wpisac przy zakladaniu, nie moze
-# wchodzic tylnymi drzwiami przy poprawianiu.
+# sam - a ustawienie, którego nie da się wpisać przy zakładaniu, nie może
+# wchodzić tylnymi drzwiami przy poprawianiu.
 POLA_FORMULARZA = (
     "nazwa", "host", "port", "protokol", "sciezka", "oczekiwany_kod", "nazwa_tls",
     "weryfikuj_lancuch", "interwal_sekund", "interwal_certyfikatu", "limit_sekund",
@@ -60,7 +60,7 @@ POLA_FORMULARZA = (
 
 
 def _cel(db: Session, ctx: TenantContext, monitor_id: str, *, blokuj: bool = False) -> MonitorUslugi:
-    """Cel nalezacy do TEJ firmy - nigdy cudzy."""
+    """Cel należący do TEJ firmy - nigdy cudzy."""
     zapytanie = select(MonitorUslugi).where(
         MonitorUslugi.id == monitor_id, MonitorUslugi.tenant_id == ctx.tenant_id
     )
@@ -84,11 +84,11 @@ def _zapis_dozwolony(ctx: TenantContext) -> None:
 
 
 def _agenci(db: Session, ctx: TenantContext) -> list[Asset]:
-    """Maszyny, ktore moga sondowac: aktywne, z agentem.
+    """Maszyny, które mogą sondować: aktywne, z agentem.
 
-    Wpis reczny (drukarka, przelacznik) agenta nie ma i niczego nie sprawdzi -
-    pokazanie go na liscie wykonawcow konczyloby sie celem, ktory nigdy nie
-    zostanie zmierzony, a wygladalby na skonfigurowany.
+    Wpis ręczny (drukarka, przełącznik) agenta nie ma i niczego nie sprawdzi -
+    pokazanie go na liście wykonawców kończyłoby się celem, który nigdy nie
+    zostanie zmierzony, a wyglądałby na skonfigurowany.
     """
     return db.execute(
         select(Asset).where(
@@ -102,7 +102,7 @@ def _agenci(db: Session, ctx: TenantContext) -> list[Asset]:
 
 def _wykonawca(db: Session, ctx: TenantContext, wykonawca_id: str,
                pomijany: str | None = None) -> Asset:
-    """Sprawdza, ze wskazana maszyna moze byc wykonawca - i ma jeszcze miejsce."""
+    """Sprawdza, że wskazana maszyna może być wykonawcą - i ma jeszcze miejsce."""
     maszyna = db.execute(
         select(Asset).where(Asset.id == (wykonawca_id or "").strip(),
                             Asset.tenant_id == ctx.tenant_id)
@@ -111,9 +111,9 @@ def _wykonawca(db: Session, ctx: TenantContext, wykonawca_id: str,
         raise HTTPException(404, "nie znaleziono maszyny wskazanej jako wykonawca")
     if (maszyna.zrodlo != ZRODLO_AGENT or not maszyna.is_active
             or maszyna.lifecycle != LIFECYCLE_AKTYWNY):
-        # Lista rozwijana i tak nie pokaze maszyny wycofanej, ale zadanie
-        # da sie zlozyc z pominieciem formularza - a cel przypisany maszynie,
-        # ktorej agent juz nie chodzi, nie bylby sprawdzany wcale.
+        # Lista rozwijana i tak nie pokaże maszyny wycofanej, ale żądanie
+        # da się złożyć z pominięciem formularza - a cel przypisany maszynie,
+        # której agent już nie chodzi, nie byłby sprawdzany wcale.
         raise HTTPException(400, "sprawdzać może tylko aktywna maszyna z agentem")
     zapytanie = select(func.count(MonitorUslugi.id)).where(
         MonitorUslugi.wykonawca_id == maszyna.id)
@@ -126,7 +126,7 @@ def _wykonawca(db: Session, ctx: TenantContext, wykonawca_id: str,
 
 
 def _zasob(db: Session, ctx: TenantContext, asset_id: str) -> str | None:
-    """Zasob z TEJ firmy albo None. Powiazanie jest opcjonalne."""
+    """Zasób z TEJ firmy albo None. Powiązanie jest opcjonalne."""
     if not (asset_id or "").strip():
         return None
     zasob = db.execute(select(Asset).where(
@@ -144,7 +144,7 @@ def _z_formularza(dane: dict) -> dict:
 
 
 def _wspolne(db: Session, ctx: TenantContext) -> dict:
-    """Dane, ktorych potrzebuja obie strony panelu."""
+    """Dane, których potrzebują obie strony panelu."""
     return {
         "protokoly": PROTOKOLY_MONITORA,
         "porty_domyslne": PORTY_DOMYSLNE,
@@ -152,8 +152,8 @@ def _wspolne(db: Session, ctx: TenantContext) -> dict:
         "protokoly_http": list(PROTOKOLY_Z_HTTP),
         "agenci": _agenci(db, ctx),
         "interwal_raportu": get_settings().monitoring_report_seconds,
-        # Bez skonfigurowanej poczty powiadomienia nie maja jak wyjsc -
-        # lepiej powiedziec to przy formularzu niz zostawic ciche milczenie.
+        # Bez skonfigurowanej poczty powiadomienia nie mają jak wyjść -
+        # lepiej powiedzieć to przy formularzu niż zostawić ciche milczenie.
         "poczta": db.get(UstawieniaPoczty, ctx.tenant_id),
     }
 
@@ -183,8 +183,8 @@ def strona_monitoringu(
         limit_osiagniety=monitoring.limit_osiagniety(db, ctx.tenant_id),
         dni_do_konca=monitoring.dni_do_konca,
         filtr_stanu=stan,
-        # Wstepny wybor maszyny sprawdzajacej - przycisk z zakladki "Agent".
-        # Tylko wybor na liscie: nieznany identyfikator nic nie zaznacza.
+        # Wstępny wybór maszyny sprawdzającej - przycisk z zakładki "Agent".
+        # Tylko wybór na liście: nieznany identyfikator nic nie zaznacza.
         wybrany_wykonawca=wykonawca,
         komunikat=komunikat[:500],
         **_wspolne(db, ctx),
@@ -192,7 +192,7 @@ def strona_monitoringu(
 
 
 def _formularz(**pola) -> dict:
-    """Sklada slownik ustawien z pol formularza, uzupelniajac port domyslny."""
+    """Składa słownik ustawień z pól formularza, uzupełniając port domyślny."""
     protokol = pola.get("protokol") or "https"
     if not (pola.get("port") or "").strip():
         pola["port"] = PORTY_DOMYSLNE.get(protokol, 443)
@@ -247,8 +247,8 @@ def dodaj_cel(
     monitor = MonitorUslugi(tenant_id=ctx.tenant_id, utworzyl=user.email,
                             wykonawca_id=maszyna.id, **ustawienia)
     monitor.asset_id = _zasob(db, ctx, asset_id)
-    # Pierwsze sprawdzenie idzie poza kolejnoscia: cel dodany i milczacy do
-    # konca pierwszego odstepu nie mowi, czy w ogole zostal wpisany poprawnie.
+    # Pierwsze sprawdzenie idzie poza kolejnością: cel dodany i milczący do
+    # końca pierwszego odstępu nie mówi, czy w ogóle został wpisany poprawnie.
     monitor.wymuszone_o = utcnow()
     db.add(monitor)
     db.flush()
@@ -349,10 +349,10 @@ def zapisz_cel(
     monitor.asset_id = _zasob(db, ctx, asset_id)
 
     if zmiana_celu:
-        # Zmieniony adres albo inny wykonawca to inny pomiar, choc pod ta sama
-        # nazwa. Stan i to, o czym juz powiadomilismy, dotyczyly poprzedniego -
-        # zostawienie ich oznaczaloby alarm o awarii czegos, czego juz nie
-        # monitorujemy. Historia przerw zostaje: opisuje to, co bylo naprawde.
+        # Zmieniony adres albo inny wykonawca to inny pomiar, choć pod tą samą
+        # nazwa. Stan i to, o czym już powiadomiliśmy, dotyczyły poprzedniego -
+        # zostawienie ich oznaczałoby alarm o awarii czegoś, czego już nie
+        # monitorujemy. Historia przerw zostaje: opisuje to, co było naprawdę.
         _wyzeruj_stan(monitor)
 
     audit(db, ctx, action="monitoring.zmieniony", target=monitor.nazwa,
@@ -365,7 +365,7 @@ def zapisz_cel(
 
 
 def _wyzeruj_stan(monitor: MonitorUslugi) -> None:
-    """Kasuje stan i historie powiadomien, zostawiajac historie przerw."""
+    """Kasuje stan i historie powiadomień, zostawiając historie przerw."""
     monitor.stan = monitor.stan_dostepnosci = monitor.stan_certyfikatu = "nieznany"
     monitor.powiadomiona_dostepnosc = None
     monitor.powiadomiony_prog = None
@@ -389,12 +389,12 @@ def sprawdz_cel(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Zleca agentowi sprawdzenie poza kolejnoscia.
+    """Zleca agentowi sprawdzenie poza kolejnością.
 
-    To ZLECENIE, nie odpowiedz: sonduje agent, wiec wynik przyjdzie dopiero,
-    gdy agent po nie siegnie. Udawanie natychmiastowej odpowiedzi byloby
-    najgorsza z opcji - ktos zobaczylby "sprawdzono" i staly stan sprzed
-    zmiany, ktora wlasnie wprowadzil.
+    To ZLECENIE, nie odpowiedź: sonduje agent, więc wynik przyjdzie dopiero,
+    gdy agent po nie sięgnie. Udawanie natychmiastowej odpowiedzi byłoby
+    najgorsza z opcji - ktoś zobaczyłby "sprawdzono" i stały stan sprzed
+    zmiany, która właśnie wprowadził.
     """
     _zapis_dozwolony(ctx)
     verify_csrf(request, user, csrf_token)
@@ -418,15 +418,15 @@ def przelacz_cel(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Wlacza albo wylacza cel bez kasowania jego historii."""
+    """Włącza albo wyłącza cel bez kasowania jego historii."""
     _zapis_dozwolony(ctx)
     verify_csrf(request, user, csrf_token)
     monitor = _cel(db, ctx, monitor_id, blokuj=True)
     monitor.aktywny = not monitor.aktywny
     if not monitor.aktywny:
-        # Wylaczony cel nie jest sprawny - jest niesprawdzany. Zostawienie
-        # zielonego stanu klamaloby, ze ktos go nadal pilnuje. Agent przestanie
-        # go dostawac przy najblizszym pobraniu polityki.
+        # Wyłączony cel nie jest sprawny - jest niesprawdzany. Zostawienie
+        # zielonego stanu kłamałoby, że ktoś go nadal pilnuje. Agent przestanie
+        # go dostawać przy najbliższym pobraniu polityki.
         monitor.stan = monitor.stan_dostepnosci = monitor.stan_certyfikatu = "nieznany"
         monitor.powiadomiona_dostepnosc = None
         monitor.powiadomiony_stan_cert = None

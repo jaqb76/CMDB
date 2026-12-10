@@ -1,12 +1,12 @@
-"""Aktualizacja agenta zainstalowanego ze zrodel.
+"""Aktualizacja agenta zainstalowanego ze źródeł.
 
 Na Linuksie agent nie jest pojedynczym plikiem, tylko katalogiem - PyInstaller
-nie kompiluje na inna architekture, wiec jedna paczka zrodel obsluguje i
-Raspberry Pi, i serwer x86. Aktualizacja to wiec podmiana katalogu, a nie pliku.
+nie kompiluje na inną architekturę, więc jedna paczka źródeł obsługuje i
+Raspberry Pi, i serwer x86. Aktualizacja to więc podmiana katalogu, a nie pliku.
 
-Dwie rzeczy, ktore musza dzialac bezwzglednie: agent nie moze podmienic
-katalogu, ktory nie jest instalacja (np. czyjejs kopii repozytorium), i nie
-moze probowac instalowac paczki zrodel tam, gdzie dziala plik wykonywalny.
+Dwie rzeczy, które muszą działać bezwzględnie: agent nie może podmienić
+katalogu, który nie jest instalacja (np. czyjejś kopii repozytorium), i nie
+może próbować instalować paczki źródeł tam, gdzie działa plik wykonywalny.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from cmdb_agent import upgrade
 
 
 def _paczka(cel: Path, wersja: str = "9.9.9", zepsuta: bool = False) -> Path:
-    """Buduje paczke zrodel z dzialajacym (albo nie) pakietem agenta."""
+    """Buduje paczkę źródeł z działającym (albo nie) pakietem agenta."""
     korzen = cel / "budowa" / upgrade.KATALOG_W_ARCHIWUM
     (korzen / "cmdb_agent").mkdir(parents=True)
     (korzen / "packaging").mkdir(parents=True)
@@ -47,7 +47,7 @@ def _paczka(cel: Path, wersja: str = "9.9.9", zepsuta: bool = False) -> Path:
 
 def test_bez_znacznika_agent_nie_rusza_katalogu(tmp_path, monkeypatch):
     """Sedno zabezpieczenia: bez znacznika to nie jest instalacja, tylko
-    czyjas kopia repozytorium - podmiana byla by utrata pracy."""
+    czyjaś kopia repozytorium - podmiana byłaby utratą pracy."""
     korzen = tmp_path / "repozytorium"
     (korzen / "cmdb_agent").mkdir(parents=True)
     monkeypatch.setattr(upgrade, "__file__", str(korzen / "cmdb_agent" / "upgrade.py"))
@@ -78,7 +78,7 @@ def test_rozpakowanie_daje_pakiet_agenta(tmp_path):
 
 
 def test_archiwum_ze_sciezka_wychodzaca_poza_katalog_jest_odrzucane(tmp_path):
-    """Sciezka z ".." pozwolilaby nadpisac dowolny plik na maszynie."""
+    """Ścieżka z ".." pozwoliłaby nadpisać dowolny plik na maszynie."""
     archiwum = tmp_path / "zlosliwa.tar.gz"
     with tarfile.open(archiwum, "w:gz") as tar:
         dane = b"cokolwiek"
@@ -114,8 +114,8 @@ def test_dzialajaca_wersja_przechodzi_test(tmp_path):
 
 
 def test_zepsuta_wersja_nie_przechodzi_testu(tmp_path):
-    """Blad skladni wyszedlby dopiero przy nastepnym raporcie, gdy nie byloby
-    juz do czego wracac."""
+    """Błąd składni wyszedłby dopiero przy następnym raporcie, gdy nie byłoby
+    już do czego wracać."""
     archiwum = _paczka(tmp_path, wersja="9.9.9", zepsuta=True)
     rozpakowany = upgrade._rozpakuj(archiwum, tmp_path / "cel")
 
@@ -151,11 +151,11 @@ def test_podmiana_zostawia_poprzednia_wersje_do_wycofania(tmp_path):
     zapasowy = upgrade._podmien_katalog(korzen, nowy)
 
     assert '9.9.9' in (korzen / "cmdb_agent" / "__init__.py").read_text(encoding="utf-8")
-    assert (zapasowy / "stary-plik.py").is_file(), "poprzednia wersja musi zostac do wycofania"
+    assert (zapasowy / "stary-plik.py").is_file(), "poprzednia wersja musi zostać do wycofania"
 
 
 def test_instalator_z_paczki_trafia_na_miejsce(tmp_path):
-    """Pozwala odtworzyc usluge bez pobierania czegokolwiek."""
+    """Pozwala odtworzyć usługę bez pobierania czegokolwiek."""
     korzen = _instalacja(tmp_path)
     nowy = upgrade._rozpakuj(_paczka(tmp_path), tmp_path / "cel")
 
@@ -163,7 +163,7 @@ def test_instalator_z_paczki_trafia_na_miejsce(tmp_path):
     assert (korzen / "packaging" / "install-agent.sh").is_file()
 
 
-# --- zgodnosc rodzaju wydania -----------------------------------------------
+# --- zgodność rodzaju wydania -----------------------------------------------
 
 def test_pobieranie_odrzuca_archiwum_ktore_nie_jest_archiwum(tmp_path, monkeypatch):
     import hashlib
@@ -185,10 +185,10 @@ def test_pobieranie_odrzuca_archiwum_ktore_nie_jest_archiwum(tmp_path, monkeypat
         upgrade._pobierz_i_sprawdz(KlientAtrapa(), "token", oferta, cel)
 
 
-# --- widocznosc przyczyny ---------------------------------------------------
+# --- widoczność przyczyny ---------------------------------------------------
 #
-# Milczace pominiecie aktualizacji jest gorsze niz blad: w panelu widac tylko,
-# ze maszyna uporczywie zostaje na starej wersji, i nie wiadomo dlaczego.
+# Milczące pominiecie aktualizacji jest gorsze niż błąd: w panelu widać tylko,
+# że maszyna uporczywie zostaje na starej wersji, i nie wiadomo dlaczego.
 
 class _KlientAtrapa:
     def __init__(self, oferta):
@@ -209,7 +209,7 @@ class _StanAtrapa:
 
 def _zastosuj(monkeypatch, klient, frozen=False, korzen=None):
     monkeypatch.setattr(upgrade, "wlasny_plik", lambda: Path("/tmp/agent.exe") if frozen else None)
-    # Powod odmowy jest czescia odpowiedzi - panel pokazuje go przy maszynie.
+    # Powód odmowy jest częścią odpowiedzi - panel pokazuje go przy maszynie.
     monkeypatch.setattr(
         upgrade, "diagnoza_instalacji",
         lambda: (korzen, None) if korzen else (
@@ -225,15 +225,15 @@ def _zastosuj(monkeypatch, klient, frozen=False, korzen=None):
 
 
 def test_agent_bez_instalacji_zglasza_powod(monkeypatch):
-    """Dokladnie przypadek agenta zainstalowanego starszym instalatorem,
-    ktory nie zakladal jeszcze znacznika."""
+    """Dokładnie przypadek agenta zainstalowanego starszym instalatorem,
+    który nie zakładał jeszcze znacznika."""
     klient = _KlientAtrapa({"version": "0.5.2", "kind": upgrade.RODZAJ_ZRODLA})
     zgloszone = _zastosuj(monkeypatch, klient)
 
     assert len(zgloszone) == 1
     wersja, status, detal = zgloszone[0]
     assert (wersja, status) == ("0.5.2", "odrzucona")
-    assert "install-agent.sh" in detal, "komunikat ma mowic, co zrobic"
+    assert "install-agent.sh" in detal, "komunikat ma mówić, co zrobić"
 
 
 def test_plik_wykonywalny_nie_bierze_paczki_zrodel(monkeypatch):
@@ -253,15 +253,15 @@ def test_instalacja_ze_zrodel_nie_bierze_pliku(monkeypatch, tmp_path):
 
 
 def test_brak_oferty_nie_generuje_szumu(monkeypatch):
-    """Gdy serwer niczego nie oczekuje, nie ma czego zglaszac."""
+    """Gdy serwer niczego nie oczekuje, nie ma czego zgłaszać."""
     klient = _KlientAtrapa(None)
     assert _zastosuj(monkeypatch, klient) == []
 
 
 # --- jednostka timera -------------------------------------------------------
 #
-# Cykliczne uruchamianie stoi wylacznie na tej jednostce. Blad w niej nie
-# rzuca zadnym wyjatkiem - agent po prostu przestaje raportowac, i to cicho.
+# Cykliczne uruchamianie stoi wyłącznie na tej jednostce. Błąd w niej nie
+# rzuca żadnym wyjątkiem - agent po prostu przestaje raportować, i to cicho.
 
 def _tresc_instalatora() -> str:
     korzen = Path(__file__).resolve().parent.parent
@@ -269,23 +269,23 @@ def _tresc_instalatora() -> str:
 
 
 def test_timer_uzywa_harmonogramu_kalendarzowego():
-    """Persistent= systemd honoruje WYLACZNIE razem z OnCalendar=.
+    """Persistent= systemd honoruje WYŁĄCZNIE razem z OnCalendar=.
 
     Przy timerze monotonicznym (OnUnitActiveSec) jest po cichu ignorowane,
-    wiec przebiegi pominiete, gdy maszyna byla wylaczona, przepadaly - mimo ze
-    jednostka deklarowala Persistent=true.
+    więc przebiegi pominięte, gdy maszyna była wyłączona, przepadały - mimo że
+    jednostka deklarowała Persistent=true.
     """
     tresc = _tresc_instalatora()
     assert "OnCalendar=" in tresc
     assert "Persistent=true" in tresc
-    # Szukamy dyrektywy, a nie slowa - w komentarzu wystepuje z wyjasnieniem,
-    # dlaczego wlasnie jej nie uzywamy.
+    # Szukamy dyrektywy, a nie słowa - w komentarzu występuje z wyjaśnieniem,
+    # dlaczego właśnie jej nie używamy.
     dyrektywy = [w.strip() for w in tresc.splitlines() if not w.strip().startswith("#")]
-    assert not any(w.startswith("OnUnitActiveSec=") for w in dyrektywy),         "monotoniczny odstęp uniewaznia Persistent"
+    assert not any(w.startswith("OnUnitActiveSec=") for w in dyrektywy),         "monotoniczny odstęp unieważnia Persistent"
 
 
 def test_timer_ma_przebieg_po_starcie_systemu():
-    """Bez tego maszyna wlaczona miedzy terminami czekalaby do nastepnego."""
+    """Bez tego maszyna włączona między terminami czekałaby do następnego."""
     assert "OnBootSec=" in _tresc_instalatora()
 
 
@@ -294,8 +294,8 @@ def test_timer_rozprasza_flote():
 
 
 def test_usluga_jest_jednorazowa():
-    """Agent zbiera dane i konczy prace - miedzy przebiegami nie zajmuje
-    pamieci. Stan "inactive (dead)" jest wiec poprawny, a nie objawem awarii."""
+    """Agent zbiera dane i kończy prace - między przebiegami nie zajmuje
+    pamięci. Stan "inactive (dead)" jest więc poprawny, a nie objawem awarii."""
     tresc = _tresc_instalatora()
     assert "Type=oneshot" in tresc
     assert "RemainAfterExit" not in tresc
@@ -304,10 +304,10 @@ def test_usluga_jest_jednorazowa():
 # --- diagnoza instalacji ----------------------------------------------------
 
 def test_kanoniczny_katalog_jest_instalacja_bez_znacznika(tmp_path, monkeypatch):
-    """Znacznik pojawil sie pozniej niz instalator. Maszyny postawione
-    wczesniej odrzucaly KAZDA aktualizacje - w panelu widac bylo 'agent nie
-    dziala z instalacji zalozonej instalatorem' przy maszynie, ktora wlasnie
-    z instalatora pochodzila, i nie bylo z tego wyjscia."""
+    """Znacznik pojawił się później niż instalator. Maszyny postawione
+    wcześniej odrzucały KAŻDĄ aktualizację - w panelu widać było 'agent nie
+    działa z instalacji założonej instalatorem' przy maszynie, która właśnie
+    z instalatora pochodziła, i nie było z tego wyjścia."""
     korzen = tmp_path / "opt-cmdb-agent"
     (korzen / "cmdb_agent").mkdir(parents=True)
     monkeypatch.setattr(upgrade, "__file__", str(korzen / "cmdb_agent" / "upgrade.py"))
@@ -316,13 +316,13 @@ def test_kanoniczny_katalog_jest_instalacja_bez_znacznika(tmp_path, monkeypatch)
     sciezka, powod = upgrade.diagnoza_instalacji()
     assert sciezka == korzen.resolve()
     assert powod is None
-    # Znacznik zostaje odtworzony, zeby nie ustalac tego przy kazdym przebiegu.
+    # Znacznik zostaje odtworzony, żeby nie ustalać tego przy każdym przebiegu.
     assert (korzen / upgrade.ZNACZNIK_INSTALACJI).is_file()
 
 
 def test_powod_odmowy_mowi_czego_brakuje(tmp_path, monkeypatch):
-    """Panel dostawal jedno zdanie na wszystkie przypadki, wiec nie dalo sie
-    odroznic braku znacznika od braku prawa zapisu."""
+    """Panel dostawał jedno zdanie na wszystkie przypadki, więc nie dało się
+    odróżnić braku znacznika od braku prawa zapisu."""
     korzen = tmp_path / "gdzies-indziej"
     (korzen / "cmdb_agent").mkdir(parents=True)
     monkeypatch.setattr(upgrade, "__file__", str(korzen / "cmdb_agent" / "upgrade.py"))
@@ -333,7 +333,7 @@ def test_powod_odmowy_mowi_czego_brakuje(tmp_path, monkeypatch):
 
 
 def test_powod_trafia_do_zgloszenia_dla_serwera(tmp_path, monkeypatch):
-    """To ten napis widac w panelu przy maszynie - musi mowic, co naprawic."""
+    """To ten napis widać w panelu przy maszynie - musi mówić, co naprawić."""
     korzen = tmp_path / "gdzies-indziej"
     (korzen / "cmdb_agent").mkdir(parents=True)
     monkeypatch.setattr(upgrade, "__file__", str(korzen / "cmdb_agent" / "upgrade.py"))
@@ -356,9 +356,9 @@ def test_powod_trafia_do_zgloszenia_dla_serwera(tmp_path, monkeypatch):
 
 def test_katalog_tylko_do_odczytu_jest_nazwany_po_imieniu(tmp_path, monkeypatch):
     """Prawdziwa przyczyna odmowy na Linuksie: ProtectSystem=strict montuje
-    katalog programu tylko do odczytu, wiec agent nie moze sie podmienic.
-    Spod powloki katalog wyglada normalnie - komunikat musi wiec wskazac
-    jednostke systemd, a nie prawa pliku."""
+    katalog programu tylko do odczytu, więc agent nie może się podmienić.
+    Spod powłoki katalog wygląda normalnie - komunikat musi więc wskazać
+    jednostkę systemd, a nie prawa pliku."""
     korzen = tmp_path / "opt-cmdb-agent"
     (korzen / "cmdb_agent").mkdir(parents=True)
     (korzen / upgrade.ZNACZNIK_INSTALACJI).write_text("2026-08-31", encoding="utf-8")
@@ -372,9 +372,9 @@ def test_katalog_tylko_do_odczytu_jest_nazwany_po_imieniu(tmp_path, monkeypatch)
 
 
 def test_instalator_daje_usludze_zapis_do_katalogu_programu():
-    """Bez tego wpisu samoaktualizacja nie ma prawa dzialac - i nie dzialala."""
+    """Bez tego wpisu samoaktualizacja nie ma prawa działać - i nie działała."""
     skrypt = (Path(__file__).resolve().parents[1]
               / "packaging" / "install-agent.sh").read_text(encoding="utf-8")
     wiersz = [w for w in skrypt.splitlines() if w.startswith("ReadWritePaths=")]
-    assert wiersz, "jednostka musi wymieniac katalogi zapisywalne"
+    assert wiersz, "jednostka musi wymieniać katalogi zapisywalne"
     assert "$KATALOG_PROGRAMU" in wiersz[0]

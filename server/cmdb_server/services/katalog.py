@@ -1,19 +1,19 @@
 """Rozmowa z katalogiem AD/LDAP.
 
-Ten modul wie, jak zapytac katalog, i nic poza tym: nie zaklada kont, nie
-nadaje rol. Wynikiem jest ``WpisKatalogu`` - kim ktos jest i w jakich grupach.
+Ten moduł wie, jak zapytać katalog, i nic poza tym: nie zakłada kont, nie
+nadaje rol. Wynikiem jest ``WpisKatalogu`` - kim ktoś jest i w jakich grupach.
 Co z tego wynika w CMDB, decyduje services/tozsamosc.
 
-Klienta tworzy ``fabryka_klienta``. Testy podstawiaja tam wlasna atrape, bo
-prawdziwego AD w testach nie ma - a atrapa na poziomie calego klienta sprawdza
-logike CMDB, nie biblioteke ldap3.
+Klienta tworzy ``fabryka_klienta``. Testy podstawiają tam własną atrapę, bo
+prawdziwego AD w testach nie ma - a atrapa na poziomie całego klienta sprawdza
+logikę CMDB, nie bibliotekę ldap3.
 
-Zasady, ktorych nie wolno poluzowac:
-  * puste haslo nigdy nie trafia do AD - bind z pustym haslem to w LDAP
+Zasady, których nie wolno poluzować:
+  * puste hasło nigdy nie trafia do AD - bind z pustym hasłem to w LDAP
     bind anonimowy i serwer odpowiada na niego SUKCESEM,
   * login wstawiany do filtra jest escapowany (wstrzykniecie do filtra),
-  * polaczenie jest zawsze szyfrowane (LDAPS albo StartTLS) i certyfikat jest
-    sprawdzany - haslo uzytkownika idzie tym polaczeniem jawnie.
+  * połączenie jest zawsze szyfrowane (LDAPS albo StartTLS) i certyfikat jest
+    sprawdzany - hasło użytkownika idzie tym połączeniem jawnie.
 """
 from __future__ import annotations
 
@@ -33,23 +33,23 @@ log = logging.getLogger(__name__)
 LIMIT_POLACZENIA = 5
 LIMIT_ODPOWIEDZI = 10
 
-# Domyslny filtr dla Active Directory. {login} to czesc przed @ albo po "\\",
-# {upn} - pelny adres. Szukamy po UPN, nazwie logowania i adresie e-mail, bo
-# ludzie wpisuja kazda z tych postaci.
+# Domyślny filtr dla Active Directory. {login} to część przed @ albo po "\\",
+# {upn} - pełny adres. Szukamy po UPN, nazwie logowania i adresie e-mail, bo
+# ludzie wpisują każda z tych postaci.
 FILTR_DOMYSLNY = (
     "(&(objectClass=user)(objectCategory=person)"
     "(|(userPrincipalName={upn})(sAMAccountName={login})(mail={upn})))"
 )
 
-# userAccountControl: bit 2 = konto wylaczone.
+# userAccountControl: bit 2 = konto wyłączone.
 UAC_WYLACZONE = 0x2
 
 
 class BladKatalogu(RuntimeError):
     """Katalog nie odpowiada albo odrzuca konto serwisowe.
 
-    To co innego niz zle haslo uzytkownika: przy awarii katalogu nie wolno
-    wylaczac kont ani mowic uzytkownikowi, ze pomylil haslo.
+    To co innego niż źle hasło użytkownika: przy awarii katalogu nie wolno
+    wyłączać kont ani mówić użytkownikowi, że pomylił hasło.
     """
 
 
@@ -71,7 +71,7 @@ class WpisKatalogu:
     grupy: list[Grupa] = field(default_factory=list)
 
     def identyfikatory_grup(self) -> set[str]:
-        """SID-y i DN-y (DN bez rozrozniania wielkosci liter)."""
+        """SID-y i DN-y (DN bez rozróżniania wielkości liter)."""
         wynik: set[str] = set()
         for grupa in self.grupy:
             wynik.add(normalizuj_identyfikator(grupa.identyfikator))
@@ -96,10 +96,10 @@ class KlientKatalogu(Protocol):
 # --- rozpoznawanie loginu ---------------------------------------------------
 
 def rozbierz_login(login: str) -> tuple[str, str]:
-    """(domena, nazwa) z "jan@abc.pl" albo "ABC\\jan". Domena malymi literami.
+    """(domena, nazwa) z "jan@abc.pl" albo "ABC\\jan". Domena małymi literami.
 
-    Domena NetBIOS dostaje na koncu odwrotny ukosnik ("abc\\"), zeby nie
-    mylila sie z domena pocztowa o tej samej nazwie.
+    Domena NetBIOS dostaje na końcu odwrotny ukośnik ("abc\\"), żeby nie
+    myliła się z domeną pocztową o tej samej nazwie.
     """
     login = (login or "").strip()
     if "\\" in login:
@@ -118,7 +118,7 @@ def normalizuj_domene(wpis: str) -> str:
     return wpis.lstrip("@")
 
 
-# --- konwersje atrybutow AD -------------------------------------------------
+# --- konwersje atrybutów AD -------------------------------------------------
 
 def sid_z_bajtow(dane: bytes) -> str:
     """Binarny objectSid -> "S-1-5-21-...". Format opisany w MS-DTYP 2.4.2."""
@@ -134,7 +134,7 @@ def sid_z_bajtow(dane: bytes) -> str:
 
 
 def sid_do_filtra(sid: str) -> str:
-    """"S-1-5-..." -> postac bajtowa do filtra LDAP (\\01\\05...)."""
+    """"S-1-5-..." -> postać bajtowa do filtra LDAP (\\01\\05...)."""
     czesci = sid.split("-")
     if len(czesci) < 3 or czesci[0].upper() != "S":
         raise ValueError("to nie jest SID")
@@ -169,7 +169,7 @@ class KlientLdap3:
         domeny = [normalizuj_domene(d) for d in (katalog.domeny or [])]
         self.domena_pocztowa = next((d for d in domeny if not d.endswith("\\")), "")
 
-    # -- polaczenie --
+    # -- połączenie --
 
     def _pula(self):
         from ldap3 import FIRST, NONE, Server, ServerPool, Tls
@@ -190,15 +190,15 @@ class KlientLdap3:
         return ServerPool(serwery, FIRST, active=1, exhaust=True)
 
     def _polacz(self, uzytkownik: str, haslo: str):
-        """Otwarte i zwiazane polaczenie albo None, gdy dane sa zle.
+        """Otwarte i związane połączenie albo None, gdy dane są źle.
 
-        BladKatalogu, gdy serwer nie odpowiada - to nie jest zle haslo.
+        BladKatalogu, gdy serwer nie odpowiada - to nie jest źle hasło.
         """
         from ldap3 import Connection
         from ldap3.core.exceptions import LDAPException
 
         if not haslo:
-            # Bind z pustym haslem to bind anonimowy - AD odpowiada sukcesem.
+            # Bind z pustym hasłem to bind anonimowy - AD odpowiada sukcesem.
             return None
         try:
             polaczenie = Connection(
@@ -271,7 +271,7 @@ class KlientLdap3:
 
         grupy: list[Grupa] = []
         widziane: set[str] = set()
-        # tokenGroups: wszystkie grupy, takze zagniezdzone, jako SID-y. To
+        # tokenGroups: wszystkie grupy, także zagnieżdżone, jako SID-y. To
         # atrybut wyliczany - AD podaje go tylko przy zapytaniu BASE o obiekt.
         polaczenie.search(wynik["dn"], "(objectClass=*)", BASE, attributes=["tokenGroups"])
         for odp in polaczenie.response or []:
@@ -283,7 +283,7 @@ class KlientLdap3:
                 if sid not in widziane:
                     widziane.add(sid)
                     grupy.append(Grupa(identyfikator=sid, nazwa=sid))
-        # memberOf: bezposrednie grupy po DN - jedyne zrodlo w LDAP innym niz AD.
+        # memberOf: bezpośrednie grupy po DN - jedyne źródło w LDAP innym niż AD.
         for dn in atr.get("memberOf") or []:
             dn = dn.decode() if isinstance(dn, bytes) else str(dn)
             grupy.append(Grupa(identyfikator=dn, nazwa=cn_z_dn(dn), dn=dn))
@@ -401,7 +401,7 @@ class KlientLdap3:
 
 
 def sprawdz_adresy(serwery: str, starttls: bool) -> list[str]:
-    """Lista adresow serwerow - albo ValueError, gdy ktorys nie jest szyfrowany."""
+    """Lista adresów serwerów - albo ValueError, gdy któryś nie jest szyfrowany."""
     adresy = [a.strip() for a in (serwery or "").replace("\n", ",").split(",") if a.strip()]
     if not adresy:
         raise ValueError("podaj co najmniej jeden serwer")

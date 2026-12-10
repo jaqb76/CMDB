@@ -1,22 +1,22 @@
-"""Rodzaje sprzetu jako slownik i pola wlasciwe dla rodzaju.
+"""Rodzaje sprzętu jako słownik i pola właściwe dla rodzaju.
 
-Rodzaj przestaje byc stala lista w kodzie: firma dokłada "Projektor" albo
-"UPS" bez czekania na wydanie serwera. Kazdy rodzaj niesie przy tym wlasny
-zestaw pol, bo monitor opisuje sie przekatna, a przelacznik liczba portow -
-jeden wspolny zestaw dla wszystkiego oznaczalby, ze przy monitorze wisi
-dwadziescia pustych rubryk, a pusta rubryka przestaje odrozniac
+Rodzaj przestaje być stała lista w kodzie: firma dokłada "Projektor" albo
+"UPS" bez czekania na wydanie serwera. Każdy rodzaj niesie przy tym własny
+zestaw pól, bo monitor opisuje się przekątna, a przełącznik liczba portów -
+jeden wspólny zestaw dla wszystkiego oznaczałby, że przy monitorze wisi
+dwadzieścia pustych rubryk, a pusta rubryka przestaje odróżniać
 "nie wpisano" od "nie dotyczy".
 
-Podzial na dwie warstwy jest tu istotny:
+Podział na dwie warstwy jest tu istotny:
 
-* **wspolne** - numer seryjny, gwarancja, lokalizacja, dostawca, opiekun.
-  Zostaja kolumnami tabeli, bo stoja na nich wykrywanie duplikatow, raport
-  gwarancyjny i zestawienia. Musza znaczyc to samo w kazdej firmie.
-* **wlasciwe dla rodzaju** - opisane schematem, trzymane w jednej kolumnie
-  JSONB przy sprzecie.
+* **wspólne** - numer seryjny, gwarancja, lokalizacja, dostawca, opiekun.
+  Zostają kolumnami tabeli, bo stoją na nich wykrywanie duplikatów, raport
+  gwarancyjny i zestawienia. Muszą znaczyć to samo w każdej firmie.
+* **właściwe dla rodzaju** - opisane schematem, trzymane w jednej kolumnie
+  JSONB przy sprzęcie.
 
-Klucz rodzaju jest jego tozsamoscia: leza po nim wpisy sprzetu, a piec z nich
-rozpoznaja relacje. Etykiete zmienia sie dowolnie, klucza nigdy.
+Klucz rodzaju jest jego tożsamością: leżą po nim wpisy sprzętu, a piec z nich
+rozpoznają relacje. Etykietę zmienia się dowolnie, klucza nigdy.
 """
 from __future__ import annotations
 
@@ -41,10 +41,10 @@ def _klucz_wpisu(wpis: WpisSlownika) -> str:
 
 
 def zapewnij_startowe(db: Session, ctx: TenantContext) -> None:
-    """Zaklada rodzaje wzorcowe, gdy firma nie ma jeszcze zadnego.
+    """Zakłada rodzaje wzorcowe, gdy firma nie ma jeszcze żadnego.
 
-    Klucze musza zgadzac sie z tymi, ktore leza juz przy sprzecie - inaczej
-    istniejace maszyny zostalyby bez rozpoznawalnego rodzaju.
+    Klucze muszą zgadzać się z tymi, które leżą już przy sprzęcie - inaczej
+    istniejące maszyny zostałyby bez rozpoznawalnego rodzaju.
     """
     slowniki.schemat(db, ctx, KATEGORIA)
     ile = db.execute(select(func.count()).select_from(WpisSlownika).where(
@@ -67,12 +67,12 @@ def zapewnij_startowe(db: Session, ctx: TenantContext) -> None:
 
 
 def zapewnij_rodzaj(db: Session, tenant_id: str, klucz: str) -> None:
-    """Dokłada wzorcowy rodzaj firmie, ktora ma juz slownik, ale bez tego klucza.
+    """Dokłada wzorcowy rodzaj firmie, która ma już słownik, ale bez tego klucza.
 
-    Startowe rodzaje powstaja raz, przy pierwszym uzyciu - rodzaj dodany do
-    wzorca pozniej (np. "magazyn" dla Cepha) nie trafilby do istniejacych firm
-    i sprzet pokazywalby surowy klucz zamiast nazwy. Firma bez slownika dostanie
-    go w calosci przy zapewnij_startowe.
+    Startowe rodzaje powstają raz, przy pierwszym użyciu - rodzaj dodany do
+    wzorca później (np. "magazyn" dla Cepha) nie trafiłby do istniejących firm
+    i sprzęt pokazywałby surowy klucz zamiast nazwy. Firma bez słownika dostanie
+    go w całości przy zapewnij_startowe.
     """
     nazwa = dict(wzorzec.RODZAJE_STARTOWE).get(klucz)
     wpisy = db.execute(select(WpisSlownika).where(
@@ -84,7 +84,7 @@ def zapewnij_rodzaj(db: Session, tenant_id: str, klucz: str) -> None:
             db.add(WpisSlownika(tenant_id=tenant_id, kategoria=KATEGORIA, wartosc=nazwa, klucz=nazwa.casefold(),
                                 atrybuty={"nazwa": nazwa, "klucz_rodzaju": klucz}, utworzyl="wzorzec"))
     except IntegrityError:
-        log.warning("rodzaj %s: firma ma juz wpis o nazwie %r z innym kluczem", klucz, nazwa)
+        log.warning("rodzaj %s: firma ma już wpis o nazwie %r z innym kluczem", klucz, nazwa)
 
 
 def wszystkie(db: Session, ctx: TenantContext) -> list[WpisSlownika]:
@@ -93,7 +93,7 @@ def wszystkie(db: Session, ctx: TenantContext) -> list[WpisSlownika]:
 
 
 def etykiety(db: Session, ctx: TenantContext) -> dict[str, str]:
-    """Klucz rodzaju -> nazwa widoczna dla czlowieka."""
+    """Klucz rodzaju -> nazwa widoczna dla człowieka."""
     return {_klucz_wpisu(w): w.wartosc for w in wszystkie(db, ctx) if _klucz_wpisu(w)}
 
 
@@ -104,7 +104,7 @@ def wpis_rodzaju(db: Session, ctx: TenantContext, klucz: str) -> WpisSlownika | 
 
 
 def uzycie(db: Session, ctx: TenantContext, klucz: str) -> int:
-    """Ile sprzetu ma ten rodzaj. Rodzaju w uzyciu nie wolno usunac."""
+    """Ile sprzętu ma ten rodzaj. Rodzaju w użyciu nie wolno usunąć."""
     if not klucz:
         return 0
     return int(db.execute(select(func.count()).select_from(Asset).where(
@@ -112,10 +112,10 @@ def uzycie(db: Session, ctx: TenantContext, klucz: str) -> int:
     )).scalar_one())
 
 
-# --- pola wlasciwe dla rodzaju ----------------------------------------------
+# --- pola właściwe dla rodzaju ----------------------------------------------
 
 def schemat_pol(db: Session, ctx: TenantContext, klucz: str) -> definicje.Schemat:
-    """Zestaw pol tego rodzaju; przy pierwszym uzyciu kopia wzorca."""
+    """Zestaw pól tego rodzaju; przy pierwszym użyciu kopia wzorca."""
     if not klucz:
         return definicje.Schemat(kategoria=definicje.KATEGORIA_SPRZETU, pola=[])
     wiersz = db.execute(select(SchematSlownika).where(
@@ -155,7 +155,7 @@ def zapisz_schemat_pol(db: Session, ctx: TenantContext, klucz: str,
 
 
 def uzycie_pola(db: Session, ctx: TenantContext, klucz_rodzaju: str, klucz: str) -> int:
-    """Ile sprzetu ma wartosc w tym polu - pola z wartosciami sie nie usuwa."""
+    """Ile sprzętu ma wartość w tym polu - pola z wartościami się nie usuwa."""
     return int(db.execute(select(func.count()).select_from(Asset).where(
         Asset.tenant_id == ctx.tenant_id,
         Asset.typ == klucz_rodzaju,
@@ -175,14 +175,14 @@ def wyczysc_pole(db: Session, ctx: TenantContext, klucz_rodzaju: str, klucz: str
     return ile
 
 
-# --- wartosci przy sprzecie -------------------------------------------------
+# --- wartości przy sprzęcie -------------------------------------------------
 
 def zapisz_atrybuty(db: Session, ctx: TenantContext, sprzet: Asset, dane: dict) -> dict:
-    """Sprawdza i zapisuje pola wlasciwe dla rodzaju tego sprzetu.
+    """Sprawdza i zapisuje pola właściwe dla rodzaju tego sprzętu.
 
-    Wartosci pol, ktore do biezacego rodzaju nie naleza, ZOSTAJA nietkniete.
-    Zmiana rodzaju ma je ukryc, a nie skasowac - powrot do poprzedniego
-    rodzaju ma je odzyskac.
+    Wartości pól, które do bieżącego rodzaju nie należą, ZOSTAJĄ nietknięte.
+    Zmiana rodzaju ma je ukryć, a nie skasować - powrót do poprzedniego
+    rodzaju ma je odzyskać.
     """
     opis = schemat_pol(db, ctx, sprzet.typ or "")
     sprawdzone = definicje.sprawdz(opis, dane, egzekwuj_wymagane=True)
@@ -194,10 +194,10 @@ def zapisz_atrybuty(db: Session, ctx: TenantContext, sprzet: Asset, dane: dict) 
 
 def ukryte_przy_zmianie(db: Session, ctx: TenantContext, sprzet: Asset,
                         nowy_rodzaj: str) -> list[str]:
-    """Etykiety pol, ktore po zmianie rodzaju znikna z widoku.
+    """Etykiety pól, które po zmianie rodzaju znikną z widoku.
 
-    Wartosci zostaja w bazie - ostrzezenie ma powiedziec, ile ich jest,
-    zeby zmiana rodzaju nie wygladala na skasowanie danych.
+    Wartości zostają w bazie - ostrzeżenie ma powiedzieć, ile ich jest,
+    żeby zmiana rodzaju nie wyglądała na skasowanie danych.
     """
     if not sprzet.atrybuty or (sprzet.typ or "") == nowy_rodzaj:
         return []
@@ -209,7 +209,7 @@ def ukryte_przy_zmianie(db: Session, ctx: TenantContext, sprzet: Asset,
 
 
 def widoczne(db: Session, ctx: TenantContext, sprzet: Asset) -> list[dict[str, str]]:
-    """Pola rodzaju z wartosciami - do pokazania na karcie sprzetu."""
+    """Pola rodzaju z wartościami - do pokazania na karcie sprzętu."""
     opis = schemat_pol(db, ctx, sprzet.typ or "")
     wynik: list[dict[str, str]] = []
     for pole in opis.pola:

@@ -1,9 +1,9 @@
-"""Czy usluga monitorowania istnieje w systemie.
+"""Czy usługa monitorowania istnieje w systemie.
 
-Sedno tych testow: rozroznienie "nie zainstalowano" od "zainstalowano, ale nie
-chodzi" i od "nie wiem". Trzecie jest tu rownie wazne jak dwa pierwsze -
-falszywe "nie zainstalowano" wyslaloby kogos do instalatora bez powodu,
-a instalator na dzialajacej maszynie to niepotrzebne ryzyko.
+Sedno tych testów: rozróżnienie "nie zainstalowano" od "zainstalowano, ale nie
+chodzi" i od "nie wiem". Trzecie jest tu równie ważne jak dwa pierwsze -
+fałszywe "nie zainstalowano" wysłałoby kogoś do instalatora bez powodu,
+a instalator na działającej maszynie to niepotrzebne ryzyko.
 """
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def test_linux_jednostka_dziala(monkeypatch, linux):
 
 
 def test_linux_jednostka_wylaczona_mowi_o_restarcie(monkeypatch, linux):
-    """Rozne rzeczy: nie chodzi TERAZ i nie wstanie PO RESTARCIE."""
+    """Różne rzeczy: nie chodzi TERAZ i nie wstanie PO RESTARCIE."""
     monkeypatch.setattr(proces, "uruchom", lambda *a, **k: _wynik(
         tekst="LoadState=loaded\nActiveState=inactive\nUnitFileState=disabled\n"))
     wynik = uslugi.stan_uslugi_monitora()
@@ -66,8 +66,8 @@ def test_windows_zadanie_dziala(monkeypatch, windows):
 
 
 def test_windows_zarejestrowane_ale_nieuruchomione(monkeypatch, windows):
-    """"Ready" znaczy: czeka na wyzwalacz. Wyzwalaczem jest start systemu, wiec
-    po instalacji bez restartu zadanie potrafi tak tkwic i nic nie sprawdzac."""
+    """"Ready" znaczy: czeka na wyzwalacz. Wyzwalaczem jest start systemu, więc
+    po instalacji bez restartu zadanie potrafi tak tkwić i nic nie sprawdzać."""
     monkeypatch.setattr(proces, "uruchom", lambda *a, **k: _wynik(tekst="Ready\n"))
     wynik = uslugi.stan_uslugi_monitora()
     assert wynik["stan"] == "zatrzymana"
@@ -75,9 +75,9 @@ def test_windows_zarejestrowane_ale_nieuruchomione(monkeypatch, windows):
 
 
 def test_windows_nie_parsujemy_tlumaczonego_wydruku(monkeypatch, windows):
-    """Pytamy o nazwe ze stanu wyliczeniowego, nie o tekst w jezyku systemu.
+    """Pytamy o nazwę ze stanu wyliczeniowego, nie o tekst w języku systemu.
 
-    Gdyby ktos wrocil do parsowania schtasks, ten test przypomni dlaczego:
+    Gdyby ktoś wrócił do parsowania schtasks, ten test przypomni dlaczego:
     "Gotowy" na polskim Windows nie jest tym samym napisem co "Ready".
     """
     zapamietane = {}
@@ -99,27 +99,27 @@ def test_windows_nie_parsujemy_tlumaczonego_wydruku(monkeypatch, windows):
     lambda *a, **k: (_ for _ in ()).throw(OSError("brak systemctl")),
 ])
 def test_nieudane_zapytanie_to_nie_jest_brak_uslugi(monkeypatch, linux, awaria):
-    """Najwazniejszy z tych testow.
+    """Najważniejszy z tych testów.
 
-    "Nie wiem" musi zostac "nie wiem". Gdyby nieudane zapytanie zwracalo "brak",
-    agent odsylalby do instalatora maszyny, na ktorej usluga chodzi poprawnie -
-    a tylko zabraklo uprawnien, zeby o nia zapytac.
+    "Nie wiem" musi zostać "nie wiem". Gdyby nieudane zapytanie zwracało "brak",
+    agent odsyłałby do instalatora maszyny, na której usługa chodzi poprawnie -
+    a tylko zabrakło uprawnień, żeby o nią zapytać.
     """
     monkeypatch.setattr(proces, "uruchom", awaria)
     assert uslugi.stan_uslugi_monitora()["stan"] == "nieznany"
 
 
 def test_podpowiedz_zawsze_cos_mowi():
-    """Kazdy stan ma konkretny nastepny krok - takze "nieznany"."""
+    """Każdy stan ma konkretny następny krok - także "nieznany"."""
     for stan in ("brak", "zatrzymana", "dziala", "nieznany"):
         assert uslugi.podpowiedz(stan), stan
 
 
 # --- naprawa po aktualizacji -------------------------------------------------
 #
-# Aktualizacja podmienia plik programu i nie zaklada jednostek systemowych.
-# Maszyna, ktora dostala monitorowanie przez samoaktualizacje, nigdy nie
-# dostala jego uslugi - i bez tej naprawy nie miala jak z tego wyjsc.
+# Aktualizacja podmienia plik programu i nie zakłada jednostek systemowych.
+# Maszyna, która dostała monitorowanie przez samoaktualizacje, nigdy nie
+# dostała jego usługi - i bez tej naprawy nie miała jak z tego wyjść.
 
 import types
 from pathlib import Path
@@ -131,7 +131,7 @@ def _config(tmp_path):
 
 @pytest.fixture
 def naprawa(monkeypatch, linux):
-    """Maszyna z instalacja, na ktorej brakuje samego monitorowania."""
+    """Maszyna z instalacją, na której brakuje samego monitorowania."""
     monkeypatch.setattr(uslugi, "stan_uslugi_monitora", lambda: {"stan": "brak", "szczegol": ""})
     monkeypatch.setattr(uslugi, "stan_inwentaryzacji", lambda: {"stan": "dziala", "szczegol": ""})
     zalozone = {}
@@ -151,10 +151,10 @@ def test_zaklada_brakujaca_usluge(tmp_path, naprawa):
 
 
 def test_zaklada_tylko_raz(tmp_path, naprawa):
-    """Administrator, ktory usunal usluge swiadomie, ma miec spokoj.
+    """Administrator, który usunął usługę świadomie, ma mieć spokój.
 
-    Agent doklada brakujaca usluge raz. Gdyby robil to co godzine, walczylby
-    z decyzja czlowieka, a status i tak powie, ze monitorowania nie ma.
+    Agent dokłada brakującą usługę raz. Gdyby robił to co godzinę, walczyłby
+    z decyzją człowieka, a status i tak powie, że monitorowania nie ma.
     """
     uslugi.zapewnij_usluge_monitora(_config(tmp_path), "/etc/cmdb-agent/agent.conf")
     naprawa.clear()
@@ -163,39 +163,39 @@ def test_zaklada_tylko_raz(tmp_path, naprawa):
 
 
 def test_nie_stawia_uslug_na_maszynie_bez_instalatora(tmp_path, monkeypatch, linux):
-    """Dokladamy siostrzana usluge do INSTALACJI, nie stawiamy pierwszej.
+    """Dokładamy siostrzaną usługę do INSTALACJI, nie stawiamy pierwszej.
 
-    Bez tego warunku agent uruchomiony z kopii repozytorium zakladalby
+    Bez tego warunku agent uruchomiony z kopii repozytorium zakładałby
     jednostki systemowe na maszynie programisty.
     """
     monkeypatch.setattr(uslugi, "stan_uslugi_monitora", lambda: {"stan": "brak", "szczegol": ""})
     monkeypatch.setattr(uslugi, "stan_inwentaryzacji", lambda: {"stan": "brak", "szczegol": ""})
-    monkeypatch.setattr(uslugi, "_zaloz_linux", lambda *a: pytest.fail("nie wolno tu zakladac"))
+    monkeypatch.setattr(uslugi, "_zaloz_linux", lambda *a: pytest.fail("nie wolno tu zakładać"))
     assert uslugi.zapewnij_usluge_monitora(_config(tmp_path), "/x") is None
 
 
 def test_nie_rusza_dzialajacej_uslugi(tmp_path, monkeypatch, linux):
     monkeypatch.setattr(uslugi, "stan_uslugi_monitora", lambda: {"stan": "dziala", "szczegol": ""})
-    monkeypatch.setattr(uslugi, "_zaloz_linux", lambda *a: pytest.fail("nie ma czego naprawiac"))
+    monkeypatch.setattr(uslugi, "_zaloz_linux", lambda *a: pytest.fail("nie ma czego naprawiać"))
     assert uslugi.zapewnij_usluge_monitora(_config(tmp_path), "/x") is None
 
 
 def test_blad_zakladania_nie_przerywa_inwentaryzacji(tmp_path, monkeypatch, linux):
-    """Naprawa jest poboczna. Raport o sprzecie ma pojsc mimo jej niepowodzenia."""
+    """Naprawa jest poboczna. Raport o sprzęcie ma pójść mimo jej niepowodzenia."""
     monkeypatch.setattr(uslugi, "stan_uslugi_monitora", lambda: {"stan": "brak", "szczegol": ""})
     monkeypatch.setattr(uslugi, "stan_inwentaryzacji", lambda: {"stan": "dziala", "szczegol": ""})
     monkeypatch.setattr(uslugi, "_zaloz_linux",
                         lambda *a: (_ for _ in ()).throw(OSError("brak uprawnien")))
     assert uslugi.zapewnij_usluge_monitora(_config(tmp_path), "/x") is None
-    # Znacznika nie ma, wiec przy nastepnym przebiegu sprobujemy ponownie.
+    # Znacznika nie ma, więc przy następnym przebiegu spróbujemy ponownie.
     assert not (tmp_path / uslugi.ZNACZNIK_ZALOZENIA).exists()
 
 
 def test_jednostka_nie_rozjechala_sie_z_instalatorem():
-    """Jedno zachowanie opisane w dwoch jezykach musi byc pilnowane.
+    """Jedno zachowanie opisane w dwóch językach musi być pilnowane.
 
-    Instalator pisze te jednostke w bashu, agent w Pythonie. Gdy ktos zmieni
-    jedno miejsce, drugie ma o tym uslyszec od testu, a nie od maszyny klienta.
+    Instalator pisze te jednostkę w bashu, agent w Pythonie. Gdy ktoś zmieni
+    jedno miejsce, drugie ma o tym usłyszeć od testu, a nie od maszyny klienta.
     """
     instalator = (Path(__file__).resolve().parent.parent
                   / "packaging" / "install-agent.sh").read_text(encoding="utf-8")
@@ -206,5 +206,5 @@ def test_jednostka_nie_rozjechala_sie_z_instalatorem():
         assert dyrektywa in uslugi.JEDNOSTKA_LINUX, dyrektywa
         assert dyrektywa in instalator, dyrektywa
     assert "monitor" in uslugi.JEDNOSTKA_LINUX
-    # ReadWritePaths ma obejmowac katalog danych - tam laduje monitoring.json.
+    # ReadWritePaths ma obejmować katalog danych - tam ląduje monitoring.json.
     assert "ReadWritePaths={katalog_danych}" in uslugi.JEDNOSTKA_LINUX

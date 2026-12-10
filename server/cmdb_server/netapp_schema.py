@@ -1,8 +1,8 @@
 """Wynik odczytu klastra NetApp ONTAP od agenta.
 
 Jak przy wirtualizacji (nutanix_schema.py): agent sprowadza odpowiedzi API
-do plaskiej postaci, a limity chronia baze przed raportem, ktory urosl
-z bledu, a nie z wielkosci macierzy.
+do płaskiej postaci, a limity chronią bazę przed raportem, który urósł
+z błędu, a nie z wielkości macierzy.
 """
 from __future__ import annotations
 

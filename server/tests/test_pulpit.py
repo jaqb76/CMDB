@@ -1,4 +1,4 @@
-"""Pulpit: kafelki, wykresy i tabela zasobow."""
+"""Pulpit: kafelki, wykresy i tabela zasobów."""
 from __future__ import annotations
 
 from datetime import timedelta
@@ -33,10 +33,10 @@ def test_pulpit_pokazuje_podsumowanie(client, tenant_a, make_user):
     assert "Podsumowanie zasobów" in strona
     assert "Wersje agentów" in strona
     assert "Szybkie filtry" in strona
-    # 11.10.0 jest nowsza od 11.9.2, choc tekstowo wypada dalej.
+    # 11.10.0 jest nowsza od 11.9.2, choć tekstowo wypada dalej.
     assert strona.index(">11.10.0<") < strona.index(">11.9.2<")
     assert "Najbardziej podatne maszyny" in strona
-    # Wykresy sa w SVG, bez stylow wpisanych w strone (CSP: style-src 'self').
+    # Wykresy są w SVG, bez stylów wpisanych w stronę (CSP: style-src 'self').
     assert "<svg" in strona
     assert 'style="' not in strona.split('<main class="content">')[1]
 
@@ -81,7 +81,7 @@ def test_przejscie_do_maszyny_innej_firmy_tylko_na_karte(client, tenant_a, make_
     dobra = client.get("/switch-tenant?slug=firma-a&dalej=/assets/abc-123%23podatnosci",
                        follow_redirects=False)
     assert dobra.headers["location"] == "/assets/abc-123#podatnosci"
-    # Dowolny adres zrobilby z tej trasy otwarte przekierowanie.
+    # Dowolny adres zrobiłby z tej trasy otwarte przekierowanie.
     for zly in ("https://zly.example/", "//zly.example/", "/admin/konta"):
         odpowiedz = client.get("/switch-tenant", params={"slug": "firma-a", "dalej": zly},
                                follow_redirects=False)

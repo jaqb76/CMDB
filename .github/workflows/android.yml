@@ -19,11 +19,11 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Gotowy APK idzie do wydania GitHuba, a nie do artefaktow przebiegu:
-    # artefakty maja limit miejsca na koncie i po kilkunastu buildach wysylka
-    # konczy sie bledem "Artifact storage quota has been hit" - APK jest
-    # zbudowany, ale nie da sie go pobrac. Plik wydania nie liczy sie do tego
-    # limitu i ma staly adres, ktory da sie komus podac.
+    # Gotowy APK idzie do wydania GitHuba, a nie do artefaktów przebiegu:
+    # artefakty mają limit miejsca na koncie i po kilkunastu buildach wysyłka
+    # kończy się błędem "Artifact storage quota has been hit" - APK jest
+    # zbudowany, ale nie da się go pobrać. Plik wydania nie liczy się do tego
+    # limitu i ma stały adres, który da się komuś podać.
     permissions:
       contents: write
     steps:
@@ -32,10 +32,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      # Domyslnie akcja instaluje pakiety "tools platform-tools". Pakiet "tools"
-      # zostal wycofany z repozytorium Google i sdkmanager konczy sie bledem
-      # "Failed to find package 'tools'", zanim cokolwiek sie zbuduje. Do
-      # budowania APK wystarcza platform-tools; reszte SDK ma juz obraz runnera.
+      # Domyślnie akcja instaluje pakiety "tools platform-tools". Pakiet "tools"
+      # został wycofany z repozytorium Google i sdkmanager kończy się błędem
+      # "Failed to find package 'tools'", zanim cokolwiek się zbuduje. Do
+      # budowania APK wystarcza platform-tools; resztę SDK ma już obraz runnera.
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
@@ -58,7 +58,7 @@ jobs:
           cp "$plik" "$nazwa"
           echo "wersja=$wersja" >> "$GITHUB_OUTPUT"
           echo "plik=$nazwa" >> "$GITHUB_OUTPUT"
-      # Wydanie powstaje wylacznie z galezi glownej tego repozytorium.
+      # Wydanie powstaje wyłącznie z gałęzi głównej tego repozytorium.
       # Przebieg z pull requesta buduje APK jako sprawdzenie i niczego nie
       # publikuje - token takiego przebiegu i tak nie ma prawa zapisu.
       - name: Publish the APK as a GitHub release
@@ -74,8 +74,8 @@ jobs:
         run: |
           set -euo pipefail
           tag="android-v$WERSJA"
-          # Ten sam numer wersji budowany drugi raz podmienia plik w istniejacym
-          # wydaniu - inaczej poprawka wymagalaby recznego kasowania tagu.
+          # Ten sam numer wersji budowany drugi raz podmienia plik w istniejącym
+          # wydaniu - inaczej poprawka wymagałaby ręcznego kasowania tagu.
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$PLIK" --clobber
           else

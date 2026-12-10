@@ -18,15 +18,15 @@ android {
         versionName = "0.8.0"
     }
 
-    // Kazdy przebieg CI generowal wlasny, losowy klucz debugowy, wiec Android
-    // odmawial aktualizacji ("konflikt z istniejacym pakietem") i trzeba bylo
-    // odinstalowac aplikacje razem z zapisana sesja. Klucz w repozytorium
-    // sprawia, ze kolejne wydania maja ten sam podpis i instaluja sie na
+    // Każdy przebieg CI generował własny, losowy klucz debugowy, więc Android
+    // odmawiał aktualizacji ("konflikt z istniejącym pakietem") i trzeba było
+    // odinstalować aplikacje razem z zapisaną sesją. Klucz w repozytorium
+    // sprawia, że kolejne wydania mają ten sam podpis i instalują się na
     // wierzch.
     //
-    // To jest klucz DEBUGOWY i celowo nie jest tajny - ma haslo domyslne dla
-    // Androida. Nie wolno nim podpisac wydania do sklepu; do tego sluzy osobny
-    // klucz, ktory nie ma prawa lezec w repozytorium.
+    // To jest klucz DEBUGOWY i celowo nie jest tajny - ma hasło domyślne dla
+    // Androida. Nie wolno nim podpisać wydania do sklepu; do tego służy osobny
+    // klucz, który nie ma prawa leżeć w repozytorium.
     signingConfigs {
         getByName("debug") {
             storeFile = rootProject.file("keystore/cmdb-debug.keystore")
@@ -74,7 +74,7 @@ dependencies {
     // Logowanie odciskiem palca: systemowe okno biometrii z kluczem w Keystore.
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.fragment:fragment-ktx:1.8.6")
-    // Sprawdzanie helpdesku w tle - powiadomienia o nowych zgloszeniach.
+    // Sprawdzanie helpdesku w tle - powiadomienia o nowych zgłoszeniach.
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0")

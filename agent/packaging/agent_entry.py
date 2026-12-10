@@ -1,10 +1,10 @@
-"""Punkt wejscia dla cmdb-agent.exe (PyInstaller).
+"""Punkt wejścia dla cmdb-agent.exe (PyInstaller).
 
-Wskazanie PyInstallerowi wprost cmdb_agent/main.py nie dziala: modul uzywa
-importow wzglednych ("from . import status"), a uruchomiony jako __main__
-traci kontekst pakietu i konczy sie bledem "attempted relative import with
-no known parent package". Dlatego punktem wejscia jest osobny plik spoza
-pakietu, ktory importuje go normalnie.
+Wskazanie PyInstallerowi wprost cmdb_agent/main.py nie działa: moduł używa
+importów względnych ("from . import status"), a uruchomiony jako __main__
+traci kontekst pakietu i kończy się błędem "attempted relative import with
+no known parent package". Dlatego punktem wejścia jest osobny plik spoza
+pakietu, który importuje go normalnie.
 """
 import sys
 from pathlib import Path

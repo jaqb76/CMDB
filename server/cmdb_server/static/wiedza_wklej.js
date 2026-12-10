@@ -1,20 +1,20 @@
-/* Baza wiedzy: tresc wklejona do edytora i zamiana edytora na Markdown.
+/* Baza wiedzy: treść wklejona do edytora i zamiana edytora na Markdown.
  *
- * Wiekszosc autorow nie zna Markdownu, a tresc przenosi z Worda, Confluence
+ * Większość autorów nie zna Markdownu, a treść przenosi z Worda, Confluence
  * i Excela. Ten plik:
  *
  * - oczysc(): dane ze schowka (text/html albo text/plain) -> czysty DOM
- *   z samych znacznikow, ktore umie zapisac Markdown portalu. Z Worda
+ *   z samych znaczników, które umie zapisać Markdown portalu. Z Worda
  *   odtwarza listy (akapity z mso-list), tekst w Courier/Consolas zamienia na
- *   kod; z Confluence przenosi panele i makro kodu; tabela z Excela staje sie
- *   tabela z naglowkiem. Style, klasy, skrypty i obce atrybuty nie przechodza.
- * - doMarkdown(): tresc edytora -> Markdown, ktory serwer renderuje
- *   (commonmark + tabele + przekreslenie, panele :::rodzaj, pola {hostname},
+ *   kod; z Confluence przenosi panele i makro kodu; tabela z Excela staje się
+ *   tabela z nagłówkiem. Style, klasy, skrypty i obce atrybuty nie przechodzą.
+ * - doMarkdown(): treść edytora -> Markdown, który serwer renderuje
+ *   (commonmark + tabele + przekreślenie, panele :::rodzaj, pola {hostname},
  *   obrazy wklejone ze schowka jako ![opis](kb-obraz:N)).
  *
- * Bezpieczenstwo nie zalezy od tego pliku: serwer renderuje Markdown
- * z wylaczonym surowym HTML. Czyszczenie jest po to, zeby tresc wygladala
- * porzadnie i dawala sie edytowac.
+ * Bezpieczeństwo nie zależy od tego pliku: serwer renderuje Markdown
+ * z wyłączonym surowym HTML. Czyszczenie jest po to, żeby treść wyglądała
+ * porządnie i dawała się edytować.
  */
 var KbWklej = (function () {
   "use strict";
@@ -71,7 +71,7 @@ var KbWklej = (function () {
     });
   }
 
-  // --- Word/Google Docs: akapity pisane czcionka o stalej szerokosci -> blok kodu ---
+  // --- Word/Google Docs: akapity pisane czcionka o stałej szerokości -> blok kodu ---
 
   function czyMono(el) {
     if (MONO.test(styl(el, "font-family"))) { return true; }
@@ -200,7 +200,7 @@ var KbWklej = (function () {
       return maBloki ? dzieci : [owin("p", dzieci, cel)];
     }
 
-    // formatowanie w tekscie: znaczniki i style (Word i Google Docs pisza je w style)
+    // formatowanie w tekście: znaczniki i style (Word i Google Docs piszą je w style)
     var wnetrze = przepisz(n, cel, raport);
     var waga = styl(n, "font-weight");
     var pogrubienie = (/^(B|STRONG)$/.test(tag) && !/^(normal|400|300)$/.test(waga)) || /^(bold|bolder|[6-9]00)$/.test(waga);
@@ -219,13 +219,13 @@ var KbWklej = (function () {
   }
 
   /* Obraz ze schowka:
-   * - zapisany w HTML jako data: (Google Docs, czesc przegladarek) - edytor
-   *   zrobi z niego zalacznik (atrybut data-kb-nowy),
-   * - zalacznik bazy wiedzy tego portalu (kopia z innego artykulu) - zostaje,
-   * - z obcego adresu - odnosnik; panel nie pokazuje obrazkow z innych
-   *   serwerow (Content-Security-Policy), a tak adres nie ginie,
+   * - zapisany w HTML jako data: (Google Docs, część przeglądarek) - edytor
+   *   zrobi z niego załącznik (atrybut data-kb-nowy),
+   * - załącznik bazy wiedzy tego portalu (kopia z innego artykułu) - zostaje,
+   * - z obcego adresu - odnośnik; panel nie pokazuje obrazków z innych
+   *   serwerów (Content-Security-Policy), a tak adres nie ginie,
    * - plik lokalny Worda (file:///...) - nie do odczytania ze strony; liczymy
-   *   go, zeby powiedziec autorowi, co trzeba dodac recznie.
+   *   go, żeby powiedzieć autorowi, co trzeba dodać ręcznie.
    */
   var OBRAZ_DATA = /^data:image\/(png|jpeg|gif|webp);base64,/i;
   var ZALACZNIK = /^\/wiedza\/zalacznik\/[\w-]+\/podglad$/;
@@ -298,7 +298,7 @@ var KbWklej = (function () {
       for (var k = 0; k < kolumn; k++) {
         var komorka = cel.createElement(r === 0 ? "th" : "td");
         if (w[k]) { komorkaInline(przepisz(w[k], cel, raport), komorka, cel); }
-        // naglowek tabeli i tak jest pogrubiony - "**Host**" w Markdown to szum
+        // nagłówek tabeli i tak jest pogrubiony - "**Host**" w Markdown to szum
         if (r === 0) { komorka.querySelectorAll("strong").forEach(function (s) { s.replaceWith.apply(s, Array.prototype.slice.call(s.childNodes)); }); }
         tr.appendChild(komorka);
       }
@@ -307,7 +307,7 @@ var KbWklej = (function () {
     return t;
   }
 
-  // W komorce tabeli Markdown nie ma akapitow ani list - splaszczamy do jednej linii.
+  // W komórce tabeli Markdown nie ma akapitów ani list - spłaszczamy do jednej linii.
   function komorkaInline(dzieci, komorka, cel) {
     var pierwszy = true;
     (function dodaj(wezly) {
@@ -329,10 +329,10 @@ var KbWklej = (function () {
     })(dzieci);
   }
 
-  // --- porzadki po przepisaniu ---------------------------------------------------------------
+  // --- porządki po przepisaniu ---------------------------------------------------------------
 
   function porzadki(kontener, cel) {
-    // luzny tekst na poziomie blokow -> akapit
+    // luźny tekst na poziomie bloków -> akapit
     var bufor = [];
     function zamknij(przed) {
       if (!bufor.length) { return; }
@@ -349,13 +349,13 @@ var KbWklej = (function () {
     zamknij(null);
 
     kontener.querySelectorAll("p, h2, h3, h4, li, th, td").forEach(function (el) {
-      // biale znaki: Word wstawia nowe linie i &nbsp; w srodku akapitow
+      // białe znaki: Word wstawia nowe linie i &nbsp; w środku akapitów
       var w = cel.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       while (w.nextNode()) {
         if (!w.currentNode.parentNode.closest("pre")) { w.currentNode.nodeValue = w.currentNode.nodeValue.replace(/[\s\u00a0]+/g, " "); }
       }
     });
-    // puste akapity i naglowki (Word: <p>&nbsp;</p>) oraz puste formatowanie
+    // puste akapity i nagłówki (Word: <p>&nbsp;</p>) oraz puste formatowanie
     kontener.querySelectorAll("strong, em, s, code, a").forEach(function (el) {
       if (!el.textContent.trim() && !el.querySelector("img")) { el.replaceWith(cel.createTextNode(el.textContent)); }
     });
@@ -380,7 +380,7 @@ var KbWklej = (function () {
     while (tymczasowy.firstChild) { panel.appendChild(tymczasowy.firstChild); }
   }
 
-  // --- zwykly tekst i TSV z arkusza --------------------------------------------------------
+  // --- zwykły tekst i TSV z arkusza --------------------------------------------------------
 
   function tekstNaHtml(tekst, cel, raport) {
     var frag = cel.createElement("div");
@@ -409,16 +409,16 @@ var KbWklej = (function () {
     return frag;
   }
 
-  /* Glowna funkcja: dane ze schowka -> czysty kontener <div> w dokumencie `cel`. */
+  /* Główna funkcja: dane ze schowka -> czysty kontener <div> w dokumencie `cel`. */
   function oczysc(html, tekst, cel) {
     var raport = { zrodlo: "", listy: 0, kod: 0, tabele: 0, panele: 0, obrazy: 0, obrazyOdnosniki: 0, wklejoneObrazy: 0 };
     if (!html) { return { dom: tekstNaHtml(tekst || "", cel, raport), raport: raport }; }
     if (/urn:schemas-microsoft-com:office:word|class="?Mso/i.test(html)) { raport.zrodlo = "Word"; }
     else if (/urn:schemas-microsoft-com:office:excel|ProgId.*Excel/i.test(html)) { raport.zrodlo = "Excel"; }
     else if (/confluence|data-panel-type|syntaxhighlighter/i.test(html)) { raport.zrodlo = "Confluence"; }
-    // Excel i Word opakowuja wklejany fragment komentarzami StartFragment/EndFragment
+    // Excel i Word opakowują wklejany fragment komentarzami StartFragment/EndFragment
     var doc = new DOMParser().parseFromString(html, "text/html");
-    // Stary Word: znacznik listy miedzy <!--[if !supportLists]--> a <!--[endif]-->
+    // Stary Word: znacznik listy między <!--[if !supportLists]--> a <!--[endif]-->
     var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_COMMENT), komentarze = [];
     while (w.nextNode()) { komentarze.push(w.currentNode); }
     komentarze.forEach(function (k) {
@@ -442,8 +442,8 @@ var KbWklej = (function () {
   }
 
   /* ==========================================================================
-     Tresc edytora -> Markdown (w formie, ktora serwer renderuje: commonmark +
-     tabele + przekreslenie, panele :::rodzaj, pola {hostname}).
+     Treść edytora -> Markdown (w formie, która serwer renderuje: commonmark +
+     tabele + przekreślenie, panele :::rodzaj, pola {hostname}).
      ======================================================================== */
 
   function escapeTekst(t) {
@@ -454,7 +454,7 @@ var KbWklej = (function () {
       .replace(/&(?=#?\w+;)/g, "\\&");
   }
 
-  // Poczatek linii, ktory Markdown wzialby za blok: naglowek, lista, cytat, panel...
+  // Początek linii, który Markdown wziąłby za blok: nagłówek, lista, cytat, panel...
   function escapePoczatkuLinii(linia) {
     return linia
       .replace(/^(\s*)(#{1,6}(?=\s|$)|>|[-+](?=\s|$)|=+\s*$|:::)/, "$1\\$2")
@@ -464,7 +464,7 @@ var KbWklej = (function () {
   function inline(el, wKomorce) {
     var wynik = "";
     el.childNodes.forEach(function (n) {
-      // \u200b wstawia edytor za kodem i odnosnikiem, zeby dalej pisac zwyklym tekstem
+      // \u200b wstawia edytor za kodem i odnośnikiem, żeby dalej pisać zwykłym tekstem
       if (n.nodeType === 3) { wynik += escapeTekst(n.nodeValue.replace(/\u200b/g, "").replace(/[\s\u00a0]+/g, " ")); return; }
       if (n.nodeType !== 1) { return; }
       var tag = n.nodeName;
@@ -472,7 +472,7 @@ var KbWklej = (function () {
       if (tag === "CODE" || tag === "KBD") { wynik += kodInline(n.textContent.replace(/\u00a0/g, " ")); return; }
       if (tag === "IMG") {
         // Obraz jeszcze nie zapisany (wklejony ze schowka): serwer podmieni
-        // znacznik na adres zalacznika. Numer to pozycja pliku w formularzu.
+        // znacznik na adres załącznika. Numer to pozycja pliku w formularzu.
         var numer = n.getAttribute("data-kb-obraz");
         var cel = numer !== null ? "kb-obraz:" + numer : adres(n.getAttribute("src") || "");
         if (cel) { wynik += "![" + escapeTekst(n.getAttribute("alt") || "") + "](" + cel + ")"; }
@@ -488,7 +488,7 @@ var KbWklej = (function () {
     return wynik;
   }
 
-  // Spacje na brzegach wychodza poza znaczniki - "**tekst **" nie bylby pogrubieniem.
+  // Spacje na brzegach wychodzą poza znaczniki - "**tekst **" nie byłby pogrubieniem.
   function otocz(srodek, znak) {
     var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(srodek);
     return m[2] ? m[1] + znak + m[2] + znak + m[3] : srodek;
@@ -507,8 +507,8 @@ var KbWklej = (function () {
   }
 
   function akapit(tekst) {
-    // <br> na koncu akapitu (tak edytor trzyma pusty akapit) to nie
-    // twarde zlamanie linii - inaczej w Markdown zostalby samotny "\".
+    // <br> na końcu akapitu (tak edytor trzyma pusty akapit) to nie
+    // twarde złamanie linii - inaczej w Markdown zostałby samotny "\".
     tekst = tekst.replace(/(?:\\\n\s*)+$/, "");
     return tekst.split("\n").map(function (l) { return escapePoczatkuLinii(l.replace(/^[ \t]+/, "")); }).join("\n").trim();
   }

@@ -1,6 +1,6 @@
-"""Biometria w aplikacji: rejestracja klucza, wyzwanie, podpis, odlaczanie.
+"""Biometria w aplikacji: rejestracja klucza, wyzwanie, podpis, odłączanie.
 
-Telefon zastepuje para kluczy EC P-256 z biblioteki cryptography - ten sam
+Telefon zastępuje para kluczy EC P-256 z biblioteki cryptography - ten sam
 algorytm i format (DER SPKI, podpis ECDSA/SHA-256 w DER), co Android Keystore.
 """
 from __future__ import annotations
@@ -115,7 +115,7 @@ def test_rejestracja_tylko_po_swiezym_pelnym_logowaniu(client, konto):
     telefon = Telefon()
     urzadzenie = _wlacz(client, telefon, dane["access_token"])
     token_biometrii = _biometria(client, telefon, urzadzenie).json()["access_token"]
-    # Token z biometrii nie wystarcza, zeby dopisac kolejny telefon.
+    # Token z biometrii nie wystarcza, żeby dopisać kolejny telefon.
     odp = client.post("/api/v1/mobile/devices", headers=_naglowek(token_biometrii),
                       json={"name": "Obcy", "public_key": Telefon().publiczny})
     assert odp.status_code == 401
@@ -130,7 +130,7 @@ def test_odlaczenie_w_panelu_dziala_od_razu(client, konto):
     strona = client.get("/konto").text
     assert "Pixel 8" in strona
     client.post(f"/konto/urzadzenia/{urzadzenie}/odlacz", data={"csrf_token": _extract_csrf(strona)})
-    # Wydany juz token przestaje dzialac, a nowego sie nie dostanie.
+    # Wydany już token przestaje działać, a nowego się nie dostanie.
     assert client.get("/api/v1/mobile/me", headers=_naglowek(token)).status_code == 401
     odp = _biometria(client, telefon, urzadzenie)
     assert odp.status_code == 401 and odp.headers["x-cmdb-biometria"] == "odlaczone"
@@ -154,7 +154,7 @@ def test_po_okresie_wymagane_pelne_logowanie(client, konto):
         db.commit()
     odp = _biometria(client, telefon, urzadzenie)
     assert odp.status_code == 401 and odp.headers["x-cmdb-biometria"] == "pelne_logowanie"
-    # Po pelnym logowaniu aplikacja rejestruje nowy klucz w miejsce starego.
+    # Po pełnym logowaniu aplikacja rejestruje nowy klucz w miejsce starego.
     dane = _zaloguj_haslem(client)
     nowy = Telefon()
     nowe = _wlacz(client, nowy, dane["access_token"], zastepuje=urzadzenie)

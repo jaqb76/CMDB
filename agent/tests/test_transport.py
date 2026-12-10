@@ -1,4 +1,4 @@
-"""Warstwa transportowa: polityka bezpieczenstwa, ponawianie, kompresja."""
+"""Warstwa transportowa: polityka bezpieczeństwa, ponawianie, kompresja."""
 from __future__ import annotations
 
 import gzip
@@ -38,14 +38,14 @@ def test_backoff_grows_and_is_jittered():
     first = client._backoff(1, None)
     later = client._backoff(4, None)
     assert first < later
-    # Rozproszenie chroni przed powrotem calej floty w tej samej sekundzie.
+    # Rozproszenie chroni przed powrotem całej floty w tej samej sekundzie.
     assert len({round(client._backoff(3, None), 4) for _ in range(5)}) > 1
 
 
 def test_retry_after_header_wins_over_backoff():
     client = CmdbClient("https://cmdb.firma.pl")
     assert client._backoff(1, 42.0) == 42.0
-    # ...ale nie pozwalamy serwerowi uspic agenta na dowolnie dlugo.
+    # ...ale nie pozwalamy serwerowi uśpić agenta na dowolnie długo.
     assert client._backoff(1, 100000.0) == 900.0
 
 
@@ -68,7 +68,7 @@ def test_extract_detail_falls_back_to_body():
 
 
 def test_large_payload_is_compressed(monkeypatch):
-    """Raport z tysiacami pakietow jedzie gzipem - inaczej marnujemy lacze."""
+    """Raport z tysiącami pakietów jedzie gzipem - inaczej marnujemy łącze."""
     client = CmdbClient("https://cmdb.firma.pl")
     captured = {}
 
@@ -108,7 +108,7 @@ def test_token_travels_in_header_only(monkeypatch):
 
 
 def test_client_errors_are_not_retried(monkeypatch):
-    """401 nie naprawi sie przez ponowienie - nie ma sensu meczyc serwera."""
+    """401 nie naprawi się przez ponowienie - nie ma sensu męczyć serwera."""
     client = CmdbClient("https://cmdb.firma.pl", max_retries=4)
     calls = {"n": 0}
 

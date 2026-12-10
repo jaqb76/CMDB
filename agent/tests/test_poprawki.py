@@ -1,9 +1,9 @@
-"""Wykrywanie brakujacych aktualizacji.
+"""Wykrywanie brakujących aktualizacji.
 
-Najwazniejsze rozroznienie w tym module: pusta lista brakow znaczy
-"sprawdzilismy i nic nie brakuje", a stan "nieznany" - "sprawdzic sie nie
-udalo". W narzedziu do oceny bezpieczenstwa zlanie ich w jedno uspokajaloby
-zamiast ostrzegac, wiec pilnuje tego kilka testow.
+Najważniejsze rozróżnienie w tym module: pusta lista braków znaczy
+"sprawdziliśmy i nic nie brakuje", a stan "nieznany" - "sprawdzić się nie
+udało". W narzędziu do oceny bezpieczeństwa zlanie ich w jedno uspokajałoby
+zamiast ostrzegać, więc pilnuje tego kilka testów.
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import pytest
 
 from cmdb_agent.collectors import poprawki
 
-# Prawdziwe wyjscie "apt-get -s dist-upgrade" z Ubuntu 22.04.
+# Prawdziwe wyjście "apt-get -s dist-upgrade" z Ubuntu 22.04.
 APT_WYJSCIE = """NOTE: This is only a simulation!
       apt-get needs root privileges for real execution.
 Reading package lists...
@@ -48,7 +48,7 @@ def test_apt_rozpoznaje_poprawki_bezpieczenstwa():
     braki = {b["id"]: b["security"] for b in poprawki.parsuj_apt(APT_WYJSCIE)}
     assert braki["libssl3"] is True
     assert braki["openssh-server"] is True
-    assert braki["vim-common"] is False, "jammy-updates to nie kieszen bezpieczeństwa"
+    assert braki["vim-common"] is False, "jammy-updates to nie kieszeń bezpieczeństwa"
 
 
 def test_apt_podaje_wersje_obecna_i_nowa():
@@ -59,8 +59,8 @@ def test_apt_podaje_wersje_obecna_i_nowa():
 
 
 def test_apt_pomija_linie_conf():
-    """Linie "Conf" opisuja te same pakiety - bez pominiecia kazdy brak
-    liczylby sie dwa razy."""
+    """Linie "Conf" opisują te same pakiety - bez pominięcia każdy brak
+    liczyłby się dwa razy."""
     assert len(poprawki.parsuj_apt(APT_WYJSCIE)) == 3
 
 
@@ -77,7 +77,7 @@ def test_dnf_znajduje_braki_bez_naglowkow():
 
 
 def test_dnf_oznacza_bezpieczenstwo_z_osobnej_listy():
-    """dnf podaje poprawki bezpieczenstwa osobnym wywolaniem --security."""
+    """dnf podaje poprawki bezpieczeństwa osobnym wywołaniem --security."""
     braki = {b["id"]: b["security"] for b in poprawki.parsuj_dnf(DNF_WYJSCIE, {"openssl-libs"})}
     assert braki["openssl-libs"] is True
     assert braki["tzdata"] is False
@@ -87,16 +87,16 @@ def test_dnf_odcina_architekture_od_nazwy():
     assert poprawki.parsuj_dnf(DNF_WYJSCIE)[0]["id"] == "kernel"
 
 
-# --- postac wyniku ----------------------------------------------------------
+# --- postać wyniku ----------------------------------------------------------
 
 def test_brak_brakow_to_co_innego_niz_brak_wiedzy():
-    """Sedno calego modulu."""
+    """Sedno całego modułu."""
     sprawdzone = poprawki.wynik("apt", poprawki.STATUS_OK, entries=[])
     nieznane = poprawki.wynik("apt", poprawki.STATUS_NIEZNANY, "apt-get nie odpowiedział")
 
     assert sprawdzone["count"] == 0
     assert sprawdzone["security_count"] == 0
-    assert nieznane["count"] is None, "nie wiemy - nie wolno pokazac zera"
+    assert nieznane["count"] is None, "nie wiemy - nie wolno pokazać zera"
     assert nieznane["security_count"] is None
     assert nieznane["detail"]
 
@@ -123,10 +123,10 @@ def test_wiek_indeksu_liczony_w_godzinach(tmp_path):
     assert wiek == pytest.approx(2.0, abs=0.1)
 
 
-# --- dobor narzedzia --------------------------------------------------------
+# --- dobór narzędzia --------------------------------------------------------
 
 def test_bez_znanego_menedzera_stan_jest_nieznany(monkeypatch):
-    """Windows albo nietypowa dystrybucja. Nie wolno raportowac "0 brakow"."""
+    """Windows albo nietypowa dystrybucja. Nie wolno raportować "0 braków"."""
     monkeypatch.setattr(poprawki.shutil, "which", lambda _: None)
     w = poprawki.braki_linux()
     assert w["status"] == poprawki.STATUS_NIEZNANY
@@ -135,8 +135,8 @@ def test_bez_znanego_menedzera_stan_jest_nieznany(monkeypatch):
 
 
 def test_apt_nie_odswieza_indeksu(monkeypatch):
-    """apt update pobiera dane z sieci, bierze blokade i zmienia stan maszyny.
-    Agent ma maszyne inwentaryzowac, a nie modyfikowac."""
+    """apt update pobiera dane z sieci, bierze blokadę i zmienia stan maszyny.
+    Agent ma maszynę inwentaryzować, a nie modyfikować."""
     wywolania = []
 
     def podstawiony(polecenie, timeout=0):
@@ -150,8 +150,8 @@ def test_apt_nie_odswieza_indeksu(monkeypatch):
 
     assert len(wywolania) == 1
     polecenie = wywolania[0]
-    assert "update" not in polecenie, f"agent nie może odswiezac indeksu: {polecenie}"
-    assert "-s" in polecenie, "brak symulacji - to by faktycznie instalowalo"
+    assert "update" not in polecenie, f"agent nie może odświeżać indeksu: {polecenie}"
+    assert "-s" in polecenie, "brak symulacji - to by faktycznie instalowało"
     assert "Debug::NoLocking=1" in polecenie
 
 
@@ -169,7 +169,7 @@ def test_apt_zwraca_stan_nieznany_gdy_polecenie_padnie(monkeypatch):
 
 
 def test_dnf_kod_100_znaczy_sa_aktualizacje(monkeypatch):
-    """dnf check-update zwraca 100, gdy cos jest do zainstalowania - to nie blad."""
+    """dnf check-update zwraca 100, gdy coś jest do zainstalowania - to nie błąd."""
     def podstawiony(polecenie, timeout=0):
         if "--security" in polecenie:
             return "openssl-libs.x86_64 1:3.0.7-24.el9 baseos\n", 100
@@ -194,8 +194,8 @@ def test_dnf_kod_zero_znaczy_maszyna_aktualna(monkeypatch):
 
 
 def test_dnf_nie_siega_do_sieci(monkeypatch):
-    """-C korzysta wylacznie z cache. Bez tego kazdy raport ciagnalby
-    metadane repozytoriow."""
+    """-C korzysta wyłącznie z cache. Bez tego każdy raport ciągnąłby
+    metadane repozytoriów."""
     wywolania = []
     monkeypatch.setattr(poprawki.shutil, "which", lambda nazwa: f"/usr/bin/{nazwa}")
     monkeypatch.setattr(
@@ -207,7 +207,7 @@ def test_dnf_nie_siega_do_sieci(monkeypatch):
     assert all("-C" in polecenie for polecenie in wywolania)
 
 
-# --- wlasny indeks agenta ----------------------------------------------------
+# --- własny indeks agenta ----------------------------------------------------
 
 def _apt_podstawiony(wywolania, kod_update=0):
     def podstawiony(polecenie, timeout=0):
@@ -219,8 +219,8 @@ def _apt_podstawiony(wywolania, kod_update=0):
 
 
 def test_apt_odswieza_wlasny_indeks_a_nie_systemowy(monkeypatch, tmp_path):
-    """Na maszynach bez "apt update" systemowy indeks ma miesiace. Agent
-    pobiera wlasny - do swojego katalogu, bez ruszania /var/lib/apt/lists."""
+    """Na maszynach bez "apt update" systemowy indeks ma miesiące. Agent
+    pobiera własny - do swojego katalogu, bez ruszania /var/lib/apt/lists."""
     wywolania = []
     monkeypatch.setattr(poprawki.shutil, "which", lambda nazwa: "/usr/bin/apt-get")
     monkeypatch.setattr(poprawki, "_uruchom", _apt_podstawiony(wywolania))
@@ -236,7 +236,7 @@ def test_apt_odswieza_wlasny_indeks_a_nie_systemowy(monkeypatch, tmp_path):
     assert "-s" in symulacja and konfiguracja in symulacja
     tresc = (tmp_path / "apt.conf").read_text()
     assert f'Dir::State::Lists "{tmp_path / "lists"}/"' in tresc
-    # Skrypty po "apt update" pisza do systemu - maja byc wylaczone.
+    # Skrypty po "apt update" piszą do systemu - mają być wyłączone.
     assert "#clear APT::Update::Post-Invoke-Success;" in tresc
     assert 'Dir::Cache::pkgcache "";' in tresc
 
@@ -260,12 +260,12 @@ def test_apt_nieudane_odswiezenie_wraca_do_indeksu_systemowego(monkeypatch, tmp_
 
     w = poprawki.braki_apt(katalog=tmp_path)
 
-    assert w["status"] == poprawki.STATUS_OK, "lista brakow z indeksu systemowego zostaje"
+    assert w["status"] == poprawki.STATUS_OK, "lista braków z indeksu systemowego zostaje"
     assert w["index_refresh"]["status"] == "blad"
     assert "nie można pobrać" in w["index_refresh"]["detail"]
     assert "-c" not in wywolania[-1], "bez udanego pobrania czytamy indeks systemowy"
 
-    # Kolejny raport nie ponawia od razu - niedostepne lustro to minuty czekania.
+    # Kolejny raport nie ponawia od razu - niedostępne lustro to minuty czekania.
     wywolania.clear()
     w = poprawki.braki_apt(katalog=tmp_path)
     assert all("update" not in p for p in wywolania)

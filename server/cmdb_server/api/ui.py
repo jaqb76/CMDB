@@ -1,9 +1,9 @@
-"""Panel WWW: logowanie, lista maszyn, szczegoly, opiekunowie, tokeny.
+"""Panel WWW: logowanie, lista maszyn, szczegóły, opiekunowie, tokeny.
 
 Widoki renderowane po stronie serwera (Jinja2) - bez SPA i bez publicznego
-API przegladarkowego, dzieki czemu powierzchnia ataku jest minimalna.
-Kazde zapytanie o dane przechodzi przez services.scoping - nie ma sciezki,
-ktora czytalaby maszyny bez filtra tenant_id.
+API przeglądarkowego, dzięki czemu powierzchnia ataku jest minimalna.
+Każde zapytanie o dane przechodzi przez services.scoping - nie ma ścieżki,
+która czytałaby maszyny bez filtra tenant_id.
 """
 from __future__ import annotations
 
@@ -94,25 +94,25 @@ TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 _ODCISKI: dict[str, tuple[tuple[int, int], str]] = {}
-# ChainableUndefined: brak sekcji w raporcie (np. maszyna jeszcze nie raportowala)
-# nie moze wywalac calego widoku - '{{ a.b.c }}' renderuje sie pusto zamiast rzucac.
+# ChainableUndefined: brak sekcji w raporcie (np. maszyna jeszcze nie raportowała)
+# nie może wywalać całego widoku - '{{ a.b.c }}' renderuje się pusto zamiast rzucać.
 templates.env.undefined = ChainableUndefined
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["ui"])
 
 
-# --- filtry szablonow -------------------------------------------------------
+# --- filtry szablonów -------------------------------------------------------
 
 def _missing(value) -> bool:
     return value is None or isinstance(value, Undefined)
 
 
 def _na_date(value):
-    """Daty z raportow agenta sa w JSON-ie napisami ISO, a nie datami.
+    """Daty z raportów agenta są w JSON-ie napisami ISO, a nie datami.
 
-    Filtry dostawaly wiec raz obiekt daty (kolumny bazy), a raz napis
-    (tresc raportu) - i na napisie wywracaly sie bledem o brakujacym
-    tzinfo. Rozpoznajemy oba przypadki tutaj, zamiast w kazdym szablonie.
+    Filtry dostawały więc raz obiekt daty (kolumny bazy), a raz napis
+    (treść raportu) - i na napisie wywracały się błędem o brakującym
+    tzinfo. Rozpoznajemy oba przypadki tutaj, zamiast w każdym szablonie.
     """
     if isinstance(value, str):
         try:
@@ -123,16 +123,16 @@ def _na_date(value):
 
 
 def _fmt_dt(value):
-    """Chwila jako element <time> - przegladarka przelicza ja na strefe czytajacego.
+    """Chwila jako element <time> - przeglądarka przelicza ją na strefę czytającego.
 
-    Serwer liczy wszystko w UTC i tak to zapisuje, bo strefa serwera nie moze
-    wplywac na dane. Ale czlowiek oglada raport w swojej strefie i "16:25 UTC"
-    zmusza go do liczenia w pamieci - a przy sprawdzaniu, czy agent zglosil sie
-    po ostatniej zmianie, latwo sie wtedy pomylic o dwie godziny.
+    Serwer liczy wszystko w UTC i tak to zapisuje, bo strefa serwera nie może
+    wpływać na dane. Ale człowiek ogląda raport w swojej strefie i "16:25 UTC"
+    zmusza go do liczenia w pamięci - a przy sprawdzaniu, czy agent zgłosił się
+    po ostatniej zmianie, łatwo się wtedy pomylić o dwie godziny.
 
-    W atrybucie datetime zostaje zapis UTC z oznaczeniem strefy, wiec jest
-    jednoznaczny; app.js podmienia sama tresc. Bez JavaScriptu widac nadal
-    poprawna godzine UTC - gorzej, ale nie blednie.
+    W atrybucie datetime zostaje zapis UTC z oznaczeniem strefy, więc jest
+    jednoznaczny; app.js podmienia sama treść. Bez JavaScriptu widać nadal
+    poprawną godzinę UTC - gorzej, ale nie blednie.
     """
     if _missing(value):
         return "-"
@@ -182,24 +182,24 @@ def _pretty_json(value) -> str:
 
 
 def _odcisk(nazwa: str) -> str:
-    """Adres pliku statycznego ze znacznikiem jego tresci.
+    """Adres pliku statycznego ze znacznikiem jego treści.
 
-    Bez tego przegladarka trzyma poprzedni arkusz stylow tak dlugo, jak uzna
-    za stosowne - poprawka wygladu byla wdrozona na serwerze, a uzytkownik
-    dalej ogladal stary uklad i nie mial powodu podejrzewac pamieci
-    podrecznej. Znacznik zmienia sie razem z plikiem, wiec nowa wersja jest
-    dla przegladarki innym adresem i pobiera ja natychmiast.
+    Bez tego przeglądarka trzyma poprzedni arkusz stylów tak długo, jak uzna
+    za stosowne - poprawka wyglądu była wdrożona na serwerze, a użytkownik
+    dalej oglądał stary układ i nie miał powodu podejrzewać pamięci
+    podręcznej. Znacznik zmienia się razem z plikiem, więc nowa wersja jest
+    dla przeglądarki innym adresem i pobiera ją natychmiast.
 
-    Skrot liczymy raz na wersje pliku. Kluczem pamieci jest czas modyfikacji
-    i rozmiar, wiec podmiana arkusza albo skryptu jest widoczna bez restartu
-    procesu - inaczej poprawka wygladu wygladala na nieskuteczna, bo adres
-    z ?v= sie nie zmienial i przegladarka podawala plik ze swojej pamieci.
+    Skrót liczymy raz na wersje pliku. Kluczem pamięci jest czas modyfikacji
+    i rozmiar, więc podmiana arkusza albo skryptu jest widoczna bez restartu
+    procesu - inaczej poprawka wyglądu wyglądała na nieskuteczna, bo adres
+    z ?v= się nie zmieniał i przeglądarka podawała plik ze swojej pamięci.
     """
     plik = STATIC_DIR / nazwa
     try:
         stan = plik.stat()
     except OSError:
-        # Brak pliku nie jest powodem, zeby strona sie nie otworzyla.
+        # Brak pliku nie jest powodem, żeby strona się nie otworzyła.
         return f"/static/{nazwa}"
     wersja = (stan.st_mtime_ns, stan.st_size)
     zapamietane = _ODCISKI.get(nazwa)
@@ -214,14 +214,14 @@ def _odcisk(nazwa: str) -> str:
 
 
 templates.env.globals["zasob"] = _odcisk
-# Platformy wirtualizacji (nazwa, producent, narzedzia goscia...) - szablony
-# biora opis stad, zamiast wyliczac dostawcow w kazdym miejscu.
+# Platformy wirtualizacji (nazwa, producent, narzędzia gościa...) - szablony
+# biorą opis stąd, zamiast wyliczać dostawców w każdym miejscu.
 templates.env.globals["platformy"] = nutanix.DOSTAWCY
 
-# Oznaczenie instancji jako GLOBAL, a nie wartosc doklejana przy kazdym
-# renderowaniu: musi byc na kazdej stronie, takze na logowaniu i w pomocy,
-# ktore maja wlasne, osobne wywolania. Jedna zapomniana strona to dokladnie
-# ta strona, na ktorej ktos pomyli instancje.
+# Oznaczenie instancji jako GLOBAL, a nie wartość doklejana przy każdym
+# renderowaniu: musi być na każdej stronie, także na logowaniu i w pomocy,
+# które mają własne, osobne wywołania. Jedna zapomniana strona to dokładnie
+# ta strona, na której ktoś pomyli instancje.
 templates.env.globals["instancja"] = get_settings().etykieta_instancji
 templates.env.globals["instancja_barwa"] = get_settings().instancja_barwa
 
@@ -233,7 +233,7 @@ templates.env.filters["zmiany"] = changes.odmiana_zmian
 
 
 def _fmt_czas(minuty) -> str:
-    """Minuty jako "1 h 35 min" - ta sama postac w panelu i w eksporcie."""
+    """Minuty jako "1 h 35 min" - ta sama postać w panelu i w eksporcie."""
     from ..services.helpdesk import formatuj_czas
 
     if _missing(minuty):
@@ -254,13 +254,13 @@ def resolve_tenant(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> TenantContext:
-    """Ktora firme oglada to konto w tym zapytaniu.
+    """Którą firmę ogląda to konto w tym zapytaniu.
 
-    Superadmin i audytor globalny przelaczaja sie parametrem ?tenant=<slug>
-    (zapamietanym w ciasteczku). Technik helpdesku tak samo, ale wylacznie
-    miedzy firmami, ktore dostal. Zwykly uzytkownik ma swoja firme na sztywno.
+    Superadmin i audytor globalny przełączają się parametrem ?tenant=<slug>
+    (zapamiętanym w ciasteczku). Technik helpdesku tak samo, ale wyłącznie
+    między firmami, które dostał. Zwykły użytkownik ma swoją firmę na sztywno.
     Audytor dostaje kontekst bez prawa zapisu - decyduje o tym
-    tenant_context_for, wiec nie da sie tego tu przeoczyc."""
+    tenant_context_for, więc nie da się tego tu przeoczyć."""
     if widzi_wszystkie_firmy(user):
         slug = request.query_params.get("tenant") or request.cookies.get("cmdb_tenant")
         tenant = None
@@ -274,10 +274,10 @@ def resolve_tenant(
             raise HTTPException(status_code=404, detail="brak zdefiniowanych firm")
         return tenant_context_for(user, tenant)
 
-    # Technik helpdesku nie nalezy do zadnej firmy, a obsluguje kilka - wybiera
-    # miedzy nimi tak samo jak superadmin, tyle ze lista konczy sie na tych,
-    # ktore dostal. Poza ta liste nie da sie wyjsc parametrem w adresie:
-    # nieznany slug nie jest bledem, tylko wraca do pierwszej dozwolonej firmy.
+    # Technik helpdesku nie należy do żadnej firmy, a obsługuje kilka - wybiera
+    # między nimi tak samo jak superadmin, tyle że lista kończy się na tych,
+    # które dostał. Poza tą listę nie da się wyjść parametrem w adresie:
+    # nieznany slug nie jest błędem, tylko wraca do pierwszej dozwolonej firmy.
     firmy = firmy_konta(db, user)
     if not firmy:
         if user.tenant_id:
@@ -293,18 +293,18 @@ def resolve_tenant(
 
 
 def helpdesk_czeka(db: Session, user: PortalUser) -> int:
-    """Liczba zgloszen czekajacych na odpowiedz tego konta.
+    """Liczba zgłoszeń czekających na odpowiedź tego konta.
 
-    Technik liczy swoje firmy, superadmin wszystkie obslugiwane. Blad tutaj
-    nie moze przewrocic strony: znacznik na belce jest dodatkiem, a nie
-    trescia, dla ktorej ktos wszedl.
+    Technik liczy swoje firmy, superadmin wszystkie obsługiwane. Błąd tutaj
+    nie może przewrócić strony: znacznik na belce jest dodatkiem, a nie
+    treścią, dla której ktoś wszedł.
     """
     from ..services import helpdesk
 
     try:
         return helpdesk.ile_czeka(db, helpdesk.firmy_technika(db, user))
     except SQLAlchemyError:
-        log.warning("nie policzylem czekajacych zgloszen", exc_info=True)
+        log.warning("nie policzyłem czekających zgłoszeń", exc_info=True)
         return 0
 
 
@@ -317,8 +317,8 @@ def render(
     **extra,
 ) -> HTMLResponse:
     settings = get_settings()
-    # Lista do przelacznika firm w pasku. Dla konta z jedna firma zostaje
-    # pusta - nie ma miedzy czym wybierac.
+    # Lista do przełącznika firm w pasku. Dla konta z jedną firmą zostaje
+    # pusta - nie ma między czym wybierać.
     tenants = firmy_konta(db, user)
     if len(tenants) < 2:
         tenants = []
@@ -328,23 +328,23 @@ def render(
         "user": user,
         "ctx": ctx,
         "motyw": motyw_z_ciasteczka(request),
-        # Stopka na kazdej stronie: pytanie "na czym pracujemy" pada przy
-        # kazdym zgloszeniu, a strona przed wdrozeniem i po nim wyglada
+        # Stopka na każdej stronie: pytanie "na czym pracujemy" pada przy
+        # każdym zgłoszeniu, a strona przed wdrożeniem i po nim wygląda
         # tak samo.
         "wersja_portalu": wersja.opis(),
         "csrf_token": issue_csrf_token(user.id),
         "all_tenants": tenants,
-        # Menu helpdesku widzi tylko ten, kto obsluguje zgloszenia - pozycja,
-        # ktora kazdemu innemu odpowiada odmowa, jest gorsza niz jej brak.
+        # Menu helpdesku widzi tylko ten, kto obsługuje zgłoszenia - pozycja,
+        # która każdemu innemu odpowiada odmowa, jest gorsza niż jej brak.
         "helpdesk_widoczny": widzi_helpdesk,
-        # Ile spraw czeka na NASZA odpowiedz. Liczba jest tu, a nie tylko na
-        # ekranie zgloszen, bo technik siedzi caly dzien na innych stronach -
-        # a wiadomosc od klienta nie przychodzi wtedy, gdy na nia patrzy.
+        # Ile spraw czeka na NASZA odpowiedź. Liczba jest tu, a nie tylko na
+        # ekranie zgłoszeń, bo technik siedzi cały dzień na innych stronach -
+        # a wiadomość od klienta nie przychodzi wtedy, gdy na nią patrzy.
         "czeka_w_helpdesku": (
             helpdesk_czeka(db, user) if widzi_helpdesk else 0
         ),
-        # Prog braku kontaktu moze byc ustawiony per firma - szablony maja
-        # pokazywac te wartosc, ktora faktycznie obowiazuje.
+        # Próg braku kontaktu może być ustawiony per firma - szablony mają
+        # pokazywać te wartość, która faktycznie obowiązuje.
         "stale_after_hours": ustawienia.prog_bez_kontaktu(
             db.get(Tenant, ctx.tenant_id) if ctx else None
         ),
@@ -359,28 +359,28 @@ def pomoc(request: Request, user: PortalUser = Depends(require_user)) -> Respons
     return templates.TemplateResponse(request, "pomoc.html", {"user": user})
 
 
-# Minimalna dlugosc hasla panelu. Ta sama wartosc obowiazuje przy zakladaniu
-# konta w administracji (api/admin.py importuje ja stad), zeby nie dalo sie
-# ustawic hasla slabszego niz przy zalozeniu konta.
+# Minimalna długość hasła panelu. Ta sama wartość obowiązuje przy zakładaniu
+# konta w administracji (api/admin.py importuje ją stąd), żeby nie dało się
+# ustawić hasła słabszego niż przy założeniu konta.
 MIN_DLUGOSC_HASLA = 12
 
-# Dozwolone wartosci ciasteczka motywu. Pusta - motyw z ustawien systemu.
+# Dozwolone wartości ciasteczka motywu. Pusta - motyw z ustawień systemu.
 MOTYWY = {"jasny", "ciemny"}
 
 
 def motyw_z_ciasteczka(request: Request) -> str:
     """Wybrany motyw, wstawiany do atrybutu data-theme.
 
-    Renderuje go serwer, a nie JavaScript: inaczej przy kazdym wejsciu
-    mignelaby wersja jasna, zanim skrypt zdazy ustawic atrybut. Wartosc
-    trafia wprost do HTML, wiec przepuszczamy wylacznie znane nazwy.
+    Renderuje go serwer, a nie JavaScript: inaczej przy każdym wejściu
+    mignęłaby wersja jasna, zanim skrypt zdąży ustawić atrybut. Wartość
+    trafia wprost do HTML, więc przepuszczamy wyłącznie znane nazwy.
     """
     wybrany = (request.cookies.get("cmdb_motyw") or "").strip().lower()
     return wybrany if wybrany in MOTYWY else ""
 
 
 def _wpis_id(wpis) -> str | None:
-    """Identyfikator wpisu slownika albo None - formularze podaja nazwy."""
+    """Identyfikator wpisu słownika albo None - formularze podają nazwy."""
     return wpis.id if wpis is not None else None
 
 
@@ -406,10 +406,10 @@ def login_form(request: Request, user: PortalUser | None = Depends(current_user)
 
 @router.get("/login/sposob")
 def login_sposob(login: str = Query("", max_length=320), db: Session = Depends(get_db)) -> dict:
-    """Jak zostanie sprawdzone haslo dla tego loginu - do podpowiedzi w formularzu.
+    """Jak zostanie sprawdzone hasło dla tego loginu - do podpowiedzi w formularzu.
 
-    Odpowiedz zalezy wylacznie od domeny, nie od tego, czy konto istnieje,
-    wiec nie da sie nia sprawdzac, kto ma konto.
+    Odpowiedź zależy wyłącznie od domeny, nie od tego, czy konto istnieje,
+    więc nie da się nią sprawdzać, kto ma konto.
     """
     return tozsamosc.sposob_logowania(db, login)
 
@@ -435,8 +435,8 @@ def login_submit(
 
     do_kiedy = logowanie.zablokowane_do(db, email, ip)
     if do_kiedy is not None:
-        # Nie sprawdzamy nawet hasla: inaczej blokada mowilaby, ktore haslo
-        # jest poprawne, roznym czasem odpowiedzi.
+        # Nie sprawdzamy nawet hasła: inaczej blokada mówiłaby, które hasło
+        # jest poprawne, różnym czasem odpowiedzi.
         audit(db, None, action="login.blocked", target=email, ip=ip, actor=email)
         db.commit()
         return odmow(
@@ -448,8 +448,8 @@ def login_submit(
     wynik = tozsamosc.uwierzytelnij(db, email, password)
     user = wynik.user
     if user is None and wynik.powod in ("katalog", "brak_dostepu", "lokalne_wylaczone"):
-        # Awaria katalogu albo brak grupy to nie jest zgadywanie hasla -
-        # nie liczymy tego do blokady, ale zostawiamy slad w audycie.
+        # Awaria katalogu albo brak grupy to nie jest zgadywanie hasła -
+        # nie liczymy tego do blokady, ale zostawiamy ślad w audycie.
         audit(db, None, action=f"login.odmowa.{wynik.powod}", target=email, ip=ip, actor=email)
         db.commit()
         return odmow(tozsamosc.KOMUNIKATY[wynik.powod],
@@ -467,8 +467,8 @@ def login_submit(
                 f"{zalozona.strftime('%Y-%m-%d %H:%M')} UTC.",
                 status.HTTP_429_TOO_MANY_REQUESTS,
             )
-        # Komunikat jest ten sam dla zlego adresu i zlego hasla - inaczej
-        # dalby sie uzyc do sprawdzania, ktore konta istnieja.
+        # Komunikat jest ten sam dla złego adresu i złego hasła - inaczej
+        # dałby się użyć do sprawdzania, które konta istnieją.
         return odmow(tozsamosc.KOMUNIKATY["haslo"])
 
     logowanie.wyczysc(db, email, ip)
@@ -531,13 +531,13 @@ def switch_tenant(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    # Wybor jest ograniczony ta sama lista, ktorej uzywa resolve_tenant -
-    # inaczej ciasteczko ustawione tu otwieraloby firme, ktorej zapytania
-    # i tak nie pokaza, a uzytkownik widzialby pusty panel zamiast odmowy.
+    # Wybór jest ograniczony ta sama lista, której używa resolve_tenant -
+    # inaczej ciasteczko ustawione tu otwierałoby firmę, której zapytania
+    # i tak nie pokażą, a użytkownik widziałby pusty panel zamiast odmowy.
     tenant = next((t for t in firmy_konta(db, user) if t.slug == slug), None)
     if tenant is None:
         raise HTTPException(status_code=403, detail="to konto nie ma dostępu do tej firmy")
-    # Dalej wylacznie na karte maszyny - dowolny adres zrobilby z tej trasy
+    # Dalej wyłącznie na kartę maszyny - dowolny adres zrobiłby z tej trasy
     # otwarte przekierowanie.
     cel = dalej if _KARTA_MASZYNY.match(dalej) else "/"
     response = RedirectResponse(cel, status_code=status.HTTP_303_SEE_OTHER)
@@ -565,22 +565,22 @@ def dashboard(
 
     total = ile()
     z_agentem = ile(Asset.zrodlo == ZRODLO_AGENT)
-    # Wpisy reczne nie maja agenta - do liczby "bez kontaktu" nie wchodza.
+    # Wpisy ręczne nie mają agenta - do liczby "bez kontaktu" nie wchodzą.
     stale = ile(Asset.zrodlo == ZRODLO_AGENT, Asset.last_seen < stale_before)
     unassigned = ile(Asset.owner_id.is_(None))
-    # Przyrost z ostatniego tygodnia: czy ewidencja rosnie, czy stoi.
+    # Przyrost z ostatniego tygodnia: czy ewidencja rośnie, czy stoi.
     nowe = ile(Asset.first_seen >= tydzien_temu)
     nowe_z_agentem = ile(Asset.zrodlo == ZRODLO_AGENT, Asset.first_seen >= tydzien_temu)
 
-    # Systemy operacyjne opisuja wylacznie sprzet z agentem. Monitor albo
-    # przelacznik nie ma systemu i nie powinien powiekszac slupka "nieznany".
+    # Systemy operacyjne opisują wyłącznie sprzęt z agentem. Monitor albo
+    # przełącznik nie ma systemu i nie powinien powiększać słupka "nieznany".
     by_os = db.execute(
         select(Asset.os_family, func.count(Asset.id))
         .where(Asset.tenant_id == ctx.tenant_id, Asset.zrodlo == ZRODLO_AGENT)
         .group_by(Asset.os_family)
     ).all()
-    # Podzial na rodzaje odpowiada na pytanie "co my w ogole mamy" - przy
-    # monitorach i sprzecie sieciowym sama liczba wpisow niczego nie mowi.
+    # Podział na rodzaje odpowiada na pytanie "co my w ogóle mamy" - przy
+    # monitorach i sprzęcie sieciowym sama liczba wpisów niczego nie mówi.
     by_typ = db.execute(
         select(Asset.typ, func.count(Asset.id))
         .where(Asset.tenant_id == ctx.tenant_id)
@@ -589,11 +589,11 @@ def dashboard(
     ).all()
     typy = rodzaje.etykiety(db, ctx)
 
-    # Zamiast przegladu wszystkich zasobow - maszyny, od ktorych trzeba
-    # zaczac: najwiecej podatnosci z gotowa poprawka.
+    # Zamiast przeglądu wszystkich zasobów - maszyny, od których trzeba
+    # zacząć: najwięcej podatności z gotową poprawką.
     podatne = pulpit.najbardziej_podatne(db, ctx.tenant_id, odswiez=odswiez)
 
-    # Klasyczny pulpit wciaz pokazuje osobno zgloszenia agentow i wpisy reczne.
+    # Klasyczny pulpit wciąż pokazuje osobno zgłoszenia agentów i wpisy ręczne.
     recent = db.execute(
         scoping.assets_query(ctx)
         .where(Asset.zrodlo == ZRODLO_AGENT)
@@ -636,9 +636,9 @@ def dashboard(
         reczne=reczne,
         changed=changed,
         teraz=utcnow(),
-        # Monitorowane uslugi trafiaja na pulpit, bo awaria uslugi jest
-        # jedyna rzecza w tym panelu, ktora wymaga reakcji TERAZ - reszta
-        # opisuje stan, ktory zaczekaja do jutra.
+        # Monitorowane usługi trafiają na pulpit, bo awaria usługi jest
+        # jedyną rzeczą w tym panelu, która wymaga reakcji TERAZ - reszta
+        # opisuje stan, który zaczekają do jutra.
         uslugi=monitoring.podsumowanie(db, ctx.tenant_id),
     )
 
@@ -683,12 +683,12 @@ def asset_list(
     if zrodlo in (ZRODLO_AGENT, ZRODLO_RECZNE):
         stmt = stmt.where(Asset.zrodlo == zrodlo)
     elif zrodlo == "bez_agenta":
-        # Wszystko, co nie ma agenta: wpisy reczne i maszyny z wirtualizacji.
+        # Wszystko, co nie ma agenta: wpisy ręczne i maszyny z wirtualizacji.
         stmt = stmt.where(Asset.zrodlo != ZRODLO_AGENT)
     if lokalizacja:
         stmt = stmt.where(Asset.lokalizacja_id == lokalizacja)
-    # "Ktory agent co robi" - odpowiedz bez osobnej strony w menu, ktora
-    # rosnie razem z liczba dodatkowych funkcjonalnosci.
+    # "Który agent co robi" - odpowiedź bez osobnej strony w menu, która
+    # rośnie razem z liczbą dodatkowych funkcjonalności.
     warunek_funkcji = funkcje_agenta.warunek_filtra(funkcja) if funkcja else None
     if warunek_funkcji is not None:
         stmt = stmt.where(warunek_funkcji)
@@ -696,18 +696,18 @@ def asset_list(
         stmt = stmt.where(Asset.owner_id.is_(None))
     elif owner:
         stmt = stmt.where(Asset.owner_id == owner)
-    # Sprzet wpisany recznie nie ma agenta i nigdy sie nie odezwie - pytanie
-    # o kontakt jest dla niego bez sensu, wiec nie trafia do zadnej z odpowiedzi.
+    # Sprzęt wpisany ręcznie nie ma agenta i nigdy się nie odezwie - pytanie
+    # o kontakt jest dla niego bez sensu, więc nie trafia do żadnej z odpowiedzi.
     if state == "stale":
         stmt = stmt.where(Asset.zrodlo == ZRODLO_AGENT, Asset.last_seen < granica)
     elif state == "online":
         stmt = stmt.where(Asset.zrodlo == ZRODLO_AGENT, Asset.last_seen >= granica)
     elif (warunek_vm := nutanix.warunek_stanu_vm(state)) is not None:
-        # Wlaczona/wylaczona wg platformy wirtualizacji - takze VM z agentem.
+        # Wlaczona/wylaczona wg platformy wirtualizacji - także VM z agentem.
         stmt = stmt.where(warunek_vm)
 
-    # Wycofane maszyny znikaja z domyslnej listy, ale zostaja w bazie razem
-    # z cala historia - pokazujemy je na zadanie.
+    # Wycofane maszyny znikają z domyślnej listy, ale zostają w bazie razem
+    # z całą historią - pokazujemy je na żądanie.
     if lifecycle == "wycofany":
         stmt = stmt.where(Asset.lifecycle == LIFECYCLE_WYCOFANY)
     elif lifecycle != "wszystkie":
@@ -737,10 +737,10 @@ def asset_list(
                  "typ": typ, "lokalizacja": lokalizacja, "zrodlo": zrodlo,
                  "funkcja": funkcja if warunek_funkcji is not None else ""},
         funkcje_katalog=funkcje_agenta.KATALOG,
-        # Ile artykulow bazy wiedzy dotyczy kazdej maszyny - jedno zapytanie
-        # dla calej listy, bez wzgledu na liczbe artykulow.
+        # Ile artykułów bazy wiedzy dotyczy każdej maszyny - jedno zapytanie
+        # dla całej listy, bez względu na liczbę artykułów.
         wiedza_liczniki=wiedza_dopasowanie.liczniki(db, ctx.tenant_id, [a.id for a in assets]),
-        # Stan i zasoby maszyn wirtualnych z odczytu platformy - tez jednym zapytaniem.
+        # Stan i zasoby maszyn wirtualnych z odczytu platformy - też jednym zapytaniem.
         wirtualne=nutanix.vm_zasobow(db, ctx.tenant_id, [a.id for a in assets]),
         liczba_wycofanych=db.execute(
             select(func.count(Asset.id)).where(
@@ -750,11 +750,11 @@ def asset_list(
     )
 
 
-# --- sprzet wpisywany recznie -----------------------------------------------
-# Trasa /assets/nowy musi byc zadeklarowana PRZED /assets/{asset_id}, bo
-# inaczej "nowy" zostaloby potraktowane jako identyfikator maszyny.
+# --- sprzęt wpisywany ręcznie -----------------------------------------------
+# Trasa /assets/nowy musi być zadeklarowana PRZED /assets/{asset_id}, bo
+# inaczej "nowy" zostałoby potraktowane jako identyfikator maszyny.
 
-# Nazwa pola w formularzu -> kolumna i maksymalna dlugosc.
+# Nazwa pola w formularzu -> kolumna i maksymalna długość.
 _POLA_RECZNE = {
     "nazwa": ("hostname", 255),
     "producent": ("manufacturer", 200),
@@ -766,11 +766,11 @@ _POLA_RECZNE = {
 
 
 def _dane_recznego_sprzetu(dane: dict) -> dict:
-    """Pola wspolne dla dodawania i edycji - jedno miejsce na obcinanie dlugosci.
+    """Pola wspólne dla dodawania i edycji - jedno miejsce na obcinanie długości.
 
-    Przepisujemy WYLACZNIE to, co formularz faktycznie przyslal. Wczesniej
-    brakujacy klucz dawal None, wiec usuniecie pola z jednego formularza
-    zerowalo wartosc ustawiona w innym - i to bez sladu, bo zapis konczyl sie
+    Przepisujemy WYŁĄCZNIE to, co formularz faktycznie przysłał. Wcześniej
+    brakujący klucz dawał None, więc usunięcie pola z jednego formularza
+    zerowało wartość ustawiona w innym - i to bez śladu, bo zapis kończył się
     powodzeniem.
     """
     wynik = {}
@@ -791,12 +791,12 @@ def formularz_nowego_sprzetu(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Sprzet, na ktorym agenta nie da sie zainstalowac.
+    """Sprzęt, na którym agenta nie da się zainstalować.
 
-    Drukarka, switch czy monitor nie zaraportuja sie same, a bez nich CMDB
-    opisuje tylko czesc tego, co firma ma na stanie. Wpis reczny jest ubozszy
-    (nie ma raportu, oprogramowania ani podatnosci), za to zna wszystko, co
-    wpisal czlowiek: gdzie stoi, kto go uzywa i skad pochodzi.
+    Drukarka, switch czy monitor nie zaraportują się same, a bez nich CMDB
+    opisuje tylko część tego, co firma ma na stanie. Wpis ręczny jest uboższy
+    (nie ma raportu, oprogramowania ani podatności), za to zna wszystko, co
+    wpisał człowiek: gdzie stoi, kto go używa i skąd pochodzi.
     """
     _require_write(ctx)
     wynik = render(
@@ -809,9 +809,9 @@ def formularz_nowego_sprzetu(
         typy=rodzaje.etykiety(db, ctx),
         podpowiedzi=slowniki.podpowiedzi(db, ctx),
         domyslny_typ="siec",
-        # Zestawy pol WSZYSTKICH rodzajow ida do strony naraz, zeby zmiana
-        # rodzaju przestawiala formularz od razu - bez przeladowania, ktore
-        # skasowaloby to, co czlowiek zdazyl juz wpisac.
+        # Zestawy pól WSZYSTKICH rodzajów idą do strony naraz, żeby zmiana
+        # rodzaju przestawiała formularz od razu - bez przeładowania, które
+        # skasowałoby to, co człowiek zdążył już wpisać.
         pola_rodzajow=json.dumps(
             {klucz: [p.model_dump(exclude_none=True)
                      for p in rodzaje.schemat_pol(db, ctx, klucz).pola]
@@ -819,7 +819,7 @@ def formularz_nowego_sprzetu(
             ensure_ascii=False),
         formaty=definicje_pol.FORMATY,
     )
-    db.commit()          # schematy rodzajow zalozone z wzorca przy pierwszym wejsciu
+    db.commit()          # schematy rodzajów założone z wzorca przy pierwszym wejściu
     return wynik
 
 
@@ -862,9 +862,9 @@ async def utworz_sprzet(
             raise HTTPException(status_code=400, detail="osoba spoza tej firmy")
         return znaleziona.id
 
-    # Wpis reczny tez potrzebuje machine_id - kolumna jest wymagana i unikalna
-    # w obrebie firmy. Przedrostek od razu mowi, ze to nie jest identyfikator
-    # odczytany z plyty glownej, tylko klucz nadany przez system.
+    # Wpis ręczny też potrzebuje machine_id - kolumna jest wymagana i unikalna
+    # w obrębie firmy. Przedrostek od razu mówi, że to nie jest identyfikator
+    # odczytany z płyty głównej, tylko klucz nadany przez system.
     try:
         lokalizacja = slowniki.wybierz(db, ctx, "lokalizacja", lokalizacja_id)
         dostawca = slowniki.wybierz(db, ctx, "dostawca", dostawca_id)
@@ -911,11 +911,11 @@ async def zapisz_dane_sprzetu(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Edycja danych sprzetu wpisanego recznie.
+    """Edycja danych sprzętu wpisanego ręcznie.
 
-    Dla maszyn z agentem tych pol nie ruszamy: przy najblizszym raporcie i tak
-    wrocilyby wartosci odczytane z maszyny, a rozjazd miedzy tym, co widac
-    w panelu, a tym co jest na sprzecie, jest gorszy niz brak edycji.
+    Dla maszyn z agentem tych pól nie ruszamy: przy najbliższym raporcie i tak
+    wróciłyby wartości odczytane z maszyny, a rozjazd między tym, co widać
+    w panelu, a tym co jest na sprzęcie, jest gorszy niż brak edycji.
     """
     verify_csrf(request, user, csrf_token)
     _require_write(ctx)
@@ -938,19 +938,19 @@ async def zapisz_dane_sprzetu(
     if not pola["hostname"]:
         raise HTTPException(status_code=400, detail="nazwa jest wymagana")
 
-    # Zmiana rodzaju UKRYWA pola poprzedniego, nie kasuje ich. Ostrzezenie
-    # musi powstac przed zapisem, bo potem nie da sie juz powiedziec, ile ich
-    # bylo - a bez tego zmiana rodzaju wyglada jak utrata danych.
+    # Zmiana rodzaju UKRYWA pola poprzedniego, nie kasuje ich. Ostrzeżenie
+    # musi powstać przed zapisem, bo potem nie da się już powiedzieć, ile ich
+    # było - a bez tego zmiana rodzaju wygląda jak utrata danych.
     ukryte = rodzaje.ukryte_przy_zmianie(db, ctx, sprzet, typ)
 
     for klucz, wartosc in pola.items():
         setattr(sprzet, klucz, wartosc)
 
-    # Zmiana rodzaju NIE rusza wartosci: ani nie zapisuje nowych, ani nie kasuje
-    # starych. Formularz zostal narysowany dla dotychczasowego rodzaju, wiec
-    # jego pola nie opisuja juz tego, czym sprzet ma byc - a pola nowego rodzaju
-    # jeszcze nie istnialy, gdy strona powstawala. Zapisujemy je dopiero przy
-    # nastepnej edycji, kiedy czlowiek widzi wlasciwy formularz.
+    # Zmiana rodzaju NIE rusza wartości: ani nie zapisuje nowych, ani nie kasuje
+    # starych. Formularz został narysowany dla dotychczasowego rodzaju, więc
+    # jego pola nie opisują już tego, czym sprzęt ma być - a pola nowego rodzaju
+    # jeszcze nie istniały, gdy strona powstawała. Zapisujemy je dopiero przy
+    # następnej edycji, kiedy człowiek widzi właściwy formularz.
     if typ != sprzet.typ:
         sprzet.typ = typ
     else:
@@ -985,11 +985,11 @@ def zapisz_uwagi(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Uwagi maja wlasna zakladke i wlasny zapis.
+    """Uwagi mają własną zakładkę i własny zapis.
 
-    Wczesniej to samo pole stalo w dwoch formularzach - w danych sprzetu
-    i w zakupie. Dwa miejsca na jedna wartosc rozjezdzaja sie przy pierwszym
-    zapisie tego, ktore akurat bylo puste.
+    Wcześniej to samo pole stało w dwóch formularzach - w danych sprzętu
+    i w zakupie. Dwa miejsca na jedną wartość rozjeżdżają się przy pierwszym
+    zapisie tego, które akurat było puste.
     """
     verify_csrf(request, user, csrf_token)
     _require_write(ctx)
@@ -1012,11 +1012,11 @@ def usun_sprzet(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Kasuje wpis reczny. Maszyny z agentem sie wycofuje, a nie usuwa.
+    """Kasuje wpis ręczny. Maszyny z agentem się wycofuje, a nie usuwa.
 
-    Wpis reczny to sam tekst wpisany przez czlowieka - pomylke naprawia sie
-    jego skasowaniem. Maszyna z agentem niesie historie raportow i zmian,
-    ktorej nie wolno stracic, wiec ma cykl zycia (wycofana), a nie kasowanie.
+    Wpis ręczny to sam tekst wpisany przez człowieka - pomyłkę naprawia się
+    jego skasowaniem. Maszyna z agentem niesie historie raportów i zmian,
+    której nie wolno stracić, więc ma cykl życia (wycofana), a nie kasowanie.
     """
     verify_csrf(request, user, csrf_token)
     _require_write(ctx)
@@ -1086,9 +1086,9 @@ def asset_detail(
     )
 
     payload = current.payload if current else {}
-    # Podatnosci liczymy przy wyswietleniu, a nie przy przyjeciu raportu:
-    # dane o lukach zmieniaja sie niezaleznie od maszyny, wiec wynik zapisany
-    # tydzien temu bylby nieaktualny mimo braku zmian na samej maszynie.
+    # Podatności liczymy przy wyświetleniu, a nie przy przyjęciu raportu:
+    # dane o lukach zmieniają się niezależnie od maszyny, więc wynik zapisany
+    # tydzień temu byłby nieaktualny mimo braku zmian na samej maszynie.
     podatnosci = cve.dopasuj(db, payload) if payload else None
     return render(
         request,
@@ -1104,10 +1104,10 @@ def asset_detail(
         owners=owners,
         typy=rodzaje.etykiety(db, ctx),
         podpowiedzi=slowniki.podpowiedzi(db, ctx),
-        # Cztery podglady budowane tym samym sposobem - osoba przestala byc
-        # przypadkiem szczegolnym, wiec nie ma powodu na osobna sciezke.
-        # Pola wlasciwe dla rodzaju - tylko przy wpisie recznym. Maszyna
-        # z agentem opisuje sie raportem i pola rodzaju jej nie dotycza.
+        # Cztery podglądy budowane tym samym sposobem - osoba przestała być
+        # przypadkiem szczególnym, więc nie ma powodu na osobną ścieżkę.
+        # Pola właściwe dla rodzaju - tylko przy wpisie ręcznym. Maszyna
+        # z agentem opisuje się raportem i pola rodzaju jej nie dotyczą.
         pola_rodzaju=(rodzaje.schemat_pol(db, ctx, asset.typ or "").pola
                       if asset.zrodlo == ZRODLO_RECZNE else []),
         wartosci_rodzaju=(rodzaje.widoczne(db, ctx, asset)
@@ -1130,16 +1130,16 @@ def asset_detail(
         users_info=payload.get("users") or {},
         collector_errors=payload.get("errors") or [],
         # Usługi monitorowane pod tym zasobem. Pytanie "czy ten serwer
-        # dziala" pada przy karcie maszyny, a nie na osobnej liscie.
+        # działa" pada przy karcie maszyny, a nie na osobnej liście.
         uslugi=db.execute(
             select(MonitorUslugi).where(
                 MonitorUslugi.tenant_id == ctx.tenant_id,
                 MonitorUslugi.asset_id == asset.id,
             ).order_by(MonitorUslugi.nazwa)
         ).scalars().all(),
-        # Druga rola tego samego zasobu: maszyna moze nie tylko BYC
-        # monitorowana, ale i sprawdzac cudze uslugi. Bez tej listy nie widac
-        # przy niej, ze jej wylaczenie zgasi monitorowanie czegos innego.
+        # Druga rola tego samego zasobu: maszyna może nie tylko BYĆ
+        # monitorowana, ale i sprawdzać cudze usługi. Bez tej listy nie widać
+        # przy niej, że jej wyłączenie zgasi monitorowanie czegoś innego.
         sprawdza=db.execute(
             select(MonitorUslugi).where(
                 MonitorUslugi.tenant_id == ctx.tenant_id,
@@ -1151,7 +1151,7 @@ def asset_detail(
         nutanix_komunikat=_komunikat_nutanix(nutanix_komunikat, funkcja),
         wirtualizacja=nutanix.obiekt_zasobu(db, asset),
         sprzet_ome=ome_sprzet.obiekt_zasobu(db, asset),
-        # Artykuly bazy wiedzy dotyczace tej maszyny, z powodem dopasowania.
+        # Artykuły bazy wiedzy dotyczące tej maszyny, z powodem dopasowania.
         wiedza=_wiedza_maszyny(db, ctx, asset),
     )
 
@@ -1169,10 +1169,10 @@ def _komunikat_nutanix(kod: str, funkcja: str) -> str:
 
 def _zakladka_agenta(db: Session, ctx: TenantContext, asset: Asset, payload: dict,
                      wybrana: str) -> dict:
-    """Dane zakladki "Agent": stan, funkcje podstawowe i dodatkowe.
+    """Dane zakładki "Agent": stan, funkcje podstawowe i dodatkowe.
 
-    Wpis reczny nie ma agenta, wiec nie ma tez tej zakladki - pusty slownik
-    zamiast zestawu pustych wartosci, ktore szablon musialby i tak omijac.
+    Wpis ręczny nie ma agenta, więc nie ma też tej zakładki - pusty słownik
+    zamiast zestawu pustych wartości, które szablon musiałby i tak omijać.
     """
     if asset.zrodlo != ZRODLO_AGENT:
         return {"funkcje": []}
@@ -1191,15 +1191,15 @@ def _zakladka_agenta(db: Session, ctx: TenantContext, asset: Asset, payload: dic
         "polityka_skanera_row": row,
         "interwal_raportowania": ustawienia.interwal_raportowania(db.get(Tenant, ctx.tenant_id)),
         "wersja_docelowa_agenta": upgrades.wersja_docelowa(db, asset),
-        # None: raport nie niesie listy (agent zbiera ja wylaczona albo jest
-        # starszy); lista, takze pusta: zbierana.
+        # None: raport nie niesie listy (agent zbiera ją wyłączona albo jest
+        # starszy); lista, także pusta: zbierana.
         "liczba_procesow": len(procesy) if isinstance(procesy, list) else None,
         "wirt": _wirtualizacja_agenta(db, asset, wybrana),
     }
 
 
 def _wirtualizacja_agenta(db: Session, asset: Asset, wybrana: str) -> dict | None:
-    """Podzakladka Prism Central / vCenter - jeden szablon dla obu dostawcow."""
+    """Podzakładka Prism Central / vCenter - jeden szablon dla obu dostawców."""
     if wybrana not in nutanix.DOSTAWCY:
         return None
     return {"dostawca": wybrana, "opis": nutanix.DOSTAWCY[wybrana], "interwaly": nutanix.INTERWALY_MINUT,
@@ -1222,11 +1222,11 @@ def assign_owner(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Opiekun, uzytkownik, rola i lokalizacja - dane, ktorych agent nie zna.
+    """Opiekun, użytkownik, rola i lokalizacja - dane, których agent nie zna.
 
-    Opiekun odpowiada za sprzet, uzytkownik przy nim siedzi. Rozdzielone, bo
-    to zwykle dwie rozne osoby i dwa rozne pytania: "kto to naprawi" i "komu
-    to zabraknie". Obie wskazuja na te sama liste osob firmy.
+    Opiekun odpowiada za sprzęt, użytkownik przy nim siedzi. Rozdzielone, bo
+    to zwykle dwie różne osoby i dwa różne pytania: "kto to naprawi" i "komu
+    to zabraknie". Obie wskazują na tę samą listę osób firmy.
     """
     verify_csrf(request, user, csrf_token)
     _require_write(ctx)
@@ -1251,8 +1251,8 @@ def assign_owner(
     asset.owner_id = new_owner.id if new_owner else None
     asset.uzytkownik_id = new_user.id if new_user else None
     asset.role_label = role_label.strip() or None
-    # Nowa lokalizacja od razu trafia do slownika firmy - inaczej kazdy
-    # wpisywalby ja po swojemu i podpowiedzi nigdy by nie powstaly.
+    # Nowa lokalizacja od razu trafia do słownika firmy - inaczej każdy
+    # wpisywałby ją po swojemu i podpowiedzi nigdy by nie powstały.
     try:
         wpis_lokalizacji = slowniki.wybierz(db, ctx, "lokalizacja", lokalizacja_id)
     except ValueError as exc:
@@ -1349,10 +1349,10 @@ def zmien_cykl_zycia(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Wycofanie zasobu albo przywrocenie go do uzytku.
+    """Wycofanie zasobu albo przywrócenie go do użytku.
 
-    Wycofanie nie kasuje niczego - maszyna znika z domyslnych list, ale
-    zostaje w bazie razem z cala historia. Inwentarz ma pamietac, co bylo,
+    Wycofanie nie kasuje niczego - maszyna znika z domyślnych list, ale
+    zostaje w bazie razem z całą historią. Inwentarz ma pamiętać, co było,
     a nie tylko co jest.
     """
     verify_csrf(request, user, csrf_token)
@@ -1390,15 +1390,15 @@ def historia_zmian(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Os czasu zmian w calej firmie.
+    """Os czasu zmian w całej firmie.
 
-    To jest wlasciwy powod istnienia CMDB: nie "co jest na maszynach",
-    tylko "co sie zmienilo i kiedy".
+    To jest właściwy powód istnienia CMDB: nie "co jest na maszynach",
+    tylko "co się zmieniło i kiedy".
     """
     od = utcnow() - timedelta(days=dni)
-    # Najpierw raporty, potem ich zmiany. Odwrotna kolejnosc (pobrac N zmian
-    # i pogrupowac) urywalaby ostatni raport w polowie i pokazywala przy nim
-    # liczbe mniejsza, niz bylo naprawde.
+    # Najpierw raporty, potem ich zmiany. Odwrotna kolejność (pobrać N zmian
+    # i pogrupować) urywałaby ostatni raport w połowie i pokazywała przy nim
+    # liczbę mniejsza, niż było naprawdę.
     klucze = changes.klucze_raportow(db, ctx.tenant_id, od, kategoria)
     grupy = changes.pogrupuj(
         changes.zmiany_raportow(db, ctx.tenant_id, klucze, kategoria)
@@ -1430,11 +1430,11 @@ def scal_duplikaty(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Reczne polaczenie wpisu recznego z maszyna, ktora zglosil agent.
+    """Ręczne połączenie wpisu ręcznego z maszyną, która zgłosił agent.
 
-    Automat laczy tylko wtedy, gdy dowod jest jednoznaczny; tutaj decyduje
-    czlowiek - miedzy innymi w przypadkach, w ktorych numer seryjny okazal sie
-    wypelniaczem producenta albo pasowaly dwa wpisy naraz.
+    Automat łączy tylko wtedy, gdy dowód jest jednoznaczny; tutaj decyduje
+    człowiek - między innymi w przypadkach, w których numer seryjny okazał się
+    wypełniaczem producenta albo pasowały dwa wpisy naraz.
     """
     from ..services import scalanie
 
@@ -1459,7 +1459,7 @@ def widok_duplikatow(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Zasoby, ktore wygladaja na te sama maszyne zgloszona dwa razy."""
+    """Zasoby, które wyglądają na tę samą maszynę zgłoszoną dwa razy."""
     return render(
         request, "duplikaty.html", user, ctx, db,
         grupy=duplicates.znajdz_duplikaty(db, ctx.tenant_id),
@@ -1470,22 +1470,22 @@ def widok_duplikatow(
 
 # --- opiekunowie ------------------------------------------------------------
 #
-# Osoby sa kategoria slownika, wiec maja te sama karte i te same pola opisane
-# schematem co lokalizacje i dostawcy. Wlasna lista i wlasny formularz znikly:
-# byly drugim miejscem, w ktorym te same pojecia dzialaly inaczej.
+# Osoby są kategorią słownika, więc mają tę samą kartę i te same pola opisane
+# schematem co lokalizacje i dostawcy. Własna lista i własny formularz znikły:
+# były drugim miejscem, w którym te same pojęcia działały inaczej.
 
 @router.get("/owners")
 def owner_list(user: PortalUser = Depends(require_user)) -> Response:
-    """Stare odnosniki prowadza do slownika osob.
+    """Stare odnośniki prowadza do słownika osób.
 
-    Zaleznosc require_user zostaje: bez niej niezalogowany dostawalby
-    przekierowanie do slownika zamiast na strone logowania.
+    Zależność require_user zostaje: bez niej niezalogowany dostawałby
+    przekierowanie do słownika zamiast na stronę logowania.
     """
     return RedirectResponse("/slowniki?kategoria=osoba",
                             status_code=status.HTTP_303_SEE_OTHER)
 
 
-# --- wersje agentow ---------------------------------------------------------
+# --- wersje agentów ---------------------------------------------------------
 
 @router.get("/wersje-agentow", response_class=HTMLResponse)
 def widok_wersji_agentow(
@@ -1495,11 +1495,11 @@ def widok_wersji_agentow(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Gdzie aktualizacja agenta juz doszla, a gdzie jeszcze nie - i zlecanie.
+    """Gdzie aktualizacja agenta już doszła, a gdzie jeszcze nie - i zlecanie.
 
-    Wydania PUBLIKUJE operator systemu i tylko on: to on odpowiada za to, ze
-    plik jest sprawdzony i podpisany. Ktora z opublikowanych wersji ma stanac
-    na maszynie klienta, rozstrzyga juz ten, kto obsluguje jego zgloszenia.
+    Wydania PUBLIKUJE operator systemu i tylko on: to on odpowiada za to, że
+    plik jest sprawdzony i podpisany. Która z opublikowanych wersji ma stanąć
+    na maszynie klienta, rozstrzyga już ten, kto obsługuje jego zgłoszenia.
     """
     from ..models import AgentRelease, GlobalAgentTarget, TenantAgentTarget
 
@@ -1509,7 +1509,7 @@ def widok_wersji_agentow(
         select(Asset).where(
             Asset.tenant_id == ctx.tenant_id,
             Asset.lifecycle == LIFECYCLE_AKTYWNY,
-            # Wpis reczny nie ma agenta i nigdy go nie bedzie mial.
+            # Wpis ręczny nie ma agenta i nigdy go nie będzie miał.
             Asset.zrodlo == ZRODLO_AGENT,
         ).order_by(Asset.os_family, Asset.hostname)
     ).scalars().all()
@@ -1525,7 +1525,7 @@ def widok_wersji_agentow(
     zalegaja = 0
     for maszyna in maszyny:
         system = (maszyna.os_family or "").lower()
-        # Ustawienie maszyny ma pierwszenstwo przed firmowym, a firmowe przed
+        # Ustawienie maszyny ma pierwszeństwo przed firmowym, a firmowe przed
         # oficjalnym - tak samo jak przy wydawaniu wersji agentowi.
         cel = (wersje.get(maszyna.target_release_id)
                or firmowe.get(system) or oficjalne.get(system))
@@ -1540,9 +1540,9 @@ def widok_wersji_agentow(
                      else "firma" if firmowe.get(system) else "wersja oficjalna"),
         })
 
-    # Do wyboru tylko wydania, ktore wolno rozsylac. Lista z pozycjami
-    # nie do rozeslania konczy sie bledem po klinieciu "Zlec" - a wtedy
-    # technik nie wie, czy pomylil sie on, czy system.
+    # Do wyboru tylko wydania, które wolno rozsyłać. Lista z pozycjami
+    # nie do rozesłania kończy się błędem po kliknięciu "Zlec" - a wtedy
+    # technik nie wie, czy pomylił się on, czy system.
     from ..services import release_trust
 
     do_wyboru = [
@@ -1568,16 +1568,16 @@ async def zlec_wersje_agenta(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Ustawia wersje docelowa dla maszyny albo dla calej firmy.
+    """Ustawia wersje docelowa dla maszyny albo dla całej firmy.
 
-    Zgloszenie "agent przestal wysylac dane" konczy sie wdrozeniem innej
-    wersji - starszej, gdy zawiodla nowa, albo nowszej, gdy poprawka jest juz
-    wydana. Dotad mogl to zrobic wylacznie superadmin z panelu globalnego,
-    wiec kazda taka sprawa czekala na niego; teraz robi to ten, kto ja
-    obsluguje - technik helpdesku albo administrator firmy.
+    Zgłoszenie "agent przestał wysyłać dane" kończy się wdrożeniem innej
+    wersji - starszej, gdy zawiodła nowa, albo nowszej, gdy poprawka jest już
+    wydana. Dotąd mógł to zrobić wyłącznie superadmin z panelu globalnego,
+    więc każda taka sprawa czekała na niego; teraz robi to ten, kto ją
+    obsługuje - technik helpdesku albo administrator firmy.
 
-    Czego tu nadal nie ma: PUBLIKOWANIA wydan. Kto wgrywa plik agenta,
-    decyduje o tym, co uruchomi sie na maszynach klientow - i to zostaje
+    Czego tu nadal nie ma: PUBLIKOWANIA wydań. Kto wgrywa plik agenta,
+    decyduje o tym, co uruchomi się na maszynach klientów - i to zostaje
     u operatora systemu, bo za podpis i sprawdzenie pliku odpowiada on.
     """
     _require_write(ctx)
@@ -1610,10 +1610,10 @@ async def zlec_wersje_agenta(
     )
 
 
-# --- slowniki firmowe -------------------------------------------------------
+# --- słowniki firmowe -------------------------------------------------------
 
-# Ile pol schematu trafia do tabeli slownika. Szerzej tabela przestaje sie
-# miescic, a kazdy rekord ma i tak wlasna karte z kompletem danych.
+# Ile pól schematu trafia do tabeli słownika. Szerzej tabela przestaje się
+# mieścić, a każdy rekord ma i tak własną kartę z kompletem danych.
 KOLUMNY_SLOWNIKA = 6
 
 
@@ -1627,13 +1627,13 @@ def widok_slownikow(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Jeden slownik naraz, wybierany zakladka.
+    """Jeden słownik naraz, wybierany zakładka.
 
-    Cztery kategorie zlozone jedna pod druga zmuszaly do przewijania przez
-    trzy nieinteresujace, zeby dojsc do czwartej. Wybor trafia do adresu, wiec
-    da sie go zapisac i wraca po zapisie rekordu.
+    Cztery kategorie złożone jedna pod drugą zmuszały do przewijania przez
+    trzy nieinteresujące, żeby dojść do czwartej. Wybór trafia do adresu, więc
+    da się go zapisać i wraca po zapisie rekordu.
 
-    Kolumny tabeli biora sie ze SCHEMATU, a nie ze stalej listy: pokazujemy to,
+    Kolumny tabeli biorą się ze SCHEMATU, a nie ze stałej listy: pokazujemy to,
     co ta firma u siebie prowadzi.
     """
     from ..services import schemat as definicje
@@ -1646,29 +1646,29 @@ def widok_slownikow(
     pozycje = slowniki.wpisy(db, ctx)
     biezace = [w for w in pozycje if w.kategoria == kategoria]
 
-    # Filtr "kto tu jest": lista zawezona do wpisow wskazujacych jeden rekord.
-    # Adres da sie zapisac i przeslac dalej, a zdjecie filtru jest jednym
-    # klinieciem - lista bez widocznego powodu, dla ktorego czegos brakuje,
-    # wyglada jak utracone dane.
+    # Filtr "kto tu jest": lista zawężona do wpisów wskazujących jeden rekord.
+    # Adres da się zapisać i przesłać dalej, a zdjęcie filtru jest jednym
+    # kliknięciem - lista bez widocznego powodu, dla którego czegoś brakuje,
+    # wygląda jak utracone dane.
     filtr = slowniki.wpis(db, ctx, wskazuje) if wskazuje else None
     filtr_pole = None
     if filtr is not None:
         dozwolone = {w.id for w in
                      slowniki.wskazujace(db, ctx, kategoria, filtr, pole or None)}
         biezace = [w for w in biezace if w.id in dozwolone]
-        # Etykieta pola, ktorym prowadzi to powiazanie - "Osoba na miejscu"
-        # i "Lokalizacja" znacza co innego, a bez nazwy pola lista wyglada
+        # Etykieta pola, którym prowadzi to powiązanie - "Osoba na miejscu"
+        # i "Lokalizacja" znaczą co innego, a bez nazwy pola lista wygląda
         # na przypadkowa.
         filtr_pole = next((p.etykieta for p in
                            slowniki.pola_wskazujace(db, ctx, kategoria, filtr.kategoria)
                            if p.klucz == pole), None)
 
-    # SZESC PIERWSZYCH pol schematu, bez zadnego wlasnego doboru. Kolejnosc
-    # w schemacie jest jedynym kryterium, wiec o tym, co widac w tabeli,
-    # decyduje administrator - przestawiajac pola w edytorze albo usuwajac te,
-    # ktorych nie potrzebuje. Wczesniej odsiewalismy pola etykiety i notatki
-    # "madrzej"; skutek byl taki, ze przestawienie kolejnosci nie zmienialo
-    # tabeli i nie dalo sie dojsc, dlaczego.
+    # SZEŚĆ PIERWSZYCH pól schematu, bez żadnego własnego doboru. Kolejność
+    # w schemacie jest jedynym kryterium, więc o tym, co widać w tabeli,
+    # decyduje administrator - przestawiając pola w edytorze albo usuwając te,
+    # których nie potrzebuje. Wcześniej odsiewaliśmy pola etykiety i notatki
+    # „mądrzej”; skutek był taki, że przestawienie kolejności nie zmieniało
+    # tabeli i nie dało się dojść, dlaczego.
     kolumny = opis.pola[:KOLUMNY_SLOWNIKA]
 
     komorki = {}
@@ -1680,14 +1680,14 @@ def widok_slownikow(
         request, "slowniki.html", user, ctx, db,
         kategorie=KATEGORIE_SLOWNIKA, kategoria=kategoria, schemat=opis,
         kolumny=kolumny, komorki=komorki,
-        # Biezaca kategoria idzie po filtrze; pozostale sluza tylko zakladkom.
+        # Bieżąca kategoria idzie po filtrze; pozostałe służą tylko zakładkom.
         wpisy={k: (biezace if k == kategoria else [w for w in pozycje if w.kategoria == k])
                for k in KATEGORIE_SLOWNIKA},
         braki={w.id: definicje.braki(schematy[w.kategoria], w.atrybuty) for w in pozycje},
         uzycia={w.id: slowniki.uzycie_wpisu(db, ctx, w) for w in biezace},
         filtr=filtr, filtr_pole=filtr_pole,
     )
-    db.commit()          # schemat zalozony z wzorca przy pierwszym wejsciu
+    db.commit()          # schemat założony z wzorca przy pierwszym wejściu
     return wynik
 
 
@@ -1755,7 +1755,7 @@ async def zapisz_wpis_slownika(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Swiadoma edycja w karcie slownika - tu pola wymagane obowiazuja."""
+    """Świadoma edycja w karcie słownika - tu pola wymagane obowiązują."""
     from ..services import schemat as definicje
 
     formularz = await request.form()
@@ -1770,8 +1770,8 @@ async def zapisz_wpis_slownika(
         slowniki.zapisz_wpis(db, ctx, wpis, dane)
     except definicje.BladPola as exc:
         db.rollback()
-        # Bledy wracaja przy polach, ktorych dotycza: komunikat "cos jest nie
-        # tak" nie mowi, ktore z jedenastu pol nalezy poprawic.
+        # Błędy wracają przy polach, których dotyczą: komunikat "coś jest nie
+        # tak" nie mówi, które z jedenastu pól należy poprawić.
         adres = "/slowniki/wpis/" + wpis_id + "?blad=" + urllib.parse.quote(
             json.dumps(exc.bledy, ensure_ascii=False))
         return RedirectResponse(adres, status_code=status.HTTP_303_SEE_OTHER)
@@ -1801,7 +1801,7 @@ def usun_ze_slownika(
     return RedirectResponse("/slowniki", status_code=status.HTTP_303_SEE_OTHER)
 
 
-# --- schemat slownika (tylko administrator firmy) ---------------------------
+# --- schemat słownika (tylko administrator firmy) ---------------------------
 
 @router.get("/slowniki/{kategoria}/schemat", response_class=HTMLResponse)
 def widok_schematu(
@@ -1812,7 +1812,7 @@ def widok_schematu(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Pola slownika. Schemat rzadzi tym, co widza wszyscy w firmie."""
+    """Pola słownika. Schemat rządzi tym, co widzą wszyscy w firmie."""
     from ..services import schemat as definicje
 
     _require_write(ctx)
@@ -1827,8 +1827,8 @@ def widok_schematu(
         definicja=json.dumps(opis.model_dump(exclude_none=True), ensure_ascii=False, indent=2),
         typy=definicje.TYPY, formaty=definicje.FORMATY, role=definicje.ROLE,
         limity=limity, uzycia=uzycia, blad=blad,
-        # Slownik pojec dla edytora w przegladarce - te same typy, formaty
-        # i role, ktore sprawdza serwer. Jedno zrodlo, dwa miejsca uzycia.
+        # Słownik pojęć dla edytora w przeglądarce - te same typy, formaty
+        # i role, które sprawdza serwer. Jedno źródło, dwa miejsca użycia.
         slownik_edytora=json.dumps({
             "typy": list(definicje.TYPY),
             "formaty": {n: o["przyklad"] for n, o in definicje.FORMATY.items()},
@@ -1852,7 +1852,7 @@ def zapisz_schemat_slownika(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Podmiana calego schematu. Pola z wartosciami nie daja sie usunac."""
+    """Podmiana całego schematu. Pola z wartościami nie dają się usunąć."""
     from pydantic import ValidationError
 
     from ..services import schemat as definicje
@@ -1871,8 +1871,8 @@ def zapisz_schemat_slownika(
         db.rollback()
         return _blad_schematu(kategoria, str(exc)[:400])
 
-    # Pole z wartosciami sie nie usuwa: kasowanie danych i kasowanie pola to
-    # dwie osobne decyzje. Wgrany schemat nie moze byc droga na skroty do tej
+    # Pole z wartościami się nie usuwa: kasowanie danych i kasowanie pola to
+    # dwie osobne decyzje. Wgrany schemat nie może być drogą na skróty do tej
     # pierwszej, bo formularz jej broni.
     znikaja = {p.klucz for p in poprzedni.pola} - {p.klucz for p in nowy.pola}
     for klucz in sorted(znikaja):
@@ -1909,7 +1909,7 @@ def wyczysc_pole_schematu(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Kasuje wartosci jednego pola - krok, ktory dopiero umozliwia jego usuniecie."""
+    """Kasuje wartości jednego pola - krok, który dopiero umożliwia jego usunięcie."""
     verify_csrf(request, user, csrf_token)
     _require_write(ctx)
     if kategoria not in KATEGORIE_SLOWNIKA:
@@ -1922,7 +1922,7 @@ def wyczysc_pole_schematu(
                             status_code=status.HTTP_303_SEE_OTHER)
 
 
-# --- pola wlasciwe dla rodzaju sprzetu --------------------------------------
+# --- pola właściwe dla rodzaju sprzętu --------------------------------------
 
 @router.get("/rodzaje/{klucz}/pola", response_class=HTMLResponse)
 def widok_pol_rodzaju(
@@ -1933,7 +1933,7 @@ def widok_pol_rodzaju(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Zestaw pol jednego rodzaju sprzetu - ten sam edytor co przy slownikach."""
+    """Zestaw pól jednego rodzaju sprzętu - ten sam edytor co przy słownikach."""
     _require_write(ctx)
     wpis = rodzaje.wpis_rodzaju(db, ctx, klucz)
     if wpis is None:
@@ -1969,7 +1969,7 @@ def zapisz_pola_rodzaju(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Ta sama zasada co przy slownikach: pola z wartosciami sie nie usuwa."""
+    """Ta sama zasada co przy słownikach: pola z wartościami się nie usuwa."""
     from pydantic import ValidationError
 
     verify_csrf(request, user, csrf_token)
@@ -2032,7 +2032,7 @@ def wyczysc_pole_rodzaju(
                             status_code=status.HTTP_303_SEE_OTHER)
 
 
-# --- wlasne konto -----------------------------------------------------------
+# --- własne konto -----------------------------------------------------------
 
 @router.get("/konto", response_class=HTMLResponse)
 def widok_konta(
@@ -2042,10 +2042,10 @@ def widok_konta(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Wlasne konto - kazdy zalogowany, takze superadmin i audytor.
+    """Własne konto - każdy zalogowany, także superadmin i audytor.
 
-    Kontekst firmy jest tu opcjonalny: konto globalne zadnej firmy nie ma,
-    a haslo zmienic musi. Dlatego widok nie zalezy od resolve_tenant.
+    Kontekst firmy jest tu opcjonalny: konto globalne żadnej firmy nie ma,
+    a hasło zmienić musi. Dlatego widok nie zależy od resolve_tenant.
     """
     from ..services.biometria import urzadzenia_konta as biometria_konta
     from .logowanie_ui import dane_mfa_konta, dane_zewnetrzne_konta
@@ -2082,11 +2082,11 @@ def zmien_wlasne_haslo(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Zmiana wlasnego hasla - po podaniu dotychczasowego.
+    """Zmiana własnego hasła - po podaniu dotychczasowego.
 
-    Stare haslo jest wymagane nawet przy zalogowanej sesji: bez tego
-    pozostawiona bez opieki przegladarka wystarcza, zeby przejac konto
-    na stale. Zaden administrator nie moze tego kroku ominac dla siebie.
+    Stare hasło jest wymagane nawet przy zalogowanej sesji: bez tego
+    pozostawiona bez opieki przeglądarka wystarcza, żeby przejąć konto
+    na stale. Żaden administrator nie może tego kroku ominąć dla siebie.
     """
     verify_csrf(request, user, csrf_token)
 
@@ -2133,15 +2133,15 @@ def strona_pobierania(
 ) -> Response:
     """Gotowe polecenia instalacyjne dla maszyn tej firmy.
 
-    Tokenu nie da sie tu wypisac - w bazie sa wylacznie jego skroty, a wartosc
+    Tokenu nie da się tu wypisać - w bazie są wyłącznie jego skróty, a wartość
     jawna pokazujemy raz, przy wydaniu. Zamiast tego jest miejsce na wklejenie
-    i odsylacz do strony tokenow.
+    i odsyłacz do strony tokenów.
     """
     adres_serwera = download.adres_publiczny(request)
     aplikacja = mobilna.opis()
-    # Adres w kodzie QR niesie podpisany klucz wystawiony osobie, ktora ten kod
-    # oglada: telefon nie ma sesji portalu, a przekierowanie na logowanie i tak
-    # nie wrocilo by pod adres pliku.
+    # Adres w kodzie QR niesie podpisany klucz wystawiony osobie, która ten kod
+    # ogląda: telefon nie ma sesji portalu, a przekierowanie na logowanie i tak
+    # nie wróciłoby pod adres pliku.
     adres_apk = (
         f"{adres_serwera}/pobierz/aplikacja.apk"
         f"?klucz={quote(sign_download_key(user.id, user.session_version))}"
@@ -2166,10 +2166,10 @@ def pobierz_aplikacje(
 ) -> Response:
     """Plik aplikacji Android - z sesji portalu albo z klucza z kodu QR.
 
-    Dwie drogi, bo sa dwa urzadzenia: komputer, na ktorym ktos jest zalogowany
-    w portalu, i telefon, ktory wlasnie zeskanowal kod. Klucz jest podpisany,
-    wazny pol godziny i przypisany do konta - wiec nie jest to publiczny adres
-    pliku, tylko krotkie przeniesienie uprawnienia na drugi ekran.
+    Dwie drogi, bo są dwa urządzenia: komputer, na którym ktoś jest zalogowany
+    w portalu, i telefon, który właśnie zeskanował kod. Klucz jest podpisany,
+    ważny pół godziny i przypisany do konta - więc nie jest to publiczny adres
+    pliku, tylko krótkie przeniesienie uprawnienia na drugi ekran.
     """
     konto = current_user(request, db)
     if konto is None and klucz:
@@ -2253,7 +2253,7 @@ def token_create(
         ip=client_ip(request),
     )
     db.commit()
-    # Wartosc jawna pokazujemy jeden raz - w bazie jest tylko skrot.
+    # Wartość jawna pokazujemy jeden raz - w bazie jest tylko skrót.
     return RedirectResponse(
         f"/tokens?issued={token.plaintext}", status_code=status.HTTP_303_SEE_OTHER
     )
@@ -2289,10 +2289,10 @@ def token_revoke(
 
 @router.get("/audit")
 def audit_view(
-    # Audyt ma jedno miejsce: panel administratora glownego. Ten adres zostaje
-    # dla starych zakladek i od razu ustawia filtr na biezaca firme. Dziennik
-    # mowi, kto, kiedy i skad zmienil co w firmie - lacznie z adresami IP -
-    # wiec pozostale konta dostaja 403, jak w calym /admin.
+    # Audyt ma jedno miejsce: panel administratora głównego. Ten adres zostaje
+    # dla starych zakładek i od razu ustawia filtr na bieżącą firmę. Dziennik
+    # mówi, kto, kiedy i skąd zmienił co w firmie - łącznie z adresami IP -
+    # więc pozostałe konta dostają 403, jak w całym /admin.
     user: PortalUser = Depends(require_superadmin),
     ctx: TenantContext = Depends(resolve_tenant),
 ) -> Response:
@@ -2343,11 +2343,11 @@ def szczegoly_podatnosci(
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Okno szczegolow CVE: opis, ocena, waga dystrybucji, slabosc (CWE).
+    """Okno szczegółów CVE: opis, ocena, waga dystrybucji, słabość (CWE).
 
-    Dane sa globalne (katalogi CVE, nie maszyny firm), wiec wystarczy
-    zalogowanie. Z naglowkiem X-Fragment zwracamy sama tresc okna - wstawia
-    ja skrypt karty maszyny; bez niego pelna strone (dziala bez JavaScriptu).
+    Dane są globalne (katalogi CVE, nie maszyny firm), więc wystarczy
+    zalogowanie. Z nagłówkiem X-Fragment zwracamy sama treść okna - wstawia
+    ją skrypt karty maszyny; bez niego pełną stronę (działa bez JavaScriptu).
     """
     from ..services import cve as uslugi_cve
 

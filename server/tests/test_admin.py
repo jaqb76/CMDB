@@ -1,4 +1,4 @@
-"""Panel superadmina i mechanizm aktualizacji agentow."""
+"""Panel superadmina i mechanizm aktualizacji agentów."""
 from __future__ import annotations
 
 import hashlib
@@ -25,8 +25,8 @@ from .test_tenant_isolation import _extract_csrf, _login
 def _plik_pe(maszyna: int = 0x8664, wypelniacz: bytes = b"") -> bytes:
     """Minimalny, ale poprawny strukturalnie plik PE.
 
-    Serwer odczytuje architekture z naglowka COFF, wiec atrapa musi miec
-    prawdziwe przesuniecie do naglowka PE (spod adresu 0x3C) i pole Machine.
+    Serwer odczytuje architekturę z nagłówka COFF, więc atrapa musi mieć
+    prawdziwe przesuniecie do nagłówka PE (spod adresu 0x3C) i pole Machine.
     """
     naglowek = bytearray(b"MZ" + bytes(0x3E))
     naglowek[0x3C:0x40] = (0x40).to_bytes(4, "little")
@@ -37,7 +37,7 @@ def _plik_pe(maszyna: int = 0x8664, wypelniacz: bytes = b"") -> bytes:
 
 
 def _plik_elf(maszyna: int = 0xB7, wypelniacz: bytes = b"") -> bytes:
-    """Minimalny plik ELF. Domyslnie ARM64 - taki jak agent na Raspberry Pi."""
+    """Minimalny plik ELF. Domyślnie ARM64 - taki jak agent na Raspberry Pi."""
     naglowek = bytearray(bytes.fromhex("7f") + b"ELF")
     naglowek += bytes([2, 1, 1]) + bytes(9)
     naglowek += (2).to_bytes(2, "little")
@@ -53,7 +53,7 @@ SKROT_AGENTA = hashlib.sha256(PLIK_AGENTA).hexdigest()
 def _superadmin(client, make_user):
     make_user(None, "root@cmdb.pl", "bardzo-dlugie-haslo")
     _login(client, "root@cmdb.pl", "bardzo-dlugie-haslo")
-    # Strona przegladu jest tylko do czytania - formularze sa na podstronach.
+    # Strona przeglądu jest tylko do czytania - formularze są na podstronach.
     return _extract_csrf(client.get("/admin/firmy").text)
 
 
@@ -107,10 +107,10 @@ def _zlec_dla_firmy(client, csrf, tenant_id, release_id, system="windows"):
     )
 
 
-# --- dostep -----------------------------------------------------------------
+# --- dostęp -----------------------------------------------------------------
 
 def test_panel_globalny_wymaga_superadmina(client, tenant_a, make_user):
-    """Administrator firmy nie moze ogladac danych innych firm."""
+    """Administrator firmy nie może oglądać danych innych firm."""
     make_user(tenant_a["id"], "admin@firma-a.pl", "bardzo-dlugie-haslo")
     _login(client, "admin@firma-a.pl", "bardzo-dlugie-haslo")
     assert client.get("/admin").status_code == 403
@@ -154,7 +154,7 @@ def test_widok_globalny_pokazuje_wszystkie_firmy(client, tenant_a, tenant_b, mak
     assert "Stan systemu" in strona
 
 
-# --- zakladanie firm, kont i tokenow ---------------------------------------
+# --- zakładanie firm, kont i tokenów ---------------------------------------
 
 def test_superadmin_zaklada_firme(client, make_user):
     csrf = _superadmin(client, make_user)
@@ -197,7 +197,7 @@ def test_superadmin_zaklada_konto_dla_firmy(client, tenant_a, make_user):
         ).scalar_one()
         assert konto.tenant_id == tenant_a["id"]
         assert konto.is_superadmin is False
-        # Haslo nigdy nie moze byc zapisane jawnie.
+        # Hasło nigdy nie może być zapisane jawnie.
         assert "haslo-dla-klienta-2026" not in konto.password_hash
 
 
@@ -222,7 +222,7 @@ def test_superadmin_wydaje_token_dla_firmy(client, tenant_a, make_user):
     wydany = odpowiedz.headers["location"].split("wydany_token=")[1]
     assert wydany.startswith("cmdb_ent_")
 
-    # Token dziala od razu i nalezy do wskazanej firmy.
+    # Token działa od razu i należy do wskazanej firmy.
     rejestracja = enroll(client, wydany, machine_id="maszyna-z-panelu")
     assert rejestracja.status_code == 201
     assert rejestracja.json()["tenant_slug"] == "firma-a"
@@ -248,14 +248,14 @@ def test_wgranie_wersji_liczy_skrot(client, make_user):
 
 
 def test_odrzuca_plik_ktory_nie_jest_programem(client, make_user):
-    """Bez tej kontroli dalo by sie rozeslac na flote dowolny plik."""
+    """Bez tej kontroli dałoby się rozesłać na flotę dowolny plik."""
     csrf = _superadmin(client, make_user)
     odpowiedz = _wgraj_wersje(client, csrf, tresc=b"to zwykly tekst, nie program")
     assert odpowiedz.status_code == 400
 
 
 def test_odrzuca_plik_windows_wgrywany_jako_linuksowy(client, make_user):
-    """Sygnatura pilnuje, ze plik pasuje do wskazanego systemu - pomylka
+    """Sygnatura pilnuje, że plik pasuje do wskazanego systemu - pomyłka
     wychodzi przy wgrywaniu, a nie dopiero na maszynie klienta."""
     csrf = _superadmin(client, make_user)
     odpowiedz = _wgraj_wersje(client, csrf, tresc=PLIK_AGENTA, system="linux")
@@ -263,7 +263,7 @@ def test_odrzuca_plik_windows_wgrywany_jako_linuksowy(client, make_user):
 
 
 def test_ta_sama_wersja_dla_dwoch_systemow_jest_dozwolona(client, make_user):
-    """0.2.0 dla Windows i 0.2.0 dla Linuksa to dwa rozne pliki."""
+    """0.2.0 dla Windows i 0.2.0 dla Linuksa to dwa różne pliki."""
     csrf = _superadmin(client, make_user)
     assert _wgraj_wersje(client, csrf, "0.2.0", PLIK_AGENTA, "windows").status_code == 303
     assert _wgraj_wersje(client, csrf, "0.2.0", PLIK_LINUKSOWY, "linux").status_code == 303
@@ -321,7 +321,7 @@ def test_zlecenie_dla_calej_firmy_dociera_do_agenta(client, tenant_a, make_user)
     assert oferta["available"] is True
     assert oferta["version"] == "0.2.0"
     assert oferta["sha256"] == SKROT_AGENTA
-    # Serwer nie podaje adresu pobierania - agent sklada go z wlasnej konfiguracji.
+    # Serwer nie podaje adresu pobierania - agent składa go z własnej konfiguracji.
     assert "url" not in oferta
 
 
@@ -350,7 +350,7 @@ def test_agent_bez_zlecenia_nie_pobierze_pliku(client, tenant_a, make_user):
 
 
 def test_zlecenie_nie_przecieka_miedzy_firmami(client, tenant_a, tenant_b, make_user):
-    """Aktualizacja zlecona firmie A nie moze dotyczyc maszyn firmy B."""
+    """Aktualizacja zlecona firmie A nie może dotyczyć maszyn firmy B."""
     token_a = _przygotuj_maszyne(client, tenant_a, "maszyna-a-1", "A-01")
     token_b = _przygotuj_maszyne(client, tenant_b, "maszyna-b-1", "B-01")
 
@@ -434,7 +434,7 @@ def test_agent_zglasza_wynik_aktualizacji(client, tenant_a, make_user):
 
 
 def test_oferta_znika_po_aktualizacji(client, tenant_a, make_user):
-    """Gdy agent zglosi sie juz w oczekiwanej wersji, nie proponujemy jej ponownie."""
+    """Gdy agent zgłosi się już w oczekiwanej wersji, nie proponujemy jej ponownie."""
     token = _przygotuj_maszyne(client, tenant_a)
     csrf = _superadmin(client, make_user)
     _wgraj_wersje(client, csrf)
@@ -451,8 +451,8 @@ def test_oferta_znika_po_aktualizacji(client, tenant_a, make_user):
 
 
 def test_nie_zlecimy_wersji_dla_innego_systemu(client, tenant_a, make_user):
-    """Maszyna z Windows nie moze dostac pliku zbudowanego dla Linuksa -
-    pobralaby cos, czego nie ma jak uruchomic."""
+    """Maszyna z Windows nie może dostać pliku zbudowanego dla Linuksa -
+    pobrałaby coś, czego nie ma jak uruchomić."""
     token = _przygotuj_maszyne(client, tenant_a)
     csrf = _superadmin(client, make_user)
     _wgraj_wersje(client, csrf, "0.2.0", PLIK_LINUKSOWY, "linux")
@@ -462,7 +462,7 @@ def test_nie_zlecimy_wersji_dla_innego_systemu(client, tenant_a, make_user):
         ).scalar_one()
         maszyna = db.execute(select(Asset.id)).scalar_one()
 
-    # Cel dla calej firmy: wersja linuksowa zadeklarowana jako windowsowa.
+    # Cel dla całej firmy: wersja linuksowa zadeklarowana jako windowsowa.
     odpowiedz = client.post(
         f"/admin/tenants/{tenant_a['id']}/upgrade",
         data={"zakres": "firma", "os_family": "windows",
@@ -485,8 +485,8 @@ def test_nie_zlecimy_wersji_dla_innego_systemu(client, tenant_a, make_user):
 
 
 def test_cel_linuksowy_nie_dotyczy_maszyn_windows(client, tenant_a, make_user):
-    """Cel ustawiony dla Linuksa nie moze objac maszyn z Windows w tej firmie."""
-    token = _przygotuj_maszyne(client, tenant_a)      # maszyna zglasza os_family=windows
+    """Cel ustawiony dla Linuksa nie może objąć maszyn z Windows w tej firmie."""
+    token = _przygotuj_maszyne(client, tenant_a)      # maszyna zgłasza os_family=windows
     csrf = _superadmin(client, make_user)
     _wgraj_wersje(client, csrf, "0.2.0", PLIK_LINUKSOWY, "linux")
     with SessionLocal() as db:
@@ -505,7 +505,7 @@ def test_cel_linuksowy_nie_dotyczy_maszyn_windows(client, tenant_a, make_user):
 
 
 def test_widok_globalny_pokazuje_wersje_agentow(client, tenant_a, make_user):
-    """Zestawienie ma pokazywac firme, aktywnych, nieaktywnych i wersje."""
+    """Zestawienie ma pokazywać firmę, aktywnych, nieaktywnych i wersje."""
     _przygotuj_maszyne(client, tenant_a)
     _superadmin(client, make_user)
     strona = client.get("/admin").text
@@ -515,7 +515,7 @@ def test_widok_globalny_pokazuje_wersje_agentow(client, tenant_a, make_user):
 
 
 def test_wersja_agenta_widoczna_przy_maszynie(client, tenant_a, make_user):
-    """Administrator firmy widzi wersje przy kazdej maszynie, a nie zbiorczo."""
+    """Administrator firmy widzi wersje przy każdej maszynie, a nie zbiorczo."""
     _przygotuj_maszyne(client, tenant_a)
     make_user(tenant_a["id"], "admin@firma-a.pl", "bardzo-dlugie-haslo")
     _login(client, "admin@firma-a.pl", "bardzo-dlugie-haslo")
@@ -523,7 +523,7 @@ def test_wersja_agenta_widoczna_przy_maszynie(client, tenant_a, make_user):
     lista = client.get("/assets").text
     assert "agent 0.1.0" in lista
 
-    # Zbiorcze zestawienie zostalo usuniete z pulpitu firmy.
+    # Zbiorcze zestawienie zostało usunięte z pulpitu firmy.
     assert "Wersje agenta w firmie" not in client.get("/").text
 
 
@@ -532,7 +532,7 @@ def test_wersja_agenta_widoczna_przy_maszynie(client, tenant_a, make_user):
 def test_wersja_oficjalna_obejmuje_firmy_bez_wlasnego_ustawienia(
     client, tenant_a, tenant_b, make_user
 ):
-    """Sedno mechanizmu: jedna firma na wersji probnej, reszta na oficjalnej."""
+    """Sedno mechanizmu: jedna firma na wersji próbnej, reszta na oficjalnej."""
     token_a = _przygotuj_maszyne(client, tenant_a, "maszyna-a-1", "A-01")
     token_b = _przygotuj_maszyne(client, tenant_b, "maszyna-b-1", "B-01")
 
@@ -547,7 +547,7 @@ def test_wersja_oficjalna_obejmuje_firmy_bez_wlasnego_ustawienia(
             select(AgentRelease.id).where(AgentRelease.version == "0.3.0-beta")
         ).scalar_one()
 
-    # 0.2.0 jako oficjalna dla Windows, wersja probna tylko dla firmy A.
+    # 0.2.0 jako oficjalna dla Windows, wersja próbna tylko dla firmy A.
     _oznacz_oficjalna(client, csrf, oficjalna)
     _zlec_dla_firmy(client, csrf, tenant_a["id"], probna)
 
@@ -558,13 +558,13 @@ def test_wersja_oficjalna_obejmuje_firmy_bez_wlasnego_ustawienia(
         "/api/v1/agent/version", headers={"Authorization": f"Bearer {token_b}"}
     ).json()
 
-    assert oferta_a["version"] == "0.3.0-beta", "firma z wlasnym ustawieniem dostaje wersje probna"
-    assert oferta_b["version"] == "0.2.0", "pozostale firmy dostaja wersje oficjalna"
+    assert oferta_a["version"] == "0.3.0-beta", "firma z własnym ustawieniem dostaje wersje próbna"
+    assert oferta_b["version"] == "0.2.0", "pozostałe firmy dostają wersje oficjalna"
 
 
 def test_tylko_jedna_wersja_oficjalna_na_system(client, make_user):
-    """Podmieniamy wskazanie, zamiast dokladac drugie - inaczej rozstrzyganie
-    przestaloby byc jednoznaczne."""
+    """Podmieniamy wskazanie, zamiast dokładać drugie - inaczej rozstrzyganie
+    przestałoby być jednoznaczne."""
     csrf = _superadmin(client, make_user)
     _wgraj_wersje(client, csrf, "0.2.0", PLIK_AGENTA, "windows")
     _wgraj_wersje(client, csrf, "0.3.0", _plik_pe(wypelniacz=b"nowsza"), "windows")
@@ -649,7 +649,7 @@ def test_ustawienie_maszyny_bije_firme_i_oficjalna(client, tenant_a, make_user):
 # --- odczyt wersji z pliku --------------------------------------------------
 
 def _plik_z_metadanymi(wersja="0.7.0", system="windows", baza=None):
-    """Plik agenta ze stopka, ktora dopisuje skrypt budujacy."""
+    """Plik agenta ze stopką, która dopisuje skrypt budujący."""
     import json as _json
 
     tresc = baza if baza is not None else PLIK_AGENTA
@@ -658,7 +658,7 @@ def _plik_z_metadanymi(wersja="0.7.0", system="windows", baza=None):
 
 
 def test_wersja_odczytana_z_pliku_bez_wpisywania(client, make_user):
-    """Sedno poprawki: numeru nie trzeba podawac recznie."""
+    """Sedno poprawki: numeru nie trzeba podawać ręcznie."""
     csrf = _superadmin(client, make_user)
     odpowiedz = client.post(
         "/admin/releases",
@@ -672,8 +672,8 @@ def test_wersja_odczytana_z_pliku_bez_wpisywania(client, make_user):
 
 
 def test_numer_sprzeczny_z_plikiem_jest_odrzucany(client, make_user):
-    """Rozbieznosc konczylaby sie aktualizacja proponowana bez konca - agent
-    zglaszalby przeciez inna wersje niz oczekiwana."""
+    """Rozbieżność kończyłaby się aktualizacja proponowana bez końca - agent
+    zgłaszałby przecież inną wersję niż oczekiwana."""
     csrf = _superadmin(client, make_user)
     odpowiedz = client.post(
         "/admin/releases",
@@ -698,7 +698,7 @@ def test_niezgodny_system_w_metadanych_jest_odrzucany(client, make_user):
 
 
 def test_plik_bez_metadanych_wymaga_podania_numeru(client, make_user):
-    """Starszy build nadal da sie wgrac - trzeba tylko podac numer recznie."""
+    """Starszy build nadal da się wgrać - trzeba tylko podać numer ręcznie."""
     csrf = _superadmin(client, make_user)
     assert _wgraj_wersje(client, csrf, "").status_code == 400
     assert _wgraj_wersje(client, csrf, "0.6.0").status_code == 303
@@ -734,7 +734,7 @@ def test_nie_mozna_zajac_identyfikatora_innej_firmy(client, tenant_a, tenant_b, 
 
 
 def test_ustawienia_firmy_maja_pierwszenstwo_przed_globalnymi(client, tenant_a, make_user):
-    """Firma z laptopami moze miec inny prog niz serwerownia."""
+    """Firma z laptopami może mieć inny próg niż serwerownia."""
     csrf = _superadmin(client, make_user)
     client.post(
         f"/admin/tenants/{tenant_a['id']}/ustawienia",
@@ -744,7 +744,7 @@ def test_ustawienia_firmy_maja_pierwszenstwo_przed_globalnymi(client, tenant_a, 
         follow_redirects=True,
     )
 
-    # Agent tej firmy dostaje interwal firmowy, a nie globalny.
+    # Agent tej firmy dostaje interwał firmowy, a nie globalny.
     token = enroll(client, tenant_a["token"], machine_id="maszyna-ustawienia").json()["agent_token"]
     odpowiedz = client.post(
         "/api/v1/inventory",
@@ -760,8 +760,8 @@ def test_ustawienia_firmy_maja_pierwszenstwo_przed_globalnymi(client, tenant_a, 
 
 
 def test_puste_pole_oznacza_wartosc_globalna(client, tenant_a, make_user):
-    """Nie zapisujemy wartosci domyslnej do firmy - inaczej zmiana globalna
-    przestalaby dzialac dla firm, ktore nigdy niczego swiadomie nie ustawily."""
+    """Nie zapisujemy wartości domyślnej do firmy - inaczej zmiana globalna
+    przestałaby działać dla firm, które nigdy niczego świadomie nie ustawiły."""
     csrf = _superadmin(client, make_user)
     client.post(
         f"/admin/tenants/{tenant_a['id']}/ustawienia",
@@ -788,13 +788,13 @@ def test_odrzuca_bezsensowne_wartosci_ustawien(client, tenant_a, make_user):
         odpowiedz = client.post(
             f"/admin/tenants/{tenant_a['id']}/ustawienia", data=dane, follow_redirects=False
         )
-        assert odpowiedz.status_code == 400, f"{pole}={wartosc} powinno byc odrzucone"
+        assert odpowiedz.status_code == 400, f"{pole}={wartosc} powinno być odrzucone"
 
 
 # --- architektura procesora -------------------------------------------------
 
 def _maszyna_arm(client, tenant, machine_id="raspberry-pi-1", hostname="PI-01"):
-    """Raspberry Pi zglaszajacy sie jako linux/aarch64."""
+    """Raspberry Pi zgłaszający się jako linux/aarch64."""
     token = client.post(
         "/api/v1/agents/enroll",
         headers={"Authorization": f"Bearer {tenant['token']}"},
@@ -812,7 +812,7 @@ def _maszyna_arm(client, tenant, machine_id="raspberry-pi-1", hostname="PI-01"):
 
 
 def test_architektura_odczytana_z_naglowka_pliku(client, make_user):
-    """Czytamy naglowek, a nie deklaracje wgrywajacego - naglowek jest faktem."""
+    """Czytamy nagłówek, a nie deklaracje wgrywającego - nagłówek jest faktem."""
     csrf = _superadmin(client, make_user)
     _wgraj_wersje(client, csrf, "0.5.0", PLIK_LINUKSOWY, "linux")          # ARM64
     _wgraj_wersje(client, csrf, "0.5.0", PLIK_LINUKSOWY_X86, "linux")      # x86-64
@@ -842,7 +842,7 @@ def test_raspberry_nie_dostanie_agenta_dla_x86(client, tenant_a, make_user):
     oferta = client.get(
         "/api/v1/agent/version", headers={"Authorization": f"Bearer {token}"}
     ).json()
-    assert oferta["available"] is False, "maszyna ARM nie moze dostac pliku dla x86"
+    assert oferta["available"] is False, "maszyna ARM nie może dostać pliku dla x86"
     assert client.get(
         "/api/v1/agent/release", headers={"Authorization": f"Bearer {token}"}
     ).status_code == 404
@@ -870,17 +870,17 @@ def test_raspberry_dostaje_agenta_dla_arm(client, tenant_a, make_user):
 
 
 def test_ta_sama_wersja_dla_dwoch_architektur(client, make_user):
-    """0.5.0 dla ARM64 i 0.5.0 dla x86-64 to dwa rozne pliki tego samego wydania."""
+    """0.5.0 dla ARM64 i 0.5.0 dla x86-64 to dwa różne pliki tego samego wydania."""
     csrf = _superadmin(client, make_user)
     assert _wgraj_wersje(client, csrf, "0.5.0", PLIK_LINUKSOWY, "linux").status_code == 303
     assert _wgraj_wersje(client, csrf, "0.5.0", PLIK_LINUKSOWY_X86, "linux").status_code == 303
-    # ...ale ten sam plik dla tej samej architektury juz nie.
+    # ...ale ten sam plik dla tej samej architektury już nie.
     assert _wgraj_wersje(client, csrf, "0.5.0", PLIK_LINUKSOWY, "linux").status_code == 400
 
 
 def test_maszyna_bez_zgloszonej_architektury_nie_dostaje_nic(client, tenant_a, make_user):
-    """Starszy agent lepiej niech zostanie na swojej wersji, niz ma pobrac
-    plik, ktorego nie da sie wykonac."""
+    """Starszy agent lepiej niech zostanie na swojej wersji, niż ma pobrać
+    plik, którego nie da się wykonać."""
     token = client.post(
         "/api/v1/agents/enroll",
         headers={"Authorization": f"Bearer {tenant_a['token']}"},
@@ -915,10 +915,10 @@ def test_odrzuca_plik_ktorego_architektury_nie_rozpoznajemy(client, make_user):
 
 # --- agent dla Linuksa jako wydanie -----------------------------------------
 #
-# Na Linuksie agent jest paczka zrodel, nie plikiem wykonywalnym: PyInstaller
-# nie kompiluje na inna architekture. Paczka musi mimo to podlegac tym samym
-# regulom co plik dla Windows, inaczej maszyn linuksowych nie da sie
-# aktualizowac z panelu.
+# Na Linuksie agent jest paczka źródeł, nie plikiem wykonywalnym: PyInstaller
+# nie kompiluje na inną architekturę. Paczka musi mimo to podlegać tym samym
+# regułom co plik dla Windows, inaczej maszyn linuksowych nie da się
+# aktualizować z panelu.
 
 def _zarejestruj_paczke(tmp_path, monkeypatch):
     from cmdb_server.config import get_settings
@@ -926,7 +926,7 @@ def _zarejestruj_paczke(tmp_path, monkeypatch):
 
     zrodla = Path(__file__).resolve().parent.parent.parent / "agent"
     if not (zrodla / "cmdb_agent").is_dir():
-        pytest.skip("zrodla agenta niedostepne")
+        pytest.skip("źródła agenta niedostępne")
     katalog = tmp_path / "paczka"
     metadane = pakiet.zbuduj(zrodla, katalog)
     monkeypatch.setattr(pakiet, "katalog_paczki", lambda: katalog)
@@ -942,11 +942,11 @@ def test_paczka_zrodel_jest_widoczna_jako_wydanie(client, make_user, tmp_path, m
 
     assert "Agent dla Linuksa" in strona
     assert metadane["version"] in strona
-    assert "zrodla" in strona, "paczka musi byc widoczna jako architektura zrodla"
+    assert "zrodla" in strona, "paczka musi być widoczna jako architektura źródła"
 
 
 def test_paczke_zrodel_da_sie_ustawic_jako_aktywna(client, make_user, tmp_path, monkeypatch):
-    """O to chodzilo: maszyny linuksowe maja byc sterowane z panelu tak samo
+    """O to chodziło: maszyny linuksowe mają być sterowane z panelu tak samo
     jak windowsowe."""
     _zarejestruj_paczke(tmp_path, monkeypatch)
     csrf = _superadmin(client, make_user)
@@ -979,10 +979,10 @@ def test_brak_paczki_jest_zglaszany_wprost(client, make_user, tmp_path, monkeypa
     assert "nie zbudował paczki źródeł" in client.get("/admin/wersje").text
 
 
-# --- sprzet bez agenta ------------------------------------------------------
+# --- sprzęt bez agenta ------------------------------------------------------
 
 def _reczny_sprzet(tenant_id, hostname="Drukarka w sekretariacie"):
-    """Sprzet wpisany recznie: nie ma agenta i nigdy sie nie odezwie."""
+    """Sprzęt wpisany ręcznie: nie ma agenta i nigdy się nie odezwie."""
     with SessionLocal() as db:
         sprzet = Asset(tenant_id=tenant_id, machine_id="reczne:adm-0001",
                        hostname=hostname, typ="drukarka", zrodlo="reczne")
@@ -992,14 +992,14 @@ def _reczny_sprzet(tenant_id, hostname="Drukarka w sekretariacie"):
 
 
 def test_przeglad_nie_liczy_wpisow_recznych_jako_agentow(client, tenant_a, make_user):
-    """Wpis reczny nie ma agenta ani wersji. Liczony razem z agentami wychodzil
-    jako 'nieaktywny agent w wersji nieznanej' - czyli stala falszywa alarmowka
-    na przegladzie."""
+    """Wpis ręczny nie ma agenta ani wersji. Liczony razem z agentami wychodził
+    jako 'nieaktywny agent w wersji nieznanej' - czyli stała fałszywa alarmówka
+    na przeglądzie."""
     _reczny_sprzet(tenant_a["id"])
     _superadmin(client, make_user)
 
     strona = client.get("/admin").text
-    assert "nieznana" not in strona, "wpis reczny nie jest wersja agenta"
+    assert "nieznana" not in strona, "wpis ręczny nie jest wersja agenta"
 
 
 def test_widok_aktualizacji_pomija_wpisy_reczne(client, tenant_a, make_user):
@@ -1012,7 +1012,7 @@ def test_widok_aktualizacji_pomija_wpisy_reczne(client, tenant_a, make_user):
 
 
 def test_nie_da_sie_zlecic_wersji_wpisowi_recznemu(client, tenant_a, make_user):
-    """Identyfikator da sie wyslac z pominieciem formularza - odmowa musi byc
+    """Identyfikator da się wysłać z pominięciem formularza - odmowa musi być
     po stronie zapisu, a nie tylko w widoku."""
     reczny = _reczny_sprzet(tenant_a["id"])
     csrf = _superadmin(client, make_user)
@@ -1028,7 +1028,7 @@ def test_nie_da_sie_zlecic_wersji_wpisowi_recznemu(client, tenant_a, make_user):
 
 
 def test_wersje_agenta_sortowane_liczbowo():
-    """0.6.131 jest nowsze niz 0.6.77 - tekstowo bylo odwrotnie."""
+    """0.6.131 jest nowsze niż 0.6.77 - tekstowo było odwrotnie."""
     from cmdb_server.api.admin import _klucz_wersji
 
     wersje = ["0.6.77+1", "0.6.131+1", "0.6.125+1", "0.6.9+2"]

@@ -1,16 +1,16 @@
-; Instalator agenta CMDB (Inno Setup 6).
+﻿; Instalator agenta CMDB (Inno Setup 6).
 ;
 ; Budowanie:  ISCC.exe cmdb-agent.iss
-; Wymaga wczesniejszego zbudowania plikow exe skryptem build-agent.ps1.
+; Wymaga wcześniejszego zbudowania plików exe skryptem build-agent.ps1.
 ;
-; Kreator pyta o adres serwera i token rejestracyjny, po czym cala logike
-; instalacji wykonuje install-agent.ps1 - ten sam skrypt, ktorego uzywa
-; wdrozenie masowe przez GPO. Dzieki temu jest jedno zrodlo prawdy zamiast
-; dwoch rozjezdzajacych sie sciezek instalacji.
+; Kreator pyta o adres serwera i token rejestracyjny, po czym całą logikę
+; instalacji wykonuje install-agent.ps1 - ten sam skrypt, którego używa
+; wdrożenie masowe przez GPO. Dzięki temu jest jedno źródło prawdy zamiast
+; dwóch rozjeżdżających się ścieżek instalacji.
 
 ; Nazwa widoczna (kreator, Programy i funkcje, menu Start). Katalog
-; instalacji, zadanie harmonogramu, AppId i AppUserModelID zostaja "CMDB" -
-; zmiana ktoregokolwiek z nich zerwalaby aktualizacje juz zainstalowanych agentow.
+; instalacji, zadanie harmonogramu, AppId i AppUserModelID zostają "CMDB" -
+; zmiana któregokolwiek z nich zerwałaby aktualizacje już zainstalowanych agentów.
 #define AppName        "Nexassert Agent"
 #ifndef AppVersion
 #define AppVersion     "0.5.10"
@@ -18,7 +18,7 @@
 #ifndef BuildDir
 #define BuildDir       "..\dist"
 #endif
-#define AppPublisher   "Dzial IT"
+#define AppPublisher   "Dział IT"
 #define AgentExe       "cmdb-agent.exe"
 
 [Setup]
@@ -38,7 +38,7 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 SetupIconFile={#BuildDir}\build\cmdb-agent.ico
-; Agent zbiera dane systemowe i zaklada zadanie dzialajace jako SYSTEM.
+; Agent zbiera dane systemowe i zakłada zadanie działające jako SYSTEM.
 PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\{#AgentExe}
@@ -55,13 +55,13 @@ Source: "install-agent.ps1";          DestDir: "{app}"; Flags: ignoreversion
 Source: "uninstall-agent.ps1";        DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-; AppUserModelID musi byc taki sam jak w gui/appearance.py - inaczej
-; przypiety skrot i dzialajace okno to dla paska zadan dwa rozne programy.
+; AppUserModelID musi być taki sam jak w gui/appearance.py - inaczej
+; przypięty skrót i działające okno to dla paska zadań dwa różne programy.
 Name: "{group}\Status agenta Nexassert"; Filename: "{app}\{#AgentExe}"; Parameters: "gui"; AppUserModelID: "CMDB.Agent.Tray"
 Name: "{group}\Odinstaluj agenta Nexassert"; Filename: "{uninstallexe}"
 
 [InstallDelete]
-; Skroty sprzed zmiany nazwy - bez tego aktualizacja zostawilaby w menu Start
+; Skróty sprzed zmiany nazwy - bez tego aktualizacja zostawiłaby w menu Start
 ; obie pary obok siebie.
 Type: files; Name: "{group}\Status agenta CMDB.lnk"
 Type: files; Name: "{group}\Odinstaluj agenta CMDB.lnk"
@@ -75,30 +75,30 @@ var
 procedure InitializeWizard;
 begin
   ServerPage := CreateInputQueryPage(wpSelectDir,
-    'Polaczenie z serwerem Nexassert',
+    'Połączenie z serwerem Nexassert',
     'Podaj dane otrzymane od administratora',
-    'Agent bedzie wysylal informacje o tej maszynie na wskazany serwer.' + #13#10 +
-    'Token sluzy tylko do pierwszej rejestracji - potem maszyna posluguje sie' + #13#10 +
-    'wlasnym poswiadczeniem.');
+    'Agent będzie wysyłał informacje o tej maszynie na wskazany serwer.' + #13#10 +
+    'Token służy tylko do pierwszej rejestracji - potem maszyna posługuje się' + #13#10 +
+    'własnym poświadczeniem.');
   ServerPage.Add('Adres serwera (wymagane https):', False);
   ServerPage.Add('Token (pozostaw pusty przy aktualizacji tej samej rejestracji):', True);
   ServerPage.Values[0] := 'https://';
 
   OptionsPage := CreateInputOptionPage(ServerPage.ID,
-    'Opcje agenta', 'Zakres zbieranych danych i czestotliwosc',
-    'Ustawienia mozna zmienic pozniej z ikony agenta w zasobniku.',
+    'Opcje agenta', 'Zakres zbieranych danych i częstotliwość',
+    'Ustawienia można zmienić później z ikony agenta w zasobniku.',
     False, False);
-  OptionsPage.Add('Raportuj co 4 godziny (odznacz, aby raportowac co 8 godzin)');
-  OptionsPage.Add('Zbieraj liste uruchomionych procesow');
-  OptionsPage.Add('Pokazuj ikone agenta w zasobniku systemowym');
+  OptionsPage.Add('Raportuj co 4 godziny (odznacz, aby raportować co 8 godzin)');
+  OptionsPage.Add('Zbieraj listę uruchomionych procesów');
+  OptionsPage.Add('Pokazuj ikonę agenta w zasobniku systemowym');
   OptionsPage.Values[0] := True;
   OptionsPage.Values[1] := True;
   OptionsPage.Values[2] := True;
 
   CaPage := CreateInputFilePage(OptionsPage.ID,
     'Certyfikat CA (opcjonalnie)',
-    'Tylko gdy serwer uzywa certyfikatu wewnetrznego CA firmy',
-    'Jesli serwer ma certyfikat publicznego urzedu (np. Let''s Encrypt),' + #13#10 +
+    'Tylko gdy serwer używa certyfikatu wewnętrznego CA firmy',
+    'Jeśli serwer ma certyfikat publicznego urzędu (np. Let''s Encrypt),' + #13#10 +
     'pozostaw to pole puste.');
   CaPage.Add('Plik certyfikatu CA:', 'Certyfikaty|*.pem;*.crt;*.cer|Wszystkie pliki|*.*', '.pem');
 end;
@@ -115,22 +115,22 @@ begin
 
     if Pos('https://', LowerCase(Server)) <> 1 then
     begin
-      MsgBox('Adres serwera musi zaczynac sie od https://' + #13#10 + #13#10 +
-             'Agent nie wysyla danych ani tokenu po nieszyfrowanym polaczeniu.',
+      MsgBox('Adres serwera musi zaczynać się od https://' + #13#10 + #13#10 +
+             'Agent nie wysyła danych ani tokenu po nieszyfrowanym połączeniu.',
              mbError, MB_OK);
       Result := False;
       Exit;
     end;
     if Length(Server) <= 8 then
     begin
-      MsgBox('Podaj pelny adres serwera, np. https://cmdb.twojafirma.pl', mbError, MB_OK);
+      MsgBox('Podaj pełny adres serwera, np. https://cmdb.twojafirma.pl', mbError, MB_OK);
       Result := False;
       Exit;
     end;
     if (Token <> '') and (Pos('cmdb_ent_', Token) <> 1) then
     begin
-      MsgBox('To nie wyglada na token rejestracyjny.' + #13#10 + #13#10 +
-             'Token wydany przez administratora zaczyna sie od "cmdb_ent_".',
+      MsgBox('To nie wygląda na token rejestracyjny.' + #13#10 + #13#10 +
+             'Token wydany przez administratora zaczyna się od "cmdb_ent_".',
              mbError, MB_OK);
       Result := False;
       Exit;
@@ -172,16 +172,16 @@ var
 begin
   if CurStep = ssPostInstall then
   begin
-    WizardForm.StatusLabel.Caption := 'Rejestruje maszyne w serwerze Nexassert...';
+    WizardForm.StatusLabel.Caption := 'Rejestruję maszynę na serwerze Nexassert...';
     if not Exec('powershell.exe', BuildInstallArguments(), '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
     begin
-      MsgBox('Nie udalo sie uruchomic skryptu instalacyjnego (kod ' + IntToStr(ResultCode) + ').',
+      MsgBox('Nie udało się uruchomić skryptu instalacyjnego (kod ' + IntToStr(ResultCode) + ').',
              mbError, MB_OK);
       Exit;
     end;
     if ResultCode <> 0 then
-      MsgBox('Agent zostal zainstalowany, ale rejestracja w serwerze nie powiodla sie.' + #13#10 + #13#10 +
-             'Sprawdz adres serwera, token i polaczenie sieciowe, a nastepnie' + #13#10 +
+      MsgBox('Agent został zainstalowany, ale rejestracja na serwerze nie powiodła się.' + #13#10 + #13#10 +
+             'Sprawdź adres serwera, token i połączenie sieciowe, a następnie' + #13#10 +
              'popraw ustawienia z ikony agenta w zasobniku (Ustawienia...).',
              mbInformation, MB_OK);
   end;
@@ -199,5 +199,5 @@ begin
 end;
 
 [Run]
-Filename: "{app}\{#AgentExe}"; Parameters: "gui"; Description: "Uruchom ikone agenta w zasobniku"; \
+Filename: "{app}\{#AgentExe}"; Parameters: "gui"; Description: "Uruchom ikonę agenta w zasobniku"; \
     Flags: postinstall nowait skipifsilent skipifdoesntexist

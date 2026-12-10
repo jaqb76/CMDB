@@ -1,9 +1,9 @@
 """Konta panelu w jednym miejscu.
 
-Powod powstania ekranu: konta byly pokazywane POD firmami, a technik helpdesku
-do zadnej firmy nie nalezy - po nadaniu mu firm znikal z widoku i nie dalo sie
-go ani wylaczyc, ani usunac. Tu sprawdzamy, ze widac kazde konto niezaleznie
-od tego, skad bierze sie jego uprawnienie.
+Powód powstania ekranu: konta były pokazywane POD firmami, a technik helpdesku
+do żadnej firmy nie należy - po nadaniu mu firm znikał z widoku i nie dało się
+go ani wyłączyć, ani usunąć. Tu sprawdzamy, że widać każde konto niezależnie
+od tego, skąd bierze się jego uprawnienie.
 """
 from __future__ import annotations
 
@@ -42,10 +42,10 @@ def _technik(email: str, firmy: list[str], nazwa: str = "Technik Testowy") -> st
         return konto.id
 
 
-# --- widocznosc -------------------------------------------------------------
+# --- widoczność -------------------------------------------------------------
 
 def test_lista_pokazuje_konta_kazdego_rodzaju(client, tenant_a, make_user):
-    """Sedno zgloszenia: technik bez firmy tez ma tu byc."""
+    """Sedno zgłoszenia: technik bez firmy też ma tu być."""
     make_user(tenant_a["id"], "admin@firma-a.pl", HASLO, role="admin")
     make_user(tenant_a["id"], "widz@firma-a.pl", HASLO, role="viewer")
     _technik("technik@mojadomena.pl", [tenant_a["id"]])
@@ -59,8 +59,8 @@ def test_lista_pokazuje_konta_kazdego_rodzaju(client, tenant_a, make_user):
 
 
 def test_konto_nie_znika_po_nadaniu_mu_firm(client, tenant_a, tenant_b, make_user):
-    """Dokladnie przypadek ze zgloszenia: viewer firmy dostaje firmy helpdesku
-    i przestaje byc kontem firmowym - ma nadal byc widoczny."""
+    """Dokładnie przypadek ze zgłoszenia: viewer firmy dostaje firmy helpdesku
+    i przestaje być kontem firmowym - ma nadal być widoczny."""
     make_user(tenant_a["id"], "widz@firma-a.pl", HASLO, role="viewer")
     _superadmin(client, make_user)
     with SessionLocal() as db:
@@ -90,10 +90,10 @@ def test_ekran_tylko_dla_superadmina(client, tenant_a, make_user):
     assert client.get("/admin/konta", follow_redirects=False).status_code == 403
 
 
-# --- zakladanie kont --------------------------------------------------------
+# --- zakładanie kont --------------------------------------------------------
 
 def test_zakladanie_technika_i_przydzial_firm(client, tenant_a, make_user):
-    """Technika nie dalo sie dotad zalozyc wcale - panel umial tworzyc konto
+    """Technika nie dało się dotąd założyć wcale - panel umiał tworzyć konto
     firmy albo audytora globalnego."""
     _superadmin(client, make_user)
 
@@ -115,7 +115,7 @@ def test_zakladanie_technika_i_przydzial_firm(client, tenant_a, make_user):
         "csrf_token": _csrf(client), "tenant_id": tenant_a["id"], "akcja": "nadaj",
     }, follow_redirects=False)
 
-    # Nowy technik loguje sie i widzi zgloszenia swojej firmy.
+    # Nowy technik loguje się i widzi zgłoszenia swojej firmy.
     client.post("/logout")
     _login(client, "wladek@mojadomena.pl", "haslo-technika-2026")
     assert client.get("/helpdesk").status_code == 200
@@ -144,8 +144,8 @@ def test_zakladanie_konta_firmy_i_audytora(client, tenant_a, make_user):
 
     assert ksiegowa.tenant_id == tenant_a["id"] and ksiegowa.role == "viewer"
     assert audytor.is_global_viewer is True
-    # Audytor niczego nie zmienia w zadnej firmie, wiec rola "admin" z formularza
-    # nie moze mu sie przykleic.
+    # Audytor niczego nie zmienia w żadnej firmie, więc rola "admin" z formularza
+    # nie może mu się przykleić.
     assert audytor.role == "viewer"
 
 
@@ -168,7 +168,7 @@ def test_krotkie_haslo_i_zajety_adres_sa_odrzucane(client, tenant_a, make_user):
 # --- zmiana rodzaju konta ---------------------------------------------------
 
 def test_zmiana_rodzaju_uniewaznia_sesje_konta(client, tenant_a, make_user):
-    """Odebrane prawo ma przestac dzialac natychmiast, a nie z wygasnieciem
+    """Odebrane prawo ma przestać działać natychmiast, a nie z wygaśnięciem
     ciasteczka."""
     konto_id = _technik("technik@mojadomena.pl", [tenant_a["id"]])
     with SessionLocal() as db:
@@ -233,7 +233,7 @@ def test_zbedne_konto_da_sie_usunac(client, tenant_a, make_user):
 
 
 def test_konta_z_czasem_pracy_nie_da_sie_usunac(client, tenant_a, make_user):
-    """Te minuty sa podstawa faktury - odmowa mowi, co zrobic zamiast usuwania."""
+    """Te minuty są podstawa faktury - odmowa mówi, co zrobić zamiast usuwania."""
     konto_id = _technik("wladek@mojadomena.pl", [tenant_a["id"]])
     with SessionLocal() as db:
         helpdesk.zapewnij_firme(db, db.get(Tenant, tenant_a["id"]), "BON")
@@ -253,10 +253,10 @@ def test_konta_z_czasem_pracy_nie_da_sie_usunac(client, tenant_a, make_user):
     assert "Wyłącz konto" in odpowiedz.text
     with SessionLocal() as db:
         assert db.get(PortalUser, konto_id) is not None
-        # Historia zostaje nietknieta.
+        # Historia zostaje nietknięta.
         assert db.execute(select(Zgloszenie)).scalar_one() is not None
 
-    # Za to wylaczenie dziala i zostawia historie.
+    # Za to wyłączenie działa i zostawia historie.
     client.post(f"/admin/users/{konto_id}/active", data={
         "csrf_token": _csrf(client), "powrot": "/admin/konta",
     }, follow_redirects=False)
@@ -310,24 +310,24 @@ def test_odebranie_firmy_z_listy_kont(client, tenant_a, tenant_b, make_user):
         assert helpdesk.ma_dostep(db, konto, tenant_b["id"]) is False
 
 
-# --- czytelnosc formularza --------------------------------------------------
+# --- czytelność formularza --------------------------------------------------
 
 def test_kazde_pole_ma_etykiete_i_opis_rodzaju(client, tenant_a, make_user):
-    """Trzy listy jedna pod druga bez podpisow nie mowia, co robia - a rola
-    przy audytorze czy firma przy superadminie nie znacza nic."""
+    """Trzy listy jedna pod drugą bez podpisów nie mówią, co robią - a rola
+    przy audytorze czy firma przy superadminie nie znaczą nic."""
     _superadmin(client, make_user)
     strona = client.get("/admin/konta").text
 
     assert "Rodzaj konta" in strona
     assert "Rola w tej firmie" in strona
-    # Opis wybranego rodzaju jedzie z serwera, wiec widac go takze bez JavaScriptu.
+    # Opis wybranego rodzaju jedzie z serwera, więc widać go także bez JavaScriptu.
     assert "Ogląda wszystkie firmy i nie zmienia" in strona
     assert 'data-pola="firma rola"' in strona
 
 
 def test_audytor_nie_dostanie_firmy_helpdesku(client, tenant_a, make_user):
-    """Audytor globalny nigdzie nie zapisuje, wiec firma nic by mu nie dala -
-    nadanie wygladaloby jak nadanie uprawnien technika, a nie dawaloby ich."""
+    """Audytor globalny nigdzie nie zapisuje, więc firma nic by mu nie dala -
+    nadanie wyglądałoby jak nadanie uprawnień technika, a nie dawałoby ich."""
     _superadmin(client, make_user)
     client.post("/admin/konta", data={
         "csrf_token": _csrf(client), "email": "audytor@mojadomena.pl",
@@ -365,7 +365,7 @@ def test_superadminowi_nie_nadaje_sie_firm(client, tenant_a, make_user):
 
 def test_konto_niespojne_jest_nazwane(client, tenant_a, make_user):
     """Stan odziedziczony po starszych danych: audytor z firmami helpdesku.
-    Lepiej go nazwac, niz pozwolic komus liczyc, ze technik dziala."""
+    Lepiej go nazwać, niż pozwolić komuś liczyć, że technik działa."""
     with SessionLocal() as db:
         konto = PortalUser(
             tenant_id=None, email="dziwne@mojadomena.pl",
@@ -373,7 +373,7 @@ def test_konto_niespojne_jest_nazwane(client, tenant_a, make_user):
         )
         db.add(konto)
         db.flush()
-        # Wpis zakladamy z pominieciem reguly - tak wlasnie wygladaja stare dane.
+        # Wpis zakładamy z pominięciem reguły - tak właśnie wyglądają stare dane.
         from cmdb_server.models import HelpdeskDostep
 
         db.add(HelpdeskDostep(user_id=konto.id, tenant_id=tenant_a["id"]))
@@ -385,8 +385,8 @@ def test_konto_niespojne_jest_nazwane(client, tenant_a, make_user):
 
 
 def test_konto_firmy_nie_dostanie_firmy_helpdesku(client, tenant_a, tenant_b, make_user):
-    """Konto z wlasna firma i firmami helpdesku mialoby dwa zrodla uprawnien
-    i nie dalo by sie powiedziec, czym wlasciwie jest."""
+    """Konto z własną firmą i firmami helpdesku miałoby dwa źródła uprawnień
+    i nie dałoby się powiedzieć, czym właściwie jest."""
     make_user(tenant_a["id"], "admin@firma-a.pl", HASLO, role="admin")
     _superadmin(client, make_user)
     with SessionLocal() as db:
@@ -400,18 +400,18 @@ def test_konto_firmy_nie_dostanie_firmy_helpdesku(client, tenant_a, tenant_b, ma
 
     assert odpowiedz.status_code == 400
     assert "technika helpdesku" in odpowiedz.text
-    # Ekran mowi to samo, zanim ktos kliknie.
+    # Ekran mówi to samo, zanim ktoś kliknie.
     assert "zmień jego rodzaj na technika" in client.get("/admin/konta").text
 
 
 def test_pola_niepasujace_do_rodzaju_nie_zaslaniaja_formularza(client, tenant_a, make_user):
-    """Superadmin nie ma firmy, audytor nie ma roli - te pola sa w formularzu,
-    ale opisane danymi, po ktorych przegladarka je chowa i wylacza."""
+    """Superadmin nie ma firmy, audytor nie ma roli - te pola są w formularzu,
+    ale opisane danymi, po których przeglądarka je chowa i wyłącza."""
     _superadmin(client, make_user)
     strona = client.get("/admin/konta").text
 
     assert 'data-konto-pole="firma"' in strona
     assert 'data-konto-pole="rola"' in strona
-    # Tylko konto firmy potrzebuje obu pol - reszta rodzajow zadnego.
+    # Tylko konto firmy potrzebuje obu pól - reszta rodzajów żadnego.
     assert 'data-pola="firma rola"' in strona
     assert 'data-pola=""' in strona

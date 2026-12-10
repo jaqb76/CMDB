@@ -1,4 +1,4 @@
-"""Proxmox VE: ta sama droga co vCenter, plus wezel z agentem i kontener LXC po nazwie."""
+"""Proxmox VE: ta sama droga co vCenter, plus węzeł z agentem i kontener LXC po nazwie."""
 from sqlalchemy import select
 
 from cmdb_server.db import SessionLocal
@@ -7,7 +7,7 @@ from .test_monitoring import zaloguj
 from .test_nutanix import formularz, naglowki, polityka as polityka_nutanix, ustawienia_agenta, zarejestruj
 from .test_review_improvements import enroll, send
 
-# smbios1 maszyny QEMU = UUID, ktory agent widzi w gosciu.
+# smbios1 maszyny QEMU = UUID, który agent widzi w gościu.
 VM_Z_AGENTEM = "6f2e8c1a-3b4d-4e5f-8a9b-0c1d2e3f4a5b"
 
 
@@ -100,7 +100,7 @@ def test_odczyt_proxmoxa_zaklada_drzewo_i_laczy_vm_z_agentem(client, tenant_a, m
     with SessionLocal() as db:
         obiekty = db.scalars(select(NutanixObiekt)).all()
         assert {o.dostawca for o in obiekty} == {"proxmox"}
-        assert all("/" in o.ext_id for o in obiekty)  # przestrzen adresu Proxmoxa
+        assert all("/" in o.ext_id for o in obiekty)  # przestrzeń adresu Proxmoxa
         agent = db.get(Asset, enrolled["asset_id"])
         win = db.scalars(select(Asset).where(Asset.hostname == "win-01")).one()
         assert (win.zrodlo, win.manufacturer, win.model) == ("proxmox", "Proxmox", "QEMU/KVM")
@@ -121,7 +121,7 @@ def test_odczyt_proxmoxa_zaklada_drzewo_i_laczy_vm_z_agentem(client, tenant_a, m
     assert "odczytany z Proxmox VE" in karta and "Identyfikator w Proxmox VE (VMID)" in karta
     assert "<dt>Typ</dt><dd>QEMU/KVM</dd>" in karta and "<dt>Pula</dt><dd>produkcja</dd>" in karta
 
-    # Znikniecie z Proxmoxa wycofuje - z wlasnym powodem.
+    # Zniknięcie z Proxmoxa wycofuje - z własnym powodem.
     assert wyslij(client, enrolled, odczyt(rev, vm=odczyt(rev)["vm"][:1])) == "przyjeto"
     with SessionLocal() as db:
         win = db.scalars(select(Asset).where(Asset.hostname == "win-01")).one()
@@ -145,7 +145,7 @@ def test_wezel_i_kontener_z_agentem_nie_dostaja_drugiej_karty(client, tenant_a, 
 
 
 def test_maszyna_qemu_z_uuid_nie_laczy_sie_po_nazwie(client, tenant_a, make_user):
-    """Nazwa laczy tylko maszyny bez UUID (LXC) - VM z UUID czeka na agenta z tym UUID."""
+    """Nazwa łączy tylko maszyny bez UUID (LXC) - VM z UUID czeka na agenta z tym UUID."""
     enrolled, _, rev = _wlaczony(client, tenant_a, make_user)
     obcy = _agent(client, tenant_a, "inny-win-01", "win-01")
     assert wyslij(client, enrolled, odczyt(rev)) == "przyjeto"
@@ -196,12 +196,12 @@ def test_lista_zasobow_pokazuje_stan_i_przydzial_vm(client, tenant_a, make_user)
     assert "<h1>Zasoby" in lista and "<th>Stan</th>" in lista
     assert '<span class="badge badge-ok">włączona</span>' in lista
     assert '<span class="badge">wyłączona</span>' in lista
-    # VM bez agenta: podzespoly z przydzialu hypervisora.
+    # VM bez agenta: podzespoły z przydziału hypervisora.
     assert "4 vCPU" in lista and "4.0 GB RAM" in lista and "64.0 GB" in lista
 
     wlaczone = client.get("/assets?state=wlaczone").text
     assert "dns-01" in wlaczone and "win-01" not in wlaczone
-    # Maszyna z agentem tez ma stan z platformy.
+    # Maszyna z agentem też ma stan z platformy.
     assert "bastionjps" in wlaczone
     wylaczone = client.get("/assets?state=wylaczone").text
     assert "win-01" in wylaczone and "dns-01" not in wylaczone and "pve01" not in wylaczone

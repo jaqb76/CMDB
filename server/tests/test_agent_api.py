@@ -1,4 +1,4 @@
-"""Rejestracja agenta i przyjmowanie raportow."""
+"""Rejestracja agenta i przyjmowanie raportów."""
 from __future__ import annotations
 
 import copy
@@ -35,13 +35,13 @@ def test_enroll_issues_per_agent_token(client, tenant_a):
 
     assert body["tenant_slug"] == "firma-a"
     assert body["agent_token"].startswith("cmdb_agt_")
-    # Token agenta jest inny niz firmowy token rejestracyjny.
+    # Token agenta jest inny niż firmowy token rejestracyjny.
     assert body["agent_token"] != tenant_a["token"]
 
     with SessionLocal() as db:
         asset = db.get(Asset, body["asset_id"])
         assert asset.tenant_id == tenant_a["id"]
-        # W bazie nie ma jawnej wartosci tokenu, tylko skrot.
+        # W bazie nie ma jawnej wartości tokenu, tylko skrót.
         cred = db.execute(select(AgentCredential)).scalar_one()
         assert body["agent_token"] not in cred.token_hash
         assert len(cred.token_hash) == 64
@@ -65,7 +65,7 @@ def test_enroll_rejects_revoked_token(client, tenant_a):
 
 def test_agent_token_cannot_be_used_for_enrollment(client, tenant_a):
     agent_token = enroll(client, tenant_a["token"]).json()["agent_token"]
-    # Token agenta ma inny typ - nie moze rejestrowac kolejnych maszyn.
+    # Token agenta ma inny typ - nie może rejestrować kolejnych maszyn.
     assert enroll(client, agent_token, machine_id="win-machine-0002").status_code == 401
 
 
@@ -93,7 +93,7 @@ def test_submit_report_creates_snapshot(client, tenant_a):
         assert asset.facts["services_running"] == 1
 
         snapshot = db.execute(select(InventorySnapshot)).scalar_one()
-        # Pelny raport zapisany jako JSON - zrodlo prawdy.
+        # Pełny raport zapisany jako JSON - źródło prawdy.
         assert snapshot.payload["hardware"]["cpu"]["model"] == "Intel Core i5-11500"
         assert snapshot.tenant_id == tenant_a["id"]
 
@@ -104,7 +104,7 @@ def test_identical_report_is_deduplicated(client, tenant_a):
     report = build_report()
 
     first = client.post("/api/v1/inventory", headers=headers, json=report)
-    # Drugi raport rozni sie tylko polami ulotnymi (uptime, czas zbierania).
+    # Drugi raport różni się tylko polami ulotnymi (uptime, czas zbierania).
     second_report = build_report(uptime=99999)
     second = client.post("/api/v1/inventory", headers=headers, json=second_report)
 
@@ -183,7 +183,7 @@ def test_report_rejects_unsupported_schema(client, tenant_a):
 
 
 def test_partial_collector_errors_are_accepted(client, tenant_a):
-    """Jeden nieudany kolektor nie moze zablokowac calego raportu."""
+    """Jeden nieudany kolektor nie może zablokować całego raportu."""
     agent_token = enroll(client, tenant_a["token"]).json()["agent_token"]
     report = build_report()
     report["errors"] = [{"collector": "software.updates", "message": "Access denied"}]

@@ -1,8 +1,8 @@
 """Wydawanie aplikacji Android przez portal: wgranie, kod QR i pobranie.
 
 Kod QR jest wygodą, ale adres w nim zawarty jest uprawnieniem - i to jego
-pilnujemy tutaj: ma dzialac krotko, tylko dla konta, ktore ten kod ogladalo,
-i nie ma byc publicznym odsylaczem do pliku.
+pilnujemy tutaj: ma działać krótko, tylko dla konta, które ten kod oglądało,
+i nie ma być publicznym odsyłaczem do pliku.
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def magazyn(tmp_path, monkeypatch):
 
 
 def _apk(wersja_kodu: bytes = b"kod aplikacji") -> bytes:
-    """Najmniejszy plik, ktory przechodzi sprawdzenie zawartosci APK."""
+    """Najmniejszy plik, który przechodzi sprawdzenie zawartości APK."""
     bufor = io.BytesIO()
     with zipfile.ZipFile(bufor, "w") as archiwum:
         archiwum.writestr("AndroidManifest.xml", b"\x03\x00\x08\x00binarny manifest")
@@ -76,7 +76,7 @@ def test_wgrany_apk_wydaje_sie_z_wersja_z_nazwy_pliku(client, tenant_a, magazyn)
     assert odpowiedz.status_code == 303
     opis = mobilna.opis()
     assert opis is not None
-    # Numeru nie da sie odczytac z bajtow APK, wiec bierzemy go z nazwy pliku.
+    # Numeru nie da się odczytać z bajtów APK, więc bierzemy go z nazwy pliku.
     assert opis.wersja == "0.5.0"
     assert opis.nazwa_pobrania == "CMDB-Mobile-0.5.0.apk"
     assert opis.wgral == "szef@cmdb.pl"
@@ -90,7 +90,7 @@ def test_plik_ktory_nie_jest_apk_nie_przechodzi(client, tenant_a, magazyn):
     odpowiedz = _wgraj(client, tresc=b"to jest zwykly plik, a nie APK")
 
     assert odpowiedz.status_code == 400
-    # Portal nie zostaje z plikiem, ktorego telefon i tak nie zainstaluje.
+    # Portal nie zostaje z plikiem, którego telefon i tak nie zainstaluje.
     assert mobilna.opis() is None
     assert not mobilna.plik().exists()
 
@@ -133,7 +133,7 @@ def test_strona_instalacji_pokazuje_kod_qr_z_kluczem(client, tenant_a, make_user
     strona = client.get("/pobierz")
 
     assert strona.status_code == 200
-    # Kod jest rysowany w kodzie strony, a nie dociagany osobnym zapytaniem.
+    # Kod jest rysowany w kodzie strony, a nie dociągany osobnym zapytaniem.
     assert "<svg" in strona.text
     assert "/pobierz/aplikacja.apk?klucz=" in strona.text
     assert "0.5.0" in strona.text
@@ -178,13 +178,13 @@ def test_bez_klucza_i_bez_sesji_plik_jest_niedostepny(client, tenant_a, magazyn)
     bez_niczego = client.get("/pobierz/aplikacja.apk", follow_redirects=False)
     podrobiony = client.get("/pobierz/aplikacja.apk?klucz=zmyslony", follow_redirects=False)
 
-    # Brak uprawnienia konczy sie logowaniem, a nie plikiem.
+    # Brak uprawnienia kończy się logowaniem, a nie plikiem.
     assert bez_niczego.status_code == 303
     assert podrobiony.status_code == 303
 
 
 def test_klucz_traci_waznosc_razem_z_sesjami_konta(client, tenant_a, make_user, magazyn):
-    """Zmiana hasla podbija session_version - stary kod QR przestaje dzialac."""
+    """Zmiana hasła podbija session_version - stary kod QR przestaje działać."""
     user_id = make_user(tenant_a["id"], "admin@a.pl", HASLO)
     _superadmin()
     _login(client, "szef@cmdb.pl", HASLO)
@@ -219,9 +219,9 @@ def test_zdjecie_aplikacji_zabiera_plik_i_kod(client, tenant_a, magazyn):
 
 # --- limit rozmiaru -----------------------------------------------------------
 #
-# APK wersji debug ma kilkadziesiat MB. Adres wgrywania nie mial wyjatku od
-# limitu raportu (8 MB w aplikacji, 12 MB w nginx), wiec plik odbijal sie
-# kodem 413 Request Entity Too Large, zanim portal go w ogole zobaczyl.
+# APK wersji debug ma kilkadziesiąt MB. Adres wgrywania nie miał wyjątku od
+# limitu raportu (8 MB w aplikacji, 12 MB w nginx), więc plik odbijał się
+# kodem 413 Request Entity Too Large, zanim portal go w ogóle zobaczył.
 
 def test_apk_wiekszy_niz_limit_raportu_przechodzi(client, tenant_a, magazyn):
     import os
@@ -249,11 +249,11 @@ def test_nginx_przepuszcza_duze_apk(plik):
     assert int(re.search(r"client_max_body_size\s+(\d+)m", blok).group(1)) >= 64
 
 
-# --- wyglad kodu QR -----------------------------------------------------------
+# --- wygląd kodu QR -----------------------------------------------------------
 #
-# SVG mial sztywne width/height bez viewBox, a CSS dokladal padding przy
-# box-sizing: border-box - przegladarka ucinala prawy i dolny brzeg kodu
-# i zaden telefon go nie odczytal.
+# SVG miał sztywne width/height bez viewBox, a CSS dokładał padding przy
+# box-sizing: border-box - przeglądarka ucinała prawy i dolny brzeg kodu
+# i żaden telefon go nie odczytał.
 
 def test_kod_qr_skaluje_sie_i_ma_pelny_margines():
     import re
@@ -264,8 +264,8 @@ def test_kod_qr_skaluje_sie_i_ma_pelny_margines():
     kod = qr.svg("https://cmdb.example.pl/pobierz/aplikacja.apk?klucz=abc")
     otwarcie = kod.split(">", 1)[0]
     assert "viewBox=" in otwarcie
-    assert not re.search(r'\s(width|height)="', otwarcie), "rozmiar ma ustalac CSS, nie atrybut"
-    assert qr.MARGINES >= 4, "specyfikacja QR wymaga marginesu co najmniej 4 modulow"
+    assert not re.search(r'\s(width|height)="', otwarcie), "rozmiar ma ustalać CSS, nie atrybut"
+    assert qr.MARGINES >= 4, "specyfikacja QR wymaga marginesu co najmniej 4 modułów"
 
     styl = (Path(__file__).resolve().parents[1] / "cmdb_server" / "static" / "app.css").read_text(encoding="utf-8")
     regula = styl.split(".apk-kod svg {")[1].split("}")[0]

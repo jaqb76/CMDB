@@ -1,12 +1,12 @@
-"""Monitorowanie uslug i certyfikatow - strona serwera.
+"""Monitorowanie usług i certyfikatów - strona serwera.
 
-Sonduje agent, wiec nie ma tu ani jednego gniazda: serwer wydaje polityke,
-przyjmuje raporty, ocenia stan i powiadamia. Sonda ma wlasne testy po stronie
+Sonduje agent, więc nie ma tu ani jednego gniazda: serwer wydaje politykę,
+przyjmuje raporty, ocenia stan i powiadamia. Sonda ma własne testy po stronie
 agenta (agent/tests/test_monitoring.py), gdzie chodzi po prawdziwym TLS.
 
-Raport agenta udajemy dokladnie tak, jak wyglada na drucie - przez publiczne
-API z tokenem maszyny. Dzieki temu testy pilnuja takze kontraktu, a nie tylko
-funkcji wewnetrznych.
+Raport agenta udajemy dokładnie tak, jak wygląda na drucie - przez publiczne
+API z tokenem maszyny. Dzięki temu testy pilnują także kontraktu, a nie tylko
+funkcji wewnętrznych.
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def zaloguj(client, tenant, make_user, role="admin", email="monitor@example.com"
 
 
 def zarejestruj_agenta(client, tenant, machine="maszyna-monitor-01"):
-    """Rejestruje agenta i wysyla raport, zeby powstal zasob z agentem."""
+    """Rejestruje agenta i wysyła raport, żeby powstał zasób z agentem."""
     enrolled, report = enroll(client, tenant, machine=machine)
     assert send(client, enrolled, report).status_code == 200
     return enrolled
@@ -67,7 +67,7 @@ def wyslij_raport(client, enrolled, cele, powod="okresowy"):
 
 def wpis(monitor_id, *, sond=15, udanych=15, przerwy=None, dostepna=True,
          potwierdzona=False, blad=None, tls=None, minuty=15):
-    """Wpis raportu o jednym celu - taki, jaki sklada agent."""
+    """Wpis raportu o jednym celu - taki, jaki składa agent."""
     koniec = utcnow()
     poczatek = koniec - datetime.timedelta(minutes=minuty)
     return {
@@ -84,7 +84,7 @@ def wpis(monitor_id, *, sond=15, udanych=15, przerwy=None, dostepna=True,
 
 
 def certyfikat_pem(dni_waznosci: int, nazwa: str = "uslugi.firma.pl") -> str:
-    """Certyfikat self-signed - agent przysyla dokladnie taki tekst."""
+    """Certyfikat self-signed - agent przysyła dokładnie taki tekst."""
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
@@ -96,8 +96,8 @@ def certyfikat_pem(dni_waznosci: int, nazwa: str = "uslugi.firma.pl") -> str:
     cert = (x509.CertificateBuilder().subject_name(podmiot).issuer_name(podmiot)
             .public_key(klucz.public_key()).serial_number(x509.random_serial_number())
             .not_valid_before(teraz - datetime.timedelta(days=30))
-            # Pol doby zapasu: waznosc liczymy w dol do pelnych dni, wiec
-            # "dokladnie N dni" zamienialoby sie w N-1 po kilku mikrosekundach.
+            # Pół doby zapasu: ważność liczymy w dol do pełnych dni, więc
+            # "dokładnie N dni" zamieniałoby się w N-1 po kilku mikrosekundach.
             .not_valid_after(teraz + datetime.timedelta(days=dni_waznosci, hours=12))
             .add_extension(x509.SubjectAlternativeName([x509.DNSName(nazwa)]), False)
             .sign(klucz, hashes.SHA256()))
@@ -118,7 +118,7 @@ def stan_tls(pem: str | None = None, odcisk: str = "a" * 64, zaufany=None, blad=
 # --- polityka wydawana agentowi ---------------------------------------------
 
 def test_agent_dostaje_tylko_swoje_cele(client, tenant_a, tenant_b):
-    """Agent nie widzi celow innych maszyn ani niczego z cudzej firmy."""
+    """Agent nie widzi celów innych maszyn ani niczego z cudzej firmy."""
     moj = zarejestruj_agenta(client, tenant_a, "maszyna-a")
     obcy = zarejestruj_agenta(client, tenant_b, "maszyna-b")
     with SessionLocal() as db:
@@ -134,18 +134,18 @@ def test_agent_dostaje_tylko_swoje_cele(client, tenant_a, tenant_b):
     assert dane["asset_id"] == moje_id
     nazwy = {c["host"] for c in dane["policy"]["cele"]}
     assert len(dane["policy"]["cele"]) == 1
-    # Cel drugiej firmy nie moze pojawic sie nawet jako identyfikator.
+    # Cel drugiej firmy nie może pojawić się nawet jako identyfikator.
     assert obcy["agent_token"] != moj["agent_token"]
     assert "Cudza" not in odpowiedz.text
 
 
 def test_polityka_niesie_nazwe_celu(client, tenant_a):
-    """Nazwa jedzie do agenta, zeby "cmdb-agent status" pokazal CO sprawdza.
+    """Nazwa jedzie do agenta, żeby "cmdb-agent status" pokazał CO sprawdza.
 
-    Sam adres z portem nie odpowiada operatorowi stojacemu przy maszynie na
-    pytanie, ktora to usluga. Zakres nadal wyznacza wykonawca_id - patrz
-    test_agent_dostaje_tylko_swoje_cele, ktory pilnuje, ze cudza nazwa nie
-    pojawia sie nawet w tresci odpowiedzi.
+    Sam adres z portem nie odpowiada operatorowi stojącemu przy maszynie na
+    pytanie, która to usługa. Zakres nadal wyznacza wykonawca_id - patrz
+    test_agent_dostaje_tylko_swoje_cele, który pilnuje, że cudza nazwa nie
+    pojawia się nawet w treści odpowiedzi.
     """
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
@@ -158,12 +158,12 @@ def test_polityka_niesie_nazwe_celu(client, tenant_a):
 
 
 def test_polityka_wymaga_swiezej_wartosci_jednorazowej(client, tenant_a):
-    """Nonce wraca w odpowiedzi - to on wiaze ja z tym jednym pytaniem."""
+    """Nonce wraca w odpowiedzi - to on wiąże ją z tym jednym pytaniem."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     naglowki = {"Authorization": "Bearer " + enrolled["agent_token"]}
     assert client.get("/api/v1/agent/monitoring-policy?nonce=" + "a" * 32,
                       headers=naglowki).json()["nonce"] == "a" * 32
-    # Wartosc spoza formatu jest odrzucana przez sam kontrakt trasy.
+    # Wartość spoza formatu jest odrzucana przez sam kontrakt trasy.
     assert client.get("/api/v1/agent/monitoring-policy?nonce=krotka",
                       headers=naglowki).status_code == 422
 
@@ -180,14 +180,14 @@ def test_wylaczony_cel_znika_z_polityki(client, tenant_a):
     with SessionLocal() as db:
         db.get(MonitorUslugi, monitor_id).aktywny = False
         db.commit()
-    # Odebranie celu w panelu ma go odebrac NAPRAWDE - inaczej agent chodzilby
-    # dalej po ostatniej znanej liscie.
+    # Odebranie celu w panelu ma go odebrać NAPRAWDĘ - inaczej agent chodziłby
+    # dalej po ostatniej znanej liście.
     assert client.get("/api/v1/agent/monitoring-policy?nonce=" + "c" * 32,
                       headers=naglowki).json()["policy"]["cele"] == []
 
 
 def test_polityka_niesie_zadanie_sprawdzenia_i_gasi_je_wynikiem(client, tenant_a):
-    """Wymuszenie gasi sie samo, gdy przyjdzie wynik nowszy niz zadanie."""
+    """Wymuszenie gasi się samo, gdy przyjdzie wynik nowszy niż żądanie."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -208,7 +208,7 @@ def test_polityka_niesie_zadanie_sprawdzenia_i_gasi_je_wynikiem(client, tenant_a
 
 
 def test_polityka_podaje_znany_odcisk_certyfikatu(client, tenant_a):
-    """Po tym agent poznaje, czy jest sens wysylac caly certyfikat."""
+    """Po tym agent poznaje, czy jest sens wysyłać cały certyfikat."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -251,8 +251,8 @@ def test_raport_zapisuje_okno_i_przerwy(client, tenant_a):
 
 
 def test_otwarta_przerwa_domyka_sie_kolejnym_raportem(client, tenant_a):
-    """Poczatek przerwy jest jej tozsamoscia - drugi raport ma ja domknac,
-    a nie rozbic jednej awarii na dwie."""
+    """Początek przerwy jest jej tożsamością - drugi raport ma ją domknąć,
+    a nie rozbić jednej awarii na dwie."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -279,7 +279,7 @@ def test_otwarta_przerwa_domyka_sie_kolejnym_raportem(client, tenant_a):
 
 
 def test_powtorzony_raport_nie_dubluje_okna(client, tenant_a):
-    """Agent moze wyslac to samo okno ponownie po nieudanej probie wysylki."""
+    """Agent może wysłać to samo okno ponownie po nieudanej próbie wysyłki."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -294,7 +294,7 @@ def test_powtorzony_raport_nie_dubluje_okna(client, tenant_a):
 
 
 def test_agent_nie_zglosi_cudzego_celu(client, tenant_a, tenant_b):
-    """Identyfikator celu przychodzi z zewnatrz - sam nie moze wystarczyc."""
+    """Identyfikator celu przychodzi z zewnątrz - sam nie może wystarczyć."""
     moj = zarejestruj_agenta(client, tenant_a, "maszyna-a")
     zarejestruj_agenta(client, tenant_b, "maszyna-b")
     with SessionLocal() as db:
@@ -331,7 +331,7 @@ def test_agent_nie_zglosi_celu_przypisanego_innej_maszynie(client, tenant_a):
      "przerwa konczy sie przed poczatkiem"),
 ])
 def test_niespojny_raport_jest_odrzucany(client, tenant_a, uszkodzony, powod):
-    """Raport przychodzi z maszyny klienta i jest danymi, a nie prawda o swiecie."""
+    """Raport przychodzi z maszyny klienta i jest danymi, a nie prawda o świecie."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -358,7 +358,7 @@ def test_raport_bez_tokenu_maszyny_nie_przechodzi(client, tenant_a):
 # --- ocena stanu ------------------------------------------------------------
 
 def test_stan_celu_to_gorsza_ze_skladowych(client, tenant_a):
-    """Dzialajaca usluga z certyfikatem na wyczerpaniu nie swieci na zielono."""
+    """Działająca usługa z certyfikatem na wyczerpaniu nie świeci na zielono."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -374,7 +374,7 @@ def test_stan_celu_to_gorsza_ze_skladowych(client, tenant_a):
 
 
 def test_dostepnosc_nie_spada_przez_wygasajacy_certyfikat(client, tenant_a):
-    """Do okien idzie stan dostepnosci, nie stan celu."""
+    """Do okien idzie stan dostępności, nie stan celu."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -388,7 +388,7 @@ def test_dostepnosc_nie_spada_przez_wygasajacy_certyfikat(client, tenant_a):
 
 
 def test_brak_sond_to_nie_jest_stuprocentowa_dostepnosc(client, tenant_a):
-    """Zero sond z wynikiem "wszystko dziala" byloby po prostu klamstwem."""
+    """Zero sond z wynikiem "wszystko działa" byłoby po prostu kłamstwem."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -398,7 +398,7 @@ def test_brak_sond_to_nie_jest_stuprocentowa_dostepnosc(client, tenant_a):
 
 
 def test_cisza_agenta_nie_jest_sprawna_usluga(client, tenant_a):
-    """Cel bez swiezych raportow dostaje znacznik - to brak wiedzy, nie stan."""
+    """Cel bez świeżych raportów dostaje znacznik - to brak wiedzy, nie stan."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -419,7 +419,7 @@ def test_cisza_agenta_nie_jest_sprawna_usluga(client, tenant_a):
 # --- certyfikat -------------------------------------------------------------
 
 def test_certyfikat_jedzie_tylko_przy_zmianie_odcisku(client, tenant_a):
-    """Certyfikat wazny rok nie ma po co jechac przez siec co dobe."""
+    """Certyfikat ważny rok nie ma po co jechać przez sieć co dobę."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -432,7 +432,7 @@ def test_certyfikat_jedzie_tylko_przy_zmianie_odcisku(client, tenant_a):
         odcisk, waznosc = monitor.cert_odcisk, monitor.cert_do
         assert monitor.cert_podmiot == "uslugi.firma.pl"
 
-    # Kolejny raport bez PEM - sam odcisk. Zapisana waznosc ma przetrwac.
+    # Kolejny raport bez PEM - sam odcisk. Zapisana ważność ma przetrwać.
     wyslij_raport(client, enrolled, [wpis(monitor_id, tls=stan_tls(odcisk=odcisk))])
     with SessionLocal() as db:
         monitor = db.get(MonitorUslugi, monitor_id)
@@ -441,7 +441,7 @@ def test_certyfikat_jedzie_tylko_przy_zmianie_odcisku(client, tenant_a):
 
 
 def test_brak_tls_w_raporcie_nie_kasuje_wiedzy_o_certyfikacie(client, tenant_a):
-    """Nieudane polaczenie nie moze oglosic, ze certyfikat naprawil sie sam."""
+    """Nieudane połączenie nie może ogłosić, że certyfikat naprawił się sam."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -453,7 +453,7 @@ def test_brak_tls_w_raporcie_nie_kasuje_wiedzy_o_certyfikacie(client, tenant_a):
     with SessionLocal() as db:
         assert db.get(MonitorUslugi, monitor_id).stan_certyfikatu == "awaria"
 
-    # Usluga przestaje odpowiadac - do TLS w ogole nie dochodzi (tls=None).
+    # Usługa przestaje odpowiadać - do TLS w ogóle nie dochodzi (tls=None).
     wyslij_raport(client, enrolled, [wpis(monitor_id, sond=15, udanych=0,
                                           dostepna=False, potwierdzona=True,
                                           blad="connection refused")])
@@ -470,8 +470,8 @@ def test_uszkodzony_certyfikat_nie_wywraca_raportu(client, tenant_a):
         asset_id = db.execute(select(Asset.id)).scalar_one()
     monitor_id = dodaj_cel(tenant_a["id"], asset_id)
 
-    # Skladamy wpis wprost, a nie przez stan_tls: ten liczylby odcisk,
-    # a tu chodzi wlasnie o tresc, ktorej nie da sie rozebrac.
+    # Składamy wpis wprost, a nie przez stan_tls: ten liczyłby odcisk,
+    # a tu chodzi właśnie o treść, której nie da się rozebrać.
     odpowiedz = wyslij_raport(client, enrolled, [wpis(monitor_id, tls={
         "odcisk": "f" * 64, "zaufany": None, "blad": None,
         "pem": "-----BEGIN CERTIFICATE-----\nnie certyfikat\n"
@@ -481,14 +481,14 @@ def test_uszkodzony_certyfikat_nie_wywraca_raportu(client, tenant_a):
         monitor = db.get(MonitorUslugi, monitor_id)
         assert monitor.cert_do is None
         assert "nie mogę odczytać certyfikatu" in monitor.cert_blad
-        assert monitor.stan_dostepnosci == "ok"     # usluga sama dziala
+        assert monitor.stan_dostepnosci == "ok"     # usługa sama działa
 
 
 # --- powiadomienia ----------------------------------------------------------
 
 @pytest.fixture
 def wyslane(monkeypatch):
-    """Przechwytuje wysylke poczty - SMTP w tescie nie jest nam do niczego."""
+    """Przechwytuje wysyłkę poczty - SMTP w teście nie jest nam do niczego."""
     wiadomosci = []
 
     def zapisz(db, tenant_id, adresaci, temat, html, tekst):
@@ -500,14 +500,14 @@ def wyslane(monkeypatch):
 
 
 def test_powiadomienie_idzie_przy_zmianie_i_tylko_przy_zmianie(client, tenant_a, wyslane):
-    """Awaria trwajaca tydzien nie moze zamienic sie w tysiac wiadomosci."""
+    """Awaria trwająca tydzień nie może zamienić się w tysiąc wiadomości."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
     monitor_id = dodaj_cel(tenant_a["id"], asset_id, powiadamiaj=True,
                            adresaci="dyzur@firma.pl", protokol="tcp")
 
-    # Pierwsze udane sprawdzenie nie jest powrotem do dzialania.
+    # Pierwsze udane sprawdzenie nie jest powrotem do działania.
     wyslij_raport(client, enrolled, [wpis(monitor_id)])
     assert wyslane == []
 
@@ -528,7 +528,7 @@ def test_powiadomienie_idzie_przy_zmianie_i_tylko_przy_zmianie(client, tenant_a,
 
 
 def test_jedna_zgubiona_odpowiedz_to_jeszcze_nie_awaria(client, tenant_a, wyslane):
-    """Agent zna licznik prob i to on mowi, czy awaria jest potwierdzona."""
+    """Agent zna licznik prób i to on mówi, czy awaria jest potwierdzona."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -544,7 +544,7 @@ def test_jedna_zgubiona_odpowiedz_to_jeszcze_nie_awaria(client, tenant_a, wyslan
 
 
 def test_certyfikat_zglasza_sie_na_kazdym_progu_ale_raz(client, tenant_a, wyslane):
-    """W "ostrzezeniu" certyfikat stoi tygodniami - sam stan by tego nie zlapal."""
+    """W "ostrzezeniu" certyfikat stoi tygodniami - sam stan by tego nie złapał."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -578,8 +578,8 @@ def test_odnowiony_certyfikat_zeruje_progi_i_potwierdza_naprawe(client, tenant_a
     wyslij_raport(client, enrolled, [wpis(monitor_id, tls=stan_tls(certyfikat_pem(3)))])
     assert len(wyslane) == 1
 
-    # Nowy certyfikat = nowy odcisk. Ktos poprosil o odnowienie i chce wiedziec,
-    # ze zadzialalo.
+    # Nowy certyfikat = nowy odcisk. Ktoś poprosił o odnowienie i chce wiedzieć,
+    # że zadziałało.
     wyslij_raport(client, enrolled, [wpis(monitor_id, tls=stan_tls(certyfikat_pem(365)))])
     assert len(wyslane) == 2 and "porządku" in wyslane[-1]["temat"]
     with SessionLocal() as db:
@@ -589,7 +589,7 @@ def test_odnowiony_certyfikat_zeruje_progi_i_potwierdza_naprawe(client, tenant_a
 
 
 def test_niezaufany_lancuch_zglasza_sie_od_razu(client, tenant_a, wyslane):
-    """Lancuch nie do zweryfikowania nie przekracza zadnego progu dni."""
+    """Łańcuch nie do zweryfikowania nie przekracza żadnego progu dni."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -604,7 +604,7 @@ def test_niezaufany_lancuch_zglasza_sie_od_razu(client, tenant_a, wyslane):
     odcisk = stan_tls(pem)["odcisk"]
     wyslij_raport(client, enrolled, [wpis(monitor_id, tls=stan_tls(
         odcisk=odcisk, zaufany=False, blad="self-signed certificate"))])
-    assert len(wyslane) == 1  # drugie takie samo sprawdzenie juz nie pisze
+    assert len(wyslane) == 1  # drugie takie samo sprawdzenie już nie pisze
 
     wyslij_raport(client, enrolled, [wpis(monitor_id, tls=stan_tls(
         odcisk=odcisk, zaufany=True))])
@@ -612,7 +612,7 @@ def test_niezaufany_lancuch_zglasza_sie_od_razu(client, tenant_a, wyslane):
 
 
 def test_nieudana_wysylka_nie_gubi_powiadomienia(client, tenant_a, monkeypatch):
-    """Powiadomienie, ktore nie doszlo, nie jest powiadomieniem."""
+    """Powiadomienie, które nie doszło, nie jest powiadomieniem."""
     from cmdb_server.services import poczta
 
     def odmow(*args, **kwargs):
@@ -631,7 +631,7 @@ def test_nieudana_wysylka_nie_gubi_powiadomienia(client, tenant_a, monkeypatch):
     with SessionLocal() as db:
         monitor = db.get(MonitorUslugi, monitor_id)
         assert monitor.blad_powiadomienia
-        # Znacznik NIE zostal przesuniety - przy kolejnym raporcie sprobujemy znowu.
+        # Znacznik NIE został przesunięty - przy kolejnym raporcie spróbujemy znowu.
         assert monitor.powiadomiona_dostepnosc is None
 
 
@@ -652,8 +652,8 @@ def test_stara_historia_jest_kasowana(client, tenant_a):
                                  poczatek=utcnow(), koniec=utcnow(), sond=1, udanych=1))
         db.add(PrzerwaDostepnosci(tenant_id=tenant_a["id"], monitor_id=monitor_id,
                                   poczatek=granica, koniec=granica, sond=1))
-        # Przerwa nadal trwajaca nie moze zniknac tylko dlatego, ze zaczela sie
-        # dawno - to wtedy najdluzsza awaria, jaka mamy.
+        # Przerwa nadal trwająca nie może zniknąć tylko dlatego, że zaczęła się
+        # dawno - to wtedy najdłuższa awaria, jaka mamy.
         db.add(PrzerwaDostepnosci(tenant_id=tenant_a["id"], monitor_id=monitor_id,
                                   poczatek=granica - datetime.timedelta(days=1), sond=9))
         db.commit()
@@ -681,14 +681,14 @@ def test_panel_dodaje_cel_z_wykonawca(client, tenant_a, make_user):
     with SessionLocal() as db:
         monitor = db.execute(select(MonitorUslugi)).scalar_one()
         assert monitor.wykonawca_id == asset_id
-        # Cel dodany i milczacy do konca pierwszego odstepu nie mowi, czy
-        # w ogole zostal wpisany poprawnie - stad zadanie sprawdzenia od razu.
+        # Cel dodany i milczący do końca pierwszego odstępu nie mówi, czy
+        # w ogóle został wpisany poprawnie - stąd żądanie sprawdzenia od razu.
         assert monitor.wymuszone_o is not None
     assert "Portal" in client.get("/monitoring").text
 
 
 def test_wykonawca_musi_byc_maszyna_z_agentem(client, tenant_a, make_user):
-    """Wpis reczny agenta nie ma i niczego nie sprawdzi."""
+    """Wpis ręczny agenta nie ma i niczego nie sprawdzi."""
     _, csrf = zaloguj(client, tenant_a, make_user)
     with SessionLocal() as db:
         reczny = Asset(tenant_id=tenant_a["id"], machine_id="reczne:drukarka",
@@ -726,7 +726,7 @@ def test_wykonawca_z_cudzej_firmy_jest_odrzucany(client, tenant_a, tenant_b, mak
 
 
 def test_zlecenie_sprawdzenia_jest_zleceniem_a_nie_odpowiedzia(client, tenant_a, make_user):
-    """Panel nie sonduje - udawanie natychmiastowego wyniku byloby klamstwem."""
+    """Panel nie sonduje - udawanie natychmiastowego wyniku byłoby kłamstwem."""
     zarejestruj_agenta(client, tenant_a)
     _, csrf = zaloguj(client, tenant_a, make_user)
     with SessionLocal() as db:
@@ -739,7 +739,7 @@ def test_zlecenie_sprawdzenia_jest_zleceniem_a_nie_odpowiedzia(client, tenant_a,
     with SessionLocal() as db:
         monitor = db.get(MonitorUslugi, monitor_id)
         assert monitor.wymuszone_o is not None
-        assert monitor.ostatnie_sprawdzenie is None   # nikt jeszcze nie sondowal
+        assert monitor.ostatnie_sprawdzenie is None   # nikt jeszcze nie sondował
 
 
 def test_zmiana_wykonawcy_zeruje_stan_ale_zostawia_przerwy(client, tenant_a, make_user):
@@ -771,11 +771,11 @@ def test_zmiana_wykonawcy_zeruje_stan_ale_zostawia_przerwy(client, tenant_a, mak
     with SessionLocal() as db:
         monitor = db.get(MonitorUslugi, monitor_id)
         assert monitor.wykonawca_id == drugi_id
-        # Inny wykonawca to inny pomiar - alarm o awarii sprzed przepiecia
-        # bylby fałszywy.
+        # Inny wykonawca to inny pomiar - alarm o awarii sprzed przepięcia
+        # byłby fałszywy.
         assert monitor.stan == "nieznany"
         assert monitor.powiadomiona_dostepnosc is None
-        # ...ale przerwa opisuje to, co bylo naprawde, i zostaje.
+        # ...ale przerwa opisuje to, co było naprawdę, i zostaje.
         assert db.scalar(select(func.count(PrzerwaDostepnosci.id))) == 1
 
 
@@ -844,7 +844,7 @@ def test_strona_celu_pokazuje_przerwy(client, tenant_a, make_user):
     assert "5 min 48 s" in strona.text
 
 
-# --- walidacja ustawien -----------------------------------------------------
+# --- walidacja ustawień -----------------------------------------------------
 
 def podstawa(**nadpisania) -> dict:
     dane = {"nazwa": "Cel", "host": "uslugi.firma.pl", "port": 443, "protokol": "https",
@@ -875,7 +875,7 @@ def test_bledne_ustawienia_sa_odrzucane(nadpisania, fragment):
 
 
 @pytest.mark.parametrize("adres", [
-    "169.254.169.254",              # usluga metadanych chmury
+    "169.254.169.254",              # usługa metadanych chmury
     "::ffff:169.254.169.254",       # ten sam adres zapisany jako IPv6
     "0.0.0.0",
     "224.0.0.1",
@@ -890,8 +890,8 @@ def test_zwykle_adresy_sa_dozwolone(adres):
 
 
 def test_sciezka_i_nazwa_tls_znikaja_przy_protokole_bez_nich():
-    """Zapisana sciezka HTTP przy celu sprawdzanym po TCP wygladalaby jak
-    obietnica sprawdzania, ktorego nie ma."""
+    """Zapisana ścieżka HTTP przy celu sprawdzanym po TCP wyglądałaby jak
+    obietnica sprawdzania, którego nie ma."""
     ustawienia = monitoring.sprawdz_ustawienia(
         podstawa(protokol="tcp", sciezka="/health", nazwa_tls="inna.firma.pl"))
     assert ustawienia["sciezka"] == "/"
@@ -946,17 +946,17 @@ def test_raport_uslug_nie_widzi_celow_innej_firmy(client, tenant_a, tenant_b, ma
 def test_serwer_nie_ma_czym_sondowac():
     """Sonduje agent i tylko agent - w module serwera nie ma gniazda.
 
-    To nie jest test kosmetyczny: sonda po stronie serwera znaczylaby jedno
-    miejsce z wgladem w sieci wszystkich firm, a dwie implementacje sondy
-    (serwer + agent stdlib-only) rozjezdzalyby sie po cichu.
+    To nie jest test kosmetyczny: sonda po stronie serwera znaczyłaby jedno
+    miejsce z wglądem w sieci wszystkich firm, a dwie implementacje sondy
+    (serwer + agent stdlib-only) rozjeżdżałyby się po cichu.
     """
     import inspect
 
     zrodlo = inspect.getsource(monitoring)
     for zakazane in ("import socket", "import ssl", "socket.socket",
                      "wrap_socket", "getaddrinfo", "create_connection"):
-        assert zakazane not in zrodlo, f"serwer nie moze sondowac: {zakazane}"
-    # ...i nie ma funkcji, ktora by o to prosila.
+        assert zakazane not in zrodlo, f"serwer nie może sondować: {zakazane}"
+    # ...i nie ma funkcji, która by o to prosiła.
     for nieistniejaca in ("sprawdz_teraz", "przebieg", "petla", "sonduj"):
         assert not hasattr(monitoring, nieistniejaca), nieistniejaca
 
@@ -964,8 +964,8 @@ def test_serwer_nie_ma_czym_sondowac():
 def test_cel_bez_wykonawcy_jest_widocznym_problemem(client, tenant_a, make_user):
     """Cel bez czynnego agenta nie jest sprawdzany WCALE.
 
-    Musi to byc widac od razu, a nie dopiero po dwoch pominietych raportach:
-    "brak raportow" mowi, ze cos sie zepsulo, a tu nic sie nie psulo -
+    Musi to być widać od razu, a nie dopiero po dwóch pominiętych raportach:
+    "brak raportów" mówi, że coś się zepsuło, a tu nic się nie psuło -
     po prostu nikomu tego nie zlecono.
     """
     zarejestruj_agenta(client, tenant_a)
@@ -976,7 +976,7 @@ def test_cel_bez_wykonawcy_jest_widocznym_problemem(client, tenant_a, make_user)
 
     with SessionLocal() as db:
         assert monitoring.bez_wykonawcy(db.get(MonitorUslugi, monitor_id)) is None
-        # Maszyna zostaje wycofana - agent przestaje chodzic.
+        # Maszyna zostaje wycofana - agent przestaje chodzić.
         db.get(Asset, asset_id).lifecycle = "wycofany"
         db.commit()
         monitor = db.get(MonitorUslugi, monitor_id)
@@ -989,8 +989,8 @@ def test_cel_bez_wykonawcy_jest_widocznym_problemem(client, tenant_a, make_user)
 
 
 def test_usuniecie_maszyny_nie_kasuje_celu_ani_historii(client, tenant_a):
-    """SET NULL, a nie CASCADE: znikniecie maszyny nie moze po cichu zabrac
-    konfiguracji celu razem z historia jego awarii."""
+    """SET NULL, a nie CASCADE: zniknięcie maszyny nie może po cichu zabrać
+    konfiguracji celu razem z historią jego awarii."""
     enrolled = zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -1006,14 +1006,14 @@ def test_usuniecie_maszyny_nie_kasuje_celu_ani_historii(client, tenant_a):
         db.delete(db.get(Asset, asset_id))
         db.commit()
         monitor = db.get(MonitorUslugi, monitor_id)
-        assert monitor is not None                    # cel zyje
+        assert monitor is not None                    # cel żyje
         assert monitor.wykonawca_id is None           # ...ale bez wykonawcy
-        assert monitoring.bez_wykonawcy(monitor)      # i widac dlaczego
+        assert monitoring.bez_wykonawcy(monitor)      # i widać dlaczego
         assert db.scalar(select(func.count(PrzerwaDostepnosci.id))) == 1
 
 
 def test_wycofana_maszyna_nie_moze_zostac_wykonawca(client, tenant_a, make_user):
-    """Lista rozwijana jej nie pokaze, ale zadanie da sie zlozyc wprost."""
+    """Lista rozwijana jej nie pokaże, ale żądanie da się złożyć wprost."""
     zarejestruj_agenta(client, tenant_a)
     _, csrf = zaloguj(client, tenant_a, make_user)
     with SessionLocal() as db:
@@ -1033,7 +1033,7 @@ def test_wycofana_maszyna_nie_moze_zostac_wykonawca(client, tenant_a, make_user)
 
 
 def test_wylaczony_cel_nie_liczy_sie_jako_osierocony(client, tenant_a):
-    """Cel wylaczony swiadomie to inna sprawa niz cel bez wykonawcy."""
+    """Cel wyłączony świadomie to inna sprawa niż cel bez wykonawcy."""
     zarejestruj_agenta(client, tenant_a)
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset.id)).scalar_one()
@@ -1045,7 +1045,7 @@ def test_wylaczony_cel_nie_liczy_sie_jako_osierocony(client, tenant_a):
         assert monitoring.podsumowanie(db, tenant_a["id"])["bez_wykonawcy"] == 0
 
 
-# --- "nie wiem" to nie to samo co "nie ma czego oceniac" --------------------
+# --- "nie wiem" to nie to samo co "nie ma czego oceniać" --------------------
 
 from datetime import timedelta
 from types import SimpleNamespace
@@ -1054,11 +1054,11 @@ from cmdb_server.models import STAN_AWARIA, STAN_NIEZNANY, STAN_OK
 
 
 def test_sprawny_cel_tcp_nie_swieci_nieznany():
-    """Cel bez TLS nie ma certyfikatu i miec go nie bedzie.
+    """Cel bez TLS nie ma certyfikatu i mieć go nie będzie.
 
-    Gdy brak oceny certyfikatu znaczyl to samo co "nie wiem", dzialajacy cel
-    TCP pokazywal w panelu stan "nieznany" obok dostepnosci "dziala" - czego
-    nie dalo sie wytlumaczyc nikomu, kto na to patrzyl.
+    Gdy brak oceny certyfikatu znaczył to samo co "nie wiem", działający cel
+    TCP pokazywał w panelu stan "nieznany" obok dostępności "dziala" - czego
+    nie dało się wytłumaczyć nikomu, kto na to patrzył.
     """
     from cmdb_server.models import STAN_NIE_DOTYCZY
     from cmdb_server.services.monitoring import stan_celu, stan_certyfikatu
@@ -1069,12 +1069,12 @@ def test_sprawny_cel_tcp_nie_swieci_nieznany():
     certyfikat = stan_certyfikatu(cel)
     assert certyfikat == STAN_NIE_DOTYCZY
     assert stan_celu(STAN_OK, certyfikat) == STAN_OK
-    # Brak sondy nadal musi byc widoczny - to JEST luka w wiedzy.
+    # Brak sondy nadal musi być widoczny - to JEST luka w wiedzy.
     assert stan_celu(STAN_NIEZNANY, certyfikat) == STAN_NIEZNANY
 
 
 def test_certyfikat_nadal_psuje_stan_celu_tam_gdzie_istnieje():
-    """Poprawka nie moze uciszyc certyfikatu na celach, ktore go maja."""
+    """Poprawka nie może uciszyć certyfikatu na celach, które go mają."""
     from cmdb_server.services.monitoring import stan_celu, stan_certyfikatu
 
     blisko = SimpleNamespace(
@@ -1085,7 +1085,7 @@ def test_certyfikat_nadal_psuje_stan_celu_tam_gdzie_istnieje():
 
 
 def test_cel_bez_tls_nie_generuje_powiadomien_o_certyfikacie(client, tenant_a):
-    """Bez tego cel TCP zaczalby slac wiadomosci o certyfikacie, ktorego nie ma."""
+    """Bez tego cel TCP zacząłby słać wiadomości o certyfikacie, którego nie ma."""
     from cmdb_server.models import STAN_NIE_DOTYCZY
     from cmdb_server.services.monitoring import powiadom
 

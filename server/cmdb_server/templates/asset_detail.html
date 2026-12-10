@@ -81,10 +81,10 @@
     <b>Kolektory zgłosiły błędy ({{ collector_errors | length }}):</b>
     <ul class="tight">
       {#
-        Nazwa zrodla bywa pusta: starsze raporty wykrywania sieci wysylaly ja
-        pod kluczem "section", a wpis bez nazwy renderowal sie jako sam
+        Nazwa źródła bywa pusta: starsze raporty wykrywania sieci wysyłały ją
+        pod kluczem "section", a wpis bez nazwy renderował się jako sam
         dwukropek z komunikatem. Awaryjne "agent" jest gorsze od prawdziwej
-        nazwy, ale duzo lepsze od zgadywania, co sie zepsulo.
+        nazwy, ale dużo lepsze od zgadywania, co się zepsuło.
       #}
       {% for e in collector_errors %}<li><code>{{ e.collector or e.section or 'agent' }}</code>: {{ e.message }}</li>{% endfor %}
     </ul>
@@ -338,17 +338,17 @@
 
 <div class="tabs" data-tabs>
   {#
-    Wpis reczny nie ma agenta i nigdy go nie bedzie mial: system, oprogramowanie,
-    aktualizacje, podatnosci, konta i raporty pozostana przy nim puste na zawsze.
-    Dziesiec zakladek, z ktorych siedem jest trwale pustych, nie informuje -
-    kaze zgadywac, czy czegos brakuje, czy tak ma byc.
+    Wpis ręczny nie ma agenta i nigdy go nie będzie miał: system, oprogramowanie,
+    aktualizacje, podatności, konta i raporty pozostaną przy nim puste na zawsze.
+    Dziesięć zakładek, z których siedem jest trwale pustych, nie informuje -
+    każe zgadywać, czy czegoś brakuje, czy tak ma być.
   #}
   {% set z_agentem = asset.zrodlo == 'agent' %}
   {#
     Maszyna wirtualna bez agenta (z Nutanix, VMware, OpenStack, Proxmox albo dopisana
-    recznie) moglaby miec te zakladki - wystarczy zainstalowac agenta.
-    Pokazujemy je wyszarzone i nieklikalne: widac, czego brakuje, a nikt nie
-    musi otwierac po kolei pustych paneli, zeby sie o tym przekonac.
+    ręcznie) mogłaby mieć te zakładki - wystarczy zainstalować agenta.
+    Pokazujemy je wyszarzone i nieklikalne: widać, czego brakuje, a nikt nie
+    musi otwierać po kolei pustych paneli, żeby się o tym przekonać.
   #}
   {% set agent_mozliwy = not z_agentem and asset.typ == 'vm' %}
   {% macro zakladka_agenta(klucz, etykieta) -%}
@@ -380,8 +380,8 @@
     {% if wirtualizacja %}{% include "_wirtualizacja_karta.html" %}{% endif %}
     {% if sprzet_ome %}{% include "_ome_karta.html" %}{% endif %}
     <div class="grid-2">
-      {# Bez agenta caly ten panel to same kreski - i to na zawsze, bo nie ma
-         czego czekac. Zamiast niego pokazujemy to, co o wpisie recznym
+      {# Bez agenta cały ten panel to same kreski - i to na zawsze, bo nie ma
+         czego czekać. Zamiast niego pokazujemy to, co o wpisie ręcznym
          faktycznie wiadomo. #}
       {% if z_agentem %}
       <div class="panel">
@@ -457,10 +457,10 @@
     </div>
     {% endif %}
 
-    {# Uslugi monitorowane pod tym zasobem. Widac je tu, bo pytanie "czy ten
-       serwer dziala" pada przy karcie maszyny, a nie na osobnej liscie. #}
-    {# Lista uslug, ktore ta maszyna SPRAWDZA, jest w zakladce "Agent" -
-       to jedna z jej dodatkowych funkcjonalnosci. #}
+    {# Usługi monitorowane pod tym zasobem. Widać je tu, bo pytanie "czy ten
+       serwer działa" pada przy karcie maszyny, a nie na osobnej liście. #}
+    {# Lista usług, które ta maszyna SPRAWDZA, jest w zakładce "Agent" -
+       to jedna z jej dodatkowych funkcjonalności. #}
 
     {% if uslugi %}
     <div class="panel">
@@ -1124,8 +1124,8 @@
           {% for p in podatnosci.entries %}
             <tr>
               <td class="small">
-                {# Przycisk, nie maly link - latwiej trafic na dlugiej liscie. Nadal
-                   jest to odnosnik: bez skryptu (albo z Ctrl) otwiera pelna strone. #}
+                {# Przycisk, nie mały link - łatwiej trafić na długiej liście. Nadal
+                   jest to odnośnik: bez skryptu (albo z Ctrl) otwiera pełną stronę. #}
                 <a class="btn btn-small btn-cve" href="/podatnosci/cve/{{ p.cve }}?zrodlo={{ podatnosci.source | urlencode }}"
                    data-cve-szczegoly title="Szczegóły: opis, ocena, słabość (CWE), odnośniki">{{ p.cve }}</a>
                 {% if p.severity and p.severity != 'not yet assigned' and not p.priority_label %}

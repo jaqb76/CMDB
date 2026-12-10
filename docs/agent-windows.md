@@ -72,7 +72,7 @@ Skrypt:
    (`icacls`: tylko SYSTEM i Administratorzy — plik zawiera token),
 3. tworzy `%ProgramData%\CMDB\public\` na plik statusu — czytelny dla
    wszystkich użytkowników, bo nie ma w nim żadnych sekretów,
-4. rejestruje maszynę w serwerze (wymiana tokenu firmowego na własny),
+4. rejestruje maszynę na serwerze (wymiana tokenu firmowego na własny),
 5. tworzy zadanie **CMDB Agent** działające jako SYSTEM: przy starcie systemu
    (z 3-minutowym opóźnieniem) i co N godzin, z losowym rozrzutem do 10 minut,
 6. nadaje grupie Użytkownicy prawo *uruchomienia* zadania (nie zmiany), żeby

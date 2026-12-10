@@ -1,8 +1,8 @@
 {#
-  Zakladka "Sprzet (OME)": pelny inwentarz serwera z Dell OpenManage Enterprise -
-  kazdy dysk, modul pamieci, port sieciowy, kontroler RAID, zasilacz, karta PCIe
-  i licencja. Sekcje zwiniete; naglowek mowi, ile czego jest i czy cos jest
-  w zlym stanie. Tabele "sortowalna": klik w naglowek sortuje.
+  Zakładka "Sprzęt (OME)": pełny inwentarz serwera z Dell OpenManage Enterprise -
+  każdy dysk, moduł pamięci, port sieciowy, kontroler RAID, zasilacz, karta PCIe
+  i licencja. Sekcje zwinięte; nagłówek mówi, ile czego jest i czy coś jest
+  w złym stanie. Tabele "sortowalna": klik w nagłówek sortuje.
 #}
 {% set d = sprzet_ome.dane or {} %}
 {% macro stan(wartosc) %}{% if wartosc %}<span class="badge badge-danger">{{ wartosc }}</span>{% else %}<span class="badge badge-ok">OK</span>{% endif %}{% endmacro %}

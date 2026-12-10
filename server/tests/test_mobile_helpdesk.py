@@ -1,9 +1,9 @@
 """Helpdesk w API aplikacji Android.
 
 Sprawdzamy trzy rzeczy naraz: czy telefon widzi to samo co panel, czy granica
-firm trzyma sie takze tutaj (identyfikator zgloszenia w adresie jest
-najkrotsza droga do cudzych danych) i czy zalacznik doczepiony na telefonie
-faktycznie wychodzi do klienta, a nie tylko laduje w bazie.
+firm trzyma się także tutaj (identyfikator zgłoszenia w adresie jest
+najkrótsza droga do cudzych danych) i czy załącznik doczepiony na telefonie
+faktycznie wychodzi do klienta, a nie tylko ląduje w bazie.
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from cmdb_server.services import helpdesk, helpdesk_wysylka, sekrety
 from .test_helpdesk_skrzynka import AtrapaSMTP
 
 HASLO = "haslo-aplikacji-2026"
-# Najmniejszy poprawny PNG - podglad sprawdza poczatek pliku, a nie nazwe.
+# Najmniejszy poprawny PNG - podgląd sprawdza początek pliku, a nie nazwę.
 PNG = bytes.fromhex("89504e470d0a1a0a") + b"reszta-obrazka"
 
 
@@ -46,7 +46,7 @@ def smtp(monkeypatch):
 
 @pytest.fixture
 def zalaczniki(tmp_path, monkeypatch):
-    """Zalaczniki testu ladują w katalogu tymczasowym, nie w repozytorium."""
+    """Załączniki testu ladują w katalogu tymczasowym, nie w repozytorium."""
     from cmdb_server.config import get_settings
 
     monkeypatch.setattr(get_settings(), "helpdesk_dir", str(tmp_path))
@@ -106,14 +106,14 @@ def _naglowki(client, email: str, haslo: str = HASLO) -> dict:
 
 
 def _dane(**pola) -> dict:
-    """Czesc ``dane`` multipartu - pola formularza jada jednym kawalkiem JSON."""
+    """Część ``dane`` multipartu - pola formularza jadą jednym kawałkiem JSON."""
     return {"dane": json.dumps(pola)}
 
 
-# --- zakres i dostep --------------------------------------------------------
+# --- zakres i dostęp --------------------------------------------------------
 
 def test_technik_widzi_zgloszenia_swoich_firm_a_nie_cudze(client, tenant_a, tenant_b):
-    """Zakres wyznaczaja firmy helpdesku konta, a nie naglowek X-CMDB-Tenant."""
+    """Zakres wyznaczają firmy helpdesku konta, a nie nagłówek X-CMDB-Tenant."""
     _firma(tenant_a["id"], "BON", ("bongo.pl",))
     _firma(tenant_b["id"], "KOT", ("kotki.pl",))
     _zgloszenie(tenant_a["id"], "Awaria drukarki")
@@ -121,8 +121,8 @@ def test_technik_widzi_zgloszenia_swoich_firm_a_nie_cudze(client, tenant_a, tena
     _technik("technik@mojadomena.pl", [tenant_a["id"]])
 
     naglowki = _naglowki(client, "technik@mojadomena.pl")
-    # Naglowek firmy wskazuje firme B, a mimo to widac wylacznie zgloszenia A:
-    # helpdesk chodzi po firmach konta, nie po przelaczonej firmie aplikacji.
+    # Nagłówek firmy wskazuje firmę B, a mimo to widać wyłącznie zgłoszenia A:
+    # helpdesk chodzi po firmach konta, nie po przełączonej firmie aplikacji.
     naglowki["X-CMDB-Tenant"] = tenant_b["slug"]
     odpowiedz = client.get("/api/v1/mobile/helpdesk/tickets", headers=naglowki)
 
@@ -133,7 +133,7 @@ def test_technik_widzi_zgloszenia_swoich_firm_a_nie_cudze(client, tenant_a, tena
 
 
 def test_konto_bez_helpdesku_dostaje_katalog_bez_dostepu(client, tenant_a, make_user):
-    """Brak dostepu to stan konta, a nie awaria - katalog mowi o tym wprost."""
+    """Brak dostępu to stan konta, a nie awaria - katalog mówi o tym wprost."""
     make_user(tenant_a["id"], "zwykly@a.pl", HASLO)
     naglowki = _naglowki(client, "zwykly@a.pl")
 
@@ -142,8 +142,8 @@ def test_konto_bez_helpdesku_dostaje_katalog_bez_dostepu(client, tenant_a, make_
 
     assert katalog.status_code == 200
     assert katalog.json()["available"] is False
-    # Same zgloszenia juz sa zamkniete - aplikacja ma ukryc zakladke, a nie
-    # probowac czytac liste.
+    # Same zgłoszenia już są zamknięte - aplikacja ma ukryć zakładkę, a nie
+    # próbować czytać listę.
     assert lista.status_code == 403
 
 
@@ -162,10 +162,10 @@ def test_cudze_zgloszenie_jest_nie_do_odroznienia_od_nieistniejacego(client, ten
     assert karta.json()["detail"] == wymyslone.json()["detail"]
 
 
-# --- zakladanie zgloszenia --------------------------------------------------
+# --- zakładanie zgłoszenia --------------------------------------------------
 
 def test_zgloszenie_z_telefonu_ma_numer_watek_i_sprzet(client, tenant_a, smtp, zalaczniki):
-    """Droga jest ta sama co w panelu: numer, pierwszy wpis, slad w historii."""
+    """Droga jest ta sama co w panelu: numer, pierwszy wpis, ślad w historii."""
     _firma(tenant_a["id"], "BON", ("bongo.pl",))
     _skrzynka()
     technik_id = _technik("technik@mojadomena.pl", [tenant_a["id"]])
@@ -205,12 +205,12 @@ def test_zgloszenie_z_telefonu_ma_numer_watek_i_sprzet(client, tenant_a, smtp, z
         assert plik.nazwa == "blad-vpn.png"
         assert (zalaczniki / "zalaczniki" / plik.sciezka).read_bytes() == PNG
 
-    # Klient dostal numer, wiec ma na co odpisac.
+    # Klient dostał numer, więc ma na co odpisać.
     assert len(smtp.wyslane) == 1
 
 
 def test_zgloszenie_na_adres_innej_firmy_jest_odrzucane(client, tenant_a, tenant_b):
-    """Firme wybiera tu czlowiek, wiec tylko tutaj trzeba pilnowac domeny."""
+    """Firmę wybiera tu człowiek, więc tylko tutaj trzeba pilnować domeny."""
     _firma(tenant_a["id"], "BON", ("bongo.pl",))
     _firma(tenant_b["id"], "KOT", ("kotki.pl",))
     _technik("technik@mojadomena.pl", [tenant_a["id"], tenant_b["id"]])
@@ -249,12 +249,12 @@ def test_zgloszenie_dla_nieobslugiwanej_firmy_jest_odrzucane(client, tenant_a, t
     assert odpowiedz.status_code == 403
 
 
-# --- watek ------------------------------------------------------------------
+# --- wątek ------------------------------------------------------------------
 
 def test_odpowiedz_wychodzi_z_zalacznikiem_i_przestawia_status(
     client, tenant_a, smtp, zalaczniki
 ):
-    """Plik doczepiony na telefonie ma wyjsc RAZEM z odpowiedzia."""
+    """Plik doczepiony na telefonie ma wyjść RAZEM z odpowiedzią."""
     _firma(tenant_a["id"], "BON", ("bongo.pl",))
     _skrzynka()
     _technik("technik@mojadomena.pl", [tenant_a["id"]])
@@ -276,7 +276,7 @@ def test_odpowiedz_wychodzi_z_zalacznikiem_i_przestawia_status(
     assert nazwy == ["instrukcja.png"]
     with SessionLocal() as db:
         zgloszenie = db.get(Zgloszenie, zgloszenie_id)
-        # Napisalismy do klienta, wiec pilka jest po jego stronie.
+        # Napisaliśmy do klienta, więc piłka jest po jego stronie.
         assert zgloszenie.status == STATUS_OCZEKUJE
         wpis = db.execute(
             select(WpisZgloszenia).where(WpisZgloszenia.rodzaj == WPIS_DO_KLIENTA)
@@ -305,7 +305,7 @@ def test_notatka_wewnetrzna_nie_wychodzi_do_klienta(client, tenant_a, smtp, zala
             select(WpisZgloszenia).where(WpisZgloszenia.rodzaj == WPIS_WEWNETRZNY)
         ).scalar_one()
         assert wpis.tresc == "Sprawdzic polityke VPN."
-        # Pierwsza odpowiedz na sprawe zdejmuje z niej etykiete "nowe".
+        # Pierwsza odpowiedź na sprawę zdejmuje z niej etykietę "nowe".
         assert db.get(Zgloszenie, zgloszenie_id).status == STATUS_W_TRAKCIE
 
 
@@ -325,7 +325,7 @@ def test_nieznany_rodzaj_wpisu_nie_przechodzi(client, tenant_a):
 
 
 def test_karta_pokazuje_watek_czekanie_i_czas(client, tenant_a, zalaczniki):
-    """Karta ma dac telefonowi wszystko, co pokazuje ekran szczegolow."""
+    """Karta ma dać telefonowi wszystko, co pokazuje ekran szczegółów."""
     _firma(tenant_a["id"], "BON", ("bongo.pl",))
     technik_id = _technik("technik@mojadomena.pl", [tenant_a["id"]])
     zgloszenie_id = _zgloszenie(tenant_a["id"])
@@ -341,7 +341,7 @@ def test_karta_pokazuje_watek_czekanie_i_czas(client, tenant_a, zalaczniki):
     dane = karta.json()
     assert dane["ticket"]["number"] == "BON-1"
     assert dane["ticket"]["technician"] == "Wladek Nowak"
-    # Zgloszenie z mailem klienta i bez naszej odpowiedzi czeka na nas.
+    # Zgłoszenie z mailem klienta i bez naszej odpowiedzi czeka na nas.
     assert dane["ticket"]["waiting"] is True
     assert dane["ticket"]["waiting_since"]
     assert dane["time"]["total"] == 45
@@ -371,10 +371,10 @@ def test_zamkniecie_zawiadamia_klienta(client, tenant_a, smtp):
     assert "Wymieniony certyfikat." in smtp.wyslane[0].get_content()
 
 
-# --- zalaczniki -------------------------------------------------------------
+# --- załączniki -------------------------------------------------------------
 
 def test_zalacznik_cudzego_zgloszenia_jest_niedostepny(client, tenant_a, tenant_b, zalaczniki):
-    """Sprawdzamy firme zgloszenia, a nie sam identyfikator zalacznika."""
+    """Sprawdzamy firmę zgłoszenia, a nie sam identyfikator załącznika."""
     _firma(tenant_a["id"], "BON", ("bongo.pl",))
     _firma(tenant_b["id"], "KOT", ("kotki.pl",))
     cudze = _zgloszenie(tenant_b["id"], "Cudza sprawa", email="ala@kotki.pl")
@@ -422,8 +422,8 @@ def test_zalacznik_swojego_zgloszenia_pobiera_sie_i_ma_podglad(client, tenant_a,
     )
 
     assert pobranie.status_code == 200
-    # Tresc od klienta nie ma prawa wykonac sie na telefonie, wiec pobranie
-    # zawsze jest strumieniem bajtow.
+    # Treść od klienta nie ma prawa wykonać się na telefonie, więc pobranie
+    # zawsze jest strumieniem bajtów.
     assert pobranie.headers["content-type"] == "application/octet-stream"
     assert pobranie.content == PNG
     assert podglad.status_code == 200
@@ -448,17 +448,17 @@ def test_zbyt_duzy_plik_nie_zaklada_zgloszenia(client, tenant_a, zalaczniki, mon
 
     assert odpowiedz.status_code == 413
     with SessionLocal() as db:
-        # Odrzucony plik nie zostawia zgloszenia zalozonego w polowie.
+        # Odrzucony plik nie zostawia zgłoszenia założonego w połowie.
         assert db.execute(select(Zgloszenie)).first() is None
 
 
 # --- firmy technika w aplikacji ---------------------------------------------
 
 def test_technik_bez_wlasnej_firmy_widzi_firmy_z_helpdesku(client, tenant_a, tenant_b):
-    """Technik nie nalezy do zadnej firmy - jego uprawnienie to dostepy helpdesku.
+    """Technik nie należy do żadnej firmy - jego uprawnienie to dostępy helpdesku.
 
-    Bez tego aplikacja pokazywala mu "Wybierz firmę / Brak dostępnych firm"
-    i nie dalo sie z tego ekranu wyjsc, mimo nadanego dostepu.
+    Bez tego aplikacja pokazywała mu "Wybierz firmę / Brak dostępnych firm"
+    i nie dało się z tego ekranu wyjść, mimo nadanego dostępu.
     """
     _firma(tenant_a["id"], "BON", ("bongo.pl",))
     _firma(tenant_b["id"], "KOT", ("kotki.pl",))
@@ -470,7 +470,7 @@ def test_technik_bez_wlasnej_firmy_widzi_firmy_z_helpdesku(client, tenant_a, ten
 
     assert firmy.status_code == 200
     assert [pozycja["id"] for pozycja in firmy.json()] == [tenant_a["id"]]
-    # Jedyna firma wybiera sie sama, wiec aplikacja pomija ekran wyboru.
+    # Jedyna firma wybiera się sama, więc aplikacja pomija ekran wyboru.
     assert ja.json()["tenant"]["id"] == tenant_a["id"]
     # Technik pracuje w swojej firmie z prawami administratora firmy.
     assert ja.json()["can_write"] is True
@@ -493,14 +493,14 @@ def test_technik_pracuje_w_firmie_wskazanej_naglowkiem(client, tenant_a, tenant_
     )
 
     assert len(obie) == 2
-    # Ewidencja idzie za wybrana firma, w odroznieniu od zgloszen, ktore
-    # obejmuja wszystkie firmy technika naraz.
+    # Ewidencja idzie za wybrana firma, w odróżnieniu od zgłoszeń, które
+    # obejmują wszystkie firmy technika naraz.
     assert [m["hostname"] for m in maszyny.json()["items"]] == ["KOT-SRV"]
 
 
 def test_konto_bez_firmy_i_bez_helpdesku_dostaje_jasna_odmowe(client, tenant_a):
-    # Konto bez wlasnej firmy i bez ani jednego dostepu helpdesku - czyli
-    # technik, ktoremu nikt jeszcze nic nie nadal.
+    # Konto bez własnej firmy i bez ani jednego dostępu helpdesku - czyli
+    # technik, któremu nikt jeszcze nic nie nadal.
     _technik("nikt@mojadomena.pl", [])
     naglowki = _naglowki(client, "nikt@mojadomena.pl")
 

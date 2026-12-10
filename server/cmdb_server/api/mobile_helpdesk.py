@@ -1,19 +1,19 @@
 """Helpdesk w aplikacji Android.
 
-Ta czesc /api/v1/mobile rozni sie od reszty jedna rzecza: nie pracuje w JEDNEJ
-firmie. Technik obsluguje kilka i ma je widziec na jednej liscie - dokladnie
-tak samo jak w panelu WWW. Zakres danych wyznacza wiec lista firm konta
-(``helpdesk.firmy_technika``), a naglowek ``X-CMDB-Tenant``, ktory rzadzi
-pozostalymi trasami mobilnymi, jest tu bez znaczenia. Aplikacja moze miec
-przelaczona firme A i odpowiadac na zgloszenie firmy B, bo tak wyglada praca
+Ta część /api/v1/mobile różni się od reszty jedną rzeczą: nie pracuje w JEDNEJ
+firmie. Technik obsługuje kilka i ma je widzieć na jednej liście - dokładnie
+tak samo jak w panelu WWW. Zakres danych wyznacza więc lista firm konta
+(``helpdesk.firmy_technika``), a nagłówek ``X-CMDB-Tenant``, który rządzi
+pozostałymi trasami mobilnymi, jest tu bez znaczenia. Aplikacja może mieć
+przełączoną firmę A i odpowiadać na zgłoszenie firmy B, bo tak wygląda praca
 technika.
 
-Konsekwencja jest ta sama co w panelu: KAZDA droga do zgloszenia przechodzi
-przez ``_zgloszenie``, ktore sprawdza przynaleznosc do tych firm. Nie ma tu
-sciezki czytajacej zgloszenie po samym identyfikatorze.
+Konsekwencja jest ta sama co w panelu: KAŻDA droga do zgłoszenia przechodzi
+przez ``_zgloszenie``, które sprawdza przynależność do tych firm. Nie ma tu
+ścieżki czytającej zgłoszenie po samym identyfikatorze.
 
-Nazwy pol w JSON sa angielskie jak w reszcie API mobilnego; nazwy w kodzie
-zostaja polskie jak w reszcie serwera.
+Nazwy pól w JSON są angielskie jak w reszcie API mobilnego; nazwy w kodzie
+zostają polskie jak w reszcie serwera.
 """
 from __future__ import annotations
 
@@ -58,20 +58,20 @@ from .mobile import mobile_user
 
 router = APIRouter(prefix="/api/v1/mobile/helpdesk", tags=["mobile", "helpdesk"])
 
-# Ile zgloszen oddajemy na jedno zapytanie listy. Telefon dociaga kolejne
-# strony, wiec wieksza porcja nie przyspiesza pierwszego ekranu, a kosztuje
-# transfer na komorce.
+# Ile zgłoszeń oddajemy na jedno zapytanie listy. Telefon dociąga kolejne
+# strony, więc większa porcja nie przyspiesza pierwszego ekranu, a kosztuje
+# transfer na komórce.
 STRONA = 30
 
-# Ile plikow wolno doczepic do jednej wiadomosci. Granica jest po to, zeby
-# pomylkowe zaznaczenie calej galerii nie zapchalo dysku serwera.
+# Ile plików wolno doczepić do jednej wiadomości. Granica jest po to, żeby
+# pomyłkowe zaznaczenie całej galerii nie zapchało dysku serwera.
 MAX_PLIKOW = 10
 
 
-# --- zakres i wyszukiwanie zgloszen -----------------------------------------
+# --- zakres i wyszukiwanie zgłoszeń -----------------------------------------
 
 def _firmy(db: Session, user: PortalUser) -> list[str]:
-    """Firmy, ktorych zgloszenia widzi to konto. Pusto znaczy: nie ten panel."""
+    """Firmy, których zgłoszenia widzi to konto. Pusto znaczy: nie ten panel."""
     firmy = helpdesk.firmy_technika(db, user)
     if not firmy:
         raise HTTPException(403, "to konto nie obsługuje zgłoszeń - dostęp do firm nadaje superadmin")
@@ -79,7 +79,7 @@ def _firmy(db: Session, user: PortalUser) -> list[str]:
 
 
 def _zgloszenie(db: Session, user: PortalUser, zgloszenie_id: str, *, blokuj: bool = False) -> Zgloszenie:
-    """Zgloszenie z firm, ktore to konto obsluguje. Jedyna droga do zgloszenia."""
+    """Zgłoszenie z firm, które to konto obsługuje. Jedyna droga do zgłoszenia."""
     zapytanie = select(Zgloszenie).where(
         Zgloszenie.id == zgloszenie_id,
         Zgloszenie.tenant_id.in_(_firmy(db, user)),
@@ -88,8 +88,8 @@ def _zgloszenie(db: Session, user: PortalUser, zgloszenie_id: str, *, blokuj: bo
         zapytanie = zapytanie.with_for_update().execution_options(populate_existing=True)
     zgloszenie = db.execute(zapytanie).scalar_one_or_none()
     if zgloszenie is None:
-        # Cudze zgloszenie i nieistniejace odpowiadaja tak samo: inaczej sama
-        # odpowiedz mowilaby, ze taki numer istnieje.
+        # Cudze zgłoszenie i nieistniejące odpowiadają tak samo: inaczej sama
+        # odpowiedź mówiłaby, że taki numer istnieje.
         raise HTTPException(404, "nie znaleziono zgłoszenia")
     return zgloszenie
 
@@ -103,7 +103,7 @@ def _nazwy_firm(db: Session, firmy: list[str]) -> dict[str, str]:
 
 
 def _technicy(db: Session, firmy: list[str]) -> list[PortalUser]:
-    """Technicy majacy dostep do ktorejkolwiek z tych firm - do list wyboru."""
+    """Technicy mający dostęp do którejkolwiek z tych firm - do list wyboru."""
     return list(db.execute(
         select(PortalUser)
         .join(HelpdeskDostep, HelpdeskDostep.user_id == PortalUser.id)
@@ -116,14 +116,14 @@ def _technicy(db: Session, firmy: list[str]) -> list[PortalUser]:
 def _wybor_technikow(
     db: Session, firmy: list[str], user: PortalUser, dodatkowy: str | None = None
 ) -> list[dict]:
-    """Lista do wyboru odpowiedzialnego za zgloszenie.
+    """Lista do wyboru odpowiedzialnego za zgłoszenie.
 
-    Poza technikami z nadanym dostepem dopisujemy dwa konta, ktorych tam nie
-    ma, a ktore do zgloszenia nalezec moga: siebie (superadmin obsluguje
-    wszystkie firmy, ale nie ma wpisu dostepu) i obecnego wlasciciela sprawy.
-    Bez tego aplikacja pokazywalaby "nieprzypisane" przy przypisanym
-    zgloszeniu i nie dalaby wziac sprawy na siebie. Samo wypisanie konta
-    niczego nie otwiera - przypisanie sprawdza dostep osobno.
+    Poza technikami z nadanym dostępem dopisujemy dwa konta, których tam nie
+    ma, a które do zgłoszenia należeć mogą: siebie (superadmin obsługuje
+    wszystkie firmy, ale nie ma wpisu dostępu) i obecnego właściciela sprawy.
+    Bez tego aplikacja pokazywałaby "nieprzypisane" przy przypisanym
+    zgłoszeniu i nie dałaby wziąć sprawy na siebie. Samo wypisanie konta
+    niczego nie otwiera - przypisanie sprawdza dostęp osobno.
     """
     technicy = _technicy(db, firmy)
     znane = {technik.id for technik in technicy}
@@ -142,10 +142,10 @@ def _wybor_technikow(
 
 
 def _osoby(db: Session, identyfikatory: set[str] | None = None) -> dict[str, str]:
-    """Opisy kont panelu - autorzy wpisow i przypisani technicy.
+    """Opisy kont panelu - autorzy wpisów i przypisani technicy.
 
-    Pytamy o same kolumny i tylko o wskazane konta: lista zgloszen potrzebuje
-    kilku nazwisk, a nie calej tabeli uzytkownikow instalacji.
+    Pytamy o same kolumny i tylko o wskazane konta: lista zgłoszeń potrzebuje
+    kilku nazwisk, a nie całej tabeli użytkowników instalacji.
     """
     czyste = {klucz for klucz in (identyfikatory or set()) if klucz}
     if identyfikatory is not None and not czyste:
@@ -159,13 +159,13 @@ def _osoby(db: Session, identyfikatory: set[str] | None = None) -> dict[str, str
     }
 
 
-# --- postac JSON ------------------------------------------------------------
+# --- postać JSON ------------------------------------------------------------
 
 def _sprzet_zgloszen(db: Session, identyfikatory: list[str]) -> dict[str, list[dict]]:
-    """Sprzet wszystkich wypisanych zgloszen jednym zapytaniem.
+    """Sprzęt wszystkich wypisanych zgłoszeń jednym zapytaniem.
 
-    Lista pokazuje sprzet pod tematem, wiec bez tego kazdy wiersz pytalby bazy
-    osobno - przy trzydziestu zgloszeniach widac to na telefonie.
+    Lista pokazuje sprzęt pod tematem, więc bez tego każdy wiersz pytałby bazy
+    osobno - przy trzydziestu zgłoszeniach widać to na telefonie.
     """
     if not identyfikatory:
         return {}
@@ -197,7 +197,7 @@ def _minuty_zgloszen(db: Session, identyfikatory: list[str]) -> dict[str, int]:
 
 
 def _czeka_od(db: Session, zgloszenie_id: str) -> str | None:
-    """Kiedy przyszla wiadomosc, na ktora nie odpisalismy."""
+    """Kiedy przyszła wiadomość, na którą nie odpisaliśmy."""
     wpis = helpdesk.ostatnia_od_klienta(db, zgloszenie_id)
     return _iso(wpis.utworzono) if wpis else None
 
@@ -223,9 +223,9 @@ def _zgloszenie_json(
         "created_at": _iso(zgloszenie.utworzono),
         "last_activity": _iso(zgloszenie.ostatnia_aktywnosc),
         "closed_at": _iso(zgloszenie.zamkniete_o),
-        # "Czeka" znaczy: ostatnie slowo nalezy do klienta. To jest jedyna
-        # pilnosc, jaka ten system zna - priorytetu ani terminu SLA nie ma
-        # w modelu danych i nie udajemy, ze sa.
+        # "Czeka" znaczy: ostatnie słowo należy do klienta. To jest jedyna
+        # pilność, jaka ten system zna - priorytetu ani terminu SLA nie ma
+        # w modelu danych i nie udajemy, że są.
         "waiting": czeka,
         "waiting_since": czeka_od,
         "assets": sprzet,
@@ -247,8 +247,8 @@ def _wpis_json(
             or "System"
         ),
         "author_email": wpis.autor_email,
-        # Po tej fladze telefon ustawia dymek po prawej stronie. Liczy sie
-        # autor, a nie rodzaj wpisu: odpowiedz kolegi ma byc po lewej.
+        # Po tej fladze telefon ustawia dymek po prawej stronie. Liczy się
+        # autor, a nie rodzaj wpisu: odpowiedź kolegi ma być po lewej.
         "mine": wpis.autor_id == user.id,
         "content": wpis.tresc,
         "created_at": _iso(wpis.utworzono),
@@ -271,11 +271,11 @@ def _wpis_json(
 
 @router.get("/catalog")
 def katalog(user: PortalUser = Depends(mobile_user), db: Session = Depends(get_db)) -> dict:
-    """Slowniki ekranow helpdesku i informacja, czy konto w ogole je widzi.
+    """Słowniki ekranów helpdesku i informacja, czy konto w ogóle je widzi.
 
-    Odpowiada 200 takze kontu bez dostepu - z ``available: false``. Aplikacja
-    ma na tej podstawie ukryc zakladke, a nie pokazac blad: brak dostepu do
-    helpdesku jest zwyklym stanem konta CMDB, a nie awaria.
+    Odpowiada 200 także kontu bez dostępu - z ``available: false``. Aplikacja
+    ma na tej podstawie ukryć zakładkę, a nie pokazać błąd: brak dostępu do
+    helpdesku jest zwykłym stanem konta CMDB, a nie awaria.
     """
     firmy = helpdesk.firmy_technika(db, user)
     if not firmy:
@@ -299,7 +299,7 @@ def katalog(user: PortalUser = Depends(mobile_user), db: Session = Depends(get_d
     }
 
 
-# --- lista zgloszen ---------------------------------------------------------
+# --- lista zgłoszeń ---------------------------------------------------------
 
 @router.get("/tickets")
 def lista(
@@ -312,11 +312,11 @@ def lista(
     user: PortalUser = Depends(mobile_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Zgloszenia wszystkich obslugiwanych firm z licznikami do naglowka.
+    """Zgłoszenia wszystkich obsługiwanych firm z licznikami do nagłówka.
 
-    Liczniki sa liczone dla CALEGO zakresu, a nie dla wyswietlonej strony -
-    kafelek "Otwarte 12" ma znaczyc dwanascie otwartych spraw, a nie dwanascie
-    spraw, ktore akurat przeszly przez filtr.
+    Liczniki są liczone dla CAŁEGO zakresu, a nie dla wyświetlonej strony -
+    kafelek "Otwarte 12" ma znaczyć dwanaście otwartych spraw, a nie dwanaście
+    spraw, które akurat przeszły przez filtr.
     """
     firmy = _firmy(db, user)
     czekaja = helpdesk.czekaja_na_odpowiedz(db, firmy)
@@ -347,8 +347,8 @@ def lista(
             Zgloszenie.technik_id.is_(None), Zgloszenie.status != STATUS_ZAMKNIETE
         )
     elif scope == "waiting":
-        # Pusty zbior musi dac pusta liste, a nie cala tablice - stad podstawa
-        # "-", ktora nie jest niczyim identyfikatorem.
+        # Pusty zbiór musi dać pustą listę, a nie całą tablicę - stąd podstawa
+        # "-", która nie jest niczyim identyfikatorem.
         zapytanie = zapytanie.where(Zgloszenie.id.in_(list(czekaja) or ["-"]))
     elif scope == "closed":
         zapytanie = zapytanie.where(Zgloszenie.status == STATUS_ZAMKNIETE)
@@ -396,7 +396,7 @@ def lista(
     }
 
 
-# --- karta zgloszenia -------------------------------------------------------
+# --- karta zgłoszenia -------------------------------------------------------
 
 @router.get("/tickets/{zgloszenie_id}")
 def karta(
@@ -404,7 +404,7 @@ def karta(
     user: PortalUser = Depends(mobile_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Zgloszenie z calym watkiem, sprzetem, kartoteka zglaszajacego i czasem."""
+    """Zgłoszenie z całym wątkiem, sprzętem, kartoteka zgłaszającego i czasem."""
     zgloszenie = _zgloszenie(db, user, zgloszenie_id)
     firmy = _firmy(db, user)
 
@@ -427,9 +427,9 @@ def karta(
     suma, udzialy = helpdesk.czas_zgloszenia(db, zgloszenie.id)
     czekaja = helpdesk.czekaja_na_odpowiedz(db, [zgloszenie.tenant_id])
 
-    # Kim jest zglaszajacy: kartoteka firmy zna jego telefon i lokalizacje.
-    # Kontekst budujemy dla firmy ZGLOSZENIA, bo aplikacja moze miec
-    # przelaczona inna - w helpdesku to normalne.
+    # Kim jest zgłaszający: kartoteka firmy zna jego telefon i lokalizacje.
+    # Kontekst budujemy dla firmy ZGŁOSZENIA, bo aplikacja może mieć
+    # przełączona inna - w helpdesku to normalne.
     firma = db.get(Tenant, zgloszenie.tenant_id)
     osoba = helpdesk.osoba_o_adresie(db, zgloszenie.tenant_id, zgloszenie.zglaszajacy_email)
     pola_osoby = slowniki.szczegoly(db, tenant_context_for(user, firma, helpdesk=True), osoba)
@@ -475,7 +475,7 @@ def karta(
     }
 
 
-# --- przeniesienie miedzy firmami ------------------------------------------
+# --- przeniesienie między firmami ------------------------------------------
 
 class PodgladPrzeniesienia(BaseModel):
     tenant_id: str = Field(min_length=1, max_length=36)
@@ -549,7 +549,7 @@ def przenies_zgloszenie(zgloszenie_id: str, dane: PotwierdzeniePrzeniesienia, re
             "requester_notified": powiadomiono}
 
 
-# --- sprzet do wyboru -------------------------------------------------------
+# --- sprzęt do wyboru -------------------------------------------------------
 
 @router.get("/assets")
 def sprzet_firmy(
@@ -559,10 +559,10 @@ def sprzet_firmy(
     user: PortalUser = Depends(mobile_user),
     db: Session = Depends(get_db),
 ) -> list[dict]:
-    """Sprzet firmy do podpiecia pod zgloszenie - z wyszukiwaniem po nazwie.
+    """Sprzęt firmy do podpięcia pod zgłoszenie - z wyszukiwaniem po nazwie.
 
-    Telefon nie sciaga calej kartoteki: technik wpisuje kawalek nazwy albo
-    adresu i wybiera z kilkunastu wynikow.
+    Telefon nie ściąga całej kartoteki: technik wpisuje kawałek nazwy albo
+    adresu i wybiera z kilkunastu wyników.
     """
     firmy = _firmy(db, user)
     if tenant and tenant not in firmy:
@@ -582,7 +582,7 @@ def sprzet_firmy(
     ]
 
 
-# --- zakladanie zgloszenia --------------------------------------------------
+# --- zakładanie zgłoszenia --------------------------------------------------
 
 class NoweZgloszenie(BaseModel):
     tenant_id: str = Field(min_length=1, max_length=36)
@@ -600,8 +600,8 @@ class NoweZgloszenie(BaseModel):
 class NowaWiadomosc(BaseModel):
     content: str = Field(min_length=1, max_length=20000)
     kind: str = Field(default=WPIS_WEWNETRZNY, max_length=20)
-    # Odpowiedz przestawia zgloszenie na "Oczekuje", bo pilka jest po stronie
-    # klienta. Wiadomosc czysto informacyjna moze to wylaczyc.
+    # Odpowiedź przestawia zgłoszenie na "Oczekuje", bo piłka jest po stronie
+    # klienta. Wiadomość czysto informacyjna może to wyłączyć.
     keep_in_progress: bool = False
 
 
@@ -625,11 +625,11 @@ class ZmianaSprzetu(BaseModel):
 
 
 def _z_formularza(model: type[BaseModel], dane: str):
-    """Czesc ``dane`` z multipartu jako model pydantic.
+    """Część ``dane`` z multipartu jako model pydantic.
 
-    Wiadomosc ma pola i pliki, wiec idzie multipartem; opisywanie kazdego pola
-    osobnym kawalkiem formularza rozjechaloby sie z modelem przy pierwszej
-    zmianie, dlatego pola jada jednym kawalkiem JSON.
+    Wiadomość ma pola i pliki, więc idzie multipartem; opisywanie każdego pola
+    osobnym kawałkiem formularza rozjechałoby się z modelem przy pierwszej
+    zmianie, dlatego pola jadą jednym kawałkiem JSON.
     """
     try:
         return model.model_validate_json(dane)
@@ -638,11 +638,11 @@ def _z_formularza(model: type[BaseModel], dane: str):
 
 
 def _zalaczniki_z_plikow(pliki: list[UploadFile]) -> tuple[poczta.Zalacznik, ...]:
-    """Pliki z telefonu w tej samej postaci, w ktorej przychodza z poczty.
+    """Pliki z telefonu w tej samej postaci, w której przychodzą z poczty.
 
-    Dzieki temu zapisuje je ten sam kod (``poczta.zapisz_zalaczniki``), ktory
-    zapisuje zalaczniki maili - z tym samym nadawaniem nazw na dysku. Nazwa
-    z telefonu jest wylacznie opisem, tak samo jak nazwa z maila.
+    Dzięki temu zapisuje je ten sam kod (``poczta.zapisz_zalaczniki``), który
+    zapisuje załączniki maili - z tym samym nadawaniem nazw na dysku. Nazwa
+    z telefonu jest wyłącznie opisem, tak samo jak nazwa z maila.
     """
     prawdziwe = [plik for plik in pliki if plik is not None and plik.filename]
     if len(prawdziwe) > MAX_PLIKOW:
@@ -675,11 +675,11 @@ def zaloz(
     user: PortalUser = Depends(mobile_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Zgloszenie z telefonu: technik zapisuje je w imieniu klienta.
+    """Zgłoszenie z telefonu: technik zapisuje je w imieniu klienta.
 
-    Te same sprawdzenia co w panelu - firme wybiera tu czlowiek, a nie domena
-    nadawcy, wiec tylko tutaj trzeba pilnowac, zeby adres nie nalezal do innej
-    firmy niz wybrana.
+    Te same sprawdzenia co w panelu - firmę wybiera tu człowiek, a nie domena
+    nadawcy, więc tylko tutaj trzeba pilnować, żeby adres nie należał do innej
+    firmy niż wybrana.
     """
     body = _z_formularza(NoweZgloszenie, dane)
     firmy = _firmy(db, user)
@@ -702,8 +702,8 @@ def zaloz(
         if asset is None or asset.tenant_id != body.tenant_id:
             raise HTTPException(400, "sprzęt nie należy do firmy zgłoszenia")
 
-    # Pliki czytamy przed zapisem: odrzucony zalacznik nie ma zostawiac
-    # zgloszenia zalozonego w polowie.
+    # Pliki czytamy przed zapisem: odrzucony załącznik nie ma zostawiać
+    # zgłoszenia założonego w połowie.
     zalaczniki = _zalaczniki_z_plikow(pliki)
 
     autor = helpdesk.opis_osoby(user)
@@ -722,8 +722,8 @@ def zaloz(
     if asset is not None:
         helpdesk.podepnij_sprzet(db, zgloszenie, asset, dodal=autor)
     if body.assign_to_me:
-        # Technik wlasnie rozmawia z klientem, wiec sprawa jest w toku, a nie
-        # czeka w pierwszej kolumnie na kogos, kto ja przeczyta.
+        # Technik właśnie rozmawia z klientem, więc sprawa jest w toku, a nie
+        # czeka w pierwszej kolumnie na kogoś, kto ją przeczyta.
         helpdesk.zmien_status(db, zgloszenie, STATUS_W_TRAKCIE, autor=autor)
 
     komunikat = f"Zgłoszenie {zgloszenie.numer_pelny} założone."
@@ -743,7 +743,7 @@ def zaloz(
     return {"id": zgloszenie.id, "number": zgloszenie.numer_pelny, "detail": komunikat}
 
 
-# --- watek ------------------------------------------------------------------
+# --- wątek ------------------------------------------------------------------
 
 @router.post("/tickets/{zgloszenie_id}/messages", status_code=201)
 def dopisz(
@@ -754,11 +754,11 @@ def dopisz(
     user: PortalUser = Depends(mobile_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Odpowiedz do klienta albo notatka wewnetrzna - jedno pole, dwa skutki.
+    """Odpowiedź do klienta albo notatka wewnętrzna - jedno pole, dwa skutki.
 
-    Rodzaj wpisu decyduje, czy tresc wyjdzie na zewnatrz, wiec nieznana wartosc
-    jest bledem. Zalaczniki odpowiedzi ida mailem razem z nia; zalaczniki
-    notatki zostaja w systemie, bo notatka z definicji nie opuszcza zgloszenia.
+    Rodzaj wpisu decyduje, czy treść wyjdzie na zewnątrz, więc nieznana wartość
+    jest błędem. Załączniki odpowiedzi idą mailem razem z nią; załączniki
+    notatki zostają w systemie, bo notatka z definicji nie opuszcza zgłoszenia.
     """
     body = _z_formularza(NowaWiadomosc, dane)
     zgloszenie = _zgloszenie(db, user, zgloszenie_id, blokuj=True)
@@ -774,8 +774,8 @@ def dopisz(
         try:
             helpdesk_wysylka.wyslij_wpis(db, zgloszenie, wpis)
         except helpdesk_wysylka.BladWysylki as blad:
-            # Tresc zostaje w watku - zapis byl przed wysylka. Statusu nie
-            # ruszamy: nie czekamy na klienta, ktory niczego nie dostal.
+            # Treść zostaje w wątku - zapis był przed wysyłką. Statusu nie
+            # ruszamy: nie czekamy na klienta, który niczego nie dostał.
             db.commit()
             return {"detail": f"Wiadomość zapisana, ale NIE wyszła: {blad}", "sent": False}
         komunikat = f"Odpowiedź poszła do {zgloszenie.zglaszajacy_email}."
@@ -794,7 +794,7 @@ def dopisz(
         raise HTTPException(400, "nieznany rodzaj wpisu")
 
     if zgloszenie.status == STATUS_NOWE:
-        # Ktos odpisal, wiec sprawa nie jest juz "nowa".
+        # Ktoś odpisał, więc sprawa nie jest już "nowa".
         helpdesk.zmien_status(db, zgloszenie, STATUS_W_TRAKCIE, autor=autor)
     db.commit()
     return {"detail": komunikat, "sent": body.kind == WPIS_DO_KLIENTA}
@@ -808,10 +808,10 @@ def status(
     user: PortalUser = Depends(mobile_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Zmiana statusu, a przy zamknieciu - wiadomosc do klienta.
+    """Zmiana statusu, a przy zamknięciu - wiadomość do klienta.
 
-    Mail idzie tylko przy przejsciu do zamknietego: powtorne wybranie tego
-    samego statusu niczego nie wysyla.
+    Mail idzie tylko przy przejściu do zamkniętego: powtórne wybranie tego
+    samego statusu niczego nie wysyła.
     """
     zgloszenie = _zgloszenie(db, user, zgloszenie_id, blokuj=True)
     zamykamy = body.status == STATUS_ZAMKNIETE and zgloszenie.status != STATUS_ZAMKNIETE
@@ -842,7 +842,7 @@ def technik(
     user: PortalUser = Depends(mobile_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Przypisanie zgloszenia. Pusty identyfikator zdejmuje przypisanie."""
+    """Przypisanie zgłoszenia. Pusty identyfikator zdejmuje przypisanie."""
     zgloszenie = _zgloszenie(db, user, zgloszenie_id, blokuj=True)
     wybrany = db.get(PortalUser, body.technician_id) if body.technician_id else None
     if body.technician_id and wybrany is None:
@@ -866,7 +866,7 @@ def czas(
     user: PortalUser = Depends(mobile_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Dopisuje czas pracy. Zawsze SWOJ - czasu kolegi nikt za niego nie wpisze."""
+    """Dopisuje czas pracy. Zawsze SWÓJ - czasu kolegi nikt za niego nie wpisze."""
     zgloszenie = _zgloszenie(db, user, zgloszenie_id, blokuj=True)
     try:
         helpdesk.dodaj_czas(
@@ -891,7 +891,7 @@ def sprzet(
     user: PortalUser = Depends(mobile_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Podpiecie i odpiecie sprzetu, ktorego dotyczy zgloszenie."""
+    """Podpięcie i odpięcie sprzętu, którego dotyczy zgłoszenie."""
     zgloszenie = _zgloszenie(db, user, zgloszenie_id, blokuj=True)
     autor = helpdesk.opis_osoby(user)
     if body.action == "detach":
@@ -915,10 +915,10 @@ def sprzet(
     return {"detail": komunikat}
 
 
-# --- zalaczniki -------------------------------------------------------------
+# --- załączniki -------------------------------------------------------------
 
 def _plik_zalacznika(zalacznik: ZalacznikWpisu) -> Path:
-    """Sciezka na dysku, pilnujac, zeby nie wyszla poza katalog zalacznikow."""
+    """Ścieżka na dysku, pilnując, żeby nie wyszła poza katalog załączników."""
     sciezka = (poczta.katalog_zalacznikow() / zalacznik.sciezka).resolve()
     korzen = poczta.katalog_zalacznikow().resolve()
     if korzen not in sciezka.parents or not sciezka.is_file():
@@ -930,7 +930,7 @@ def _zalacznik(db: Session, user: PortalUser, zalacznik_id: str) -> ZalacznikWpi
     zalacznik = db.get(ZalacznikWpisu, zalacznik_id)
     if zalacznik is None:
         raise HTTPException(404, "nie znaleziono załącznika")
-    # Sprawdzamy firme zgloszenia, a nie sam identyfikator zalacznika.
+    # Sprawdzamy firmę zgłoszenia, a nie sam identyfikator załącznika.
     _zgloszenie(db, user, zalacznik.zgloszenie_id)
     return zalacznik
 
@@ -941,7 +941,7 @@ def zalacznik(
     user: PortalUser = Depends(mobile_user),
     db: Session = Depends(get_db),
 ):
-    """Plik z wiadomosci - zawsze jako dane do zapisania, nigdy do wykonania."""
+    """Plik z wiadomości - zawsze jako dane do zapisania, nigdy do wykonania."""
     opis = _zalacznik(db, user, zalacznik_id)
     return FileResponse(
         _plik_zalacznika(opis), filename=opis.nazwa, media_type="application/octet-stream",
@@ -955,10 +955,10 @@ def podglad(
     user: PortalUser = Depends(mobile_user),
     db: Session = Depends(get_db),
 ):
-    """Obrazek do pokazania wprost w watku.
+    """Obrazek do pokazania wprost w wątku.
 
-    Podglad dostaja tylko formaty, ktore niczego nie wykonuja, i tylko wtedy,
-    gdy poczatek pliku zgadza sie z deklarowanym typem - dokladnie tak samo jak
+    Podgląd dostają tylko formaty, które niczego nie wykonują, i tylko wtedy,
+    gdy początek pliku zgadza się z deklarowanym typem - dokładnie tak samo jak
     w panelu WWW. Reszta zostaje przy pobieraniu.
     """
     opis = _zalacznik(db, user, zalacznik_id)

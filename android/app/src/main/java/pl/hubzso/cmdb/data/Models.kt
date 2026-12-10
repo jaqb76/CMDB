@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class LoginRequest(
     val email: String,
     val password: String,
-    // Kod z aplikacji uwierzytelniajacej - tylko dla kont z weryfikacja dwuetapowa.
+    // Kod z aplikacji uwierzytelniającej - tylko dla kont z weryfikacją dwuetapową.
     val code: String? = null,
 )
 @Serializable data class LoginResponse(
@@ -16,7 +16,7 @@ import kotlinx.serialization.Serializable
     val policy: MobilePolicy = MobilePolicy(),
 )
 
-/** Zasady firmy dla aplikacji: biometria, pelne logowanie co N dni, blokada. */
+/** Zasady firmy dla aplikacji: biometria, pełne logowanie co N dni, blokada. */
 @Serializable data class MobilePolicy(
     val biometrics: String = "dozwolona",
     @SerialName("full_login_days") val fullLoginDays: Int = 30,
@@ -98,13 +98,13 @@ import kotlinx.serialization.Serializable
     val facts: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap(),
     val attributes: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap(),
     @SerialName("current_report") val currentReport: kotlinx.serialization.json.JsonObject? = null,
-    // Starszy serwer nie przysyla tego pola - wtedy zakladka mowi, ze brak danych.
+    // Starszy serwer nie przysyła tego pola - wtedy zakładka mówi, że brak danych.
     val vulnerabilities: Vulnerabilities? = null,
 )
 
 /**
- * Podatnosci maszyny. Przy stanie "nieznany" liczniki sa null, a nie zero:
- * zero znaczyloby "sprawdzone, czysto", a tego wlasnie nie wiemy.
+ * Podatności maszyny. Przy stanie "nieznany" liczniki są null, a nie zero:
+ * zero znaczyłoby "sprawdzone, czysto", a tego właśnie nie wiemy.
  */
 @Serializable data class Vulnerabilities(
     val status: String = "nieznany",
@@ -239,9 +239,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class ApiMessage(val detail: String)
 
 // --- helpdesk ---------------------------------------------------------------
-// Zgloszenia chodza po firmach, ktore obsluguje konto, a nie po firmie wybranej
-// w aplikacji - dlatego maja wlasny komplet modeli i wlasna nazwe firmy przy
-// kazdym zgloszeniu.
+// Zgłoszenia chodzą po firmach, które obsługuje konto, a nie po firmie wybranej
+// w aplikacji - dlatego mają własny komplet modeli i własną nazwę firmy przy
+// każdym zgłoszeniu.
 
 @Serializable data class HelpdeskTenant(val id: String, val name: String)
 
@@ -383,7 +383,7 @@ import kotlinx.serialization.Serializable
     val action: String = "attach",
 )
 
-/** Odpowiedz na zapis w helpdesku: komunikat dla technika i skutek wysylki. */
+/** Odpowiedź na zapis w helpdesku: komunikat dla technika i skutek wysyłki. */
 @Serializable data class TicketSaved(
     val detail: String = "",
     val sent: Boolean = false,

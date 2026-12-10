@@ -32,10 +32,10 @@ class SessionStore(private val context: Context) {
     @Volatile var tenantSlug: String? = null
         private set
 
-    /** Identyfikator telefonu na serwerze - gdy biometria jest wlaczona. */
+    /** Identyfikator telefonu na serwerze - gdy biometria jest włączona. */
     @Volatile var deviceId: String? = null
         private set
-    /** Czy PIN telefonu moze zastapic odcisk palca (zasada firmy). */
+    /** Czy PIN telefonu może zastąpić odcisk palca (zasada firmy). */
     @Volatile var allowDeviceCredential: Boolean = false
         private set
     /** Po ilu minutach w tle aplikacja prosi o palec (zasada firmy). */
@@ -81,7 +81,7 @@ class SessionStore(private val context: Context) {
         Biometria.usunKlucz()
     }
 
-    /** Weryfikator PKCE logowania kontem zewnetrznym - do powrotu z przegladarki. */
+    /** Weryfikator PKCE logowania kontem zewnętrznym - do powrotu z przeglądarki. */
     fun savePendingVerifier(verifier: String?) {
         encrypted.edit().apply { if (verifier == null) remove(VERIFIER) else putString(VERIFIER, verifier) }.apply()
     }

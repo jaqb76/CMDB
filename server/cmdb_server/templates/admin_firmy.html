@@ -4,13 +4,13 @@
 
 {#
   Akcje na koncie panelu - te same w tabeli firm i w tabeli kont globalnych.
-  Wczesniej byly to dwa osobne kawalki znacznikow, ktore zdazyly sie rozjechac:
-  raz linki w tekscie, raz przyciski.
+  Wcześniej były to dwa osobne kawałki znaczników, które zdążyły się rozjechać:
+  raz linki w tekście, raz przyciski.
 
-  Wlasne konto nie dostaje ani wylaczenia, ani usuniecia. Ta jedna regula
-  zastepuje dawne "superadmina nie ruszamy" i przy okazji gwarantuje, ze
-  zawsze zostanie przynajmniej jeden czynny superadmin - ten, ktory wlasnie
-  klika. Serwer sprawdza to niezaleznie od szablonu (api/admin._konto_do_zmiany).
+  Własne konto nie dostaje ani wyłączenia, ani usunięcia. Ta jedna reguła
+  zastępuje dawne "superadmina nie ruszamy" i przy okazji gwarantuje, że
+  zawsze zostanie przynajmniej jeden czynny superadmin - ten, który właśnie
+  klika. Serwer sprawdza to niezależnie od szablonu (api/admin._konto_do_zmiany).
 #}
 {% macro akcje_konta(konto) %}
   <div class="konto-akcje">
@@ -240,13 +240,13 @@
 </section>
 
 {#
-  Jedno okno na cala strone, a nie formularz przy kazdym koncie: pole hasla
-  widoczne w tabeli kusi, zeby je wypelnic przy okazji innej pracy, i pokazuje
-  wpisywane haslo kazdemu, kto akurat patrzy w ekran. Adres konta wstawia
+  Jedno okno na całą stronę, a nie formularz przy każdym koncie: pole hasła
+  widoczne w tabeli kusi, żeby je wypełnić przy okazji innej pracy, i pokazuje
+  wpisywane hasło każdemu, kto akurat patrzy w ekran. Adres konta wstawia
   JavaScript przy otwarciu (data-haslo-akcja).
 
-  Element <dialog> zamiast wlasnej nakladki: sam zabiera ognisko klawiatury,
-  zamyka sie Escape i blokuje tlo - napisane recznie zwykle nie robi zadnej
+  Element <dialog> zamiast własnej nakładki: sam zabiera ognisko klawiatury,
+  zamyka się Escape i blokuje tło - napisane ręcznie zwykle nie robi żadnej
   z tych rzeczy.
 #}
 <dialog class="okno" data-okno-hasla>

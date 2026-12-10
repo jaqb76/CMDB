@@ -20,9 +20,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 def prepare(directory, version, repo, ref, commit, run_id, key):
     changelog = json.loads((directory / "agent-release-changelog.json").read_text(encoding="utf-8"))
-    # Wydanie obejmuje tylko te systemy, ktorych pliki faktycznie zbudowano.
-    # Zmiana w skryptach jednego systemu nie ma prawa wypchnac drugiego: plik
-    # bylby bajt w bajt taki sam jak poprzedni, a opis zmian mowilby nie o nim.
+    # Wydanie obejmuje tylko te systemy, których pliki faktycznie zbudowano.
+    # Zmiana w skryptach jednego systemu nie ma prawa wypchnąć drugiego: plik
+    # byłby bajt w bajt taki sam jak poprzedni, a opis zmian mówiłby nie o nim.
     wszystkie = [("worker", "windows", "x86_64", "cmdb-agent.exe"),
                  ("setup", "windows", "x86_64", f"CMDB-Agent-Setup-{version}.exe"),
                  ("source", "linux", "zrodla", "cmdb-agent-zrodla.tar.gz")]
@@ -86,8 +86,8 @@ def publish(payload, files, token):
             if item["category"] != category:
                 continue
             # Gdy wydanie obejmuje oba systemy, a wpis dotyczy jednego,
-            # mowimy o tym wprost - inaczej czytelnik przypisze zmiane
-            # takze temu plikowi, w ktorym jej nie ma.
+            # mówimy o tym wprost - inaczej czytelnik przypisze zmianę
+            # także temu plikowi, w którym jej nie ma.
             wlasne = item.get("systemy")
             dopisek = (" (tylko " + ", ".join(nazwy[s] for s in wlasne) + ")"
                        if wlasne and len(systemy) > 1 else "")

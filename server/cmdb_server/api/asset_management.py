@@ -1,4 +1,4 @@
-"""Relacje i jakosc danych; te same uprawnienia i CSRF co panel zasobow."""
+"""Relacje i jakość danych; te same uprawnienia i CSRF co panel zasobów."""
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
@@ -27,16 +27,16 @@ def relations_page(request: Request, asset_id: str = Query("", max_length=36),
                   asset_id=asset_id, page=page, has_next=len(rows) > page*50)
 
 
-# Kolumna mapy wedlug rodzaju zasobu: od korzenia (klaster) do lisci (aplikacje).
+# Kolumna mapy według rodzaju zasobu: od korzenia (klaster) do liści (aplikacje).
 KOLUMNY_MAPY = {"klaster": 0, "magazyn": 0, "host": 1, "aplikacja": 3}
 TYPY_MASZYN = ("vm", "komputer")
 
 
 def _stany_maszyn(db: Session, ctx: TenantContext, zasoby: dict) -> dict:
-    """Stan maszyny na mapie: ok / bez agenta / wylaczona / agent milczy.
+    """Stan maszyny na mapie: ok / bez agenta / wyłączona / agent milczy.
 
-    Wylaczenie znamy tylko z Nutanixa (stan zasilania VM). Milczenie liczymy
-    tak samo jak "bez kontaktu" na liscie sprzetu - progiem firmy.
+    Wyłączenie znamy tylko z Nutanixa (stan zasilania VM). Milczenie liczymy
+    tak samo jak "bez kontaktu" na liście sprzętu - progiem firmy.
     """
     from sqlalchemy import select as _select
 
@@ -67,8 +67,8 @@ def _stany_maszyn(db: Session, ctx: TenantContext, zasoby: dict) -> dict:
 def _dane_mapy(db: Session, ctx: TenantContext, zasob: str, kierunek: str) -> dict:
     """Graf relacji firmy dla mapy.
 
-    Pokazujemy wylacznie zasoby, ktore maja jakakolwiek relacje - reszta
-    i tak bylaby na mapie samotnym prostokatem.
+    Pokazujemy wyłącznie zasoby, które mają jakakolwiek relacje - reszta
+    i tak byłaby na mapie samotnym prostokątem.
     """
     rows = relations.list_relations(db, ctx)
     zasoby = {}
@@ -90,7 +90,7 @@ def _dane_mapy(db: Session, ctx: TenantContext, zasob: str, kierunek: str) -> di
     } for a in sorted(zasoby.values(), key=lambda a: a.hostname.lower())]
     krawedzie = [{"z": r.source_id, "do": r.target_id, "rodzaj": r.kind} for r in rows]
     if not zasob and wezly:
-        # Bez wskazania zaczynamy od korzenia: pierwszego klastra, jesli jest.
+        # Bez wskazania zaczynamy od korzenia: pierwszego klastra, jeśli jest.
         zasob = min(wezly, key=lambda w: (w["kolumna"], w["nazwa"].lower()))["id"]
     return {"wezly": wezly, "krawedzie": krawedzie, "zasob": zasob, "kierunek": kierunek}
 
@@ -101,13 +101,13 @@ def relations_map(request: Request, zasob: str = Query("", max_length=36),
                   widok: str = Query("grupy", pattern="^(grupy|sciezka)$"),
                   user: PortalUser = Depends(require_user),
                   ctx: TenantContext = Depends(resolve_tenant), db: Session = Depends(get_db)):
-    """Interaktywna mapa zaleznosci: klaster -> host -> VM/serwer -> aplikacja.
+    """Interaktywna mapa zależności: klaster -> host -> VM/serwer -> aplikacja.
 
-    Dwa widoki tych samych danych: "grupy" (domyslny) - kazdy host z maszynami
-    jako zwarta grupa, bez przeciec linii, dla calej infrastruktury naraz;
+    Dwa widoki tych samych danych: "grupy" (domyślny) - każdy host z maszynami
+    jako zwarta grupa, bez przeciec linii, dla całej infrastruktury naraz;
     "sciezka" - kolumny od klastra do aplikacji, dla jednego zasobu i jego
-    zaleznosci. Strona rysuje graf sama, bez zewnetrznych bibliotek, a dane
-    pobiera z /relacje/mapa.json - CSP panelu nie dopuszcza skryptow w tresci.
+    zależności. Strona rysuje graf sama, bez zewnętrznych bibliotek, a dane
+    pobiera z /relacje/mapa.json - CSP panelu nie dopuszcza skryptów w treści.
     """
     wybrany = zasob
     dane = _dane_mapy(db, ctx, zasob, kierunek)

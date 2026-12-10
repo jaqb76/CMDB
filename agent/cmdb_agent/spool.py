@@ -1,7 +1,7 @@
-"""Bufor raportow na wypadek braku lacznosci z serwerem.
+"""Bufor raportów na wypadek braku łączności z serwerem.
 
-Laptop poza biurem albo chwilowa awaria sieci nie moga oznaczac dziury w
-inwentarzu. Nieudany raport laduje na dysku i idzie przy nastepnej okazji.
+Laptop poza biurem albo chwilowa awaria sieci nie mogą oznaczać dziury w
+inwentarzu. Nieudany raport ląduje na dysku i idzie przy następnej okazji.
 Bufor jest ograniczony - trzymamy najnowsze wpisy, starsze kasujemy.
 """
 from __future__ import annotations
@@ -43,4 +43,4 @@ def _trim(spool_dir: Path) -> None:
     reports = pending_reports(spool_dir)
     for stale in reports[:-MAX_SPOOLED_REPORTS]:
         stale.unlink(missing_ok=True)
-        log.debug("usunieto stary raport z bufora: %s", stale.name)
+        log.debug("usunięto stary raport z bufora: %s", stale.name)

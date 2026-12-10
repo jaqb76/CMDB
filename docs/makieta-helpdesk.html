@@ -1,12 +1,12 @@
 <title>Makieta Helpdesku CMDB</title>
 <style>
 /* ---------------------------------------------------------------------------
-   Makieta modulu Helpdesk. Barwy, promienie i nazwy klas sa przepisane
-   z server/cmdb_server/static/app.css, zeby modul wygladal jak reszta panelu,
+   Makieta modułu Helpdesk. Barwy, promienie i nazwy klas są przepisane
+   z server/cmdb_server/static/app.css, żeby moduł wyglądał jak reszta panelu,
    a nie jak doklejona obca aplikacja. Klasy hd-* to jedyne nowe elementy.
 
-   W panelu motyw wybiera uzytkownik (ciasteczko -> data-theme="jasny|ciemny").
-   Makieta dziala w podgladzie artefaktu, wiec rozpoznaje light|dark.
+   W panelu motyw wybiera użytkownik (ciasteczko -> data-theme="jasny|ciemny").
+   Makieta działa w podglądzie artefaktu, więc rozpoznaje light|dark.
 --------------------------------------------------------------------------- */
 :root {
   --bg: #f5f6f8;
@@ -106,7 +106,7 @@ button { font: inherit; }
 .content { padding: 20px 22px 8px; flex: 1; }
 .footer { padding: 14px 22px 28px; color: var(--muted); font-size: 12px; }
 
-/* --- elementy wspolne panelu --- */
+/* --- elementy wspólne panelu --- */
 h1 { font-size: 22px; margin: 0 0 4px; text-wrap: balance; }
 h2 { font-size: 13px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
 h3 { font-size: 14px; margin: 0 0 8px; }
@@ -235,7 +235,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 3px; f
 .in-brak { background: transparent; color: var(--muted); border: 1px dashed var(--border); }
 .osoba-nazwa { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* --- karta zgloszenia --- */
+/* --- karta zgłoszenia --- */
 .ticket-uklad { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
 .ticket-naglowek { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
 .ticket-naglowek h1 { margin: 0; }
@@ -318,7 +318,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 3px; f
 .etap2-kafel h4 { margin: 0 0 5px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .pewnosc { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
 
-/* --- droga wiadomosci --- */
+/* --- droga wiadomości --- */
 .tor { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
 .tor-drugi { margin-top: 10px; }
 .krok {
@@ -358,7 +358,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 3px; f
 }
 .toast[hidden] { display: none; }
 
-/* --- zwezenie --- */
+/* --- zwężenie --- */
 @media (max-width: 1180px) { .kanban { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1050px) { .ticket-uklad { grid-template-columns: 1fr; } }
 @media (max-width: 900px) {
@@ -1458,7 +1458,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 3px; f
     });
   });
 
-  // Odpowiedz do klienta <-> komentarz wewnetrzny
+  // Odpowiedź do klienta <-> komentarz wewnętrzny
   var komponuj = document.getElementById('komponuj');
   var etykieta = document.getElementById('etykieta-tresci');
   var info = document.getElementById('info-komponuj');
@@ -1477,7 +1477,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 3px; f
     });
   });
 
-  // Dodawanie czasu - liczy sume i rozbicie, zeby bylo widac zasade dzialania
+  // Dodawanie czasu - liczy sumę i rozbicie, żeby było widać zasadę działania
   var JA = { nazwa: 'Władek Nowak', skrot: 'Władek', inicjaly: 'WN', klasa: 'in-wl' };
   function format(minuty) {
     var g = Math.floor(minuty / 60), m = minuty % 60;
@@ -1525,7 +1525,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 3px; f
     przelicz();
   });
 
-  // Status i przypisanie zostawiaja slad w historii - to jest sedno wymagania
+  // Status i przypisanie zostawiają ślad w historii - to jest sedno wymagania
   var odznaka = document.getElementById('odznaka-status');
   var klasyStatusu = { 'Nowe': 'badge badge-nowy', 'W trakcie': 'badge badge-warn', 'Oczekuje': 'badge badge-hold', 'Zamknięte': 'badge badge-ok' };
   document.getElementById('p-status').addEventListener('change', function (ev) {
@@ -1550,7 +1550,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 3px; f
     document.getElementById('watek').appendChild(zdarzenie);
   }
 
-  // Etap 2 - da sie schowac, zeby zobaczyc czysty MVP
+  // Etap 2 - da się schować, żeby zobaczyć czysty MVP
   document.getElementById('etap2').addEventListener('change', function (ev) {
     document.querySelectorAll('.etap2, .tresc-etap2').forEach(function (el) { el.hidden = !ev.target.checked; });
   });

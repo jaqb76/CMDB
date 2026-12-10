@@ -1,12 +1,12 @@
-"""Co helpdesk robi z przychodzaca poczta.
+"""Co helpdesk robi z przychodzącą pocztą.
 
-Najwazniejszy przypadek to odpowiedz klienta: ma dopisac sie do istniejacego
-zgloszenia, a nie zalozyc drugie. Duplikat oznacza dwa watki tej samej sprawy,
-dwoch technikow nieswiadomych siebie nawzajem i czas pracy rozbity na dwie
+Najważniejszy przypadek to odpowiedź klienta: ma dopisać się do istniejącego
+zgłoszenia, a nie założyć drugie. Duplikat oznacza dwa watki tej samej sprawy,
+dwóch techników nieświadomych siebie nawzajem i czas pracy rozbity na dwie
 faktury - dlatego sprawdzamy wszystkie trzy drogi rozpoznania.
 
-Testy chodza na surowych mailach, bez serwera pocztowego: inaczej tego
-przypadku nie dalo by sie w ogole sprawdzic.
+Testy chodzą na surowych mailach, bez serwera pocztowego: inaczej tego
+przypadku nie dałoby się w ogóle sprawdzić.
 """
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def _mail(
     return ("\r\n".join(naglowki) + "\r\n\r\n" + tresc).encode("utf-8")
 
 
-# --- czytanie wiadomosci ----------------------------------------------------
+# --- czytanie wiadomości ----------------------------------------------------
 
 def test_odczyt_nadawcy_tematu_i_tresci():
     wiadomosc = poczta.przeczytaj(_mail())
@@ -68,7 +68,7 @@ def test_odczyt_nadawcy_tematu_i_tresci():
 
 
 def test_temat_z_polskimi_znakami_jest_rozkodowany():
-    """Numer schowany w base64 nie dopasowalby sie do niczego."""
+    """Numer schowany w base64 nie dopasowałby się do niczego."""
     zakodowany = "=?UTF-8?B?UmU6IFtCT04tMV0gWmdBb3N6ZW5pZQ==?="
     wiadomosc = poczta.przeczytaj(_mail(temat=zakodowany))
     assert wiadomosc.temat.startswith("Re: [BON-1]")
@@ -89,7 +89,7 @@ def test_autoodpowiedz_jest_rozpoznawana():
     assert daemon.automat is True
 
 
-# --- kwalifikacja: nowe zgloszenie ------------------------------------------
+# --- kwalifikacja: nowe zgłoszenie ------------------------------------------
 
 def test_mail_z_domeny_firmy_zaklada_zgloszenie(tenant_a):
     with SessionLocal() as db:
@@ -114,7 +114,7 @@ def test_prefiks_re_nie_wchodzi_do_tematu_zgloszenia(tenant_a):
 
 
 def test_autoodpowiedz_z_domeny_klienta_nie_zaklada_zgloszenia(tenant_a):
-    """"Jestem na urlopie do 15 wrzesnia" nie jest zgloszeniem awarii."""
+    """"Jestem na urlopie do 15 września" nie jest zgłoszeniem awarii."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         wynik = poczta.przyjmij(db, poczta.przeczytaj(
@@ -129,7 +129,7 @@ def test_autoodpowiedz_z_domeny_klienta_nie_zaklada_zgloszenia(tenant_a):
         assert len(czekajace) == 1 and czekajace[0].stan == NIEROZPOZNANA_CZEKA
 
 
-# --- kwalifikacja: odpowiedz w watku ----------------------------------------
+# --- kwalifikacja: odpowiedź w wątku ----------------------------------------
 
 def test_odpowiedz_po_naglowku_in_reply_to_dopisuje_sie(tenant_a):
     with SessionLocal() as db:
@@ -156,7 +156,7 @@ def test_odpowiedz_po_naglowku_in_reply_to_dopisuje_sie(tenant_a):
 
 
 def test_odpowiedz_po_numerze_w_temacie_dopisuje_sie(tenant_a):
-    """Klient odpowiada z innego adresu i bez naglowkow watku - zostaje numer."""
+    """Klient odpowiada z innego adresu i bez nagłówków wątku - zostaje numer."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         poczta.przyjmij(db, poczta.przeczytaj(_mail()))
@@ -187,8 +187,8 @@ def test_odpowiedz_po_references_dopisuje_sie(tenant_a):
 
 
 def test_ten_sam_nadawca_i_temat_w_otwartej_sprawie_dopisuje_sie(tenant_a):
-    """Klient kasuje numer z tematu i pisze z telefonu - bez tej proby
-    powstalby duplikat tej samej sprawy."""
+    """Klient kasuje numer z tematu i pisze z telefonu - bez tej próby
+    powstałby duplikat tej samej sprawy."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         poczta.przyjmij(db, poczta.przeczytaj(_mail()))
@@ -217,8 +217,8 @@ def test_inny_temat_tego_samego_nadawcy_to_nowa_sprawa(tenant_a):
 
 
 def test_watek_wygrywa_z_domena_nadawcy(tenant_a, tenant_b):
-    """Odpowiedz w watku zostaje w swoim zgloszeniu, nawet gdy nadawca jest
-    z domeny innej firmy - inaczej watek rozpadlby sie na dwie sprawy."""
+    """Odpowiedź w wątku zostaje w swoim zgłoszeniu, nawet gdy nadawca jest
+    z domeny innej firmy - inaczej wątek rozpadłby się na dwie sprawy."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         _firma(db, tenant_b["id"], "KLE", ["klepsydra.pl"])
@@ -253,7 +253,7 @@ def test_nieznana_domena_czeka_i_nie_zaklada_zgloszenia(tenant_a):
 
 
 def test_poczta_z_wlasnej_domeny_tez_jest_nierozpoznana(tenant_a):
-    """Skrzynka sluzy wylacznie helpdeskowi - wlasna domena nie ma tu wyjatku."""
+    """Skrzynka służy wyłącznie helpdeskowi - własna domena nie ma tu wyjątku."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         wynik = poczta.przyjmij(db, poczta.przeczytaj(_mail(
@@ -284,7 +284,7 @@ def test_ignorowana_domena_nie_zasmieca_listy_ale_zostaje_w_bazie(tenant_a):
 
 
 def test_domeny_firmy_nie_da_sie_zignorowac(tenant_a):
-    """Jedno klikniecie zamykaloby droge zgloszeniom klienta - po cichu,
+    """Jedno kliknięcie zamykałoby drogę zgłoszeniom klienta - po cichu,
     bo nikt nie dostaje odpowiedzi o odrzuceniu."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
@@ -310,8 +310,8 @@ def test_przywrocenie_domeny_otwiera_ja_z_powrotem(tenant_a):
 
 
 def test_ta_sama_wiadomosc_dwa_razy_nie_dubluje_wpisu(tenant_a):
-    """Pobieranie moze sie przerwac po odczycie, a przed oznaczeniem
-    wiadomosci - ten sam Message-ID przyjdzie wtedy ponownie."""
+    """Pobieranie może się przerwać po odczycie, a przed oznaczeniem
+    wiadomości - ten sam Message-ID przyjdzie wtedy ponownie."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         surowa = _mail(nadawca="anna@gmail.com", message_id="<powtorka@gmail.com>")
@@ -332,8 +332,8 @@ def test_wiadomosc_bez_nadawcy_jest_pomijana(tenant_a):
 
 
 def test_powod_decyzji_jest_zapisany_slowami(tenant_a):
-    """Przy pytaniu "czemu ten mail nie zalozyl zgloszenia" powod jest jedyna
-    odpowiedzia, ktora nie wymaga zgadywania."""
+    """Przy pytaniu "czemu ten mail nie założył zgłoszenia" powód jest jedyna
+    odpowiedzią, która nie wymaga zgadywania."""
     with SessionLocal() as db:
         _firma(db, tenant_a["id"], "BON", ["bongo.pl"])
         db.commit()

@@ -1,23 +1,23 @@
-"""Ktorych maszyn dotyczy artykul - i ktore artykuly dotycza maszyny.
+"""Których maszyn dotyczy artykuł - i które artykuły dotyczą maszyny.
 
-Artykul wiaze sie z maszyna na dwa sposoby, a wystarczy JEDEN:
+Artykuł wiąże się z maszyną na dwa sposoby, a wystarczy JEDEN:
 
-* systemy - nazwy wpisane w artykule (jak w poprzednim systemie); nazwa rowna
-  nazwie hosta albo FQDN maszyny (bez wzgledu na wielkosc liter) wiaze artykul
-  z ta maszyna,
+* systemy - nazwy wpisane w artykule (jak w poprzednim systemie); nazwa równa
+  nazwie hosta albo FQDN maszyny (bez względu na wielkość liter) wiąże artykuł
+  z tą maszyną,
 * warunki "Dotyczy" - nazwa hosta wg wzorca, system operacyjny,
-  oprogramowanie z ostatniego raportu, rodzaj sprzetu, lokalizacja, etykieta
-  zasobu. Maszyna pasuje, gdy spelnia KTORYKOLWIEK warunek.
+  oprogramowanie z ostatniego raportu, rodzaj sprzętu, lokalizacja, etykieta
+  zasobu. Maszyna pasuje, gdy spełnia KTÓRYKOLWIEK warunek.
 
-Cale dopasowanie to jedno zapytanie SQL, a warunki sa w nim DANYMI (kolumna
-``dotyczy``), a nie skladanym tekstem zapytania. Dzieki temu:
+Całe dopasowanie to jedno zapytanie SQL, a warunki są w nim DANYMI (kolumna
+``dotyczy``), a nie składanym tekstem zapytania. Dzięki temu:
 
-* lista zasobow liczy artykuly wszystkich maszyn jednym zapytaniem, bez
-  wzgledu na liczbe artykulow,
-* karta maszyny, strona artykulu, podglad w edytorze i trasa "nazwy -> linki"
-  korzystaja z tej samej logiki - nie ma dwoch implementacji, ktore moglyby
-  sie rozjechac,
-* wartosc wpisana przez uzytkownika nie dotyka tekstu zapytania; wzorzec LIKE
+* lista zasobów liczy artykuły wszystkich maszyn jednym zapytaniem, bez
+  względu na liczbę artykułów,
+* karta maszyny, strona artykułu, podgląd w edytorze i trasa "nazwy -> linki"
+  korzystają z tej samej logiki - nie ma dwóch implementacji, które mogłyby
+  się rozjechać,
+* wartość wpisana przez użytkownika nie dotyka tekstu zapytania; wzorzec LIKE
   liczymy przy zapisie i przekazujemy jako dana.
 """
 from __future__ import annotations
@@ -29,7 +29,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 # Pola warunku -> etykieta w panelu. "nazwa" nie jest polem warunku, tylko
-# oznacza dopasowanie przez liste systemow artykulu.
+# oznacza dopasowanie przez listę systemów artykułu.
 POLA_DOTYCZY: dict[str, str] = {
     "host": "Nazwa hosta",
     "os": "System operacyjny",
@@ -40,7 +40,7 @@ POLA_DOTYCZY: dict[str, str] = {
 }
 ETYKIETY_POWODOW = {**POLA_DOTYCZY, "nazwa": "System"}
 
-# Pola porownywane z CALA wartoscia (z mozliwoscia * i ?). Pozostale szukaja
+# Pola porównywane z CAŁĄ wartością (z możliwością * i ?). Pozostałe szukają
 # fragmentu: "Windows Server 2019" pasuje do "Microsoft Windows Server 2019
 # Standard".
 _CALA_WARTOSC = {"host", "etykieta"}
@@ -50,10 +50,10 @@ MAKS_DLUGOSC_WARTOSCI = 200
 
 
 def wzorzec(pole: str, wartosc: str) -> str:
-    """Wzorzec LIKE (male litery) dla wartosci warunku.
+    """Wzorzec LIKE (małe litery) dla wartości warunku.
 
-    ``*`` i ``?`` to jedyne znaki specjalne dla uzytkownika - ``%`` i ``_``
-    wpisane w nazwie traktujemy doslownie.
+    ``*`` i ``?`` to jedyne znaki specjalne dla użytkownika - ``%`` i ``_``
+    wpisane w nazwie traktujemy dosłownie.
     """
     wartosc = " ".join(wartosc.split()).lower()
     if pole == "rodzaj":
@@ -64,10 +64,10 @@ def wzorzec(pole: str, wartosc: str) -> str:
 
 
 def normalizuj_warunki(surowe: list[dict]) -> list[dict]:
-    """Warunki z formularza -> postac zapisywana w artykule.
+    """Warunki z formularza -> postać zapisywana w artykule.
 
-    Pusta wartosc jest pomijana: przy regule "wystarczy jeden warunek" pusty
-    warunek pasowalby do wszystkiego, a to prawie na pewno pomylka.
+    Pusta wartość jest pomijana: przy regule "wystarczy jeden warunek" pusty
+    warunek pasowałby do wszystkiego, a to prawie na pewno pomyłka.
     """
     wynik: list[dict] = []
     widziane: set[tuple[str, str]] = set()
@@ -92,9 +92,9 @@ def normalizuj_warunki(surowe: list[dict]) -> list[dict]:
     return wynik
 
 
-# Rozpakowanie tablicy JSON, ktora nie musi byc tablica. jsonb_array_elements
-# na obiekcie albo NULL-u rzuca bledem - raport agenta nie jest pod nasza
-# kontrola, a jedna dziwna maszyna nie moze wywrocic listy zasobow.
+# Rozpakowanie tablicy JSON, która nie musi być tablicą. jsonb_array_elements
+# na obiekcie albo NULL-u rzuca błędem - raport agenta nie jest pod naszą
+# kontrola, a jedna dziwna maszyna nie może wywrócić listy zasobów.
 def _tablica(wyrazenie: str) -> str:
     return f"CASE WHEN jsonb_typeof({wyrazenie}) = 'array' THEN {wyrazenie} ELSE '[]'::jsonb END"
 
@@ -119,10 +119,10 @@ _DOPASOWANIE_WARUNKU = f"""
 
 
 def _sql_trafien(*, podglad: bool, artykul: bool, maszyny: bool, nazwy: bool) -> str:
-    """CTE ``trafienia(artykul_id, asset_id, powod)``.
+    """CTE ``trafienia(artykul_id, asset_id, powód)``.
 
-    ``podglad`` - warunki i systemy z parametrow (edytor, przed zapisem),
-    w przeciwnym razie z zapisanych artykulow firmy.
+    ``podglad`` - warunki i systemy z parametrów (edytor, przed zapisem),
+    w przeciwnym razie z zapisanych artykułów firmy.
     """
     if podglad:
         warunki = f"""
@@ -173,7 +173,7 @@ def _sql_trafien(*, podglad: bool, artykul: bool, maszyny: bool, nazwy: bool) ->
 class Trafienie:
     artykul_id: str
     asset_id: str
-    powody: list[tuple[str, str]] = field(default_factory=list)   # (pole, wartosc)
+    powody: list[tuple[str, str]] = field(default_factory=list)   # (pole, wartość)
 
 
 def _powody(surowe: list[str]) -> list[tuple[str, str]]:
@@ -191,7 +191,7 @@ def trafienia(
     artykul_id: str | None = None,
     asset_ids: list[str] | None = None,
 ) -> list[Trafienie]:
-    """Pary (artykul, maszyna) z powodami - jedno zapytanie."""
+    """Pary (artykuł, maszyna) z powodami - jedno zapytanie."""
     sql = _sql_trafien(podglad=False, artykul=artykul_id is not None,
                        maszyny=asset_ids is not None, nazwy=False)
     wiersze = db.execute(text(sql + """
@@ -203,7 +203,7 @@ def trafienia(
 
 
 def liczniki(db: Session, tenant_id: str, asset_ids: list[str] | None = None) -> dict[str, int]:
-    """Ile artykulow dotyczy kazdej maszyny - jednym zapytaniem dla calej listy."""
+    """Ile artykułów dotyczy każdej maszyny - jednym zapytaniem dla całej listy."""
     sql = _sql_trafien(podglad=False, artykul=False, maszyny=asset_ids is not None, nazwy=False)
     return dict(db.execute(text(sql + """
         SELECT asset_id, count(DISTINCT artykul_id) FROM trafienia GROUP BY asset_id"""), {
@@ -213,10 +213,10 @@ def liczniki(db: Session, tenant_id: str, asset_ids: list[str] | None = None) ->
 
 def podglad(db: Session, tenant_id: str, warunki: list[dict], systemy: list[str],
             limit: int = 50) -> tuple[int, list[tuple[str, str, list[tuple[str, str]]]]]:
-    """Maszyny pasujace do NIEZAPISANYCH warunkow - licznik w edytorze.
+    """Maszyny pasujące do NIEZAPISANYCH warunków - licznik w edytorze.
 
     Zwraca (liczba, [(asset_id, hostname, powody)]) - ta sama logika co
-    po zapisie, wiec podglad nie obiecuje niczego, czego artykul nie zrobi.
+    po zapisie, więc podgląd nie obiecuje niczego, czego artykuł nie zrobi.
     """
     sql = _sql_trafien(podglad=True, artykul=False, maszyny=False, nazwy=False)
     wiersze = db.execute(text(sql + """
@@ -231,12 +231,12 @@ def podglad(db: Session, tenant_id: str, warunki: list[dict], systemy: list[str]
 
 
 def nazwy_z_artykulami(db: Session, tenant_id: str, nazwy: list[str]) -> set[str]:
-    """Ktore z podanych nazw (hostow, FQDN, systemow) maja artykul - jedno zapytanie.
+    """Które z podanych nazw (hostów, FQDN, systemów) mają artykuł - jedno zapytanie.
 
-    Kontrakt znany z poprzedniego systemu: modul z lista obiektow wysyla ich
-    nazwy i dostaje z powrotem tylko te, przy ktorych warto pokazac ikone.
-    Nazwa ma artykul, gdy pasuje do niej maszyna objeta artykulem albo gdy
-    jest wprost jednym z systemow artykulu (takze bez maszyny w CMDB).
+    Kontrakt znany z poprzedniego systemu: moduł z listą obiektów wysyła ich
+    nazwy i dostaje z powrotem tylko te, przy których warto pokazać ikonę.
+    Nazwa ma artykuł, gdy pasuje do niej maszyna objęta artykułem albo gdy
+    jest wprost jednym z systemów artykułu (także bez maszyny w CMDB).
     """
     klucze = list(dict.fromkeys(" ".join(n.split()).lower() for n in nazwy if n and n.strip()))
     if not klucze:

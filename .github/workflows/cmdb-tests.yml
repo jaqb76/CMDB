@@ -3,9 +3,9 @@ on:
   push:
     branches: ["main"]
   pull_request:
-  # Reczne uruchomienie z galezi glownej - np. po zwolnieniu limitu miejsca
-  # na artefakty, gdy nieudany przebieg zostal juz usuniety i nie ma czego
-  # ponowic. Publikacja nadal wymaga galezi glownej i srodowiska agent-release.
+  # Ręczne uruchomienie z gałęzi głównej - np. po zwolnieniu limitu miejsca
+  # na artefakty, gdy nieudany przebieg został już usunięty i nie ma czego
+  # ponowić. Publikacja nadal wymaga gałęzi głównej i środowiska agent-release.
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
     outputs:
       agent_changed: ${{ steps.plan.outputs.agent_changed }}
       # Zmiana w skryptach jednego systemu nie buduje wydania dla drugiego:
-      # plik bylby bajt w bajt taki sam, a opis zmian mowilby nie o nim.
+      # plik byłby bajt w bajt taki sam, a opis zmian mówiłby nie o nim.
       windows_changed: ${{ steps.plan.outputs.windows_changed }}
       linux_changed: ${{ steps.plan.outputs.linux_changed }}
     steps:
@@ -36,9 +36,9 @@ jobs:
           if [[ -n "$release_tag" ]]; then
             release_base=$(git rev-list -n 1 "$release_tag")
           else
-            # Przed pierwszym automatycznym wydaniem cala historia jest
-            # nieopublikowana. Puste drzewo sprawia, ze nie gubimy zmiany po
-            # nieudanym CI i probujemy ponownie przy nastepnym commicie.
+            # Przed pierwszym automatycznym wydaniem cała historia jest
+            # nieopublikowana. Puste drzewo sprawia, że nie gubimy zmiany po
+            # nieudanym CI i próbujemy ponownie przy następnym commicie.
             release_base=$(git hash-object -t tree /dev/null)
           fi
           python scripts/release_plan.py --base "$release_base" --head "$HEAD_SHA" \
@@ -49,16 +49,16 @@ jobs:
           name: CMDB-Agent-Release-Plan-${{ github.run_id }}
           path: agent-release-changelog.json
           if-no-files-found: error
-          # Artefakty sluza tylko publikacji w tym samym przebiegu - gotowe
-          # wydanie lezy w GitHub Release. Domyslne 90 dni zapelnialo limit
-          # miejsca konta i blokowalo kolejne wydania.
+          # Artefakty służą tylko publikacji w tym samym przebiegu - gotowe
+          # wydanie leży w GitHub Release. Domyślne 90 dni zapełniało limit
+          # miejsca konta i blokowało kolejne wydania.
           retention-days: 3
 
   server:
     needs: release-plan
     runs-on: ubuntu-latest
-    # Pelny zestaw testow serwera (ok. 1000 przypadkow na Postgresie) trwa
-    # juz ponad 14 minut - limit 15 przerywal zadanie tuz przed koncem.
+    # Pełny zestaw testów serwera (ok. 1000 przypadków na Postgresie) trwa
+    # już ponad 14 minut - limit 15 przerywał zadanie tuż przed końcem.
     timeout-minutes: 30
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -102,9 +102,9 @@ jobs:
           name: CMDB-Agent-Linux-${{ steps.version.outputs.version }}
           path: agent/dist/source/*
           if-no-files-found: error
-          # Artefakty sluza tylko publikacji w tym samym przebiegu - gotowe
-          # wydanie lezy w GitHub Release. Domyslne 90 dni zapelnialo limit
-          # miejsca konta i blokowalo kolejne wydania.
+          # Artefakty służą tylko publikacji w tym samym przebiegu - gotowe
+          # wydanie leży w GitHub Release. Domyślne 90 dni zapełniało limit
+          # miejsca konta i blokowało kolejne wydania.
           retention-days: 3
   agent:
     runs-on: ubuntu-latest
@@ -177,9 +177,9 @@ jobs:
             agent/dist/unified/verified-worker.json
             agent/dist/unified/gui-preview/*.png
           if-no-files-found: error
-          # Artefakty sluza tylko publikacji w tym samym przebiegu - gotowe
-          # wydanie lezy w GitHub Release. Domyslne 90 dni zapelnialo limit
-          # miejsca konta i blokowalo kolejne wydania.
+          # Artefakty służą tylko publikacji w tym samym przebiegu - gotowe
+          # wydanie leży w GitHub Release. Domyślne 90 dni zapełniało limit
+          # miejsca konta i blokowało kolejne wydania.
           retention-days: 3
 
   verify-release:

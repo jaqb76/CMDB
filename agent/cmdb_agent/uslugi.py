@@ -1,22 +1,22 @@
-"""Czy usluga monitorowania w ogole istnieje w tym systemie.
+"""Czy usługa monitorowania w ogóle istnieje w tym systemie.
 
-Sam brak pliku ``public/monitoring.json`` mowi tylko tyle, ze petla nigdy sie
-nie odezwala. Nie odpowiada natomiast na pytanie, ktore zadaje operator: czemu
-nie wystartowala. Odpowiedzi sa dwie i naprawia sie je inaczej:
+Sam brak pliku ``public/monitoring.json`` mówi tylko tyle, że pętla nigdy się
+nie odezwała. Nie odpowiada natomiast na pytanie, które zadaje operator: czemu
+nie wystartowała. Odpowiedzi są dwie i naprawia się je inaczej:
 
-* **jednostki nie ma** - agent byl aktualizowany w miejscu. Aktualizacja
-  podmienia plik programu i nie zaklada jednostek systemowych, wiec maszyna
-  z agentem sprzed wydania z monitorowaniem nigdy tej uslugi nie dostala.
+* **jednostki nie ma** - agent był aktualizowany w miejscu. Aktualizacja
+  podmienia plik programu i nie zakłada jednostek systemowych, więc maszyna
+  z agentem sprzed wydania z monitorowaniem nigdy tej usługi nie dostała.
   Naprawa: ponowne uruchomienie instalatora.
-* **jednostka jest, ale nie chodzi** - ktos ja zatrzymal, wylaczyl albo proces
-  padl i nie wstal. Naprawa: uruchomienie jej jednym poleceniem.
+* **jednostka jest, ale nie chodzi** - ktoś ją zatrzymał, wyłączył albo proces
+  padł i nie wstał. Naprawa: uruchomienie jej jednym poleceniem.
 
-Pytamy system TYLKO na zadanie, z wiersza polecen. Okno statusu odswieza sie co
-kilka sekund i uruchamianie tam procesu potomnego byloby marnotrawstwem.
+Pytamy system TYLKO na żądanie, z wiersza poleceń. Okno statusu odświeża się co
+kilka sekund i uruchamianie tam procesu potomnego byłoby marnotrawstwem.
 
-Nie udajemy wiedzy, ktorej nie mamy: gdy zapytanie sie nie uda (brak uprawnien,
-brak systemd, przekroczony czas), zwracamy "nieznany", a nie "brak". Falszywe
-"nie zainstalowano" wyslaloby kogos do instalatora bez powodu.
+Nie udajemy wiedzy, której nie mamy: gdy zapytanie się nie uda (brak uprawnień,
+brak systemd, przekroczony czas), zwracamy "nieznany", a nie "brak". Fałszywe
+"nie zainstalowano" wysłałoby kogoś do instalatora bez powodu.
 """
 from __future__ import annotations
 
@@ -33,18 +33,18 @@ log = logging.getLogger(__name__)
 USLUGA_LINUX = "cmdb-agent-monitor.service"
 ZADANIE_WINDOWS = "CMDB Agent Monitor"
 
-# Inwentaryzacja. Pytamy o nia tylko po to, zeby stwierdzic, ze instalator
-# w ogole na tej maszynie byl - jej obecnosc jest warunkiem zalozenia
-# brakujacej uslugi monitorowania.
+# Inwentaryzacja. Pytamy o nią tylko po to, żeby stwierdzić, że instalator
+# w ogóle na tej maszynie był - jej obecność jest warunkiem założenia
+# brakującej usługi monitorowania.
 USLUGA_LINUX_INWENTARYZACJA = "cmdb-agent.service"
 ZADANIE_WINDOWS_INWENTARYZACJA = "CMDB Agent"
 
-# Slad po jednorazowym zalozeniu uslugi. Administrator, ktory ja potem usunie
-# swiadomie, ma miec spokoj - agent zaklada ja RAZ, a nie co godzine.
+# Ślad po jednorazowym założeniu usługi. Administrator, który ją potem usunie
+# świadomie, ma mieć spokój - agent zakłada ją RAZ, a nie co godzinę.
 ZNACZNIK_ZALOZENIA = ".monitor-usluga-zalozona"
 
-# Zapytanie o stan uslugi ma byc szybkie albo zadne - to tylko ozdobnik do
-# statusu, a nie powod, dla ktorego polecenie ma stac minute.
+# Zapytanie o stan usługi ma być szybkie albo żadne - to tylko ozdobnik do
+# statusu, a nie powód, dla którego polecenie ma stać minutę.
 LIMIT_SEKUND = 10
 
 
@@ -73,9 +73,9 @@ def _linux(nazwa: str = USLUGA_LINUX) -> dict:
 def _windows(nazwa: str = ZADANIE_WINDOWS) -> dict:
     from .collectors.windows import powershell_executable
 
-    # Get-ScheduledTask zwraca nazwe stanu z wyliczenia (Ready/Running/Disabled),
-    # a nie tekst tlumaczony na jezyk systemu - inaczej parsowalibysmy polski
-    # wydruk schtasks i psulo by sie na kazdej innej lokalizacji.
+    # Get-ScheduledTask zwraca nazwę stanu z wyliczenia (Ready/Running/Disabled),
+    # a nie tekst tłumaczony na język systemu - inaczej parsowalibyśmy polski
+    # wydruk schtasks i psułoby się na każdej innej lokalizacji.
     skrypt = (
         "$ErrorActionPreference='SilentlyContinue'; "
         f"$z = Get-ScheduledTask -TaskName '{nazwa}'; "
@@ -93,9 +93,9 @@ def _windows(nazwa: str = ZADANIE_WINDOWS) -> dict:
         return {"stan": "brak", "szczegol": f'zadanie "{nazwa}" nie istnieje'}
     if stan == "Running":
         return {"stan": "dziala", "szczegol": f'zadanie "{nazwa}"'}
-    # "Ready" znaczy: zarejestrowane i czekajace na wyzwalacz. Wyzwalaczem jest
-    # start systemu, wiec po instalacji bez restartu zadanie potrafi tkwic
-    # w tym stanie i nic nie sprawdzac.
+    # "Ready" znaczy: zarejestrowane i czekające na wyzwalacz. Wyzwalaczem jest
+    # start systemu, więc po instalacji bez restartu zadanie potrafi tkwić
+    # w tym stanie i nic nie sprawdzać.
     opis = {"Ready": "zarejestrowane, ale nie uruchomione",
             "Disabled": "wylaczone"}.get(stan, stan)
     return {"stan": "zatrzymana", "szczegol": f'zadanie "{nazwa}": {opis}'}
@@ -109,8 +109,8 @@ def _stan(nazwa_linux: str, nazwa_windows: str) -> dict:
             return _linux(nazwa_linux)
         return {"stan": "nieznany", "szczegol": "nie wiem, jak zapytać ten system"}
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
-        # Status ma sie wypisac takze wtedy, gdy zapytanie sie nie powiodlo.
-        log.debug("nie moge sprawdzic uslugi %s: %s", nazwa_linux, exc)
+        # Status ma się wypisać także wtedy, gdy zapytanie się nie powiodło.
+        log.debug("nie mogę sprawdzić usługi %s: %s", nazwa_linux, exc)
         return {"stan": "nieznany", "szczegol": "nie udało się zapytać systemu"}
 
 
@@ -120,12 +120,12 @@ def stan_uslugi_monitora() -> dict:
 
 
 def stan_inwentaryzacji() -> dict:
-    """To samo dla uslugi inwentaryzacji - dowod, ze instalator tu byl."""
+    """To samo dla usługi inwentaryzacji - dowód, że instalator tu był."""
     return _stan(USLUGA_LINUX_INWENTARYZACJA, ZADANIE_WINDOWS_INWENTARYZACJA)
 
 
 def podpowiedz(stan: str) -> list[str]:
-    """Co konkretnie zrobic - polecenia dla systemu, na ktorym stoimy."""
+    """Co konkretnie zrobić - polecenia dla systemu, na którym stoimy."""
     if sys.platform == "win32":
         wlacz = [f'schtasks /Run /TN "{ZADANIE_WINDOWS}"']
         instaluj = "Uruchom ponownie instalator agenta - założy zadanie obok inwentaryzacji."
@@ -142,24 +142,24 @@ def podpowiedz(stan: str) -> list[str]:
         return ["Usługa jest zainstalowana, ale nie działa. Uruchom ją:", *wlacz]
     if stan == "nieznany":
         return ["Nie udało się zapytać systemu o stan usługi. Sprawdź ręcznie:", *wlacz]
-    # "dziala" - usluga chodzi, a mimo to nie publikuje statusu.
+    # "dziala" - usługa chodzi, a mimo to nie publikuje statusu.
     return ["Usługa działa, ale nie opublikowała statusu — zajrzyj do dziennika agenta."]
 
 
-# --- naprawa: zalozenie brakujacej uslugi ------------------------------------
+# --- naprawa: założenie brakującej usługi ------------------------------------
 #
-# Aktualizacja agenta podmienia plik programu i nie zaklada jednostek
-# systemowych. Maszyna, ktora dostala monitorowanie przez samoaktualizacje,
-# a nie przez instalator, nigdy tej uslugi nie dostala - i nie ma jak z tego
-# wyjsc bez wizyty administratora. To domykamy tutaj.
+# Aktualizacja agenta podmienia plik programu i nie zakłada jednostek
+# systemowych. Maszyna, która dostała monitorowanie przez samoaktualizacje,
+# a nie przez instalator, nigdy tej usługi nie dostała - i nie ma jak z tego
+# wyjść bez wizyty administratora. To domykamy tutaj.
 #
-# Warunki sa celowo ostre. Agent zaklada TYLKO brakujaca siostrzana usluge
-# istniejacej instalacji: gdy inwentaryzacja jest zarejestrowana (dowod, ze
-# instalator na tej maszynie byl), monitorowania nie ma, a my mamy prawa
-# zapisu. Na katalogu roboczym programisty nie stanie sie nic.
+# Warunki są celowo ostre. Agent zakłada TYLKO brakującą siostrzaną usługę
+# istniejącej instalacji: gdy inwentaryzacja jest zarejestrowana (dowód, że
+# instalator na tej maszynie był), monitorowania nie ma, a my mamy prawa
+# zapisu. Na katalogu roboczym programisty nie stanie się nic.
 
-# Odpowiednik tego, co pisze install-agent.sh. Rozjazd z instalatorem lapie
-# test - jedno zachowanie opisane w dwoch jezykach musi byc pilnowane.
+# Odpowiednik tego, co pisze install-agent.sh. Rozjazd z instalatorem łapie
+# test - jedno zachowanie opisane w dwóch językach musi być pilnowane.
 JEDNOSTKA_LINUX = """[Unit]
 Description=Monitorowanie dostępności usług CMDB
 Documentation=https://github.com/jaqb76/CMDB
@@ -205,9 +205,9 @@ def _zaloz_linux(konfiguracja, katalog_danych) -> str:
 def _zaloz_windows(konfiguracja, katalog_programu, plik_programu) -> str:
     from .collectors.windows import powershell_executable
 
-    # Te same ustawienia, co w install-agent.ps1. Start-ScheduledTask na koncu
-    # jest istotny: wyzwalaczem zadania jest start systemu, wiec bez tego
-    # zadanie tkwiloby w stanie Ready az do restartu i nic nie sprawdzalo.
+    # Te same ustawienia, co w install-agent.ps1. Start-ScheduledTask na końcu
+    # jest istotny: wyzwalaczem zadania jest start systemu, więc bez tego
+    # zadanie tkwiłoby w stanie Ready aż do restartu i nic nie sprawdzało.
     skrypt = (
         "$ErrorActionPreference='Stop'; "
         f"$a = New-ScheduledTaskAction -Execute '{plik_programu}' "
@@ -235,18 +235,18 @@ def _zaloz_windows(konfiguracja, katalog_programu, plik_programu) -> str:
 
 
 def zrestartuj_monitor() -> str | None:
-    """Podnosi monitorowanie na swiezo zainstalowanej wersji programu.
+    """Podnosi monitorowanie na świeżo zainstalowanej wersji programu.
 
-    Aktualizacja podmienia PLIK, ale dzialajacy proces zostaje przy obrazie,
-    z ktorego wystartowal. Monitorowanie chodzi ciagle, wiec bez tego kroku
-    pracowaloby na starym kodzie az do ponownego uruchomienia maszyny - a przy
-    okazji trzymaloby odlozona kopie, ktorej nie da sie wtedy skasowac.
+    Aktualizacja podmienia PLIK, ale działający proces zostaje przy obrazie,
+    z którego wystartował. Monitorowanie chodzi ciągle, więc bez tego kroku
+    pracowałoby na starym kodzie aż do ponownego uruchomienia maszyny - a przy
+    okazji trzymałoby odłożoną kopię, której nie da się wtedy skasować.
 
-    Restartujemy TYLKO to, co faktycznie dziala. Usluge zatrzymana albo
-    wylaczona swiadomie zostawiamy w spokoju - aktualizacja programu nie jest
-    powodem, zeby cofac decyzje administratora.
+    Restartujemy TYLKO to, co faktycznie działa. Usługę zatrzymana albo
+    wyłączona świadomie zostawiamy w spokoju - aktualizacja programu nie jest
+    powodem, żeby cofać decyzje administratora.
 
-    Blad jest tu bez znaczenia dla wyniku aktualizacji: plik jest juz podmieniony
+    Błąd jest tu bez znaczenia dla wyniku aktualizacji: plik jest już podmieniony
     i sprawdzony, a monitorowanie wstanie samo - jednostka systemd ma
     Restart=always, a zadanie Windows RestartCount.
     """
@@ -263,41 +263,41 @@ def zrestartuj_monitor() -> str | None:
                 f"Start-ScheduledTask -TaskName '{ZADANIE_WINDOWS}'",
             ]
         else:
-            # try-restart, a nie restart: nie podnosimy czegos, co stoi.
+            # try-restart, a nie restart: nie podnosimy czegoś, co stoi.
             polecenie = ["systemctl", "try-restart", USLUGA_LINUX]
         wynik = proces.uruchom(polecenie, timeout=60)
     except (OSError, subprocess.SubprocessError) as exc:
-        log.warning("nie udalo sie zrestartowac monitorowania: %s", exc)
+        log.warning("nie udało się zrestartować monitorowania: %s", exc)
         return None
     if wynik.returncode != 0:
         blad = wynik.stderr.decode("utf-8", errors="replace").strip()
-        log.warning("nie udalo sie zrestartowac monitorowania: %s", blad or wynik.returncode)
+        log.warning("nie udało się zrestartować monitorowania: %s", blad or wynik.returncode)
         return None
     log.info("monitorowanie wznowione na nowej wersji")
     return "zrestartowałem monitorowanie"
 
 
 def zapewnij_usluge_monitora(config, sciezka_konfiguracji) -> str | None:
-    """Zaklada brakujaca usluge monitorowania. Zwraca opis zmiany albo None.
+    """Zakłada brakującą usługę monitorowania. Zwraca opis zmiany albo None.
 
-    Wolane raz na przebieg inwentaryzacji, wiec maszyna naprawia sie sama
-    w ciagu godziny, bez czekania na kolejna aktualizacje.
+    Wołane raz na przebieg inwentaryzacji, więc maszyna naprawia się sama
+    w ciągu godziny, bez czekania na kolejną aktualizację.
 
-    Blad nigdy nie przerywa inwentaryzacji: to naprawa poboczna, a nie powod,
-    dla ktorego raport o sprzecie mialby nie pojsc.
+    Błąd nigdy nie przerywa inwentaryzacji: to naprawa poboczna, a nie powód,
+    dla którego raport o sprzęcie miałby nie pójść.
     """
     znacznik = Path(config.data_dir) / ZNACZNIK_ZALOZENIA
     if znacznik.exists():
-        # Zakladamy RAZ. Jesli administrator usunal usluge po tym, jak ja
-        # zalozylismy, to byla jego decyzja - status i tak o niej powie.
+        # Zakładamy RAZ. Jeśli administrator usunął usługę po tym, jak ją
+        # założyliśmy, to była jego decyzja - status i tak o niej powie.
         return None
     try:
         if stan_uslugi_monitora()["stan"] != "brak":
             return None
-        # Warunek, ktory pilnuje, zeby nie tworzyc uslug na cudzej maszynie:
-        # dokladamy siostrzana usluge do INSTALACJI, a nie stawiamy pierwszej.
+        # Warunek, który pilnuje, żeby nie tworzyć usług na cudzej maszynie:
+        # dokładamy siostrzaną usługę do INSTALACJI, a nie stawiamy pierwszej.
         if stan_inwentaryzacji()["stan"] == "brak":
-            log.debug("nie zakladam monitorowania: brak sladu instalatora na tej maszynie")
+            log.debug("nie zakładam monitorowania: brak śladu instalatora na tej maszynie")
             return None
 
         if sys.platform == "win32":
@@ -305,7 +305,7 @@ def zapewnij_usluge_monitora(config, sciezka_konfiguracji) -> str | None:
 
             plik = wlasny_plik()
             if plik is None:
-                log.debug("nie zakladam zadania: agent nie dziala z pliku wykonywalnego")
+                log.debug("nie zakładam zadania: agent nie działa z pliku wykonywalnego")
                 return None
             opis = _zaloz_windows(sciezka_konfiguracji, plik.parent, plik)
         else:
@@ -313,8 +313,8 @@ def zapewnij_usluge_monitora(config, sciezka_konfiguracji) -> str | None:
 
         znacznik.parent.mkdir(parents=True, exist_ok=True)
         znacznik.write_text("założona przez agenta po aktualizacji\n", encoding="utf-8")
-        log.info("monitorowanie uslug: %s", opis)
+        log.info("monitorowanie usług: %s", opis)
         return opis
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
-        log.warning("nie udalo sie zalozyc uslugi monitorowania: %s", exc)
+        log.warning("nie udało się założyć usługi monitorowania: %s", exc)
         return None

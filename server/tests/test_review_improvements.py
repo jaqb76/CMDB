@@ -1,4 +1,4 @@
-"""Regresje bezpieczenstwa, kolejnosci raportow i nowych widokow."""
+"""Regresje bezpieczeństwa, kolejności raportów i nowych widoków."""
 from copy import deepcopy
 from datetime import timedelta
 from uuid import uuid4
@@ -226,7 +226,7 @@ def test_quality_categories_and_tenant_isolation(client, tenant_a, tenant_b, mak
 def test_relation_duplicate_cardinality_and_cycle(client, tenant_a, make_user):
     _, csrf = login(client, tenant_a, make_user)
     vm, host, cluster, app = assets_for_relations(tenant_a)
-    # Komputer jest kompatybilnym typem dla obu koncow VM/host.
+    # Komputer jest kompatybilnym typem dla obu końców VM/host.
     with SessionLocal() as db:
         db.get(Asset, vm).typ = "komputer"
         db.get(Asset, host).typ = "komputer"

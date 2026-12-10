@@ -1,25 +1,25 @@
-"""Uruchomienie serwera CMDB jednym poleceniem - do testow i pierwszego kontaktu.
+"""Uruchomienie serwera CMDB jednym poleceniem - do testów i pierwszego kontaktu.
 
     python quickstart.py
 
-Skrypt jest idempotentny: przy kolejnych uruchomieniach uzywa juz istniejacego
-certyfikatu, bazy i tokenu, zamiast generowac nowe.
+Skrypt jest idempotentny: przy kolejnych uruchomieniach używa już istniejącego
+certyfikatu, bazy i tokenu, zamiast generować nowe.
 
 Co robi:
-  1. wystawia certyfikat self-signed dla localhost, nazwy maszyny i adresow
-     lokalnych - agent nie wysyla danych po nieszyfrowanym polaczeniu, wiec
-     TLS jest wymagany takze w tescie,
-  2. zaklada schemat w PostgreSQL, firme, konto administratora i token
+  1. wystawia certyfikat self-signed dla localhost, nazwy maszyny i adresów
+     lokalnych - agent nie wysyła danych po nieszyfrowanym połączeniu, więc
+     TLS jest wymagany także w teście,
+  2. zakłada schemat w PostgreSQL, firmę, konto administratora i token
      rejestracyjny,
-  3. wypisuje gotowe dane do wklejenia w oknie ustawien agenta,
+  3. wypisuje gotowe dane do wklejenia w oknie ustawień agenta,
   4. startuje serwer.
 
-Wymaga dzialajacego PostgreSQL - to jedyny wspierany silnik, takze tutaj.
-Domyslnie laczy sie z postgresql://cmdb:cmdb@localhost:5432/cmdb_dev; wlasna
-baze wskaz zmienna CMDB_DATABASE_URL.
+Wymaga działającego PostgreSQL - to jedyny wspierany silnik, także tutaj.
+Domyślnie łączy się z postgresql://cmdb:cmdb@localhost:5432/cmdb_dev; własna
+bazę wskaz zmienna CMDB_DATABASE_URL.
 
-Do produkcji uzyj deploy/docker-compose.yml - tam PostgreSQL, nginx
-i certyfikat publicznego urzedu stawiaja sie same.
+Do produkcji użyj deploy/docker-compose.yml - tam PostgreSQL, nginx
+i certyfikat publicznego urzędu stawiają się same.
 """
 from __future__ import annotations
 
@@ -46,14 +46,14 @@ TENANT_NAME = "Moja Firma"
 ADMIN_EMAIL = "admin@moja-firma.pl"
 ADMIN_PASSWORD = "cmdb-haslo-testowe-2026"
 
-CERT_DAYS = 825  # maksimum akceptowane przez wspolczesne klienty TLS
+CERT_DAYS = 825  # maksimum akceptowane przez współczesne klienty TLS
 
 
 def sprawdz_baze(adres: str) -> None:
-    """Sprawdza polaczenie, zanim serwer zacznie zakladac schemat.
+    """Sprawdza połączenie, zanim serwer zacznie zakładać schemat.
 
-    Bez tego brak bazy konczy sie sladem stosu z wnetrza sterownika, z ktorego
-    nie wynika, ze wystarczy zalozyc role i baze dwoma poleceniami.
+    Bez tego brak bazy kończy się śladem stosu z wnętrza sterownika, z którego
+    nie wynika, że wystarczy założyć role i bazę dwoma poleceniami.
     """
     from sqlalchemy import create_engine
     from sqlalchemy.exc import SQLAlchemyError
@@ -106,12 +106,12 @@ def check_dependencies() -> None:
 
 
 def local_addresses() -> list[str]:
-    """Adresy, pod ktorymi serwer bedzie osiagalny - trafiaja do SAN certyfikatu."""
+    """Adresy, pod którymi serwer będzie osiągalny - trafiają do SAN certyfikatu."""
     addresses = {"127.0.0.1"}
     try:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
-            # Gniazdo UDP nie wysyla pakietu; jadro przypisuje adres wyjsciowy.
+            # Gniazdo UDP nie wysyła pakietu; jądro przypisuje adres wyjściowy.
             sock.connect(("192.0.2.1", 53))
             addresses.add(sock.getsockname()[0])
         finally:
@@ -127,7 +127,7 @@ def local_addresses() -> list[str]:
 
 
 def make_certificate(hostnames: list[str], addresses: list[str]) -> None:
-    """Certyfikat self-signed. Uzywamy biblioteki cryptography, bo na Windows
+    """Certyfikat self-signed. Używamy biblioteki cryptography, bo na Windows
     zwykle nie ma polecenia openssl."""
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
@@ -192,7 +192,7 @@ def ensure_secret() -> str:
 
 
 def bootstrap_database() -> str:
-    """Tworzy schemat, firme, konto panelu i token. Zwraca token rejestracyjny."""
+    """Tworzy schemat, firmę, konto panelu i token. Zwraca token rejestracyjny."""
     from sqlalchemy import select
 
     from cmdb_server.db import init_db, session_scope
@@ -228,7 +228,7 @@ def bootstrap_database() -> str:
         else:
             print(f"  konto panelu      : {ADMIN_EMAIL} (istniejące)")
 
-        # Token pokazujemy tylko raz, wiec zapisujemy go obok bazy.
+        # Token pokazujemy tylko raz, więc zapisujemy go obok bazy.
         if TOKEN_PATH.is_file():
             token_value = TOKEN_PATH.read_text(encoding="utf-8").strip()
             still_valid = db.execute(
@@ -311,13 +311,13 @@ def main() -> int:
     sys.path.insert(0, str(HERE))
 
     # Konfiguracje ustawiamy PRZED importem serwera - ustawienia i silnik bazy
-    # tworza sie na poziomie modulu.
+    # tworzą się na poziomie modułu.
     os.environ.setdefault("CMDB_DATABASE_URL", DB_URL_DOMYSLNY)
     os.environ.setdefault("CMDB_SECRET_KEY", ensure_secret())
     os.environ.setdefault("CMDB_ENV", "dev")
     os.environ.setdefault("CMDB_REQUIRE_HTTPS", "true")
-    # Zrodla agenta leza obok - dzieki temu serwer sam odswieza paczke
-    # do pobrania i instalacja jednym poleceniem dziala od razu.
+    # Źródła agenta leżą obok - dzięki temu serwer sam odświeża paczkę
+    # do pobrania i instalacja jednym poleceniem działa od razu.
     zrodla_agenta = Path(__file__).resolve().parent.parent / "agent"
     if (zrodla_agenta / "cmdb_agent").is_dir():
         os.environ.setdefault("CMDB_AGENT_SOURCE_DIR", str(zrodla_agenta))

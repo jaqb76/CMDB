@@ -15,7 +15,7 @@ import pytest
 
 from cmdb_agent import nutanix
 
-# Ksztalt odpowiedzi jak w API v4 (clustermgmt v4.0, vmm v4.0).
+# Kształt odpowiedzi jak w API v4 (clustermgmt v4.0, vmm v4.0).
 KLASTRY = [
     {"extId": "pc-0001", "name": "prism-central",
      "config": {"clusterFunction": ["PRISM_CENTRAL"], "buildInfo": {"version": "pc.2024.3.1"}}},
@@ -53,7 +53,7 @@ def vm_v4(numer: int) -> dict:
 VMY = [vm_v4(i) for i in range(1, 251)]  # trzy strony po 100
 
 
-# --- splaszczenie ------------------------------------------------------------
+# --- spłaszczenie ------------------------------------------------------------
 
 def test_splaszczenie_klastra_hosta_i_vm():
     assert nutanix.jest_prism_central(KLASTRY[0]) and not nutanix.jest_prism_central(KLASTRY[1])
@@ -124,7 +124,7 @@ def test_polityka_wylaczona_nie_niesie_hasla():
     assert "haslo" not in nutanix.pobierz_polityke(klient, STAN)[0]
 
 
-# --- czytnik w petli monitora -------------------------------------------------
+# --- czytnik w pętli monitora -------------------------------------------------
 
 class FalszywyPrism:
     utworzone: list = []
@@ -172,7 +172,7 @@ def test_odczyt_zlecony_z_panelu_nie_czeka_na_odstep():
     czytnik = nutanix.CzytnikNutanix(klient, STAN, fabryka=FalszywyPrism)
     przebieg(czytnik, 1000.0)
     przebieg(czytnik, 1000.0 + nutanix.ODSTEP_POLITYKI)
-    assert len(klient.wyslane) == 1  # zwykly odstep jeszcze nie minal
+    assert len(klient.wyslane) == 1  # zwykły odstęp jeszcze nie minął
     zlecony["teraz"] = True
     przebieg(czytnik, 1000.0 + 2 * nutanix.ODSTEP_POLITYKI)
     assert len(klient.wyslane) == 2 and klient.wyslane[1][1]["rodzaj"] == "odczyt"
@@ -284,6 +284,6 @@ def test_zle_haslo_i_niezaufany_certyfikat_daja_czytelny_blad(tmp_path):
         with pytest.raises(nutanix.BladPrism, match="HTTP 401"):
             nutanix.wykonaj(nutanix.PrismCentral(adres, "cmdb-ro", "zle", pem), "test")
         # Bez wskazanego CA certyfikat self-signed nie przechodzi - i nie ma
-        # przelacznika, ktory by to wylaczyl.
+        # przełącznika, który by to wyłączył.
         with pytest.raises(nutanix.BladPrism, match="nie jest zaufany"):
             nutanix.wykonaj(nutanix.PrismCentral(adres, "cmdb-ro", "tajne"), "test")

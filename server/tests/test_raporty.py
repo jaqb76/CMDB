@@ -1,8 +1,8 @@
-"""Raporty cykliczne wysylane poczta.
+"""Raporty cykliczne wysyłane poczta.
 
-Trzy rzeczy sa tu wazniejsze od reszty: raport jednej firmy nie moze zawierac
-danych innej, blad wysylki nie moze zatrzymac pozostalych raportow, a haslo
-SMTP musi dac sie odzyskac, bo serwer podaje je przy kazdym polaczeniu.
+Trzy rzeczy są tu ważniejsze od reszty: raport jednej firmy nie może zawierać
+danych innej, błąd wysyłki nie może zatrzymać pozostałych raportów, a hasło
+SMTP musi dać się odzyskać, bo serwer podaje je przy każdym połączeniu.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ HASLO = "haslo-do-testow-123"
 
 
 def _maszyna(client, tenant, hostname, machine_id, **pola):
-    """Rejestruje maszyne i ustawia jej pola zakupu."""
+    """Rejestruje maszynę i ustawia jej pola zakupu."""
     token = enroll(client, tenant["token"], machine_id=machine_id, hostname=hostname).json()[
         "agent_token"
     ]
@@ -58,7 +58,7 @@ def _definicja(tenant_id, rodzaj="sprzet", adresaci="it@firma.pl", **pola):
         return definicja.id
 
 
-# --- dane raportow ----------------------------------------------------------
+# --- dane raportów ----------------------------------------------------------
 
 def test_raport_sprzetu_liczy_maszyny(client, tenant_a):
     _maszyna(client, tenant_a, "SRV-01", "maszyna-rap-0001")
@@ -69,12 +69,12 @@ def test_raport_sprzetu_liczy_maszyny(client, tenant_a):
         dane = raporty.zbuduj(db, tenant, "sprzet")["dane"]
 
     assert dane["liczba"] == 2
-    assert dane["wykres_systemy"], "wykres systemow nie moze byc pusty"
+    assert dane["wykres_systemy"], "wykres systemów nie może być pusty"
 
 
 def test_raport_widzi_tylko_maszyny_swojej_firmy(client, tenant_a, tenant_b):
-    """Sedno wielofirmowosci: raport wysylany do jednej organizacji nie moze
-    zawierac maszyn innej."""
+    """Sedno wielofirmowości: raport wysyłany do jednej organizacji nie może
+    zawierać maszyn innej."""
     _maszyna(client, tenant_a, "FIRMA-A-01", "maszyna-a-rap-001")
     _maszyna(client, tenant_b, "FIRMA-B-01", "maszyna-b-rap-001")
 
@@ -101,17 +101,17 @@ def test_raport_gwarancji_dzieli_na_kategorie(client, tenant_a):
     assert [m.hostname for m in dane["po_terminie"]] == ["PO-TERMINIE"]
     assert [m.hostname for m in dane["koncza_sie"]] == ["KONCZY-SIE"]
     assert dane["na_gwarancji"] == 1
-    # Brak daty to nie to samo co brak gwarancji - to tylko nieuzupelnione pole.
+    # Brak daty to nie to samo co brak gwarancji - to tylko nieuzupełnione pole.
     assert [m.hostname for m in dane["bez_danych"]] == ["BEZ-DATY"]
 
 
 def test_wykres_liczy_szerokosc_wzgledem_najwiekszej():
-    """Wzgledem sumy przy kilkunastu kategoriach wszystkie paski bylyby
-    nieczytelnie krotkie."""
+    """Względem sumy przy kilkunastu kategoriach wszystkie paski byłyby
+    nieczytelnie krótkie."""
     paski = raporty.wykres([("a", 10), ("b", 5), ("c", 1)])
     assert paski[0]["szerokosc"] == 100
     assert paski[1]["szerokosc"] == 50
-    assert paski[2]["szerokosc"] >= 2, "najmniejszy pasek musi byc jeszcze widoczny"
+    assert paski[2]["szerokosc"] >= 2, "najmniejszy pasek musi być jeszcze widoczny"
 
 
 def test_wykres_pustych_danych_nie_wybucha():
@@ -119,7 +119,7 @@ def test_wykres_pustych_danych_nie_wybucha():
 
 
 def _z_aktualizacjami(client, tenant, hostname, machine_id, stan):
-    """Maszyna, ktora zaraportowala stan menedzera pakietow."""
+    """Maszyna, która zaraportowała stan menedżera pakietów."""
     token = enroll(client, tenant["token"], machine_id=machine_id,
                    hostname=hostname).json()["agent_token"]
     raport = build_report(machine_id=machine_id, hostname=hostname)
@@ -130,8 +130,8 @@ def _z_aktualizacjami(client, tenant, hostname, machine_id, stan):
 
 
 def test_raport_aktualizacji_dzieli_wedlug_pilnosci(client, tenant_a):
-    """Poprawka bezpieczenstwa i zwykla aktualizacja to nie ta sama pilnosc -
-    zsumowanie ich w jedna liczbe kazaloby czytac raport pozycja po pozycji."""
+    """Poprawka bezpieczeństwa i zwykła aktualizacja to nie ta sama pilność -
+    zsumowanie ich w jedną liczbę kazałoby czytać raport pozycja po pozycji."""
     _z_aktualizacjami(client, tenant_a, "SRV-SEC", "maszyna-akt-001", {
         "status": "ok", "source": "apt", "count": 12, "security_count": 4,
         "index_age_hours": 2.0, "entries": [],
@@ -156,7 +156,7 @@ def test_raport_aktualizacji_dzieli_wedlug_pilnosci(client, tenant_a):
 
 
 def test_brak_odpowiedzi_menedzera_nie_udaje_zera(client, tenant_a):
-    """Maszyna, ktorej nie udalo sie sprawdzic, nie jest maszyna aktualna."""
+    """Maszyna, której nie udało się sprawdzić, nie jest maszyna aktualna."""
     _z_aktualizacjami(client, tenant_a, "SRV-NIEZNANA", "maszyna-akt-004", {
         "status": "nieznany", "source": "apt", "detail": "apt-get nie odpowiedzial",
         "count": None, "security_count": None, "entries": [],
@@ -171,8 +171,8 @@ def test_brak_odpowiedzi_menedzera_nie_udaje_zera(client, tenant_a):
 
 
 def test_stary_indeks_pakietow_jest_zglaszany(client, tenant_a):
-    """Liczba brakow odczytana ze starego indeksu bywa zanizona - raport ma
-    o tym powiedziec, zamiast pokazywac spokojne zero."""
+    """Liczba braków odczytana ze starego indeksu bywa zaniżona - raport ma
+    o tym powiedzieć, zamiast pokazywać spokojne zero."""
     _z_aktualizacjami(client, tenant_a, "SRV-STARA", "maszyna-akt-005", {
         "status": "ok", "source": "apt", "count": 0, "security_count": 0,
         "index_age_hours": raporty.INDEKS_NIESWIEZY_GODZIN + 10, "entries": [],
@@ -197,11 +197,11 @@ def test_raport_aktualizacji_nie_wychodzi_poza_firme(client, tenant_a, tenant_b)
     assert dane["bezpieczenstwa"] == 0
 
 
-# --- tresc wiadomosci -------------------------------------------------------
+# --- treść wiadomości -------------------------------------------------------
 
 @pytest.mark.parametrize("rodzaj", ["podatnosci", "sprzet", "gwarancje", "aktualizacje"])
 def test_kazdy_rodzaj_ma_obie_wersje_tresci(client, tenant_a, rodzaj):
-    """Wersja tekstowa nie jest ozdoba - czesc filtrow ocenia wiadomosc bez
+    """Wersja tekstowa nie jest ozdoba - część filtrów ocenia wiadomość bez
     alternatywy tekstowej jako podejrzana."""
     _maszyna(client, tenant_a, "SRV-TRESC", "maszyna-tresc-001")
 
@@ -212,12 +212,12 @@ def test_kazdy_rodzaj_ma_obie_wersje_tresci(client, tenant_a, rodzaj):
 
     assert "<table" in html
     assert tekst.strip()
-    assert "<" not in tekst, "wersja tekstowa nie moze zawierac znacznikow"
+    assert "<" not in tekst, "wersja tekstowa nie może zawierać znaczników"
 
 
 def test_raport_nie_uzywa_skryptow_ani_svg(client, tenant_a):
-    """Klienty poczty nie uruchamiaja skryptow, a wiekszosc wycina SVG -
-    wykresy musza byc zbudowane z tabel i tla."""
+    """Klienty poczty nie uruchamiają skryptów, a większość wycina SVG -
+    wykresy muszą być zbudowane z tabel i tła."""
     _maszyna(client, tenant_a, "SRV-CSP", "maszyna-csp-0001")
 
     with SessionLocal() as db:
@@ -232,8 +232,8 @@ def test_raport_nie_uzywa_skryptow_ani_svg(client, tenant_a):
 # --- harmonogram ------------------------------------------------------------
 
 def test_nowy_raport_idzie_od_razu(tenant_a):
-    """Inaczej po dodaniu definicji trzeba by czekac caly okres, nie wiedzac,
-    czy cokolwiek dziala."""
+    """Inaczej po dodaniu definicji trzeba by czekać cały okres, nie wiedząc,
+    czy cokolwiek działa."""
     with SessionLocal() as db:
         definicja = db.get(DefinicjaRaportu, _definicja(tenant_a["id"]))
         assert raporty.nalezy_wyslac(definicja) is True
@@ -280,7 +280,7 @@ def test_rozbior_adresatow(zapis, oczekiwane, tenant_a):
     assert raporty.adresaci(definicja) == oczekiwane
 
 
-# --- wysylka ----------------------------------------------------------------
+# --- wysyłka ----------------------------------------------------------------
 
 def _ustaw_poczte(tenant_id, haslo="tajne"):
     with SessionLocal() as db:
@@ -293,7 +293,7 @@ def _ustaw_poczte(tenant_id, haslo="tajne"):
 
 
 def test_blad_wysylki_nie_zatrzymuje_pozostalych(client, tenant_a, monkeypatch):
-    """Wyjatek przerwalby caly przebieg i kolejne raporty tez by nie poszly."""
+    """Wyjątek przerwałby cały przebieg i kolejne raporty też by nie poszły."""
     _maszyna(client, tenant_a, "SRV-BLAD", "maszyna-blad-0001")
     _ustaw_poczte(tenant_a["id"])
     pierwszy = _definicja(tenant_a["id"], rodzaj="sprzet")
@@ -313,7 +313,7 @@ def test_blad_wysylki_nie_zatrzymuje_pozostalych(client, tenant_a, monkeypatch):
         stan = {d.id: (d.ostatni_status, d.ostatni_blad)
                 for d in db.execute(select(DefinicjaRaportu)).scalars()}
 
-    assert podsumowanie["wyslane"] == 2, "oba raporty maja byc sprobowane"
+    assert podsumowanie["wyslane"] == 2, "oba raporty mają być spróbowane"
     assert len(wyslane) == 1
     assert stan[pierwszy][0] == "blad"
     assert "odrzucil" in stan[pierwszy][1]
@@ -321,7 +321,7 @@ def test_blad_wysylki_nie_zatrzymuje_pozostalych(client, tenant_a, monkeypatch):
 
 
 def test_wysylka_bez_ustawien_poczty_konczy_sie_zapisanym_bledem(client, tenant_a):
-    """Administrator ma zobaczyc powod w panelu, a nie zastanawiac sie,
+    """Administrator ma zobaczyć powód w panelu, a nie zastanawiać się,
     czemu nic nie przychodzi."""
     _maszyna(client, tenant_a, "SRV-BEZ", "maszyna-bez-0001")
     identyfikator = _definicja(tenant_a["id"])
@@ -346,18 +346,18 @@ def test_raport_bez_adresatow_nie_jest_wysylany(client, tenant_a):
     assert "adres" in definicja.ostatni_blad
 
 
-# --- haslo SMTP -------------------------------------------------------------
+# --- hasło SMTP -------------------------------------------------------------
 
 def test_haslo_smtp_jest_odwracalne():
-    """Skrot tu nie wystarczy: serwer podaje haslo przy kazdym polaczeniu."""
+    """Skrót tu nie wystarczy: serwer podaje hasło przy każdym połączeniu."""
     zaszyfrowane = sekrety.zaszyfruj("moje-haslo")
     assert zaszyfrowane != "moje-haslo"
     assert sekrety.odszyfruj(zaszyfrowane) == "moje-haslo"
 
 
 def test_nieczytelne_haslo_daje_none_zamiast_wyjatku():
-    """Zwykle znaczy, ze zmienil sie CMDB_SECRET_KEY - to nie jest awaria
-    serwera, tylko sytuacja, w ktorej trzeba wpisac haslo ponownie."""
+    """Zwykle znaczy, że zmienił się CMDB_SECRET_KEY - to nie jest awaria
+    serwera, tylko sytuacja, w której trzeba wpisać hasło ponownie."""
     assert sekrety.odszyfruj("to-nie-jest-szyfrogram") is None
 
 
@@ -386,8 +386,8 @@ def test_strona_raportow_dziala(client, tenant_a, make_user):
 
 
 def test_haslo_smtp_nie_trafia_do_html(client, tenant_a, make_user):
-    """Pole hasla ma byc puste przy edycji - inaczej wystarczyloby podejrzec
-    zrodlo strony."""
+    """Pole hasła ma być puste przy edycji - inaczej wystarczyłoby podejrzeć
+    źródło strony."""
     _ustaw_poczte(tenant_a["id"], haslo="bardzo-tajne")
     make_user(tenant_a["id"], "raporty@firma.pl", HASLO)
     _login(client, "raporty@firma.pl", HASLO)
@@ -397,7 +397,7 @@ def test_haslo_smtp_nie_trafia_do_html(client, tenant_a, make_user):
 
 
 def test_nie_da_sie_wyslac_raportu_innej_firmy(client, tenant_a, tenant_b, make_user):
-    """Sam identyfikator z cudzego panelu nie moze wystarczyc."""
+    """Sam identyfikator z cudzego panelu nie może wystarczyć."""
     obcy = _definicja(tenant_b["id"])
     make_user(tenant_a["id"], "raporty@firma.pl", HASLO)
     _login(client, "raporty@firma.pl", HASLO)
@@ -426,10 +426,10 @@ def test_nieznany_rodzaj_raportu_daje_404(client, tenant_a, make_user):
     assert client.get("/raporty/podglad/wymyslony").status_code == 404
 
 
-# --- wybor kolumn -----------------------------------------------------------
+# --- wybór kolumn -----------------------------------------------------------
 
 def test_domyslne_kolumny_gdy_nic_nie_wybrano():
-    """Raport dodany bez zastanowienia ma byc czytelny od razu."""
+    """Raport dodany bez zastanowienia ma być czytelny od razu."""
     from cmdb_server.services import kolumny
 
     assert [k["klucz"] for k in kolumny.wybrane(None)] == kolumny.DOMYSLNE
@@ -437,8 +437,8 @@ def test_domyslne_kolumny_gdy_nic_nie_wybrano():
 
 
 def test_nieznana_kolumna_jest_pomijana():
-    """Definicja mogla powstac przy wersji, ktora znala kolumne juz usunieta -
-    to nie powod, zeby wywracac caly raport."""
+    """Definicja mogla powstać przy wersji, która znała kolumnę już usunięta -
+    to nie powód, żeby wywracać cały raport."""
     from cmdb_server.services import kolumny
 
     wybrane = kolumny.wybrane(["hostname", "kolumna-ktorej-nie-ma", "memory"])
@@ -454,8 +454,8 @@ def test_tabela_zawiera_wybrane_atrybuty(client, tenant_a):
             ["hostname", "primary_ip", "memory", "cpu"],
         )
 
-    # Kolejnosc jest taka, jak podana - normalizacja do kolejnosci
-    # katalogu nastepuje przy ZAPISIE definicji, nie przy budowaniu.
+    # Kolejność jest taka, jak podana - normalizacja do kolejności
+    # katalogu następuje przy ZAPISIE definicji, nie przy budowaniu.
     assert [k["etykieta"] for k in raport["kolumny"]] == [
         "Nazwa", "Adres IP", "Pamięć", "Procesor",
     ]
@@ -464,7 +464,7 @@ def test_tabela_zawiera_wybrane_atrybuty(client, tenant_a):
 
 
 def test_kolumny_zapisuja_sie_w_kolejnosci_katalogu(client, tenant_a, make_user):
-    """Tabela ma wygladac tak samo niezaleznie od kolejnosci klikania."""
+    """Tabela ma wyglądać tak samo niezależnie od kolejności klikania."""
     from cmdb_server.services import kolumny
 
     identyfikator = _definicja(tenant_a["id"])
@@ -485,8 +485,8 @@ def test_kolumny_zapisuja_sie_w_kolejnosci_katalogu(client, tenant_a, make_user)
 
 
 def test_kosztowne_kolumny_liczone_tylko_gdy_zaznaczone(client, tenant_a, monkeypatch):
-    """Kolumna z liczba podatnosci przy stu maszynach to sto dopasowan -
-    nie ma powodu placic za nia, gdy nikt jej nie chce."""
+    """Kolumna z liczbą podatności przy stu maszynach to sto dopasowań -
+    nie ma powodu płacić za nią, gdy nikt jej nie chce."""
     from cmdb_server.services import cve
 
     _maszyna(client, tenant_a, "SRV-CVE", "maszyna-cve-0001")
@@ -504,12 +504,12 @@ def test_kosztowne_kolumny_liczone_tylko_gdy_zaznaczone(client, tenant_a, monkey
     with SessionLocal() as db:
         raporty.zbuduj(db, tenant, "sprzet", ["hostname", "cve_powazne"])
 
-    assert bez_cve == 0, "podatnosci liczone mimo braku takiej kolumny"
-    assert len(wywolania) > 0, "podatnosci nie policzone mimo zaznaczonej kolumny"
+    assert bez_cve == 0, "podatności liczone mimo braku takiej kolumny"
+    assert len(wywolania) > 0, "podatności nie policzone mimo zaznaczonej kolumny"
 
 
 def test_wysylka_uzywa_kolumn_z_definicji(client, tenant_a, monkeypatch):
-    """To, co widac w panelu, ma byc tym, co dostana adresaci."""
+    """To, co widać w panelu, ma być tym, co dostana adresaci."""
     _maszyna(client, tenant_a, "SRV-WYS", "maszyna-wys-0001")
     _ustaw_poczte(tenant_a["id"])
     identyfikator = _definicja(tenant_a["id"])
@@ -526,9 +526,9 @@ def test_wysylka_uzywa_kolumn_z_definicji(client, tenant_a, monkeypatch):
     with SessionLocal() as db:
         raporty.wyslij_raport(db, db.get(DefinicjaRaportu, identyfikator))
 
-    assert tresci, "raport nie zostal wyslany"
+    assert tresci, "raport nie został wysłany"
     assert "Numer seryjny" in tresci[0]
-    assert "Adres IP" not in tresci[0], "kolumna spoza wyboru trafila do wiadomosci"
+    assert "Adres IP" not in tresci[0], "kolumna spoza wyboru trafiła do wiadomości"
 
 
 # --- widok na stronie -------------------------------------------------------
@@ -540,7 +540,7 @@ def test_widok_pokazuje_caly_raport(client, tenant_a, make_user):
 
     strona = client.get("/raporty/widok/sprzet").text
     assert "Inwentaryzacja sprzętu" in strona
-    assert "SRV-WIDOK" in strona, "tabela maszyn musi byc na stronie"
+    assert "SRV-WIDOK" in strona, "tabela maszyn musi być na stronie"
     assert "Kolumny tabeli" in strona
 
 
@@ -559,8 +559,8 @@ def test_widok_nie_pokazuje_raportu_innej_firmy(client, tenant_a, tenant_b, make
 
 
 def test_kolumna_opiekuna_pokazuje_imie_i_nazwisko(client, tenant_a):
-    """Wczesniejsze testy tego nie objely, bo nie mialy ani jednego opiekuna -
-    petla budujaca mape nigdy sie nie wykonywala i bledne pole nie wychodzilo."""
+    """Wcześniejsze testy tego nie objęły, bo nie miały ani jednego opiekuna -
+    pętla budująca mapę nigdy się nie wykonywała i błędne pole nie wychodziło."""
     from cmdb_server.models import WpisSlownika
 
     _maszyna(client, tenant_a, "SRV-OPIEKUN", "maszyna-opiekun-01")
@@ -585,11 +585,11 @@ def test_kolumna_opiekuna_pokazuje_imie_i_nazwisko(client, tenant_a):
     assert raport["wiersze"][0]["komorki"][1]["wartosc"] == "Jan Kowalski"
 
 
-# --- zestawienia "pierwsza dziesiatka" --------------------------------------
+# --- zestawienia "pierwsza dziesiątka" --------------------------------------
 
 def _raport_z_zasobami(hostname, *, pamiec=None, dysk=None, obciazenie=None,
                        admini=None, uptime=None, aktualizacje=None):
-    """Raport agenta z wybranymi sekcjami zasobow."""
+    """Raport agenta z wybranymi sekcjami zasobów."""
     raport = build_report(machine_id=f"maszyna-{hostname.lower()}", hostname=hostname)
     sprzet = raport.setdefault("hardware", {})
     if pamiec:
@@ -632,8 +632,8 @@ def test_zajecie_pamieci_liczone_z_dostepnej(client, tenant_a):
 
 
 def test_brany_jest_najpelniejszy_wolumen_a_nie_srednia(client, tenant_a):
-    """Maszyna z zapelnionym dyskiem systemowym i pustym dyskiem danych ma
-    problem, ktorego srednia nie widzi."""
+    """Maszyna z zapełnionym dyskiem systemowym i pustym dyskiem danych ma
+    problem, którego średnia nie widzi."""
     _wyslij_raport_agenta(client, tenant_a, _raport_z_zasobami("DYSKI", dysk=[
         {"mount": "C:", "used_percent": 95.0, "free_bytes": 5_000_000_000,
          "size_bytes": 100_000_000_000},
@@ -656,7 +656,7 @@ def test_wartosci_powyzej_progu_sa_wyroznione(client, tenant_a):
 
 
 def test_zestawienie_jest_uszeregowane_i_ograniczone(client, tenant_a):
-    """Dziesiec pozycji to swiadomy limit - dluzsza lista przestaje byc lista
+    """Dziesięć pozycji to świadomy limit - dłuższa lista przestaje być lista
     rzeczy do zrobienia."""
     from cmdb_server.services import zestawienia
 
@@ -669,12 +669,12 @@ def test_zestawienie_jest_uszeregowane_i_ograniczone(client, tenant_a):
     lista = _wykorzystanie(tenant_a["id"])["pamiec"]
     assert len(lista) == zestawienia.ILE
     wartosci = [p["wartosc"] for p in lista]
-    assert wartosci == sorted(wartosci, reverse=True), "lista musi byc uszeregowana"
+    assert wartosci == sorted(wartosci, reverse=True), "lista musi być uszeregowana"
 
 
 def test_obciazenie_opisuje_swoje_zrodlo(client, tenant_a):
-    """Srednia z 15 minut i trzysekundowa probka to dwie rozne rzeczy,
-    a w jednej kolumnie wygladaja tak samo."""
+    """Średnia z 15 minut i trzysekundowa próbka to dwie różne rzeczy,
+    a w jednej kolumnie wyglądają tak samo."""
     _wyslij_raport_agenta(client, tenant_a, _raport_z_zasobami(
         "LINUX", obciazenie={"percent": 82.0, "load_15": 3.3, "cores": 4,
                              "source": "loadavg-15min"}))
@@ -691,13 +691,13 @@ def test_maszyna_bez_danych_o_zasobach_nie_trafia_na_liste(client, tenant_a):
     _wyslij_raport_agenta(client, tenant_a, _raport_z_zasobami("BEZDANYCH"))
 
     dane = _wykorzystanie(tenant_a["id"])
-    assert dane["procesor"] == [], "brak pomiaru to nie to samo co zerowe obciazenie"
+    assert dane["procesor"] == [], "brak pomiaru to nie to samo co zerowe obciążenie"
     assert dane["restarty"] == []
     assert dane["administratorzy"] == []
 
 
 def test_dlugi_czas_pracy_jest_zglaszany(client, tenant_a):
-    """Czesc poprawek jadra zaczyna dzialac dopiero po restarcie."""
+    """Część poprawek jądra zaczyna działać dopiero po restarcie."""
     from cmdb_server.services import zestawienia
 
     _wyslij_raport_agenta(client, tenant_a, _raport_z_zasobami(
@@ -709,7 +709,7 @@ def test_dlugi_czas_pracy_jest_zglaszany(client, tenant_a):
 
 
 def test_liczba_administratorow_jest_zglaszana(client, tenant_a):
-    """Im wiecej kont z uprawnieniami, tym szersza powierzchnia ataku."""
+    """Im więcej kont z uprawnieniami, tym szersza powierzchnia ataku."""
     def konto(nazwa):
         return {"name": nazwa, "type": "uzytkownik", "source": "lokalne"}
 
@@ -746,23 +746,23 @@ def test_raport_wykorzystania_ma_obie_wersje_tresci(client, tenant_a):
     assert "<" not in tekst
 
 
-# --- wybor kolumn w widoku --------------------------------------------------
+# --- wybór kolumn w widoku --------------------------------------------------
 
 def test_kolumny_z_adresu_dzialaja_bez_zapisanego_raportu(client, tenant_a, make_user):
-    """Pola wyboru byly wylaczone, dopoki nie wskazano raportu - a to wlasnie
-    wtedy uzytkownik pierwszy raz probuje czegos zaznaczyc."""
+    """Pola wyboru były wyłączone, dopóki nie wskazano raportu - a to właśnie
+    wtedy użytkownik pierwszy raz próbuje czegoś zaznaczyć."""
     _maszyna(client, tenant_a, "SRV-ADRES", "maszyna-adres-001")
     make_user(tenant_a["id"], "raporty@firma.pl", HASLO)
     _login(client, "raporty@firma.pl", HASLO)
 
     strona = client.get("/raporty/widok/sprzet?kolumny=hostname&kolumny=serial_number").text
     assert "Numer seryjny" in strona
-    assert "disabled" not in strona, "pola wyboru maja byc aktywne zawsze"
+    assert "disabled" not in strona, "pola wyboru mają być aktywne zawsze"
 
 
 def test_wybor_z_adresu_ma_pierwszenstwo_przed_zapisem(client, tenant_a, make_user):
-    """Zapis przy definicji jest wartoscia wyjsciowa, a nie ograniczeniem -
-    inaczej nie dalo by sie niczego podejrzec bez zmieniania raportu."""
+    """Zapis przy definicji jest wartością wyjściowa, a nie ograniczeniem -
+    inaczej nie dałoby się niczego podejrzeć bez zmieniania raportu."""
     identyfikator = _definicja(tenant_a["id"])
     with SessionLocal() as db:
         db.get(DefinicjaRaportu, identyfikator).kolumny = ["hostname"]
@@ -777,14 +777,14 @@ def test_wybor_z_adresu_ma_pierwszenstwo_przed_zapisem(client, tenant_a, make_us
     ).text
     assert "Dostawca" in strona
 
-    # Zapis pozostal nietkniety - podglad niczego nie zmienil.
+    # Zapis pozostał nietknięty - podgląd niczego nie zmienił.
     with SessionLocal() as db:
         assert db.get(DefinicjaRaportu, identyfikator).kolumny == ["hostname"]
 
 
 def test_pola_wyboru_nie_sa_rozciagane_na_cala_szerokosc():
-    """Globalna regula ustawiala szerokosc kazdego pola na 100%, przez co
-    checkbox odpychal etykiete na drugi koniec wiersza."""
+    """Globalna reguła ustawiała szerokość każdego pola na 100%, przez co
+    checkbox odpychał etykietę na drugi koniec wiersza."""
     from pathlib import Path
 
     styl = (Path(__file__).resolve().parent.parent
@@ -803,11 +803,11 @@ def test_kolumny_ukladaja_sie_w_trzy_kolumny():
     assert "repeat(3," in fragment
 
 
-# --- wykresy kolowe w panelu -------------------------------------------------
+# --- wykresy kołowe w panelu -------------------------------------------------
 
 def test_widok_rysuje_wykres_kolowy(client, tenant_a, make_user):
-    """Strona nie renderuje juz wersji pocztowej - ta miala jasne tlo wpisane
-    w atrybuty i slupki zamiast wykresu kolowego."""
+    """Strona nie renderuje już wersji pocztowej - ta miała jasne tło wpisane
+    w atrybuty i słupki zamiast wykresu kołowego."""
     _maszyna(client, tenant_a, "SRV-KOLO", "maszyna-kolo-001")
     make_user(tenant_a["id"], "raporty@firma.pl", HASLO)
     _login(client, "raporty@firma.pl", HASLO)
@@ -815,29 +815,29 @@ def test_widok_rysuje_wykres_kolowy(client, tenant_a, make_user):
     strona = client.get("/raporty/widok/sprzet").text
     assert "wykres-kolowy" in strona
     assert "stroke-dasharray" in strona
-    # Legenda z liczba i udzialem, jak w tabeli obok wykresu.
+    # Legenda z liczbą i udziałem, jak w tabeli obok wykresu.
     assert "wykres-legenda" in strona
     assert "Udział" in strona
-    # Zadnych barw wpisanych w atrybuty - te nie znaja motywu ciemnego.
+    # Żadnych barw wpisanych w atrybuty - te nie znają motywu ciemnego.
     assert "color:#1c2024" not in strona
     assert "background:#f5f6f8" not in strona
 
 
 def test_podglad_pokazuje_wersje_pocztowa(client, tenant_a, make_user):
-    """Podglad ma celowo pokazywac to, co dostanie adresat, razem
-    z ograniczeniami klientow poczty."""
+    """Podgląd ma celowo pokazywać to, co dostanie adresat, razem
+    z ograniczeniami klientów poczty."""
     _maszyna(client, tenant_a, "SRV-MAIL", "maszyna-mail-001")
     make_user(tenant_a["id"], "raporty@firma.pl", HASLO)
     _login(client, "raporty@firma.pl", HASLO)
 
     podglad = client.get("/raporty/podglad/sprzet").text
     assert "color:#1c2024" in podglad
-    assert "<svg" not in podglad, "klienty poczty nie renderuja SVG"
+    assert "<svg" not in podglad, "klienty poczty nie renderują SVG"
 
 
 def test_pierscien_zamyka_pelny_obwod():
-    """Suma dlugosci segmentow ma dawac caly obwod - inaczej w pierscieniu
-    zostaje szczelina albo segmenty na siebie nachodza."""
+    """Suma długości segmentów ma dawać cały obwód - inaczej w pierścieniu
+    zostaje szczelina albo segmenty na siebie nachodzą."""
     from cmdb_server.services import wykresy
 
     wynik = wykresy.pierscien([("a", 3), ("b", 5), ("c", 11)])
@@ -847,7 +847,7 @@ def test_pierscien_zamyka_pelny_obwod():
 
 
 def test_pierscien_bez_danych_nie_rysuje_pustego_kola():
-    """Pusty pierscien sugerowalby, ze wszystkie wartosci sa zerowe."""
+    """Pusty pierścień sugerowałby, że wszystkie wartości są zerowe."""
     from cmdb_server.services import wykresy
 
     assert wykresy.pierscien([])["segmenty"] == []
@@ -855,20 +855,20 @@ def test_pierscien_bez_danych_nie_rysuje_pustego_kola():
 
 
 def test_pierscien_laczy_nadmiar_kategorii():
-    """Kilkanascie kawalkow przestaje byc czytelne, a barwy zaczynaja sie
-    powtarzac - wtedy dwa rozne segmenty wygladaja jak jeden."""
+    """Kilkanaście kawałków przestaje być czytelne, a barwy zaczynają się
+    powtarzać - wtedy dwa różne segmenty wyglądają jak jeden."""
     from cmdb_server.services import wykresy
 
     wynik = wykresy.pierscien([(f"poz-{n}", 20 - n) for n in range(15)])
     assert len(wynik["segmenty"]) <= len(wykresy.PALETA)
     assert wynik["segmenty"][-1]["etykieta"] == wykresy.POZOSTALE
-    # Laczenie nie moze gubic zadnej maszyny.
+    # Łączenie nie może gubić żadnej maszyny.
     assert wynik["suma"] == sum(20 - n for n in range(15))
 
 
 def test_waga_podatnosci_ma_rozne_barwy():
-    """W wersji pocztowej krytyczne i wysokie maja ten sam czerwony - na
-    pierscieniu bylyby nieodroznialne."""
+    """W wersji pocztowej krytyczne i wysokie mają ten sam czerwony - na
+    pierścieniu byłyby nieodróżnialne."""
     from cmdb_server.services import wykresy
 
     wynik = wykresy.z_paskow(

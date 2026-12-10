@@ -1,8 +1,8 @@
 """Wynik odczytu Dell OpenManage Enterprise (serwery) od agenta.
 
 Jak przy wirtualizacji (nutanix_schema.py): agent sprowadza odpowiedzi API
-do plaskiej postaci, a limity chronia baze przed raportem, ktory urosl
-z bledu, a nie z wielkosci instalacji.
+do płaskiej postaci, a limity chronią bazę przed raportem, który urósł
+z błędu, a nie z wielkości instalacji.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ class DyskOme(_Model):
     model: str | None = Field(default=None, max_length=128)
     producent: str | None = Field(default=None, max_length=64)
     numer_seryjny: str | None = Field(default=None, max_length=64)
-    # Stan z OME, gdy inny niz OK (np. "Critical") - do wyroznienia na karcie.
+    # Stan z OME, gdy inny niż OK (np. "Critical") - do wyróżnienia na karcie.
     stan: str | None = Field(default=None, max_length=32)
     miejsce: str | None = Field(default=None, max_length=128)
 
@@ -105,7 +105,7 @@ class SerwerOme(_Model):
     hostname_os: str | None = Field(default=None, max_length=_TEKST)
     obudowa: str | None = Field(default=None, max_length=64)
     inwentaryzacja_o: str | None = Field(default=None, max_length=64)
-    # Szczegoly do zakladki "Sprzet (OME)" na karcie.
+    # Szczegóły do zakładki "Sprzęt (OME)" na karcie.
     pamiec: list[PamiecOme] = Field(default_factory=list, max_length=128)
     porty: list[PortOme] = Field(default_factory=list, max_length=64)
     kontrolery: list[KontrolerOme] = Field(default_factory=list, max_length=16)

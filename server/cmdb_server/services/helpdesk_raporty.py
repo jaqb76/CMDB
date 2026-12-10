@@ -1,12 +1,12 @@
 """Raporty czasu pracy helpdesku i ich eksport.
 
-Dwa raporty sa jednym zestawieniem ogladanym z dwoch stron: firma -> technik
--> zgloszenie i technik -> firma -> zgloszenie. Dlatego licza je dwie funkcje
-o tym samym ksztalcie wyniku, a eksport i szablony traktuja je tak samo.
+Dwa raporty są jednym zestawieniem oglądanym z dwóch stron: firma -> technik
+-> zgłoszenie i technik -> firma -> zgłoszenie. Dlatego liczą je dwie funkcje
+o tym samym kształcie wyniku, a eksport i szablony traktują je tak samo.
 
-Minuty sumujemy z tabeli czasu, nie z czegokolwiek wyliczanego z watku:
-czas pracy jest rejestrem zdarzen, wiec raport ma byc jego prostym podsumowaniem
-i ma sie zgadzac z tym, co technik wpisal.
+Minuty sumujemy z tabeli czasu, nie z czegokolwiek wyliczanego z wątku:
+czas pracy jest rejestrem zdarzeń, więc raport ma być jego prostym podsumowaniem
+i ma się zgadzać z tym, co technik wpisał.
 """
 from __future__ import annotations
 
@@ -50,17 +50,17 @@ class Raport:
 
     @property
     def zgloszen(self) -> int:
-        """Ile roznych zgloszen sklada sie na ten raport.
+        """Ile różnych zgłoszeń składa się na ten raport.
 
-        Jedno zgloszenie bywa u dwoch technikow - liczymy je raz, bo inaczej
-        "9 zgloszen" przy trzech sprawach wygladaloby na blad danych.
+        Jedno zgłoszenie bywa u dwóch techników - liczymy je raz, bo inaczej
+        "9 zgłoszeń" przy trzech sprawach wyglądałoby na błąd danych.
         """
         return len({pozycja.numer for grupa in self.grupy for pozycja in grupa.zgloszenia})
 
 
 # --- okresy -----------------------------------------------------------------
 
-# Nazwy dla oka - do nazwy pliku i tak idzie wersja bez ogonkow z nazwa_pliku().
+# Nazwy dla oka - do nazwy pliku i tak idzie wersja bez ogonków z nazwa_pliku().
 MIESIACE = (
     "styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec",
     "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień",
@@ -68,10 +68,10 @@ MIESIACE = (
 
 
 def miesiac(wartosc: str | None) -> tuple[datetime, datetime, str]:
-    """Zakres jednego miesiaca z napisu "2026-09". Domyslnie miesiac biezacy.
+    """Zakres jednego miesiąca z napisu "2026-09". Domyślnie miesiąc bieżący.
 
-    Zwracamy przedzial domkniety z lewej i otwarty z prawej, bo tylko taki
-    nie gubi ostatniej sekundy miesiaca ani nie liczy pierwszej nastepnego.
+    Zwracamy przedział domknięty z lewej i otwarty z prawej, bo tylko taki
+    nie gubi ostatniej sekundy miesiąca ani nie liczy pierwszej następnego.
     """
     dzis = datetime.now(timezone.utc).date()
     rok, numer = dzis.year, dzis.month
@@ -85,7 +85,7 @@ def miesiac(wartosc: str | None) -> tuple[datetime, datetime, str]:
 
 
 def ostatnie_miesiace(ile: int = 12) -> list[tuple[str, str]]:
-    """Lista miesiecy do wyboru w formularzu: [("2026-09", "wrzesień 2026"), ...]."""
+    """Lista miesięcy do wyboru w formularzu: [("2026-09", "wrzesień 2026"), ...]."""
     dzis = date.today().replace(day=1)
     wybor = []
     for _ in range(ile):
@@ -97,7 +97,7 @@ def ostatnie_miesiace(ile: int = 12) -> list[tuple[str, str]]:
 # --- liczenie ---------------------------------------------------------------
 
 def _pozycje(db: Session, warunki, grupa_po):
-    """Minuty w rozbiciu na grupe i zgloszenie - jedno zapytanie na raport."""
+    """Minuty w rozbiciu na grupę i zgłoszenie - jedno zapytanie na raport."""
     return db.execute(
         select(
             grupa_po,
@@ -124,13 +124,13 @@ def _zloz(wiersze, nazwy: dict[str, str]) -> list[Grupa]:
             numer=numer, temat=temat,
             status=STATUSY_ZGLOSZENIA.get(status, status), minuty=int(minuty),
         ))
-    # Najwiekszy wklad na gorze: raport czyta sie po to, zeby zobaczyc, gdzie
-    # poszedl czas, a nie zeby przegladac alfabet.
+    # Największy wkład na górze: raport czyta się po to, żeby zobaczyć, gdzie
+    # poszedł czas, a nie żeby przeglądać alfabet.
     return sorted(grupy.values(), key=lambda g: g.minuty, reverse=True)
 
 
 def raport_firmy(db: Session, tenant_id: str, okres: str | None = None) -> Raport:
-    """Firma -> technik -> zgloszenie."""
+    """Firma -> technik -> zgłoszenie."""
     od, do, opis = miesiac(okres)
     firma = db.get(Tenant, tenant_id)
 
@@ -158,11 +158,11 @@ def raport_technika(
     db: Session, technik_id: str, okres: str | None = None,
     firmy: list[str] | None = None,
 ) -> Raport:
-    """Technik -> firma -> zgloszenie.
+    """Technik -> firma -> zgłoszenie.
 
-    ``firmy`` zawezaja raport do wskazanych firm. Sluzy to izolacji: technik
-    oglada wlasny czas, ale tylko w firmach, ktore obsluguje - inaczej widzialby
-    nazwy firm, do ktorych nie ma dostepu.
+    ``firmy`` zawężają raport do wskazanych firm. Służy to izolacji: technik
+    ogląda własny czas, ale tylko w firmach, które obsługuje - inaczej widziałby
+    nazwy firm, do których nie ma dostępu.
     """
     od, do, opis = miesiac(okres)
     technik = db.get(PortalUser, technik_id)
@@ -191,7 +191,7 @@ def raport_technika(
 
 @dataclass
 class WierszPodsumowania:
-    """Jeden technik w podsumowaniu miesiaca: suma i rozbicie na firmy."""
+    """Jeden technik w podsumowaniu miesiąca: suma i rozbicie na firmy."""
 
     technik_id: str
     nazwa: str
@@ -201,7 +201,7 @@ class WierszPodsumowania:
 
 @dataclass
 class Podsumowanie:
-    """Caly miesiac na jednym ekranie: technicy w wierszach, firmy w kolumnach."""
+    """Cały miesiąc na jednym ekranie: technicy w wierszach, firmy w kolumnach."""
 
     okres: str
     nazwy_firm: list[tuple[str, str]]
@@ -214,15 +214,15 @@ def podsumowanie(
     db: Session, okres: str | None = None, firmy: list[str] | None = None,
     technicy: list[str] | None = None,
 ) -> Podsumowanie:
-    """Czas wszystkich technikow za miesiac, bez klikania po jednym.
+    """Czas wszystkich techników za miesiąc, bez klikania po jednym.
 
-    Dotychczas odpowiedz na "ile kto zrobil w tym miesiacu" wymagala otwarcia
-    raportu osobno dla kazdego technika i zsumowania w glowie. Tu wszystko
+    Dotychczas odpowiedź na "ile kto zrobił w tym miesiącu" wymagała otwarcia
+    raportu osobno dla każdego technika i zsumowania w głowie. Tu wszystko
     jest w jednej tabeli: wiersz to technik, kolumna to firma, a ostatnia
-    kolumna - jego suma miesiaca.
+    kolumna - jego suma miesiąca.
 
-    ``firmy`` i ``technicy`` zawezaja zestawienie; sluzy to izolacji - technik
-    oglada wlasny wiersz i tylko firmy, ktore obsluguje.
+    ``firmy`` i ``technicy`` zawężają zestawienie; służy to izolacji - technik
+    ogląda własny wiersz i tylko firmy, które obsługuje.
     """
     od, do, opis = miesiac(okres)
 
@@ -260,8 +260,8 @@ def podsumowanie(
         sumy_firm[tenant_id] = sumy_firm.get(tenant_id, 0) + minuty
         uzyte_firmy.add(tenant_id)
 
-    # Firmy w kolumnach tylko te, w ktorych ktos w tym miesiacu pracowal -
-    # pusta kolumna niczego nie mowi, a rozpycha tabele.
+    # Firmy w kolumnach tylko te, w których ktoś w tym miesiącu pracował -
+    # pusta kolumna niczego nie mówi, a rozpycha tabele.
     kolumny = sorted(
         ((identyfikator, nazwy.get(identyfikator, identyfikator))
          for identyfikator in uzyte_firmy),
@@ -278,7 +278,7 @@ def podsumowanie(
 
 
 def podsumowanie_do_raportu(dane: Podsumowanie) -> Raport:
-    """Podsumowanie w postaci, ktora rozumie eksport CSV/XLSX."""
+    """Podsumowanie w postaci, która rozumie eksport CSV/XLSX."""
     grupy = [
         Grupa(
             id=wiersz.technik_id, nazwa=wiersz.nazwa, minuty=wiersz.minuty,
@@ -304,10 +304,10 @@ NAGLOWKI = ("Grupa", "Zgłoszenie", "Temat", "Status", "Minuty", "Czas")
 
 
 def wiersze_eksportu(raport: Raport) -> list[tuple]:
-    """Raport splaszczony do tabeli.
+    """Raport spłaszczony do tabeli.
 
-    Minuty ida obok czasu opisowego: pierwsze da sie zsumowac w arkuszu,
-    drugie da sie przeczytac. Sama kolumna "1 h 35 min" zamienia arkusz
+    Minuty idą obok czasu opisowego: pierwsze da się zsumować w arkuszu,
+    drugie da się przeczytać. Sama kolumna "1 h 35 min" zamienia arkusz
     w obrazek.
     """
     wiersze = []
@@ -329,8 +329,8 @@ def wiersze_eksportu(raport: Raport) -> list[tuple]:
 def do_csv(raport: Raport) -> bytes:
     """CSV dla arkuszy kalkulacyjnych w polskich ustawieniach.
 
-    Srednik zamiast przecinka i BOM na poczatku: Excel w polskiej wersji
-    inaczej wrzuca caly wiersz do jednej kolumny i psuje ogonki.
+    Średnik zamiast przecinka i BOM na początku: Excel w polskiej wersji
+    inaczej wrzuca cały wiersz do jednej kolumny i psuje ogonki.
     """
     bufor = io.StringIO()
     zapis = csv.writer(bufor, delimiter=";", lineterminator="\r\n")
@@ -372,7 +372,7 @@ def do_xlsx(raport: Raport) -> bytes:
 
 
 def nazwa_pliku(raport: Raport, rozszerzenie: str) -> str:
-    """Nazwa pliku bez ogonkow i spacji - przechodzi przez kazdy system."""
+    """Nazwa pliku bez ogonków i spacji - przechodzi przez każdy system."""
     podstawa = f"czas-{raport.tytul}-{raport.podtytul}".lower()
     podstawa = (podstawa.replace("ł", "l").replace("ą", "a").replace("ę", "e")
                 .replace("ś", "s").replace("ć", "c").replace("ż", "z")

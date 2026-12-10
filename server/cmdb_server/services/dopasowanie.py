@@ -1,30 +1,30 @@
-"""Wiazanie wykrytych urzadzen z maszynami, ktore juz sa w ewidencji.
+"""Wiązanie wykrytych urządzeń z maszynami, które już są w ewidencji.
 
-Maszyna z agentem sama zglasza swoje interfejsy, wiec ewidencja wie, jakie ma
-adresy sprzetowe i sieciowe. Skaner widzi to samo z drugiej strony. Jesli oba
-opisy wskazuja na jedno, przypisanie jest wnioskiem, a nie zgadywaniem - i nie
-ma powodu prosic o nie czlowieka.
+Maszyna z agentem sama zgłasza swoje interfejsy, więc ewidencja wie, jakie ma
+adresy sprzętowe i sieciowe. Skaner widzi to samo z drugiej strony. Jeśli oba
+opisy wskazują na jedno, przypisanie jest wnioskiem, a nie zgadywaniem - i nie
+ma powodu prosić o nie człowieka.
 
-Sila dowodu nie jest jednak jednakowa:
+Siła dowodu nie jest jednak jednakowa:
 
 * **Adres MAC** przypisuje automatycznie. Jest unikalny w segmencie, a maszyna
-  zglosila go o sobie sama.
+  zgłosiła go o sobie sama.
 * **Adres IP** przypisuje tylko wtedy, gdy MAC-a nie znamy - czyli gdy
-  urzadzenie jest poza segmentem skanera i nie ma go w tablicy ARP.
-* **Znany MAC, ktory do niczego nie pasuje**, zatrzymuje wiazanie po IP. To nie
-  jest brak informacji, tylko informacja przeciwna: widzimy sprzet, ktorego
-  zadna maszyna o sobie nie zglosila.
+  urządzenie jest poza segmentem skanera i nie ma go w tablicy ARP.
+* **Znany MAC, który do niczego nie pasuje**, zatrzymuje wiązanie po IP. To nie
+  jest brak informacji, tylko informacja przeciwna: widzimy sprzęt, którego
+  żadna maszyna o sobie nie zgłosiła.
 
-Wszedzie obowiazuje warunek **dokladnie jednej** pasujacej maszyny. Przypadki,
-w ktorych jeden adres wskazuje kilka maszyn, zdarzaja sie naprawde: stacja
-dokujaca uzycza MAC-a kolejnym laptopom, wirtualny MAC VRRP stoi na dwoch
-routerach, adres bywa sklonowany. Wtedy decyduje czlowiek, bo automat nie ma
-z czego wybrac.
+Wszędzie obowiązuje warunek **dokładnie jednej** pasującej maszyny. Przypadki,
+w których jeden adres wskazuje kilka maszyn, zdarzają się naprawdę: stacja
+dokująca użycza MAC-a kolejnym laptopom, wirtualny MAC VRRP stoi na dwóch
+routerach, adres bywa sklonowany. Wtedy decyduje człowiek, bo automat nie ma
+z czego wybrać.
 
-Dlaczego IP nie wystarcza samo: DHCP przenosi adresy. Adres, ktory wczoraj
-nalezal do serwera, dzis moze nalezec do drukarki. Zle przypisanie po IP nie
-zglasza sie samo - od tego momentu podatnosci i raporty ladowalyby pod
-niewlasciwa maszyna, a nikt nie mialby powodu tego sprawdzic.
+Dlaczego IP nie wystarcza samo: DHCP przenosi adresy. Adres, który wczoraj
+należał do serwera, dziś może należeć do drukarki. Źle przypisanie po IP nie
+zgłasza się samo - od tego momentu podatności i raporty lądowałyby pod
+niewłaściwą maszyną, a nikt nie miałby powodu tego sprawdzić.
 """
 from __future__ import annotations
 
@@ -33,20 +33,20 @@ from sqlalchemy.orm import Session
 
 from ..models import Asset
 
-# Skad wzielo sie przypisanie - do pokazania w panelu i w dzienniku audytu.
-# Automat, ktorego nie widac, jest gorszy od reki: nie da sie go sprawdzic.
+# Skąd wzięło się przypisanie - do pokazania w panelu i w dzienniku audytu.
+# Automat, którego nie widać, jest gorszy od reki: nie da się go sprawdzić.
 PO_MAC = "mac"
 PO_IP = "ip"
 RECZNIE = "reczne"
 
 
 def indeks(db: Session, tenant_id: str) -> dict:
-    """Adresy zgloszone przez same maszyny: MAC -> zasoby, IP -> zasoby.
+    """Adresy zgłoszone przez same maszyny: MAC -> zasoby, IP -> zasoby.
 
-    Zrodlem jest skrot raportu (``facts``), a nie pole ``primary_ip``: maszyna
-    z kilkoma interfejsami ma kilka adresow i kazdy z nich jest jej wlasny.
-    Wycofane zasoby pomijamy - wiazanie z czyms, co przestalo istniec,
-    tworzyloby falszywy obraz.
+    Źródłem jest skrót raportu (``facts``), a nie pole ``primary_ip``: maszyna
+    z kilkoma interfejsami ma kilka adresów i każdy z nich jest jej własny.
+    Wycofane zasoby pomijamy - wiązanie z czymś, co przestało istnieć,
+    tworzyłoby fałszywy obraz.
     """
     wg_mac: dict[str, set[str]] = {}
     wg_ip: dict[str, set[str]] = {}
@@ -69,10 +69,10 @@ def indeks(db: Session, tenant_id: str) -> dict:
 
 
 def dopasuj(katalog: dict, mac: str, ip: str) -> tuple[str | None, str, str]:
-    """Zwraca (asset_id, sposob, uzasadnienie).
+    """Zwraca (asset_id, sposób, uzasadnienie).
 
-    Uzasadnienie wraca takze przy odmowie - czlowiek, ktory oglada liste
-    oczekujacych, ma widziec, dlaczego akurat to urzadzenie na niego czeka.
+    Uzasadnienie wraca także przy odmowie - człowiek, który ogląda listę
+    oczekujących, ma widzieć, dlaczego akurat to urządzenie na niego czeka.
     """
     klucz_mac = (mac or "").strip().upper()
     if klucz_mac:
@@ -84,8 +84,8 @@ def dopasuj(katalog: dict, mac: str, ip: str) -> tuple[str | None, str, str]:
                 f"adres MAC {klucz_mac} wskazuje {len(kandydaci)} maszyny - "
                 "wybierz właściwą"
             )
-        # Znamy MAC i nie nalezy do zadnej maszyny w ewidencji. To przeslanka
-        # przeciwko wiazaniu po adresie IP, a nie brak informacji.
+        # Znamy MAC i nie należy do żadnej maszyny w ewidencji. To przesłanka
+        # przeciwko wiązaniu po adresie IP, a nie brak informacji.
         return None, "", f"adres MAC {klucz_mac} nieznany w ewidencji"
 
     klucz_ip = (ip or "").strip()
@@ -98,7 +98,7 @@ def dopasuj(katalog: dict, mac: str, ip: str) -> tuple[str | None, str, str]:
 
 
 def podpowiedzi(katalog: dict, mac: str, ip: str) -> set[str]:
-    """Zasoby warte pokazania czlowiekowi, gdy automat sie wstrzymal."""
+    """Zasoby warte pokazania człowiekowi, gdy automat się wstrzymał."""
     wynik: set[str] = set()
     klucz_mac = (mac or "").strip().upper()
     if klucz_mac:

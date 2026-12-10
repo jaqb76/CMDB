@@ -1,31 +1,31 @@
-"""Monitorowanie ciaglosci uslug i waznosci certyfikatow SSL - strona serwera.
+"""Monitorowanie ciągłości usług i ważności certyfikatów SSL - strona serwera.
 
-**Sonduje agent, nie serwer.** To jest sedno tego modulu i powod, dla ktorego
-nie ma tu ani jednego gniazda sieciowego. Usluga zyje w sieci klienta, za
-NAT-em i firewallem; serwer CMDB tej sieci zwykle nie widzi, a gdyby widzial
-sieci wszystkich firm naraz, bylby jednym miejscem, z ktorego da sie zajrzec
-do kazdej z nich. Agent juz tam stoi - to on nawiazuje polaczenie i to on
-mierzy to, co zobaczy uzytkownik uslugi.
+**Sonduje agent, nie serwer.** To jest sedno tego modułu i powód, dla którego
+nie ma tu ani jednego gniazda sieciowego. Usługa żyje w sieci klienta, za
+NAT-em i firewallem; serwer CMDB tej sieci zwykle nie widzi, a gdyby widział
+sieci wszystkich firm naraz, byłby jednym miejscem, z którego da się zajrzeć
+do każdej z nich. Agent już tam stoi - to on nawiązuje połączenie i to on
+mierzy to, co zobaczy użytkownik usługi.
 
-Podzial pracy wychodzi z tego sam:
+Podział pracy wychodzi z tego sam:
 
-* **agent** - polityke pobiera, sondy wykonuje, przerwy sklada, raportuje;
-* **serwer** - polityke wydaje, wyniki przyjmuje, certyfikat rozbiera, stan
+* **agent** - politykę pobiera, sondy wykonuje, przerwy składa, raportuje;
+* **serwer** - politykę wydaje, wyniki przyjmuje, certyfikat rozbiera, stan
   ocenia i powiadamia.
 
 Certyfikat rozbiera serwer, bo agent chodzi na samej bibliotece standardowej,
-w ktorej nie ma parsera X.509. Agent liczy odcisk SHA-256 (hashlib wystarczy)
-i przysyla CALY certyfikat tylko wtedy, gdy odcisk sie zmienil - certyfikat
-wazny rok nie ma po co jechac przez siec co dobe.
+w której nie ma parsera X.509. Agent liczy odcisk SHA-256 (hashlib wystarczy)
+i przysyła CAŁY certyfikat tylko wtedy, gdy odcisk się zmienił - certyfikat
+ważny rok nie ma po co jechać przez sieć co dobę.
 
-**Dostepnosc i certyfikat oceniamy osobno.** To dwie niezalezne awarie:
-usluga potrafi odpowiadac z certyfikatem wygasajacym jutro i potrafi milczec
-z certyfikatem waznym rok. Widoczny stan celu to gorszy z dwoch skladowych.
+**Dostępność i certyfikat oceniamy osobno.** To dwie niezależne awarie:
+usługa potrafi odpowiadać z certyfikatem wygasającym jutro i potrafi milczeć
+z certyfikatem ważnym rok. Widoczny stan celu to gorszy z dwóch składowych.
 
 Czego to NIE jest: systemu monitorowania z prawdziwego zdarzenia. Nie ma tu
-zaleznosci miedzy celami, okien serwisowych ani eskalacji. Odpowiadamy na dwa
-pytania - "czy odpowiada" i "do kiedy wazny certyfikat" - i powiadamiamy, gdy
-odpowiedz sie zmieni.
+zależności między celami, okien serwisowych ani eskalacji. Odpowiadamy na dwa
+pytania - "czy odpowiada" i "do kiedy ważny certyfikat" - i powiadamiamy, gdy
+odpowiedź się zmieni.
 """
 from __future__ import annotations
 
@@ -57,9 +57,9 @@ from ..models import (
 
 log = logging.getLogger(__name__)
 
-# Granice ustawien celu. Nie sa ozdoba: odstep krotszy niz minuta zamienia
-# monitorowanie w generator ruchu, a limit czasu dluzszy niz odstep sprawia,
-# ze sonda nie zdazy sie skonczyc przed nastepna.
+# Granice ustawień celu. Nie są ozdoba: odstęp krótszy niż minuta zamienia
+# monitorowanie w generator ruchu, a limit czasu dłuższy niż odstęp sprawia,
+# że sonda nie zdąży się skończyć przed następną.
 MIN_INTERWAL = 60
 MAKS_INTERWAL = 86400
 MIN_INTERWAL_CERT = 3600
@@ -70,13 +70,13 @@ MIN_PROB = 1
 MAKS_PROB = 10
 MAKS_PROG_DNI = 365
 
-# Jak czesto agent ma przysylac podsumowanie. Awarie ida osobno i natychmiast,
-# wiec ten odstep dotyczy wylacznie potwierdzen, ze wszystko dziala.
+# Jak często agent ma przysyłać podsumowanie. Awarie idą osobno i natychmiast,
+# więc ten odstęp dotyczy wyłącznie potwierdzeń, że wszystko działa.
 MIN_INTERWAL_RAPORTU = 60
 MAKS_INTERWAL_RAPORTU = 3600
 
-# Po ilu odstepach raportowania milczenie agenta znaczy "nie wiem".
-# Dwa, a nie jeden: pojedynczy zgubiony raport zdarza sie przy restarcie
+# Po ilu odstępach raportowania milczenie agenta znaczy "nie wiem".
+# Dwa, a nie jeden: pojedynczy zgubiony raport zdarza się przy restarcie
 # maszyny i nie jest jeszcze utrata monitorowania.
 TOLERANCJA_RAPORTU = 2
 
@@ -84,20 +84,20 @@ TOLERANCJA_RAPORTU = 2
 # --- adresy -----------------------------------------------------------------
 
 def powod_odmowy(adres: str) -> str | None:
-    """Dlaczego nie wolno monitorowac tego adresu. None znaczy "wolno".
+    """Dlaczego nie wolno monitorować tego adresu. None znaczy "wolno".
 
-    Sonduje agent, wiec petla zwrotna nie jest juz problemem serwera - ale
+    Sonduje agent, więc pętla zwrotna nie jest już problemem serwera - ale
     nadal jest problemem: 127.0.0.1 wpisany w panelu znaczy "maszyna agenta",
-    a nie to, co mial na mysli wpisujacy, i cel bylby niesprawdzalny z zewnatrz.
-    Adres link-local zostaje zabroniony u zrodla: pod 169.254.169.254 odpowiada
-    usluga metadanych chmury, a agent bywa maszyna wirtualna u dostawcy.
+    a nie to, co miał na myśli wpisujący, i cel byłby niesprawdzalny z zewnątrz.
+    Adres link-local zostaje zabroniony u źródła: pod 169.254.169.254 odpowiada
+    usługa metadanych chmury, a agent bywa maszyna wirtualna u dostawcy.
     """
     try:
         ip = ipaddress.ip_address(adres)
     except ValueError:
         return "nieczytelny adres"
     # Adres IPv4 zapisany jako IPv6 (::ffff:169.254.169.254) to ten sam adres -
-    # sprawdzanie samej postaci zapisu przepuscilo by go bez pytania.
+    # sprawdzanie samej postaci zapisu przepuściłoby go bez pytania.
     zmapowany = getattr(ip, "ipv4_mapped", None)
     if zmapowany is not None:
         ip = zmapowany
@@ -117,7 +117,7 @@ def powod_odmowy(adres: str) -> str | None:
 # --- certyfikat -------------------------------------------------------------
 
 def _nazwa_z_x509(nazwa) -> str:
-    """Czytelny opis podmiotu: CN, a gdy go nie ma - cala nazwa wyrozniona."""
+    """Czytelny opis podmiotu: CN, a gdy go nie ma - cała nazwa wyróżniona."""
     from cryptography.x509.oid import NameOID
 
     wspolne = nazwa.get_attributes_for_oid(NameOID.COMMON_NAME)
@@ -132,9 +132,9 @@ def _nazwa_z_x509(nazwa) -> str:
 def _chwila(certyfikat, nowa: str, stara: str) -> datetime | None:
     """Data z certyfikatu jako chwila w UTC.
 
-    cryptography od wersji 42 podaje daty z oznaczona strefa (``*_utc``)
-    i ostrzega przy starych polach. Starsze wydania maja tylko pola bez
-    strefy - czytamy wiec nowe, a gdy ich nie ma, dokladamy UTC recznie.
+    cryptography od wersji 42 podaje daty z oznaczoną strefą (``*_utc``)
+    i ostrzega przy starych polach. Starsze wydania mają tylko pola bez
+    strefy - czytamy więc nowe, a gdy ich nie ma, dokładamy UTC ręcznie.
     """
     wartosc = getattr(certyfikat, nowa, None)
     if wartosc is None:
@@ -145,11 +145,11 @@ def _chwila(certyfikat, nowa: str, stara: str) -> datetime | None:
 
 
 def opisz_certyfikat(pem: str) -> dict:
-    """Rozbiera certyfikat przyslany przez agenta.
+    """Rozbiera certyfikat przysłany przez agenta.
 
-    Robi to serwer, bo agent chodzi na samej bibliotece standardowej, w ktorej
-    nie ma parsera X.509. Agent umie policzyc odcisk (hashlib) i tyle mu
-    potrzeba, zeby wiedziec, czy jest sens cokolwiek wysylac.
+    Robi to serwer, bo agent chodzi na samej bibliotece standardowej, w której
+    nie ma parsera X.509. Agent umie policzyć odcisk (hashlib) i tyle mu
+    potrzeba, żeby wiedzieć, czy jest sens cokolwiek wysyłać.
     """
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes
@@ -175,21 +175,21 @@ def opisz_certyfikat(pem: str) -> dict:
 # --- ocena stanu ------------------------------------------------------------
 
 def dni_do_konca(monitor: MonitorUslugi, teraz: datetime | None = None) -> int | None:
-    """Ile pelnych dni zostalo waznosci certyfikatu. None - nie wiemy."""
+    """Ile pełnych dni zostało ważności certyfikatu. None - nie wiemy."""
     if monitor.cert_do is None:
         return None
     pozostalo = as_utc(monitor.cert_do) - (teraz or utcnow())
-    # Dzielimy na dolne pelne dni: certyfikat wazny jeszcze przez 30 godzin
-    # ma "1 dzien", a nie "2 dni" - zaokraglanie w gore odbiera dzien reakcji.
+    # Dzielimy na dolne pełne dni: certyfikat ważny jeszcze przez 30 godzin
+    # ma "1 dzień", a nie "2 dni" - zaokrąglanie w gore odbiera dzień reakcji.
     return int(pozostalo.total_seconds() // 86400)
 
 
 def stan_certyfikatu(monitor: MonitorUslugi, teraz: datetime | None = None) -> str:
-    """Ocena samego certyfikatu, niezalezna od tego, czy usluga odpowiada."""
+    """Ocena samego certyfikatu, niezależna od tego, czy usługa odpowiada."""
     if monitor.protokol not in PROTOKOLY_Z_TLS:
-        # Nie "nie wiem", tylko "nie ma czego oceniac". Rozroznienie jest
-        # istotne: gdy oba znaczyly to samo, sprawny cel TCP pokazywal stan
-        # "nieznany" obok dostepnosci "dziala" i nie dalo sie tego wytlumaczyc.
+        # Nie "nie wiem", tylko "nie ma czego oceniać". Rozróżnienie jest
+        # istotne: gdy oba znaczyły to samo, sprawny cel TCP pokazywał stan
+        # "nieznany" obok dostępności "dziala" i nie dało się tego wytłumaczyć.
         return STAN_NIE_DOTYCZY
     if monitor.weryfikuj_lancuch and monitor.cert_zaufany is False:
         return STAN_AWARIA
@@ -204,21 +204,21 @@ def stan_certyfikatu(monitor: MonitorUslugi, teraz: datetime | None = None) -> s
 
 
 def stan_celu(dostepnosc: str, certyfikat: str) -> str:
-    """Widoczny stan celu: gorszy ze skladowych.
+    """Widoczny stan celu: gorszy ze składowych.
 
-    Usluga, ktora odpowiada z certyfikatem wygasajacym jutro, nie moze swiecic
-    na zielono - a certyfikat wazny rok nie moze przykryc tego, ze nikt pod
+    Usługa, która odpowiada z certyfikatem wygasającym jutro, nie może świecić
+    na zielono - a certyfikat ważny rok nie może przykryć tego, że nikt pod
     tym adresem nie odbiera.
     """
     return max((dostepnosc, certyfikat), key=lambda stan: WAGA_STANU.get(stan, 0))
 
 
 def milczy(monitor: MonitorUslugi, teraz: datetime | None = None) -> bool:
-    """Czy agent przestal raportowac o tym celu.
+    """Czy agent przestał raportować o tym celu.
 
-    Cisza agenta to nie jest sprawna usluga ani awaria uslugi - to brak
-    wiedzy. Pokazanie w takiej sytuacji ostatniego znanego stanu bylo by
-    twierdzeniem o czyms, czego nikt od godziny nie mierzyl.
+    Cisza agenta to nie jest sprawna usługa ani awaria usługi - to brak
+    wiedzy. Pokazanie w takiej sytuacji ostatniego znanego stanu byłoby
+    twierdzeniem o czymś, czego nikt od godziny nie mierzył.
     """
     if not monitor.aktywny or monitor.ostatni_raport is None:
         return False
@@ -229,14 +229,14 @@ def milczy(monitor: MonitorUslugi, teraz: datetime | None = None) -> bool:
 def bez_wykonawcy(monitor: MonitorUslugi) -> str | None:
     """Dlaczego tego celu nikt nie sprawdza. None znaczy "jest kto".
 
-    Agent jest jedynym wykonawca - serwer nie ma czym sondowac. Cel bez
-    czynnego agenta nie jest wiec sprawdzany W OGOLE, i to musi byc widac
-    od razu, a nie dopiero po dwoch pominietych raportach: "brak raportow"
-    mowi, ze cos sie zepsulo, a tu nic sie nie psulo - po prostu nikomu
+    Agent jest jedynym wykonawca - serwer nie ma czym sondować. Cel bez
+    czynnego agenta nie jest więc sprawdzany W OGÓLE, i to musi być widać
+    od razu, a nie dopiero po dwóch pominiętych raportach: "brak raportów"
+    mówi, że coś się zepsuło, a tu nic się nie psuło - po prostu nikomu
     tego nie zlecono.
     """
     if not monitor.aktywny:
-        return None  # cel wylaczony swiadomie; to inna sprawa
+        return None  # cel wyłączony świadomie; to inna sprawa
     if monitor.wykonawca_id is None or monitor.wykonawca is None:
         return "nie wskazano maszyny, która ma sprawdzać"
     if not monitor.wykonawca.is_active or monitor.wykonawca.lifecycle != "aktywny":
@@ -245,7 +245,7 @@ def bez_wykonawcy(monitor: MonitorUslugi) -> str | None:
 
 
 def _prog_certyfikatu(monitor: MonitorUslugi, dni: int | None) -> int | None:
-    """Najnizszy przekroczony prog powiadomienia albo None."""
+    """Najniższy przekroczony próg powiadomienia albo None."""
     if dni is None:
         return None
     if dni < 0:
@@ -262,8 +262,8 @@ def _prog_certyfikatu(monitor: MonitorUslugi, dni: int | None) -> int | None:
 def przyjmij_raport(db: Session, monitor: MonitorUslugi, wpis: dict, teraz: datetime) -> dict:
     """Przenosi jeden cel z raportu agenta na stan, historie i powiadomienia.
 
-    ``wpis`` jest juz sprawdzony przez schemat API - tu zajmujemy sie
-    znaczeniem, nie ksztaltem.
+    ``wpis`` jest już sprawdzony przez schemat API - tu zajmujemy się
+    znaczeniem, nie kształtem.
     """
     poprzedni_stan = monitor.stan
     monitor.ostatni_raport = teraz
@@ -281,8 +281,8 @@ def przyjmij_raport(db: Session, monitor: MonitorUslugi, wpis: dict, teraz: date
         monitor.ostatni_kod = ostatnia.get("kod")
         monitor.ostatni_adres = (ostatnia.get("adres") or None)
         monitor.ostatni_blad = (ostatnia.get("blad") or None)
-        # Stan dostepnosci bierzemy z agenta: to on zna licznik kolejnych
-        # nieudanych prob i to on wie, czy przerwa jest juz potwierdzona.
+        # Stan dostępności bierzemy z agenta: to on zna licznik kolejnych
+        # nieudanych prób i to on wie, czy przerwa jest już potwierdzona.
         monitor.stan_dostepnosci = (
             STAN_OK if ostatnia.get("dostepna") else
             STAN_AWARIA if ostatnia.get("potwierdzona_awaria") else STAN_OSTRZEZENIE
@@ -304,10 +304,10 @@ def _czas(wartosc: str) -> datetime:
 
 
 def _zapisz_okno(db: Session, monitor: MonitorUslugi, okno: dict) -> None:
-    """Zapisuje podsumowanie okresu. Powtorzony raport nie dubluje wiersza.
+    """Zapisuje podsumowanie okresu. Powtórzony raport nie dubluje wiersza.
 
-    Agent moze wyslac to samo okno ponownie po nieudanej probie wysylki -
-    poczatek okna jest jego tozsamoscia, wiec drugi raz tylko poprawia liczby.
+    Agent może wysłać to samo okno ponownie po nieudanej próbie wysyłki -
+    początek okna jest jego tożsamością, więc drugi raz tylko poprawia liczby.
     """
     poczatek = as_utc(_czas(okno["od"]))
     istniejace = db.execute(
@@ -327,11 +327,11 @@ def _zapisz_okno(db: Session, monitor: MonitorUslugi, okno: dict) -> None:
 
 
 def _zapisz_przerwe(db: Session, monitor: MonitorUslugi, przerwa: dict) -> None:
-    """Zapisuje albo domyka przerwe.
+    """Zapisuje albo domyka przerwę.
 
-    Przerwa trwajaca przy poprzednim raporcie przychodzi ponownie - tym razem
-    z koncem. Rozpoznajemy ja po poczatku, bo poczatek przerwy jest jej
-    tozsamoscia; wstawienie drugiego wiersza rozbiloby jedna awarie na dwie.
+    Przerwa trwająca przy poprzednim raporcie przychodzi ponownie - tym razem
+    z końcem. Rozpoznajemy ją po początku, bo początek przerwy jest jej
+    tożsamością; wstawienie drugiego wiersza rozbiłoby jedną awarię na dwie.
     """
     poczatek = as_utc(_czas(przerwa["od"]))
     istniejaca = db.execute(
@@ -351,12 +351,12 @@ def _zapisz_przerwe(db: Session, monitor: MonitorUslugi, przerwa: dict) -> None:
 
 
 def _zapisz_certyfikat(db: Session, monitor: MonitorUslugi, wpis: dict) -> None:
-    """Zapisuje certyfikat, gdy agent przyslal nowy.
+    """Zapisuje certyfikat, gdy agent przysłał nowy.
 
-    Agent wysyla caly certyfikat wylacznie przy zmianie odcisku. Brak
-    certyfikatu w raporcie znaczy wiec "bez zmian", a nie "nie ma" - i nie
-    wolno tego pomylic, bo skasowanie zapisanej daty waznosci przy kazdym
-    raporcie zgasiloby monitorowanie certyfikatow zupelnie.
+    Agent wysyła cały certyfikat wyłącznie przy zmianie odcisku. Brak
+    certyfikatu w raporcie znaczy więc "bez zmian", a nie "nie ma" - i nie
+    wolno tego pomylić, bo skasowanie zapisanej daty ważności przy każdym
+    raporcie zgasiłoby monitorowanie certyfikatów zupełnie.
     """
     if monitor.protokol not in PROTOKOLY_Z_TLS:
         monitor.cert_zaufany = monitor.cert_blad = None
@@ -364,9 +364,9 @@ def _zapisz_certyfikat(db: Session, monitor: MonitorUslugi, wpis: dict) -> None:
 
     stan_tls = wpis.get("tls")
     if stan_tls is None:
-        # Do TLS w ogole nie doszlo (usluga nie odpowiada). Ocena lancucha
-        # zostaje sprzed awarii: wyzerowanie jej znaczyloby "lancuch juz
-        # w porzadku" i wyslaloby wiadomosc o naprawie, ktorej nie bylo.
+        # Do TLS w ogóle nie doszło (usługa nie odpowiada). Ocena łańcucha
+        # zostaje sprzed awarii: wyzerowanie jej znaczyłoby "łańcuch już
+        # w porządku" i wysłałoby wiadomość o naprawie, której nie było.
         return
 
     monitor.cert_zaufany = stan_tls.get("zaufany")
@@ -378,11 +378,11 @@ def _zapisz_certyfikat(db: Session, monitor: MonitorUslugi, wpis: dict) -> None:
     try:
         opis = opisz_certyfikat(pem)
     except Exception as exc:
-        log.warning("cel %s: nie moge rozebrac certyfikatu: %s", monitor.nazwa, exc)
+        log.warning("cel %s: nie mogę rozebrać certyfikatu: %s", monitor.nazwa, exc)
         monitor.cert_blad = f"nie mogę odczytać certyfikatu: {exc}"[:1000]
         return
-    # Odnowiony certyfikat to nowy certyfikat: progi powiadomien licza sie
-    # od poczatku, inaczej po odnowieniu nikt nie dostalby juz ostrzezenia.
+    # Odnowiony certyfikat to nowy certyfikat: progi powiadomień liczą się
+    # od początku, inaczej po odnowieniu nikt nie dostałby już ostrzeżenia.
     if opis["odcisk"] != monitor.cert_odcisk:
         monitor.powiadomiony_prog = None
     monitor.cert_podmiot = opis["podmiot"]
@@ -396,16 +396,16 @@ def _zapisz_certyfikat(db: Session, monitor: MonitorUslugi, wpis: dict) -> None:
 # --- powiadomienia ----------------------------------------------------------
 
 def adresy(monitor: MonitorUslugi) -> list[str]:
-    """Adresaci powiadomien rozebrani z pola tekstowego."""
+    """Adresaci powiadomień rozebrani z pola tekstowego."""
     surowe = (monitor.adresaci or "").replace(";", ",").replace("\n", ",")
     return [a.strip() for a in surowe.split(",") if a.strip() and "@" in a]
 
 
 def _tresc(monitor: MonitorUslugi, powod: str, naglowek: str) -> tuple[str, str, str]:
-    """Zwraca (temat, HTML, tekst) jednej wiadomosci.
+    """Zwraca (temat, HTML, tekst) jednej wiadomości.
 
-    Wiadomosc ma odpowiadac na pytanie zadawane o trzeciej w nocy: co, gdzie
-    i od kiedy. Sam temat musi wystarczyc, bo na telefonie widac tylko jego.
+    Wiadomość ma odpowiadać na pytanie zadawane o trzeciej w nocy: co, gdzie
+    i od kiedy. Sam temat musi wystarczyć, bo na telefonie widać tylko jego.
     """
     dni = dni_do_konca(monitor)
     wiersze = [
@@ -457,8 +457,8 @@ def _wyslij(db: Session, monitor: MonitorUslugi, powod: str, naglowek: str) -> b
     temat, html, tekst = _tresc(monitor, powod, naglowek)
     try:
         poczta.wyslij(db, monitor.tenant_id, odbiorcy, temat, html, tekst)
-    except Exception as exc:  # blad wysylki nie moze zatrzymac przyjmowania raportu
-        log.error("powiadomienie o celu %s nie zostalo wyslane: %s", monitor.nazwa, exc)
+    except Exception as exc:  # błąd wysyłki nie może zatrzymać przyjmowania raportu
+        log.error("powiadomienie o celu %s nie zostało wysłane: %s", monitor.nazwa, exc)
         monitor.blad_powiadomienia = str(exc)[:1000]
         return False
     monitor.ostatnie_powiadomienie = utcnow()
@@ -467,23 +467,23 @@ def _wyslij(db: Session, monitor: MonitorUslugi, powod: str, naglowek: str) -> b
 
 
 def powiadom(db: Session, monitor: MonitorUslugi) -> list[str]:
-    """Wysyla to, co sie zmienilo od ostatniego zgloszenia.
+    """Wysyła to, co się zmieniło od ostatniego zgłoszenia.
 
-    Zapisujemy stan, o KTORYM ZGLOSILISMY, a nie sam fakt wyslania. Dzieki
-    temu wiadomosc idzie przy kazdej zmianie i tylko przy zmianie - awaria
-    trwajaca tydzien nie zamienia sie w tysiac wiadomosci, a jej koniec
-    zostaje zauwazony. Agent przysyla poczatek i koniec awarii natychmiast,
-    wiec ta funkcja dostaje je bez czekania na podsumowanie okresu.
+    Zapisujemy stan, o KTÓRYM ZGŁOSILIŚMY, a nie sam fakt wysłania. Dzięki
+    temu wiadomość idzie przy każdej zmianie i tylko przy zmianie - awaria
+    trwająca tydzień nie zamienia się w tysiąc wiadomości, a jej koniec
+    zostaje zauważony. Agent przysyła początek i koniec awarii natychmiast,
+    więc ta funkcja dostaje je bez czekania na podsumowanie okresu.
 
-    Nieudana wysylka NIE przesuwa znacznika: powiadomienie, ktore nie doszlo,
-    nie jest powiadomieniem, wiec probujemy ponownie przy kolejnym raporcie.
+    Nieudana wysyłka NIE przesuwa znacznika: powiadomienie, które nie doszło,
+    nie jest powiadomieniem, więc próbujemy ponownie przy kolejnym raporcie.
     """
     wyslane: list[str] = []
     if not monitor.powiadamiaj:
         return wyslane
 
-    # 1. Dostepnosc. Pojedyncza zgubiona odpowiedz (stan "ostrzezenie") nie
-    #    jest zdarzeniem - zglaszamy dopiero potwierdzona awarie i powrot.
+    # 1. Dostępność. Pojedyncza zgubiona odpowiedź (stan "ostrzezenie") nie
+    #    jest zdarzeniem - zgłaszamy dopiero potwierdzoną awarię i powrót.
     if monitor.stan_dostepnosci in (STAN_OK, STAN_AWARIA):
         if monitor.stan_dostepnosci != monitor.powiadomiona_dostepnosc:
             pierwsze_zgloszenie = monitor.powiadomiona_dostepnosc is None
@@ -493,7 +493,7 @@ def powiadom(db: Session, monitor: MonitorUslugi) -> list[str]:
                 naglowek = "Usługa niedostępna"
             elif pierwsze_zgloszenie:
                 # Pierwsze udane sprawdzenie nowego celu nie jest powrotem
-                # do dzialania - nie ma o czym pisac, wystarczy zapamietac.
+                # do działania - nie ma o czym pisać, wystarczy zapamiętać.
                 monitor.powiadomiona_dostepnosc = STAN_OK
                 powod = naglowek = ""
             else:
@@ -503,11 +503,11 @@ def powiadom(db: Session, monitor: MonitorUslugi) -> list[str]:
                 monitor.powiadomiona_dostepnosc = monitor.stan_dostepnosci
                 wyslane.append(naglowek)
 
-    # 2. Certyfikat. Dwa niezalezne powody: przekroczony kolejny prog dni
-    #    (sam stan by tego nie zlapal - w "ostrzezeniu" certyfikat stoi
-    #    tygodniami) oraz zmiana stanu, czyli niezaufany lancuch i powrot
-    #    do porzadku po odnowieniu.
-    # Cel bez TLS nie ma certyfikatu, wiec nie ma tez o czym powiadamiac.
+    # 2. Certyfikat. Dwa niezależne powody: przekroczony kolejny próg dni
+    #    (sam stan by tego nie złapał - w "ostrzezeniu" certyfikat stoi
+    #    tygodniami) oraz zmiana stanu, czyli niezaufany łańcuch i powrót
+    #    do porządku po odnowieniu.
+    # Cel bez TLS nie ma certyfikatu, więc nie ma też o czym powiadamiać.
     if monitor.stan_certyfikatu not in (STAN_NIEZNANY, STAN_NIE_DOTYCZY):
         dni = dni_do_konca(monitor)
         prog = _prog_certyfikatu(monitor, dni)
@@ -517,10 +517,10 @@ def powiadom(db: Session, monitor: MonitorUslugi) -> list[str]:
             or prog < monitor.powiadomiony_prog
         )
         nowy_stan = monitor.stan_certyfikatu != monitor.powiadomiony_stan_cert
-        # Certyfikat w porzadku widziany po raz pierwszy nie jest zdarzeniem -
-        # ale popsuty juz tak, i to niezaleznie od progu dni: niezaufany
-        # lancuch przy certyfikacie waznym rok nie przekracza zadnego progu,
-        # a jest awaria od chwili, w ktorej go zobaczylismy.
+        # Certyfikat w porządku widziany po raz pierwszy nie jest zdarzeniem -
+        # ale popsuty już tak, i to niezależnie od progu dni: niezaufany
+        # łańcuch przy certyfikacie ważnym rok nie przekracza żadnego progu,
+        # a jest awaria od chwili, w której go zobaczyliśmy.
         if monitor.powiadomiony_stan_cert is None and monitor.stan_certyfikatu == STAN_OK:
             monitor.powiadomiony_stan_cert = STAN_OK
             monitor.powiadomiony_odcisk = monitor.cert_odcisk
@@ -548,13 +548,13 @@ def powiadom(db: Session, monitor: MonitorUslugi) -> list[str]:
     return wyslane
 
 
-# --- dostepnosc i historia --------------------------------------------------
+# --- dostępność i historia --------------------------------------------------
 
 def dostepnosc(db: Session, monitor_id: str, tenant_id: str, godziny: int = 24) -> dict:
-    """Procent udanych sond w oknie czasu, liczony z podsumowan agenta.
+    """Procent udanych sond w oknie czasu, liczony z podsumowań agenta.
 
-    Sumujemy okna, a nie pojedyncze sondy: agent przysyla "15 sond, 9 udanych"
-    zamiast pietnastu wierszy, a procent wychodzi z tego dokladnie ten sam.
+    Sumujemy okna, a nie pojedyncze sondy: agent przysyła "15 sond, 9 udanych"
+    zamiast piętnastu wierszy, a procent wychodzi z tego dokładnie ten sam.
     """
     od = utcnow() - timedelta(hours=godziny)
     sond, udanych = db.execute(
@@ -575,8 +575,8 @@ def dostepnosc(db: Session, monitor_id: str, tenant_id: str, godziny: int = 24) 
         "sond": sond,
         "udanych": udanych,
         "przerw": przerwy,
-        # Brak sond to nie jest 100% - to brak wiedzy. Zerowa liczba sprawdzen
-        # z wynikiem "wszystko dziala" byla by po prostu klamstwem.
+        # Brak sond to nie jest 100% - to brak wiedzy. Zerowa liczba sprawdzeń
+        # z wynikiem "wszystko działa" byłaby po prostu kłamstwem.
         "procent": round(udanych * 100 / sond, 2) if sond else None,
     }
 
@@ -592,7 +592,7 @@ def przerwy(db: Session, monitor_id: str, tenant_id: str, limit: int = 50) -> li
 
 
 def usun_stara_historie(db: Session) -> dict:
-    """Kasuje okna i przerwy starsze niz okno retencji."""
+    """Kasuje okna i przerwy starsze niż okno retencji."""
     granica = utcnow() - timedelta(days=get_settings().monitoring_history_days)
     okna = db.execute(
         delete(OknoMonitorowania).where(OknoMonitorowania.koniec < granica)).rowcount
@@ -604,10 +604,10 @@ def usun_stara_historie(db: Session) -> dict:
     return {"okna": okna or 0, "przerwy": stare or 0}
 
 
-# --- podsumowanie dla panelu i raportow -------------------------------------
+# --- podsumowanie dla panelu i raportów -------------------------------------
 
 def podsumowanie(db: Session, tenant_id: str) -> dict:
-    """Liczby, ktore trafiaja na pulpit i do raportu."""
+    """Liczby, które trafiają na pulpit i do raportu."""
     wiersze = db.execute(
         select(MonitorUslugi.stan, func.count(MonitorUslugi.id))
         .where(MonitorUslugi.tenant_id == tenant_id, MonitorUslugi.aktywny.is_(True))
@@ -621,15 +621,15 @@ def podsumowanie(db: Session, tenant_id: str) -> dict:
         select(func.count(MonitorUslugi.id)).where(
             MonitorUslugi.tenant_id == tenant_id, MonitorUslugi.aktywny.is_(False))
     ).scalar_one()
-    # Cele, o ktorych agent przestal raportowac. Osobno od stanow, bo to nie
-    # jest awaria uslugi - to utrata monitorowania, i naprawia sie ja gdzie
-    # indziej: przy agencie, a nie przy usludze.
+    # Cele, o których agent przestał raportować. Osobno od stanów, bo to nie
+    # jest awaria usługi - to utrata monitorowania, i naprawia się ją gdzie
+    # indziej: przy agencie, a nie przy usłudze.
     teraz = utcnow()
     aktywne = cele_firmy(db, tenant_id, tylko_aktywne=True)
     licznik["milczace"] = sum(1 for monitor in aktywne if milczy(monitor, teraz))
-    # Cel bez czynnego agenta nie jest sprawdzany w ogole. Osobno od
-    # milczacych, bo to inna usterka i naprawia sie ja inaczej: tam agent
-    # przestal gadac, tu nikomu nie zlecono sprawdzania.
+    # Cel bez czynnego agenta nie jest sprawdzany w ogóle. Osobno od
+    # milczących, bo to inna usterka i naprawia się ją inaczej: tam agent
+    # przestał gadać, tu nikomu nie zlecono sprawdzania.
     licznik["bez_wykonawcy"] = sum(1 for monitor in aktywne if bez_wykonawcy(monitor))
     return licznik
 
@@ -651,10 +651,10 @@ def limit_osiagniety(db: Session, tenant_id: str) -> bool:
 # --- polityka wydawana agentowi ---------------------------------------------
 
 def polityka_dla_agenta(db: Session, asset: Asset) -> dict:
-    """Cele przypisane tej maszynie, w postaci, ktora rozumie agent.
+    """Cele przypisane tej maszynie, w postaci, która rozumie agent.
 
-    Agent nie dostaje niczego poza tym, co ma sprawdzac - ani nazw celow
-    innych maszyn, ani niczego o pozostalych firmach. Zakres wynika z
+    Agent nie dostaje niczego poza tym, co ma sprawdzać - ani nazw celów
+    innych maszyn, ani niczego o pozostałych firmach. Zakres wynika z
     wykonawca_id, a nie z tego, o co agent poprosi.
     """
     teraz = utcnow()
@@ -671,9 +671,9 @@ def polityka_dla_agenta(db: Session, asset: Asset) -> dict:
         "cele": [
             {
                 "id": cel.id,
-                # Nazwa jedzie po to, zeby "cmdb-agent status" na maszynie
-                # pokazal, CO jest sprawdzane, a nie sam adres z portem. To
-                # nadal wylacznie cele tej maszyny - zakres wyznacza
+                # Nazwa jedzie po to, żeby "cmdb-agent status" na maszynie
+                # pokazał, CO jest sprawdzane, a nie sam adres z portem. To
+                # nadal wyłącznie cele tej maszyny - zakres wyznacza
                 # wykonawca_id, nie to, o co agent poprosi.
                 "nazwa": cel.nazwa,
                 "host": cel.host,
@@ -687,12 +687,12 @@ def polityka_dla_agenta(db: Session, asset: Asset) -> dict:
                 "interwal_certyfikatu": cel.interwal_certyfikatu,
                 "limit_sekund": cel.limit_sekund,
                 "liczba_prob": cel.liczba_prob,
-                # Odcisk, ktory serwer juz zna. Agent przysle caly certyfikat
-                # tylko wtedy, gdy zobaczy inny - to jest cala redukcja ruchu
+                # Odcisk, który serwer już zna. Agent przyśle cały certyfikat
+                # tylko wtedy, gdy zobaczy inny - to jest cała redukcja ruchu
                 # przy certyfikatach.
                 "znany_odcisk": cel.cert_odcisk or "",
-                # Sprawdzenie poza kolejnoscia, zlozone z panelu. Gasi sie
-                # samo, gdy przyjdzie wynik nowszy niz zadanie.
+                # Sprawdzenie poza kolejnością, złożone z panelu. Gasi się
+                # samo, gdy przyjdzie wynik nowszy niż żądanie.
                 "wymus": bool(
                     cel.wymuszone_o is not None
                     and (cel.ostatnie_sprawdzenie is None
@@ -705,13 +705,13 @@ def polityka_dla_agenta(db: Session, asset: Asset) -> dict:
     }
 
 
-# --- walidacja ustawien celu ------------------------------------------------
+# --- walidacja ustawień celu ------------------------------------------------
 
 def sprawdz_ustawienia(dane: dict) -> dict:
     """Sprawdza i normalizuje ustawienia celu. Rzuca ValueError z opisem.
 
-    Wspolne dla dodawania i edycji, bo formularz jest ten sam - a ustawienie,
-    ktorego nie da sie wpisac przy zakladaniu, nie moze wchodzic tylnymi
+    Wspólne dla dodawania i edycji, bo formularz jest ten sam - a ustawienie,
+    którego nie da się wpisać przy zakładaniu, nie może wchodzić tylnymi
     drzwiami przy poprawianiu.
     """
     nazwa = (dane.get("nazwa") or "").strip()
@@ -739,8 +739,8 @@ def sprawdz_ustawienia(dane: dict) -> dict:
     if protokol in PROTOKOLY_Z_HTTP:
         if not sciezka.startswith("/"):
             raise ValueError("ścieżka musi zaczynać się od /")
-        # Znak nowej linii w sciezce pozwolilby dopisac wlasne naglowki do
-        # zadania - to nie jest teoretyczne, tylko klasyczne wstrzykniecie.
+        # Znak nowej linii w ścieżce pozwoliłby dopisać własne nagłówki do
+        # żądania - to nie jest teoretyczne, tylko klasyczne wstrzyknięcie.
         if any(znak in sciezka for znak in "\r\n \t") or len(sciezka) > 500:
             raise ValueError("ścieżka nie może zawierać spacji ani znaków nowej linii")
 
@@ -801,8 +801,8 @@ def sprawdz_ustawienia(dane: dict) -> dict:
         surowe = (adresaci or "").replace(";", ",").replace("\n", ",")
         if not [a for a in surowe.split(",") if a.strip() and "@" in a]:
             raise ValueError("powiadomienia wymagają co najmniej jednego adresu e-mail")
-    # Adres sprawdzamy dopiero na koncu: komunikat o zabronionym adresie ma
-    # sens tylko wtedy, gdy reszta formularza jest juz poprawna.
+    # Adres sprawdzamy dopiero na końcu: komunikat o zabronionym adresie ma
+    # sens tylko wtedy, gdy reszta formularza jest już poprawna.
     if not _adres_wpisany_recznie_dozwolony(host):
         raise ValueError(
             "ten adres jest zabroniony: monitorowanie nie chodzi pod adresy pętli "
@@ -812,11 +812,11 @@ def sprawdz_ustawienia(dane: dict) -> dict:
 
 
 def _adres_wpisany_recznie_dozwolony(host: str) -> bool:
-    """Odrzuca adres zabroniony juz przy zapisie, gdy podano go liczbowo.
+    """Odrzuca adres zabroniony już przy zapisie, gdy podano go liczbowo.
 
-    Nazwy nie rozwiazujemy w formularzu: odpowiedz DNS zmienia sie w czasie,
-    a rozwiazuje ja i tak agent - z wlasnej sieci, w ktorej ta sama nazwa
-    moze wskazywac gdzie indziej niz z serwera.
+    Nazwy nie rozwiązujemy w formularzu: odpowiedź DNS zmienia się w czasie,
+    a rozwiązuje ją i tak agent - z własnej sieci, w której ta sama nazwa
+    może wskazywać gdzie indziej niż z serwera.
     """
     try:
         ipaddress.ip_address(host)

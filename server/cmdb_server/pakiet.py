@@ -1,9 +1,9 @@
-"""Budowanie paczki zrodel agenta wydawanej przez serwer.
+"""Budowanie paczki źródeł agenta wydawanej przez serwer.
 
     python -m cmdb_server.pakiet ../agent
 
-Uruchamiane przy wdrozeniu (i przez obraz Dockera), bo katalog server/ nie
-zawiera zrodel agenta - trzeba je wskazac jawnie.
+Uruchamiane przy wdrożeniu (i przez obraz Dockera), bo katalog server/ nie
+zawiera źródeł agenta - trzeba je wskazać jawnie.
 """
 from __future__ import annotations
 

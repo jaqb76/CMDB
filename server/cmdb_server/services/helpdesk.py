@@ -1,13 +1,13 @@
-"""Helpdesk: firmy, domeny, numeracja i zgloszenia.
+"""Helpdesk: firmy, domeny, numeracja i zgłoszenia.
 
-Jedna skrzynka pocztowa obsluguje wszystkich klientow, wiec o tym, czyje jest
-zgloszenie, decyduje domena nadawcy - a dopiero firma nadaje numer. Ta
-kolejnosc jest tu wymuszona konstrukcyjnie: numer powstaje wylacznie w
-``nadaj_numer`` i wylacznie dla wskazanej firmy.
+Jedna skrzynka pocztowa obsługuje wszystkich klientów, więc o tym, czyje jest
+zgłoszenie, decyduje domena nadawcy - a dopiero firma nadaje numer. Ta
+kolejność jest tu wymuszona konstrukcyjnie: numer powstaje wyłącznie w
+``nadaj_numer`` i wyłącznie dla wskazanej firmy.
 
-Modul celowo nie wie nic o poczcie ani o HTTP. Odbior IMAP i wysylka SMTP
-korzystaja z tych funkcji, ale nie odwrotnie - dzieki temu regule "domena ->
-firma -> numer" da sie sprawdzic testem bez serwera pocztowego.
+Moduł celowo nie wie nic o poczcie ani o HTTP. Odbiór IMAP i wysyłka SMTP
+korzystają z tych funkcji, ale nie odwrotnie - dzięki temu regule "domena ->
+firma -> numer" da się sprawdzić testem bez serwera pocztowego.
 """
 from __future__ import annotations
 
@@ -43,19 +43,19 @@ from ..models import (
 
 
 class BladHelpdesku(RuntimeError):
-    """Blad, ktorego tresc mozna pokazac uzytkownikowi."""
+    """Błąd, którego treść można pokazać użytkownikowi."""
 
 
-# Znacznik numeru w temacie: "Re: [BON-123] Nie dziala drukarka".
-# Skrot ma 2-8 znakow, bo z jednej litery nie da sie zrobic czytelnego numeru,
-# a osiem to juz nie skrot.
+# Znacznik numeru w temacie: "Re: [BON-123] Nie działa drukarka".
+# Skrót ma 2-8 znaków, bo z jednej litery nie da się zrobić czytelnego numeru,
+# a osiem to już nie skrót.
 WZORZEC_NUMERU = re.compile(r"\[([A-Za-z]{2,8})-(\d{1,9})\]")
 
 
 # --- domeny -----------------------------------------------------------------
 
 def normalizuj_domene(domena: str) -> str:
-    """Domena do postaci porownywalnej: male litery, bez spacji i kropki na koncu."""
+    """Domena do postaci porównywalnej: małe litery, bez spacji i kropki na końcu."""
     czysta = (domena or "").strip().lower().rstrip(".")
     if czysta.startswith("@"):
         czysta = czysta[1:]
@@ -78,32 +78,32 @@ def wlasciciel_domeny(db: Session, domena: str) -> HelpdeskDomena | None:
 
 
 def firma_dla_adresu(db: Session, email: str) -> Tenant | None:
-    """Firma wskazana przez domene nadawcy. None, gdy domeny nikt nie zglosil."""
+    """Firma wskazana przez domenę nadawcy. None, gdy domeny nikt nie zgłosił."""
     wpis = wlasciciel_domeny(db, domena_adresu(email))
     return None if wpis is None else db.get(Tenant, wpis.tenant_id)
 
 
 def obca_firma_adresu(db: Session, email: str, tenant_id: str) -> Tenant | None:
-    """Firma, do ktorej nalezy domena adresu, gdy to NIE jest wskazana firma.
+    """Firma, do której należy domena adresu, gdy to NIE jest wskazana firma.
 
-    Sluzy zgloszeniom zakladanym recznie: tam firme wybiera technik, a nie
-    domena, wiec da sie wpisac adres z cudzej domeny. Taka pomylka nie zostaje
-    w jednym zgloszeniu - odpowiedz z tego adresu wroci poczta i zalozy sprawe
-    tej drugiej firmie, wiec lepiej zatrzymac ja przy zakladaniu.
+    Służy zgłoszeniom zakładanym ręcznie: tam firmę wybiera technik, a nie
+    domena, więc da się wpisać adres z cudzej domeny. Taka pomyłka nie zostaje
+    w jednym zgłoszeniu - odpowiedź z tego adresu wróci poczta i założy sprawę
+    tej drugiej firmie, więc lepiej zatrzymać ją przy zakładaniu.
 
-    Adres z domeny, ktorej nikt nie zglosil (prywatna skrzynka pracownika),
-    nie jest pomylka - zwracamy None i zgloszenie powstaje.
+    Adres z domeny, której nikt nie zgłosił (prywatna skrzynka pracownika),
+    nie jest pomyłka - zwracamy None i zgłoszenie powstaje.
     """
     firma = firma_dla_adresu(db, email)
     return None if firma is None or firma.id == tenant_id else firma
 
 
 def dodaj_domene(db: Session, tenant_id: str, domena: str, dodal: str | None = None) -> HelpdeskDomena:
-    """Przypisuje domene do firmy.
+    """Przypisuje domenę do firmy.
 
-    Ta sama domena nie moze nalezec do dwoch firm - inaczej nie dalo by sie
-    powiedziec, czyje jest zgloszenie. Blad nazywa firme, ktora domene juz ma:
-    "zajeta" bez wskazania kto ja zajal zmusza do szukania po tabelach.
+    Ta sama domena nie może należeć do dwóch firm - inaczej nie dałoby się
+    powiedzieć, czyje jest zgłoszenie. Błąd podaje firmę, do której domena już należy:
+    samo „zajęta” bez wskazania kto ją zajął zmusza do szukania po tabelach.
     """
     czysta = normalizuj_domene(domena)
     if not czysta or "." not in czysta:
@@ -134,13 +134,13 @@ def domeny_firmy(db: Session, tenant_id: str) -> list[HelpdeskDomena]:
 # --- firmy i numeracja ------------------------------------------------------
 
 def proponuj_skrot(nazwa: str) -> str:
-    """Skrot firmy z jej nazwy: LKS z "LKS", BON z "Bongo", GLO z "Gloria".
+    """Skrót firmy z jej nazwy: LKS z "LKS", BON z "Bongo", GLO z "Gloria".
 
-    Ogonki zdejmujemy, bo skrot idzie w temacie maila i w numerze zgloszenia -
-    a te przechodza przez systemy, ktore z "Ł" robia znak zapytania.
+    Ogonki zdejmujemy, bo skrót idzie w temacie maila i w numerze zgłoszenia -
+    a te przechodzą przez systemy, które z "Ł" robią znak zapytania.
     """
     bez_ogonkow = unicodedata.normalize("NFKD", nazwa or "")
-    # Polskie "ł" nie ma postaci rozlozonej, wiec NFKD go nie ruszy.
+    # Polskie "ł" nie ma postaci rozłożonej, więc NFKD go nie ruszy.
     bez_ogonkow = bez_ogonkow.replace("ł", "l").replace("Ł", "L")
     litery = [z for z in bez_ogonkow.upper() if z.isascii() and z.isalnum()]
     skrot = "".join(litery[:3])
@@ -150,11 +150,11 @@ def proponuj_skrot(nazwa: str) -> str:
 def zapewnij_firme(
     db: Session, tenant: Tenant, skrot: str | None = None
 ) -> HelpdeskFirma:
-    """Wlacza firme do helpdesku, nadajac jej skrot numeru.
+    """Włącza firmę do helpdesku, nadając jej skrót numeru.
 
-    Skrot jest unikalny w calym systemie. Gdy proponowany jest zajety,
-    doklejamy cyfre - dwie firmy o podobnych nazwach zdarzaja sie czesto,
-    a numer musi wskazywac jedna.
+    Skrót jest unikalny w całym systemie. Gdy proponowany jest zajęty,
+    doklejamy cyfrę - dwie firmy o podobnych nazwach zdarzają się często,
+    a numer musi wskazywać jedna.
     """
     wpis = db.get(HelpdeskFirma, tenant.id)
     if wpis is not None:
@@ -184,11 +184,11 @@ def numer_pelny(skrot: str, numer: int) -> str:
 
 
 def nadaj_numer(db: Session, tenant_id: str) -> tuple[int, str]:
-    """Kolejny numer firmy. Jedyne miejsce, w ktorym numer powstaje.
+    """Kolejny numer firmy. Jedyne miejsce, w którym numer powstaje.
 
-    Zwiekszenie i odczyt ida jednym UPDATE ... RETURNING, wiec dwa procesy
-    odbierajace poczte rownoczesnie nie nadadza tego samego numeru dwom
-    zgloszeniom - drugi czeka na blokade wiersza, nie na uprzejmosc pierwszego.
+    Zwiększenie i odczyt idą jednym UPDATE ... RETURNING, więc dwa procesy
+    odbierające pocztę równocześnie nie nadadzą tego samego numeru dwom
+    zgłoszeniom - drugi czeka na blokadę wiersza, nie na uprzejmość pierwszego.
     """
     wiersz = db.execute(
         update(HelpdeskFirma)
@@ -203,7 +203,7 @@ def nadaj_numer(db: Session, tenant_id: str) -> tuple[int, str]:
 
 
 def rozpoznaj_numer(temat: str | None) -> str | None:
-    """Numer zgloszenia z tematu maila, w postaci "BON-123"."""
+    """Numer zgłoszenia z tematu maila, w postaci "BON-123"."""
     if not temat:
         return None
     trafienie = WZORZEC_NUMERU.search(temat)
@@ -213,7 +213,7 @@ def rozpoznaj_numer(temat: str | None) -> str | None:
 
 
 def znajdz_po_numerze(db: Session, numer: str | None) -> Zgloszenie | None:
-    """Zgloszenie po obecnym numerze, a gdy go nie ma - po numerze sprzed przeniesienia."""
+    """Zgłoszenie po obecnym numerze, a gdy go nie ma - po numerze sprzed przeniesienia."""
     if not numer:
         return None
     numer = numer.strip().upper()
@@ -230,7 +230,7 @@ def znajdz_po_numerze(db: Session, numer: str | None) -> Zgloszenie | None:
 
 
 def numery_poprzednie(db: Session, zgloszenie_id: str) -> list[str]:
-    """Dawne numery zgloszenia, od najstarszego."""
+    """Dawne numery zgłoszenia, od najstarszego."""
     return list(db.execute(
         select(NumerPoprzedniZgloszenia.numer_pelny)
         .where(NumerPoprzedniZgloszenia.zgloszenie_id == zgloszenie_id)
@@ -238,26 +238,26 @@ def numery_poprzednie(db: Session, zgloszenie_id: str) -> list[str]:
     ).scalars())
 
 
-# --- dostep technikow -------------------------------------------------------
+# --- dostęp techników -------------------------------------------------------
 
 def prowadzi_helpdesk(user: PortalUser) -> bool:
-    """Czy konto zarzadza helpdeskiem: domenami, skrzynka i dostepami technikow.
+    """Czy konto zarządza helpdeskiem: domenami, skrzynka i dostępami techników.
 
-    Robi to superadmin i tylko on. Nadanie technikowi firmy jest jednoczesnie
-    otwarciem mu kartoteki tej firmy w CMDB, wiec nie moze tego zrobic nikt,
-    kto sam nie ma prawa przekraczac granicy firm - a administrator firmy
-    ("operator" w slowniku CMDB) go nie ma.
+    Robi to superadmin i tylko on. Nadanie technikowi firmy jest jednocześnie
+    otwarciem mu kartoteki tej firmy w CMDB, więc nie może tego zrobić nikt,
+    kto sam nie ma prawa przekraczać granicy firm - a administrator firmy
+    ("operator" w słowniku CMDB) go nie ma.
     """
     return bool(user.is_superadmin)
 
 
 def firmy_technika(db: Session, user: PortalUser) -> list[str]:
-    """Identyfikatory firm, ktore technik obsluguje.
+    """Identyfikatory firm, które technik obsługuje.
 
-    Superadmin dostaje wszystkie firmy, bo prowadzi caly helpdesk. Zwykle konto
-    portalu bez zadnego dostepu helpdeskowego dostaje pusta liste - a nie
-    swoja wlasna firme: dostep do panelu firmy nie jest tym samym co prawo do
-    czytania jej zgloszen.
+    Superadmin dostaje wszystkie firmy, bo prowadzi cały helpdesk. Zwykle konto
+    portalu bez żadnego dostępu helpdeskowego dostaje pustą listę - a nie
+    swoją własną firmę: dostęp do panelu firmy nie jest tym samym co prawo do
+    czytania jej zgłoszeń.
     """
     if prowadzi_helpdesk(user):
         return list(db.execute(select(Tenant.id).where(Tenant.is_active.is_(True))).scalars())
@@ -278,13 +278,13 @@ def ma_dostep(db: Session, user: PortalUser, tenant_id: str) -> bool:
 
 
 def nadaj_dostep(db: Session, user_id: str, tenant_id: str, nadal: str | None = None) -> HelpdeskDostep:
-    """Przydziela kontu firme helpdesku.
+    """Przydziela kontu firmę helpdesku.
 
-    Dwa rodzaje kont odmawiaja przyjecia firmy, bo nic by z niej nie mialy:
-    superadmin obsluguje juz wszystkie, a audytor globalny nie zapisuje nigdzie
-    (odbiera mu to tenant_context_for). Nadanie firmy audytorowi wygladaloby
-    jak nadanie uprawnien technika, a nie dawaloby ich wcale - lepiej odmowic
-    i powiedziec, co zrobic zamiast tego.
+    Dwa rodzaje kont odmawiają przyjęcia firmy, bo nic by z niej nie miały:
+    superadmin obsługuje już wszystkie, a audytor globalny nie zapisuje nigdzie
+    (odbiera mu to tenant_context_for). Nadanie firmy audytorowi wyglądałoby
+    jak nadanie uprawnień technika, a nie dawałoby ich wcale - lepiej odmówić
+    i powiedzieć, co zrobić zamiast tego.
     """
     konto = db.get(PortalUser, user_id)
     if konto is None:
@@ -300,9 +300,9 @@ def nadaj_dostep(db: Session, user_id: str, tenant_id: str, nadal: str | None = 
             "Zmień najpierw rodzaj konta na technika helpdesku."
         )
     if konto.tenant_id:
-        # Konto firmy pracuje w swojej jednej firmie. Dolozenie mu firm
-        # helpdeskowych dawaloby konto o dwoch roznych zrodlach uprawnien -
-        # i nie dalo by sie powiedziec, czym ono wlasciwie jest.
+        # Konto firmy pracuje w swojej jednej firmie. Dołożenie mu firm
+        # helpdeskowych dawałoby konto o dwóch różnych źródłach uprawnień -
+        # i nie dałoby się powiedzieć, czym ono właściwie jest.
         raise BladHelpdesku(
             f"{konto.email} jest kontem firmy. Zmień najpierw jego rodzaj na "
             "technika helpdesku — technik nie należy do żadnej firmy."
@@ -322,7 +322,7 @@ def nadaj_dostep(db: Session, user_id: str, tenant_id: str, nadal: str | None = 
 
 
 def odbierz_dostep(db: Session, user_id: str, tenant_id: str) -> bool:
-    """Odebranie firmy nie rusza historii - technik przestaje ja tylko widziec."""
+    """Odebranie firmy nie rusza historii - technik przestaje ją tylko widzieć."""
     wpis = db.execute(
         select(HelpdeskDostep).where(
             HelpdeskDostep.user_id == user_id, HelpdeskDostep.tenant_id == tenant_id
@@ -334,7 +334,7 @@ def odbierz_dostep(db: Session, user_id: str, tenant_id: str) -> bool:
     return True
 
 
-# --- zgloszenia -------------------------------------------------------------
+# --- zgłoszenia -------------------------------------------------------------
 
 def utworz_zgloszenie(
     db: Session,
@@ -351,7 +351,7 @@ def utworz_zgloszenie(
     zrodlo: str = "e-mail",
     autor: str = "system",
 ) -> Zgloszenie:
-    """Zaklada zgloszenie razem z pierwszym wpisem w watku."""
+    """Zakłada zgłoszenie razem z pierwszym wpisem w wątku."""
     numer, pelny = nadaj_numer(db, tenant_id)
     teraz = utcnow()
     zgloszenie = Zgloszenie(
@@ -380,8 +380,8 @@ def utworz_zgloszenie(
         dw=dw or None,
         utworzono=teraz,
     ))
-    # Sesja nie ma autoflush, wiec bez tego pierwszy wpis nie istnieje jeszcze
-    # dla zapytan - a to do niego dopina sie zalaczniki z tej samej wiadomosci.
+    # Sesja nie ma autoflush, więc bez tego pierwszy wpis nie istnieje jeszcze
+    # dla zapytań - a to do niego dopina się załączniki z tej samej wiadomości.
     db.flush()
     zdarzenie(db, zgloszenie, f"zgłoszenie utworzone ({zrodlo}) jako {pelny}", autor=autor)
     podepnij_sprzet_zglaszajacego(db, zgloszenie)
@@ -394,8 +394,8 @@ def zdarzenie(
 ) -> WpisZgloszenia:
     """Wpis systemowy: przypisanie, zmiana statusu, dopisany czas.
 
-    Zdarzenia leza w tym samym watku co wiadomosci, bo historia zgloszenia ma
-    byc jedna lista czytana od gory do dolu.
+    Zdarzenia leżą w tym samym wątku co wiadomości, bo historia zgłoszenia ma
+    być jedna lista czytana od góry do dołu.
     """
     wpis = WpisZgloszenia(
         zgloszenie_id=zgloszenie.id,
@@ -422,7 +422,7 @@ def dopisz_wiadomosc(
     in_reply_to: str | None = None,
     dw: list[str] | None = None,
 ) -> WpisZgloszenia:
-    """Dokleja wpis do watku i odswieza date ostatniej aktywnosci."""
+    """Dokleja wpis do wątku i odświeża date ostatniej aktywności."""
     if rodzaj not in (WPIS_OD_KLIENTA, WPIS_DO_KLIENTA, WPIS_WEWNETRZNY):
         raise BladHelpdesku(f"nieznany rodzaj wpisu: {rodzaj}")
 
@@ -447,7 +447,7 @@ def dopisz_wiadomosc(
 def przypisz(
     db: Session, zgloszenie: Zgloszenie, technik: PortalUser | None, autor: str
 ) -> None:
-    """Zmiana odpowiedzialnego. Zawsze zostawia slad, bo to jest historia sprawy."""
+    """Zmiana odpowiedzialnego. Zawsze zostawia ślad, bo to jest historia sprawy."""
     if technik is not None and not ma_dostep(db, technik, zgloszenie.tenant_id):
         raise BladHelpdesku(
             f"{technik.email} nie ma dostępu do firmy tego zgłoszenia"
@@ -487,7 +487,7 @@ def opis_osoby(user: PortalUser) -> str:
 
 
 def pierwszy_wpis(db: Session, zgloszenie_id: str) -> WpisZgloszenia | None:
-    """Pierwsza wiadomosc klienta - ta, ktora zalozyla zgloszenie."""
+    """Pierwsza wiadomość klienta - ta, która założyła zgłoszenie."""
     return db.execute(
         select(WpisZgloszenia)
         .where(
@@ -500,10 +500,10 @@ def pierwszy_wpis(db: Session, zgloszenie_id: str) -> WpisZgloszenia | None:
 
 
 def ostatnia_od_klienta(db: Session, zgloszenie_id: str) -> WpisZgloszenia | None:
-    """Ostatnia wiadomosc klienta w watku.
+    """Ostatnia wiadomość klienta w wątku.
 
-    Z niej biora sie naglowki odpowiedzi i lista DW: rozmowa ma wrocic do tych
-    samych osob, ktore w niej sa, a nie do zestawu sprzed tygodnia.
+    Z niej biorą się nagłówki odpowiedzi i lista DW: rozmowa ma wrócić do tych
+    samych osób, które w niej są, a nie do zestawu sprzed tygodnia.
     """
     return db.execute(
         select(WpisZgloszenia)
@@ -516,30 +516,30 @@ def ostatnia_od_klienta(db: Session, zgloszenie_id: str) -> WpisZgloszenia | Non
     ).scalar_one_or_none()
 
 
-# --- czyja jest pilka -------------------------------------------------------
+# --- czyja jest piłka -------------------------------------------------------
 
 def czekaja_na_odpowiedz(db: Session, firmy: list[str]) -> set[str]:
-    """Zgloszenia, w ktorych ruch nalezy do nas. Zwraca same identyfikatory.
+    """Zgłoszenia, w których ruch należy do nas. Zwraca same identyfikatory.
 
-    Zgloszenie czeka, dopoki OSTATNIA wiadomosc w watku przyszla od klienta.
-    Nie liczy sie tu ani obejrzenie sprawy, ani zmiana statusu, ani komentarz
-    wewnetrzny - licznik kasuje wylacznie odpowiedz, ktora faktycznie poszla
-    do klienta. Dzieki temu nie trzeba nigdzie trzymac stanu "przeczytane":
-    odpowiedz na pytanie "czyja jest pilka" jest juz w watku.
+    Zgłoszenie czeka, dopóki OSTATNIA wiadomość w wątku przyszła od klienta.
+    Nie liczy się tu ani obejrzenie sprawy, ani zmiana statusu, ani komentarz
+    wewnętrzny - licznik kasuje wyłącznie odpowiedź, która faktycznie poszła
+    do klienta. Dzięki temu nie trzeba nigdzie trzymać stanu "przeczytane":
+    odpowiedź na pytanie "czyja jest piłka" jest już w wątku.
 
-    Trzy rzeczy, ktore odpowiedzia NIE sa:
+    Trzy rzeczy, które odpowiedzią NIE są:
 
-    * potwierdzenie przyjecia i wiadomosc o zamknieciu - pisze je automat
-      (``autor_id`` pusty). Gdyby liczyly sie jak odpowiedz, kazde nowe
-      zgloszenie kasowaloby sie samo w chwili powstania;
-    * odpowiedz, ktora nie wyszla - klient nic nie dostal, wiec pilka dalej
-      jest po naszej stronie. To ta sama zasada, ktora nie ustawia wtedy
+    * potwierdzenie przyjęcia i wiadomość o zamknięciu - pisze je automat
+      (``autor_id`` pusty). Gdyby liczyły się jak odpowiedź, każde nowe
+      zgłoszenie kasowałoby się samo w chwili powstania;
+    * odpowiedź, która nie wyszła - klient nic nie dostał, więc piłka dalej
+      jest po naszej stronie. To ta sama zasada, która nie ustawia wtedy
       statusu "Oczekuje";
-    * komentarz wewnetrzny - z definicji nie opuszcza zgloszenia.
+    * komentarz wewnętrzny - z definicji nie opuszcza zgłoszenia.
 
-    Zamkniete zgloszenia nie czekaja nigdy, nawet gdy ostatni glos nalezal do
-    klienta: zamkniecie jest odpowiedzia samo w sobie, a wiadomosc o nim bywa
-    wylaczona w ustawieniach skrzynki.
+    Zamknięte zgłoszenia nie czekają nigdy, nawet gdy ostatni głos należał do
+    klienta: zamknięcie jest odpowiedzią samo w sobie, a wiadomość o nim bywa
+    wyłączona w ustawieniach skrzynki.
     """
     if not firmy:
         return set()
@@ -579,16 +579,16 @@ def dodaj_czas(
     db: Session, zgloszenie: Zgloszenie, technik: PortalUser, minuty: int,
     opis: str | None = None,
 ) -> CzasPracy:
-    """Dopisuje czas jednego technika; wartosc ujemna prostuje pomylke.
+    """Dopisuje czas jednego technika; wartość ujemna prostuje pomyłkę.
 
-    Zgloszenie ma jednego wlasciciela, ale pracowac przy nim moze kilka osob -
-    kazda dopisuje swoje minuty i kazda widnieje w raporcie osobno. Wpisu nie
-    da sie pozniej zmienic ani skasowac, bo te minuty ida na fakture.
+    Zgłoszenie ma jednego właściciela, ale pracować przy nim może kilka osób -
+    każda dopisuje swoje minuty i każda widnieje w raporcie osobno. Wpisu nie
+    da się później zmienić ani skasować, bo te minuty idą na fakturę.
 
-    Skoro wpisu nie da sie poprawic, jedyna droga do naprawienia pomylki jest
-    wpis ujemny ("-15"). Rejestr zostaje rejestrem: widac i blad, i korekte,
-    zamiast cichej podmiany liczby. Dlatego korekta MUSI miec opis - na
-    fakturze ma byc widac, skad sie wziela - i nie moze zejsc ponizej zera,
+    Skoro wpisu nie da się poprawić, jedyna droga do naprawienia pomyłki jest
+    wpis ujemny ("-15"). Rejestr zostaje rejestrem: widać i błąd, i korektę,
+    zamiast cichej podmiany liczby. Dlatego korekta MUSI mieć opis - na
+    fakturze ma być widać, skąd się wzięła - i nie może zejść poniżej zera,
     bo ujemny czas pracy nic nie znaczy.
     """
     if minuty == 0:
@@ -630,7 +630,7 @@ class UdzialTechnika:
 
 
 def czas_zgloszenia(db: Session, zgloszenie_id: str) -> tuple[int, list[UdzialTechnika]]:
-    """Suma minut i rozbicie na techników - w kolejnosci od najwiekszego wkladu."""
+    """Suma minut i rozbicie na techników - w kolejności od największego wkładu."""
     wiersze = db.execute(
         select(
             CzasPracy.technik_id,
@@ -649,9 +649,9 @@ def czas_zgloszenia(db: Session, zgloszenie_id: str) -> tuple[int, list[UdzialTe
 def formatuj_czas(minuty: int | None) -> str:
     """Minuty jako "1 h 35 min". Zero to kreska, a nie "0 min".
 
-    Znak wyciagamy przed dzielenie, bo divmod(-15, 60) daje (-1, 45) - czyli
-    "-1 h 45 min" zamiast "-15 min". Korekty sa ujemne, wiec ta droga jest
-    przechodzona naprawde, a nie tylko teoretycznie.
+    Znak wyciągamy przed dzielenie, bo divmod(-15, 60) daje (-1, 45) - czyli
+    "-1 h 45 min" zamiast "-15 min". Korekty są ujemne, więc ta droga jest
+    przechodzona naprawdę, a nie tylko teoretycznie.
     """
     if not minuty:
         return "-"
@@ -666,10 +666,10 @@ def czas_okresu(
     db: Session, *, tenant_id: str | None = None, technik_id: str | None = None,
     od: datetime | None = None, do: datetime | None = None,
 ):
-    """Zapytanie o czas pracy zawezone do firmy, technika i okresu.
+    """Zapytanie o czas pracy zawężone do firmy, technika i okresu.
 
-    Wspolna podstawa obu raportow - firma -> technik i technik -> firma to ta
-    sama tabela ogladana z dwoch stron, wiec filtr powstaje w jednym miejscu.
+    Wspólna podstawa obu raportów - firma -> technik i technik -> firma to ta
+    sama tabela oglądana z dwóch stron, więc filtr powstaje w jednym miejscu.
     """
     stmt = select(CzasPracy)
     if tenant_id is not None:
@@ -683,14 +683,14 @@ def czas_okresu(
     return stmt
 
 
-# --- sprzet, ktorego dotyczy zgloszenie -------------------------------------
+# --- sprzęt, którego dotyczy zgłoszenie -------------------------------------
 
 def osoba_o_adresie(db: Session, tenant_id: str, email: str) -> WpisSlownika | None:
     """Osoba z kartoteki firmy o tym adresie e-mail.
 
-    Adres jest w slowniku osob polem wymaganym, wiec nadawca maila da sie
-    zwykle rozpoznac dokladnie - bez zgadywania po imieniu i nazwisku, ktore
-    przy dwoch Kowalskich konczy sie podpieciem cudzego laptopa.
+    Adres jest w słowniku osób polem wymaganym, więc nadawca maila da się
+    zwykle rozpoznać dokładnie - bez zgadywania po imieniu i nazwisku, które
+    przy dwóch Kowalskich kończy się podpięciem cudzego laptopa.
     """
     czysty = (email or "").strip().lower()
     if not czysty:
@@ -705,10 +705,10 @@ def osoba_o_adresie(db: Session, tenant_id: str, email: str) -> WpisSlownika | N
 
 
 def sprzet_zglaszajacego(db: Session, tenant_id: str, email: str) -> list[Asset]:
-    """Sprzet przypisany zglaszajacemu jako uzytkownikowi.
+    """Sprzęt przypisany zgłaszającemu jako użytkownikowi.
 
-    Opiekun to nie to samo co uzytkownik: opiekunem laptopa prezesa jest ktos
-    z IT, a zglasza awarie prezes. Szukamy wiec po tym, kto przy sprzecie
+    Opiekun to nie to samo co użytkownik: opiekunem laptopa prezesa jest ktoś
+    z IT, a zgłasza awarie prezes. Szukamy więc po tym, kto przy sprzęcie
     siedzi.
     """
     osoba = osoba_o_adresie(db, tenant_id, email)
@@ -725,7 +725,7 @@ def podepnij_sprzet(
     db: Session, zgloszenie: Zgloszenie, asset: Asset, *,
     zrodlo: str = "reczne", dodal: str | None = None,
 ) -> ZgloszenieSprzet:
-    """Wiaze zgloszenie ze sprzetem. Sprzet musi nalezec do firmy zgloszenia."""
+    """Wiąże zgłoszenie ze sprzętem. Sprzęt musi należeć do firmy zgłoszenia."""
     if asset.tenant_id != zgloszenie.tenant_id:
         raise BladHelpdesku("sprzęt należy do innej firmy niż zgłoszenie")
 
@@ -767,13 +767,13 @@ def odepnij_sprzet(db: Session, zgloszenie: Zgloszenie, asset_id: str, autor: st
 
 
 def podepnij_sprzet_zglaszajacego(db: Session, zgloszenie: Zgloszenie) -> Asset | None:
-    """Podpina sprzet nadawcy, gdy da sie go wskazac jednoznacznie.
+    """Podpina sprzęt nadawcy, gdy da się go wskazać jednoznacznie.
 
-    Jeden sprzet uzytkownika - podpinamy sam, bo tego dotyczy zgloszenie
-    w zdecydowanej wiekszosci przypadkow. Kilka - zostawiamy technikowi:
-    dopisanie monitora i telefonu do zgloszenia o VPN zasmiecilo by ich karty
-    napraw, a to wlasnie te karty maja pozniej odpowiadac, ile razy dany
-    sprzet sie psul.
+    Jeden sprzęt użytkownika - podpinamy sam, bo tego dotyczy zgłoszenie
+    w zdecydowanej większości przypadków. Kilka - zostawiamy technikowi:
+    dopisanie monitora i telefonu do zgłoszenia o VPN zaśmieciłoby ich karty
+    napraw, a to właśnie te karty mają później odpowiadać, ile razy dany
+    sprzęt się psuł.
     """
     kandydaci = sprzet_zglaszajacego(db, zgloszenie.tenant_id, zgloszenie.zglaszajacy_email)
     if len(kandydaci) != 1:
@@ -795,10 +795,10 @@ def sprzet_zgloszenia(db: Session, zgloszenie_id: str) -> list[tuple[Asset, Zglo
 
 
 def zgloszenia_sprzetu(db: Session, asset_id: str, limit: int | None = None) -> list[Zgloszenie]:
-    """Karta napraw sprzetu: jego zgloszenia od najnowszego.
+    """Karta napraw sprzętu: jego zgłoszenia od najnowszego.
 
-    Odpowiada na pytanie, ktorego dzis w CMDB nie da sie zadac - ile razy ta
-    drukarka juz sie psula i czy nie taniej ja wymienic niz naprawiac.
+    Odpowiada na pytanie, którego dziś w CMDB nie da się zadać - ile razy ta
+    drukarka już się psuła i czy nie taniej ją wymienić niż naprawiać.
     """
     stmt = (
         select(Zgloszenie)
@@ -812,7 +812,7 @@ def zgloszenia_sprzetu(db: Session, asset_id: str, limit: int | None = None) -> 
 
 
 def czas_sprzetu(db: Session, asset_id: str) -> int:
-    """Ile minut lacznie poszlo na zgloszenia tego sprzetu."""
+    """Ile minut łącznie poszło na zgłoszenia tego sprzętu."""
     return int(db.execute(
         select(func.coalesce(func.sum(CzasPracy.minuty), 0))
         .join(ZgloszenieSprzet, ZgloszenieSprzet.zgloszenie_id == CzasPracy.zgloszenie_id)

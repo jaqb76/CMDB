@@ -1,20 +1,20 @@
-/* Edytor artykulu bazy wiedzy.
+/* Edytor artykułu bazy wiedzy.
  *
- * Formularz dziala bez skryptu (pole Markdown, dwa puste wiersze warunkow).
+ * Formularz działa bez skryptu (pole Markdown, dwa puste wiersze warunków).
  * Skrypt dokłada:
  *
- * - edytor wizualny (domyslny): tresc wyglada jak na stronie artykulu, pasek
+ * - edytor wizualny (domyślny): treść wygląda jak na stronie artykułu, pasek
  *   jak w edytorze tekstu, wklejanie z Worda/Confluence/Excela przez
- *   KbWklej (wiedza_wklej.js). Przy zapisie tresc edytora zamienia sie na
- *   Markdown w polu "tresc" - serwer dostaje to samo co dotad,
- * - tryb Markdown dla znajacych skladnie, z podgladem renderowanym przez serwer,
- * - obrazy ze schowka i z pliku: jada z formularzem w polu "obrazy", w tresci
- *   zostaje ![opis](kb-obraz:N); serwer zapisuje je jako zalaczniki,
- * - dopisywanie warunkow i licznik pasujacych maszyn na zywo.
+ *   KbWklej (wiedza_wklej.js). Przy zapisie treść edytora zamienia się na
+ *   Markdown w polu "tresc" - serwer dostaje to samo co dotąd,
+ * - tryb Markdown dla znających składnie, z podglądem renderowanym przez serwer,
+ * - obrazy ze schowka i z pliku: jadą z formularzem w polu "obrazy", w treści
+ *   zostaje ![opis](kb-obraz:N); serwer zapisuje je jako załączniki,
+ * - dopisywanie warunków i licznik pasujących maszyn na żywo.
  *
  * Wynik z serwera (liczba, nazwy maszyn) wstawiamy przez textContent - nigdy
- * jako HTML. Wyjatkiem jest HTML tresci: wyrenderowany przez serwer
- * z wylaczonym surowym HTML, ten sam, ktory pokazuje strona artykulu.
+ * jako HTML. Wyjątkiem jest HTML treści: wyrenderowany przez serwer
+ * z wyłączonym surowym HTML, ten sam, który pokazuje strona artykułu.
  */
 (function () {
   "use strict";
@@ -57,7 +57,7 @@
       });
   }
 
-  // --- tryb Markdown: wstawianie skladni do pola -----------------------------------
+  // --- tryb Markdown: wstawianie składni do pola -----------------------------------
 
   function wstaw(przed, po) {
     var start = tresc.selectionStart, koniec = tresc.selectionEnd;
@@ -79,7 +79,7 @@
 
   var edytor = null;           // div contenteditable
   var trybMd = false;
-  var zmieniony = false;       // czy edytor wizualny zmienil tresc od wczytania
+  var zmieniony = false;       // czy edytor wizualny zmienił treść od wczytania
   var obrazy = [];             // wklejone obrazy: {plik: File, dane: "data:..."}
 
   if (narzedzia && window.KbWklej && "contentEditable" in document.body) {
@@ -93,12 +93,12 @@
     tresc.parentNode.insertBefore(edytor, tresc.nextSibling);
     var szablon = formularz.querySelector("[data-kb-tresc-html]");
     ustawHtml(szablon ? szablon.innerHTML : "");
-    try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch (e) { /* stare przegladarki */ }
+    try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch (e) { /* stare przeglądarki */ }
   }
 
   function ustawHtml(html) {
     edytor.innerHTML = html;
-    // obrazy jeszcze nie zapisane (powrot z trybu Markdown): znacznik -> podglad
+    // obrazy jeszcze nie zapisane (powrót z trybu Markdown): znacznik -> podgląd
     edytor.querySelectorAll("img").forEach(function (img) {
       var m = /^kb-obraz:(\d+)$/.exec(img.getAttribute("src") || "");
       if (m && obrazy[+m[1]]) {
@@ -109,7 +109,7 @@
     wypelnijPuste();
   }
 
-  // Pusty akapit, element listy czy komorka bez <br> nie da sie kliknac.
+  // Pusty akapit, element listy czy komórka bez <br> nie da się kliknąć.
   function wypelnijPuste() {
     edytor.querySelectorAll("p, li, td, th, h2, h3, h4").forEach(function (el) {
       if (!el.firstChild) { el.appendChild(document.createElement("br")); }
@@ -117,7 +117,7 @@
     if (!edytor.firstElementChild) { edytor.innerHTML = "<p><br></p>"; }
   }
 
-  // execCommand w Chrome potrafi dopisac style i <span>/<font> - edytor trzymamy czysty
+  // execCommand w Chrome potrafi dopisać style i <span>/<font> - edytor trzymamy czysty
   function sprzatnij() {
     edytor.querySelectorAll("[style]").forEach(function (el) { el.removeAttribute("style"); });
     edytor.querySelectorAll("span, font").forEach(function (s) {
@@ -129,8 +129,8 @@
     zmieniony = true;
   }
 
-  // Po "zaznacz wszystko + usun" Chrome zostawia pusta liste albo naglowek -
-  // pisanie od nowa zaczynaloby sie w punkcie listy. Pusty edytor to akapit.
+  // Po "zaznacz wszystko + usuń" Chrome zostawia pustą listę albo nagłówek -
+  // pisanie od nowa zaczynałoby się w punkcie listy. Pusty edytor to akapit.
   function pustyNaAkapit() {
     if (edytor.textContent.trim() || edytor.querySelector("img, table, hr")) { return; }
     if (edytor.children.length === 1 && edytor.firstElementChild.nodeName === "P") { return; }
@@ -145,7 +145,7 @@
 
   function ustawTryb(naMd, zapamietaj) {
     if (!edytor || naMd === trybMd) { return Promise.resolve(); }
-    if (zapamietaj) { try { localStorage.setItem(KLUCZ_TRYBU, naMd ? "md" : "wiz"); } catch (e) { /* bez pamieci */ } }
+    if (zapamietaj) { try { localStorage.setItem(KLUCZ_TRYBU, naMd ? "md" : "wiz"); } catch (e) { /* bez pamięci */ } }
     var gotowe;
     if (naMd) {
       if (zmieniony) { tresc.value = KbWklej.doMarkdown(edytor); zmieniony = false; }
@@ -162,8 +162,8 @@
       edytor.hidden = naMd;
       tresc.hidden = !naMd;
       podglad.hidden = true;
-      // Pole jest wymagane, ale w trybie wizualnym niewidoczne - przegladarka
-      // nie pokazalaby komunikatu. Pusta tresc sprawdzamy sami przy zapisie.
+      // Pole jest wymagane, ale w trybie wizualnym niewidoczne - przeglądarka
+      // nie pokazałaby komunikatu. Pusta treść sprawdzamy sami przy zapisie.
       tresc.required = naMd;
       narzedzia.querySelectorAll("[data-kb-tryb]").forEach(function (b) {
         b.setAttribute("aria-pressed", String((b.dataset.kbTryb === "md") === naMd));
@@ -226,7 +226,7 @@
       dwa(d.getHours()) + dwa(d.getMinutes()) + dwa(d.getSeconds()) + "-" + (obrazy.length + 1) + "." + rozszerzenie;
   }
 
-  // Plik -> pozycja na liscie obrazow; wynik: numer (Promise).
+  // Plik -> pozycja na liście obrazów; wynik: numer (Promise).
   function dodajObraz(plik) {
     return new Promise(function (ok, blad) {
       if (!TYPY_OBRAZOW.test(plik.type)) { blad(new Error("Obraz musi być plikiem PNG, JPEG, GIF albo WebP.")); return; }
@@ -273,7 +273,7 @@
     var nowe = edytor.querySelectorAll("img[data-kb-nowy]");
     nowe.forEach(function (img) {
       img.removeAttribute("data-kb-nowy");
-      // Bez fetch(): CSP panelu (connect-src 'self') nie wpuszcza adresow data:.
+      // Bez fetch(): CSP panelu (connect-src 'self') nie wpuszcza adresów data:.
       Promise.resolve().then(function () {
         var m = /^data:([^;,]+);base64,(.*)$/.exec(img.getAttribute("src") || "");
         var bajty = atob(m[2]), tablica = new Uint8Array(bajty.length);
@@ -313,7 +313,7 @@
 
   function wklejHtml(html, tekst) {
     var el = elementKursora();
-    // w bloku kodu i w komorce tabeli zawsze sam tekst
+    // w bloku kodu i w komórce tabeli zawsze sam tekst
     if (el && el.closest("pre, td, th")) {
       document.execCommand("insertText", false, (tekst || "").replace(/\r\n?/g, "\n"));
       return;
@@ -334,9 +334,9 @@
     if (html) { pokaz(opisRaportu(wynik.raport), wynik.raport.obrazy || wynik.raport.obrazyOdnosniki); }
   }
 
-  // Caly dokument wklejony w pusty punkt listy (np. "1." z szablonu nowego
-  // artykulu) wyladowalby wewnatrz listy. Pusty punkt znika, a tresc wchodzi
-  // za liste.
+  // Cały dokument wklejony w pusty punkt listy (np. "1." z szablonu nowego
+  // artykułu) wylądowałby wewnątrz listy. Pusty punkt znika, a treść wchodzi
+  // za listę.
   function wyjdzZListy(li) {
     var lista = li.parentNode;
     var p = document.createElement("p");
@@ -352,9 +352,9 @@
     sel.addRange(r);
   }
 
-  // Excel i przegladarka ("kopiuj obraz") daja obok HTML takze plik obrazu.
+  // Excel i przeglądarka ("kopiuj obraz") dają obok HTML także plik obrazu.
   // Obraz bierzemy tylko wtedy, gdy HTML nie niesie tekstu - inaczej
-  // zaznaczenie komorek wkleiloby sie jako zrzut zamiast tabeli.
+  // zaznaczenie komórek wkleiłoby się jako zrzut zamiast tabeli.
   function tylkoObraz(dt, html) {
     var pliki = Array.prototype.slice.call(dt.files || []).filter(function (p) { return /^image\//.test(p.type); });
     if (!pliki.length) { return null; }
@@ -416,7 +416,7 @@
       wszystkie = Array.prototype.slice.call(tabela.querySelectorAll("th, td"));
       zmiana();
     }
-    // Jak w arkuszu: zaznaczona zawartosc komorki, pisanie ja zastepuje.
+    // Jak w arkuszu: zaznaczona zawartość komórki, pisanie ją zastępuje.
     var r = document.createRange();
     r.selectNodeContents(wszystkie[i]);
     var sel = window.getSelection();
@@ -425,7 +425,7 @@
   }
 
   // Enter w bloku kodu to nowa linia kodu; Enter na pustej ostatniej linii
-  // wychodzi z bloku do zwyklego akapitu.
+  // wychodzi z bloku do zwykłego akapitu.
   function enterWKodzie(pre) {
     var sel = window.getSelection(), zakres = sel.getRangeAt(0);
     var przed = document.createRange(), po = document.createRange();
@@ -449,7 +449,7 @@
     zmiana();
   }
 
-  // --- pasek narzedzi ------------------------------------------------------------------------
+  // --- pasek narzędzi ------------------------------------------------------------------------
 
   function akcjaWizualna(nazwa) {
     var sel = wEdytorze();
@@ -478,8 +478,8 @@
     zmiana();
   }
 
-  // Kursor do srodka wstawionego bloku (tekst przykladowy zaznaczony) -
-  // inaczej zostawalby w akapicie pod blokiem.
+  // Kursor do środka wstawionego bloku (tekst przykładowy zaznaczony) -
+  // inaczej zostawałby w akapicie pod blokiem.
   function zaznaczWstawiony(selektor, calosc) {
     var el = edytor.querySelector(selektor);
     edytor.querySelectorAll("[data-kb-nowy-blok]").forEach(function (b) { b.removeAttribute("data-kb-nowy-blok"); });
@@ -510,7 +510,7 @@
   if (narzedzia) {
     narzedzia.hidden = false;
     narzedzia.querySelectorAll("button[data-wiz], button[data-md], button[data-md-linia]").forEach(function (b) {
-      // Klikniecie przycisku nie zabiera zaznaczenia z edytora.
+      // Kliknięcie przycisku nie zabiera zaznaczenia z edytora.
       b.addEventListener("mousedown", function (e) { if (edytor && !trybMd) { e.preventDefault(); } });
       b.addEventListener("click", function () {
         if (b.dataset.wiz === "obraz") { wyborObrazu.click(); return; }
@@ -583,9 +583,9 @@
 
   // --- zapis ------------------------------------------------------------------------------------
 
-  // Tresc do wyslania: z edytora (jesli go zmieniono) albo z pola Markdown.
-  // Obrazy dostaja kolejne numery w kolejnosci wystapienia; wysylamy tylko
-  // te, ktore zostaly w tresci.
+  // Treść do wysłania: z edytora (jeśli go zmieniono) albo z pola Markdown.
+  // Obrazy dostają kolejne numery w kolejności wystąpienia; wysyłamy tylko
+  // te, które zostały w treści.
   formularz.addEventListener("submit", function (e) {
     if (edytor && !trybMd && zmieniony) { tresc.value = KbWklej.doMarkdown(edytor); }
     if (!tresc.value.trim()) {
@@ -613,7 +613,7 @@
     }
   });
 
-  // --- podglad (tryb Markdown) ---------------------------------------------------------------------
+  // --- podgląd (tryb Markdown) ---------------------------------------------------------------------
 
   if (przyciskPodgladu && podglad) {
     przyciskPodgladu.addEventListener("click", function () {
@@ -644,7 +644,7 @@
     });
   }
 
-  // Tryb startowy: edytor wizualny, chyba ze ktos wybral wczesniej Markdown.
+  // Tryb startowy: edytor wizualny, chyba że ktoś wybrał wcześniej Markdown.
   if (edytor) {
     tresc.hidden = true;
     tresc.required = false;
@@ -653,7 +653,7 @@
     if (pomocWizualna) { pomocWizualna.hidden = false; }
     if (pomocMarkdown) { pomocMarkdown.hidden = true; }
     var zapisany = null;
-    try { zapisany = localStorage.getItem(KLUCZ_TRYBU); } catch (e) { /* bez pamieci */ }
+    try { zapisany = localStorage.getItem(KLUCZ_TRYBU); } catch (e) { /* bez pamięci */ }
     if (zapisany === "md") { ustawTryb(true, false); }
   }
 
@@ -700,7 +700,7 @@
   }
   if (systemy) { systemy.addEventListener("input", przelicz); }
 
-  // --- licznik pasujacych maszyn ------------------------------------------------------
+  // --- licznik pasujących maszyn ------------------------------------------------------
 
   var zegar = null, numerZapytania = 0;
 

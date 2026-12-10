@@ -1,7 +1,7 @@
 {#
   Dane z Nutanix Prism Central, VMware vCenter, OpenStacka albo Proxmox VE na karcie zasobu. Przy maszynie z agentem
-  to druga, niezalezna perspektywa: agent mowi, co jest w srodku, hypervisor
-  - na czym to stoi i ile dostalo.
+  to druga, niezależna perspektywa: agent mówi, co jest w środku, hypervisor
+  - na czym to stoi i ile dostało.
 #}
 {% if wirtualizacja.rodzaj == 'ceph' %}{% include "_ceph_karta.html" %}{% elif wirtualizacja.rodzaj == 'netapp' %}{% include "_netapp_karta.html" %}{% else %}
 {% set d = wirtualizacja.dane or {} %}

@@ -1,13 +1,13 @@
-// Wizualny edytor schematu slownika.
+// Wizualny edytor schematu słownika.
 //
-// Zrodlem prawdy pozostaje POLE TEKSTOWE z definicja JSON - to ono jest
-// wysylane przy zapisie. Edytor jest soczewka nad nim: czyta je przy starcie
-// i zapisuje po kazdej zmianie. Dzieki temu obie drogi (przyciski i recznie
-// wpisany JSON) prowadza do tego samego wyniku i nie moga sie rozjechac,
-// a serwer nie musi wiedziec, ktorej uzyto.
+// Źródłem prawdy pozostaje POLE TEKSTOWE z definicją JSON - to ono jest
+// wysyłane przy zapisie. Edytor jest soczewka nad nim: czyta je przy starcie
+// i zapisuje po każdej zmianie. Dzięki temu obie drogi (przyciski i ręcznie
+// wpisany JSON) prowadza do tego samego wyniku i nie mogą się rozjechać,
+// a serwer nie musi wiedzieć, której użyto.
 //
-// Bez procedur obslugi wpisanych w znaczniki (onclick): polityka
-// bezpieczenstwa dopuszcza wylacznie skrypty z tego serwera.
+// Bez procedur obsługi wpisanych w znaczniki (onclick): polityka
+// bezpieczeństwa dopuszcza wyłącznie skrypty z tego serwera.
 (function () {
   "use strict";
 
@@ -25,8 +25,8 @@
   try {
     schemat = JSON.parse(pole.value);
   } catch (e) {
-    // Recznie wpisany JSON jest niepoprawny - nie nadpisujemy go widokiem,
-    // bo to skasowaloby prace, ktora ktos wlasnie wykonuje.
+    // Ręcznie wpisany JSON jest niepoprawny - nie nadpisujemy go widokiem,
+    // bo to skasowałoby prace, która ktoś właśnie wykonuje.
     korzen.hidden = true;
     return;
   }
@@ -67,8 +67,8 @@
     sprawdz();
   }
 
-  // Sprawdzamy to, co serwer i tak odrzuci - zeby czlowiek dowiedzial sie
-  // teraz, a nie po przeladowaniu strony z komunikatem o bledzie.
+  // Sprawdzamy to, co serwer i tak odrzuci - żeby człowiek dowiedział się
+  // teraz, a nie po przeładowaniu strony z komunikatem o błędzie.
   function sprawdz() {
     var powody = [];
     var klucze = schemat.pola.map(function (p) { return p.klucz; });
@@ -235,8 +235,8 @@
     var usun = el("button", "btn btn-small btn-danger", "Usuń");
     usun.type = "button";
     if (ile) {
-      // Pole z wartosciami sie nie usuwa. Blokujemy przycisk zamiast pozwolic
-      // kliknac i odbic sie od serwera - tlumaczenie ma byc przy przycisku.
+      // Pole z wartościami się nie usuwa. Blokujemy przycisk zamiast pozwolić
+      // kliknąć i odbić się od serwera - tłumaczenie ma być przy przycisku.
       usun.disabled = true;
       usun.title = "Ma wartości w " + ile + " wpisach — najpierw je wyczyść";
     } else {
@@ -355,8 +355,8 @@
     lista.lastChild.querySelector("input").focus();
   });
 
-  // Przelaczanie widoku. JSON zostaje dostepny jako edycja zaawansowana -
-  // pole jest wysylane niezaleznie od tego, ktora zakladka jest widoczna.
+  // Przełączanie widoku. JSON zostaje dostępny jako edycja zaawansowana -
+  // pole jest wysyłane niezależnie od tego, która zakładka jest widoczna.
   korzen.querySelectorAll("[data-widok]").forEach(function (przycisk) {
     przycisk.addEventListener("click", function () {
       var wybrany = przycisk.dataset.widok;
@@ -367,11 +367,11 @@
         panel.hidden = panel.dataset.panelWidok !== wybrany;
       });
       if (wybrany === "formularz") {
-        // Ktos mogl poprawiac JSON recznie - wracamy z jego wersja, nie swoja.
+        // Ktoś mógł poprawiać JSON ręcznie - wracamy z jego wersja, nie swoja.
         try {
           var wczytany = JSON.parse(pole.value);
           if (Array.isArray(wczytany.pola)) { schemat = wczytany; rysuj(); }
-        } catch (e) { /* niepoprawny JSON zostawiamy uzytkownikowi */ }
+        } catch (e) { /* niepoprawny JSON zostawiamy użytkownikowi */ }
       }
     });
   });

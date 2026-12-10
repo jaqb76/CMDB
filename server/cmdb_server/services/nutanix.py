@@ -1,20 +1,20 @@
 """Wirtualizacja (Nutanix Prism Central, VMware vCenter, OpenStack, Proxmox VE): konfiguracja
-dla agenta i wlaczanie odczytu do ewidencji.
+dla agenta i włączanie odczytu do ewidencji.
 
-Wszyscy dostawcy przechodza te sama droge - roznia sie tylko tym, co agent pyta
+Wszyscy dostawcy przechodzą tę samą drogę - różnią się tylko tym, co agent pyta
 (agent/cmdb_agent/nutanix.py, vmware.py, openstack.py, proxmox.py). Agent sprowadza
-odpowiedz do tej samej plaskiej postaci, wiec reszta jest wspolna.
+odpowiedź do tej samej płaskiej postaci, więc reszta jest wspólna.
 
-Z platformy laczy sie agent. Serwer tylko
-wydaje mu konfiguracje, przyjmuje wynik i przeklada go na zasoby i relacje:
+Z platformy łączy się agent. Serwer tylko
+wydaje mu konfiguracje, przyjmuje wynik i przekłada go na zasoby i relacje:
 
     klaster  <- host_cluster -  host  <- vm_host -  maszyna wirtualna
 
-Maszyna wirtualna, w ktorej dziala agent CMDB, nie dostaje drugiego wpisu:
-jej UUID z BIOS-u (raport agenta) rowna sie identyfikatorowi VM w Prism
+Maszyna wirtualna, w której działa agent CMDB, nie dostaje drugiego wpisu:
+jej UUID z BIOS-u (raport agenta) równa się identyfikatorowi VM w Prism
 albo bios_uuid z vCenter (na KVM w OpenStacku: UUID instancji, w Proxmoxie:
-smbios1), wiec odczyt dopisuje sie do karty maszyny agenta. Pozostale VM, hosty
-i klastry dostaja wpisy o zrodle dostawcy ("nutanix", "vmware", "openstack", "proxmox").
+smbios1), więc odczyt dopisuje się do karty maszyny agenta. Pozostałe VM, hosty
+i klastry dostają wpisy o źródle dostawcy ("nutanix", "vmware", "openstack", "proxmox").
 """
 from __future__ import annotations
 
@@ -56,20 +56,20 @@ NUTANIX, VMWARE, OPENSTACK, CEPH, OME = ZRODLO_NUTANIX, ZRODLO_VMWARE, ZRODLO_OP
 NETAPP, PROXMOX = ZRODLO_NETAPP, ZRODLO_PROXMOX
 INTERWALY_MINUT = (15, 30, 60, 120, 240, 720, 1440)
 
-# Wszystko, czym dostawcy sie roznia. retired_by/created_by = klucz dostawcy:
-# odroznia wycofanie i relacje z odczytu od decyzji czlowieka.
-#   sciezka   - adres moze miec sciezke (Keystone bywa pod /identity),
+# Wszystko, czym dostawcy się różnią. retired_by/created_by = klucz dostawcy:
+# odróżnia wycofanie i relacje z odczytu od decyzji człowieka.
+#   ścieżka   - adres może mieć ścieżkę (Keystone bywa pod /identity),
 #   projekt   - formularz ma pola domeny i projektu (logowanie do OpenStacka)
-#               i reczne adresy uslug,
-#   http      - mozna zezwolic na polaczenie bez TLS (OpenStack, Ceph Dashboard),
-#   magazyn   - pamiec masowa (Ceph): wlasny zapis do ewidencji, poza drzewem
+#               i ręczne adresy usług,
+#   http      - można zezwolić na połączenie bez TLS (OpenStack, Ceph Dashboard),
+#   magazyn   - pamięć masowa (Ceph): własny zapis do ewidencji, poza drzewem
 #               klaster -> host -> VM,
-#   narzedzia - nazwa narzedzi goscia, ktore podaja system VM (brak = nie podaje),
-#   host_z_agentem - host to zwykly Linux, czesto z agentem CMDB: dopisuje sie
+#   narzędzia - nazwa narzędzi gościa, które podają system VM (brak = nie podaje),
+#   host_z_agentem - host to zwykły Linux, często z agentem CMDB: dopisuje się
 #               do jego karty po nazwie,
 #   typ_vm    - pole typ VM to rodzaj maszyny (QEMU/KVM, LXC), a nie flavor;
 #               idzie do modelu w ewidencji,
-#   vm_po_nazwie - VM bez UUID z BIOS-u (kontener LXC) laczy sie z agentem po nazwie,
+#   vm_po_nazwie - VM bez UUID z BIOS-u (kontener LXC) łączy się z agentem po nazwie,
 #   etykieta_projektu - jak platforma nazywa pole projekt (Proxmox: pula).
 DOSTAWCY = {
     NUTANIX: {"nazwa": "Nutanix Prism Central", "platforma": "Prism Central",
@@ -83,17 +83,17 @@ DOSTAWCY = {
              "konto": "z rolą <b>Read-only</b> nadaną na poziomie vCenter (z propagacją)",
              "identyfikator": "vCenter", "narzedzia": "VMware Tools", "sciezka": False, "projekt": False,
              "http": False},
-    # Port OpenStacka nie jest dopisywany: klasyczny Keystone slucha na 5000,
-    # ale za routerem OpenShift (RHOSO) albo load balancerem - na zwyklym 443.
-    # Adres bez portu = domyslny port schematu; inny trzeba wpisac jawnie.
+    # Port OpenStacka nie jest dopisywany: klasyczny Keystone słucha na 5000,
+    # ale za routerem OpenShift (RHOSO) albo load balancerem - na zwykłym 443.
+    # Adres bez portu = domyślny port schematu; inny trzeba wpisać jawnie.
     OPENSTACK: {"nazwa": "OpenStack", "platforma": "OpenStack",
                 "port": None, "producent": "OpenStack", "model_vm": "Nova", "system_klastra": "OpenStack",
                 "przyklad": "https://keystone.firma.pl:5000", "przyklad_konta": "ID application credential",
                 "konto": "z rolą <b>admin</b> (lista hypervisorów i maszyn wszystkich projektów); "
                          "zalecane <b>application credential</b> zamiast hasła użytkownika",
                 "identyfikator": "OpenStack", "narzedzia": None, "sciezka": True, "projekt": True, "http": True,
-                # Compute to zwykly Linux - czesto z agentem CMDB, wiec host
-                # dopisuje sie do jego karty (po nazwie), zamiast zakladac druga.
+                # Compute to zwykły Linux - często z agentem CMDB, więc host
+                # dopisuje się do jego karty (po nazwie), zamiast zakładać druga.
                 "host_z_agentem": True},
     PROXMOX: {"nazwa": "Proxmox VE", "platforma": "Proxmox VE",
               "port": 8006, "producent": "Proxmox", "model_vm": "Proxmox VE", "system_klastra": "Proxmox VE",
@@ -103,7 +103,7 @@ DOSTAWCY = {
               "identyfikator": "Proxmox VE (VMID)", "narzedzia": "QEMU Guest Agent",
               "sciezka": False, "projekt": False, "http": False,
               "etykieta_konta": "Użytkownik albo ID tokenu API", "etykieta_hasla": "Hasło albo sekret tokenu",
-              # Wezel to Debian - czesto z agentem CMDB, jak compute OpenStacka.
+              # Węzeł to Debian - często z agentem CMDB, jak compute OpenStacka.
               "host_z_agentem": True, "typ_vm": True, "vm_po_nazwie": True, "etykieta_projektu": "Pula"},
     CEPH: {"nazwa": "Ceph", "platforma": "Ceph Dashboard",
            "port": 8443, "producent": "Ceph", "model_vm": "", "system_klastra": "Ceph",
@@ -120,7 +120,7 @@ DOSTAWCY = {
              "port": 443, "producent": "NetApp", "model_vm": "", "system_klastra": "ONTAP",
              "przyklad": "https://netapp.firma.pl", "przyklad_konta": "cmdb-ro",
              "konto": "z rolą <b>readonly</b> (aplikacja http)",
-             # Sciezka dopuszczona: adres z System Managera ("…/sysmgr/v4/") tez dziala - agent bierze sam host.
+             # Ścieżka dopuszczona: adres z System Managera ("…/sysmgr/v4/") też działa - agent bierze sam host.
              "identyfikator": "ONTAP (UUID klastra)", "narzedzia": None, "sciezka": True, "projekt": False,
              "http": False, "magazyn": True},
 }
@@ -131,7 +131,7 @@ _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 # --- konfiguracja -----------------------------------------------------------
 
 def polaczenia(db: Session, asset: Asset, dostawca: str) -> list[WirtualizacjaPolaczenie]:
-    """Polaczenia agenta z platformami danego rodzaju, w kolejnosci dodania."""
+    """Połączenia agenta z platformami danego rodzaju, w kolejności dodania."""
     return list(db.execute(select(WirtualizacjaPolaczenie).where(
         WirtualizacjaPolaczenie.tenant_id == asset.tenant_id,
         WirtualizacjaPolaczenie.asset_id == asset.id,
@@ -147,7 +147,7 @@ def polaczenie(db: Session, asset: Asset, dostawca: str, polaczenie_id: str):
 
 
 def wersja_zbiorcza(lista: list[WirtualizacjaPolaczenie]) -> str:
-    """Jedna wersja wszystkich polaczen - do "czeka na odebranie"."""
+    """Jedna wersja wszystkich połączeń - do "czeka na odebranie"."""
     if not lista:
         return "unassigned"
     if len(lista) == 1:
@@ -177,12 +177,12 @@ def odczyt_oczekuje(row: WirtualizacjaPolaczenie | None) -> bool:
 
 
 def polityka_polaczenia(row: WirtualizacjaPolaczenie, aktywna: bool) -> dict:
-    """Konfiguracja jednego polaczenia dla agenta - albo "wylaczone".
+    """Konfiguracja jednego połączenia dla agenta - albo "wylaczone".
 
-    Haslo jedzie wylacznie tu, wylacznie do maszyny, ktorej je przypisano,
-    i wylacznie wtedy, gdy odczyt jest wlaczony albo zlecono test. Test
-    dostaje konfiguracje nawet przy wylaczonym odczycie - inaczej nie da sie
-    sprawdzic ustawien przed wlaczeniem.
+    Hasło jedzie wyłącznie tu, wyłącznie do maszyny, której je przypisano,
+    i wyłącznie wtedy, gdy odczyt jest włączony albo zlecono test. Test
+    dostaje konfiguracje nawet przy wyłączonym odczycie - inaczej nie da się
+    sprawdzić ustawień przed włączeniem.
     """
     test = aktywna and test_oczekuje(row)
     if not aktywna or not (row.wlaczona or test):
@@ -207,11 +207,11 @@ def polityka_polaczenia(row: WirtualizacjaPolaczenie, aktywna: bool) -> dict:
 
 
 def polityka_dla_agenta(db: Session, asset: Asset, dostawca: str = NUTANIX) -> dict:
-    """Wszystkie polaczenia agenta z platformami danego rodzaju.
+    """Wszystkie połączenia agenta z platformami danego rodzaju.
 
-    "polaczenia" czyta agent od wersji z wieloma polaczeniami. "policy"
-    i "revision" to pierwsze aktywne polaczenie w dawnym ksztalcie - dla
-    agenta, ktory jeszcze sie nie zaktualizowal.
+    "polaczenia" czyta agent od wersji z wieloma połączeniami. "policy"
+    i "revision" to pierwsze aktywne połączenie w dawnym kształcie - dla
+    agenta, który jeszcze się nie zaktualizował.
     """
     lista = polaczenia(db, asset, dostawca)
     aktywna = bool(asset.is_active and not asset.enrollment_blocked)
@@ -228,12 +228,12 @@ def polityka_dla_agenta(db: Session, asset: Asset, dostawca: str = NUTANIX) -> d
 
 
 def normalizuj_adres(adres: str, port: int | None = 9440, sciezka: bool = False, http: bool = False) -> str:
-    """https://host[:port] bez sciezki. Rzuca ValueError z opisem.
+    """https://host[:port] bez ścieżki. Rzuca ValueError z opisem.
 
-    sciezka=True (Keystone) dopuszcza sciezke, np. https://chmura.firma.pl/identity;
-    wtedy domyslny port dopisujemy tylko adresowi bez sciezki. http=True
-    (jawna zgoda w konfiguracji OpenStacka) przepuszcza tez http://.
-    port=None - nie dopisujemy portu (OpenStack: 5000 albo 443, zaleznie od wdrozenia).
+    sciezka=True (Keystone) dopuszcza ścieżkę, np. https://chmura.firma.pl/identity;
+    wtedy domyślny port dopisujemy tylko adresowi bez ścieżki. http=True
+    (jawna zgoda w konfiguracji OpenStacka) przepuszcza też http://.
+    port=None - nie dopisujemy portu (OpenStack: 5000 albo 443, zależnie od wdrożenia).
     """
     adres = (adres or "").strip().rstrip("/")
     if not adres:
@@ -269,11 +269,11 @@ def przyjmij(db: Session, czytnik: Asset, wynik: WynikNutanix, dostawca: str = N
              synchronizacja=None) -> str:
     """Zapisuje wynik testu albo odczytu. Zwraca "przyjeto" / "pominieto".
 
-    synchronizacja - wlasny zapis udanego odczytu do ewidencji (Ceph); domyslnie
+    synchronizacja - własny zapis udanego odczytu do ewidencji (Ceph); domyślnie
     drzewo klaster -> host -> VM.
 
-    Polaczenie wskazuje polaczenie_id; agent sprzed wielu polaczen go nie
-    wysyla, wiec wtedy szukamy po rewizji, ktora i tak jest unikalna.
+    Połączenie wskazuje polaczenie_id; agent sprzed wielu połączeń go nie
+    wysyła, więc wtedy szukamy po rewizji, która i tak jest unikalna.
     """
     if wynik.polaczenie_id:
         row = polaczenie(db, czytnik, dostawca, wynik.polaczenie_id)
@@ -287,8 +287,8 @@ def przyjmij(db: Session, czytnik: Asset, wynik: WynikNutanix, dostawca: str = N
         row.test_opis = (_opis_testu(wynik, dostawca) if wynik.ok else (wynik.blad or "nieznany błąd"))[:2000]
         return "przyjeto"
 
-    # Odczyt wykonany na starej konfiguracji (np. innym adresie) nie moze
-    # niczego wycofac ani przepiac - opisuje nie to, co jest ustawione.
+    # Odczyt wykonany na starej konfiguracji (np. innym adresie) nie może
+    # niczego wycofać ani przepiąć - opisuje nie to, co jest ustawione.
     if not row.wlaczona or wynik.revision != row.revision:
         return "pominieto"
     row.odczyt_o, row.odczyt_ok = teraz, wynik.ok
@@ -301,11 +301,11 @@ def przyjmij(db: Session, czytnik: Asset, wynik: WynikNutanix, dostawca: str = N
 
 
 def usun_polaczenie(db: Session, czytnik: Asset, row: WirtualizacjaPolaczenie) -> int:
-    """Usuwa polaczenie; jego obiekty znikaja tak, jakby zniknely z platformy.
+    """Usuwa połączenie; jego obiekty znikają tak, jakby zniknęły z platformy.
 
-    Bez tego wpisy z usunietego vCenter wisialyby w ewidencji jako aktywne,
-    choc nikt ich juz nie odswieza. Wycofanie jest odwracalne: po ponownym
-    dodaniu polaczenia pierwszy odczyt je cofnie.
+    Bez tego wpisy z usuniętego vCenter wisiałyby w ewidencji jako aktywne,
+    choć nikt ich już nie odświeża. Wycofanie jest odwracalne: po ponownym
+    dodaniu połączenia pierwszy odczyt je cofnie.
     """
     teraz = utcnow()
     liczby = {"wycofane": 0}
@@ -323,9 +323,9 @@ def usun_polaczenie(db: Session, czytnik: Asset, row: WirtualizacjaPolaczenie) -
 
 
 def _przestrzen(row, dostawca: str) -> str:
-    """Przedrostek identyfikatorow: w VMware "vm-123" powtarza sie w kazdym vCenter,
-    w OpenStacku region "RegionOne" - w kazdej chmurze, a w Proxmoxie VMID 100 -
-    w kazdym klastrze, wiec skrot adresu platformy odroznia obiekty dwoch instalacji."""
+    """Przedrostek identyfikatorów: w VMware "vm-123" powtarza się w każdym vCenter,
+    w OpenStacku region "RegionOne" - w każdej chmurze, a w Proxmoxie VMID 100 -
+    w każdym klastrze, więc skrót adresu platformy odróżnia obiekty dwóch instalacji."""
     if dostawca not in (VMWARE, OPENSTACK, PROXMOX):
         return ""
     host = (urlsplit(row.adres or "").hostname or ("vcenter" if dostawca == VMWARE else dostawca)).lower()
@@ -340,7 +340,7 @@ def _opis_testu(wynik: WynikNutanix, dostawca: str = NUTANIX) -> str:
         czesci.append("lista serwerów dostępna" if wynik.klastry else "OME nie zwrócił żadnego serwera")
     else:
         czesci.append(f"klastry: {len(wynik.klastry)}")
-    # Proxmox w tescie podaje tez wezly - pojedynczy serwer nie ma klastra.
+    # Proxmox w teście podaje też węzły - pojedynczy serwer nie ma klastra.
     if wynik.hosty:
         czesci.append(f"hosty: {len(wynik.hosty)}")
     if wynik.czas_ms is not None:
@@ -349,12 +349,12 @@ def _opis_testu(wynik: WynikNutanix, dostawca: str = NUTANIX) -> str:
 
 
 def warianty_uuid(wartosc: str | None) -> set[str]:
-    """UUID w obu kolejnosciach bajtow.
+    """UUID w obu kolejnościach bajtów.
 
     SMBIOS zapisuje trzy pierwsze pola UUID little-endian, a nie wszystkie
-    narzedzia to odwracaja - ta sama maszyna bywa widziana jako 0c53f7eb-...
-    i jako ebf7530c-... Porownujemy oba warianty, zeby nie zalozyc drugiego
-    wpisu dla maszyny, ktora juz jest w ewidencji.
+    narzędzia to odwracają - ta sama maszyna bywa widziana jako 0c53f7eb-...
+    i jako ebf7530c-... Porównujemy oba warianty, żeby nie założyć drugiego
+    wpisu dla maszyny, która już jest w ewidencji.
     """
     w = (wartosc or "").strip().lower()
     if not _UUID.match(w):
@@ -368,7 +368,7 @@ def warianty_uuid(wartosc: str | None) -> set[str]:
 
 
 def _nazwy_hosta(nazwa: str | None) -> list[str]:
-    """Pelna nazwa i jej pierwszy czlon: cmp01.cloud.firma.pl i cmp01."""
+    """Pełna nazwa i jej pierwszy człon: cmp01.cloud.firma.pl i cmp01."""
     nazwa = (nazwa or "").strip().lower().rstrip(".")
     if not nazwa:
         return []
@@ -377,10 +377,10 @@ def _nazwy_hosta(nazwa: str | None) -> list[str]:
 
 
 def _hosty_agentow(db: Session, tenant_id: str, nazwy: list[str]) -> dict[str, Asset]:
-    """Nazwa (pelna albo krotka) -> aktywna maszyna z agentem o tej nazwie.
+    """Nazwa (pełna albo krótka) -> aktywna maszyna z agentem o tej nazwie.
 
-    Nazwa wskazujaca kilka maszyn nie wskazuje zadnej - lepiej zalozyc wpis
-    z odczytu niz dopisac hypervisor do przypadkowej karty.
+    Nazwa wskazująca kilka maszyn nie wskazuje żadnej - lepiej założyć wpis
+    z odczytu niż dopisać hypervisor do przypadkowej karty.
     """
     szukane = {n for nazwa in nazwy for n in _nazwy_hosta(nazwa)}
     if not szukane:
@@ -398,7 +398,7 @@ def _hosty_agentow(db: Session, tenant_id: str, nazwy: list[str]) -> dict[str, A
 
 
 def _maszyny_agentow(db: Session, tenant_id: str, uuidy: set[str]) -> dict[str, Asset]:
-    """UUID (oba warianty) -> maszyna z agentem, ktora go zglosila."""
+    """UUID (oba warianty) -> maszyna z agentem, która go zgłosiła."""
     if not uuidy:
         return {}
     wynik: dict[str, Asset] = {}
@@ -424,7 +424,7 @@ def _maszyny_agentow(db: Session, tenant_id: str, uuidy: set[str]) -> dict[str, 
 def synchronizuj(db: Session, czytnik: Asset, wynik: WynikNutanix,
                  dostawca: str = NUTANIX, przestrzen: str = "",
                  pol: WirtualizacjaPolaczenie | None = None) -> dict:
-    """Przeklada udany, pelny odczyt na obiekty, zasoby i relacje."""
+    """Przekłada udany, pełny odczyt na obiekty, zasoby i relacje."""
     tenant_id = czytnik.tenant_id
     teraz = utcnow()
     opis = DOSTAWCY[dostawca]
@@ -460,7 +460,7 @@ def synchronizuj(db: Session, czytnik: Asset, wynik: WynikNutanix,
         return o
 
     def wpis(o: NutanixObiekt, typ: str, **pola) -> Asset:
-        """Zasob o zrodle dostawcy dla obiektu - zalozony albo odswiezony."""
+        """Zasób o źródle dostawcy dla obiektu - założony albo odświeżony."""
         asset = db.get(Asset, o.asset_id) if o.asset_id else None
         if asset is None or asset.tenant_id != tenant_id:
             machine_id = f"{dostawca}:{o.rodzaj}:{o.ext_id}"
@@ -513,8 +513,8 @@ def synchronizuj(db: Session, czytnik: Asset, wynik: WynikNutanix,
     for v in wynik.vm:
         uuidy |= warianty_uuid(v.ext_id) | warianty_uuid(v.bios_uuid)
     agenci = _maszyny_agentow(db, tenant_id, uuidy)
-    # Kontener LXC nie ma wlasnego UUID z BIOS-u (agent w nim widzi UUID wezla),
-    # wiec z agentem laczy go nazwa - tylko jednoznaczna.
+    # Kontener LXC nie ma własnego UUID z BIOS-u (agent w nim widzi UUID węzła),
+    # więc z agentem łączy go nazwa - tylko jednoznaczna.
     agenci_nazw = _hosty_agentow(db, tenant_id, [v.nazwa for v in wynik.vm if not v.bios_uuid]) \
         if opis.get("vm_po_nazwie") else {}
 
@@ -539,9 +539,9 @@ def synchronizuj(db: Session, czytnik: Asset, wynik: WynikNutanix,
         _ustaw_relacje(db, tenant_id, asset, host, "vm_host", dostawca, zapisz_zmiane=True)
         liczby["vm"] += 1
 
-    # Znikniecie oceniamy tylko dla obiektow widzianych dotad przez TO
-    # polaczenie (obiekty sprzed wielu polaczen: przez tego agenta) - i tylko
-    # po udanym, pelnym odczycie, bo tylko taki mowi, czego na platformie nie ma.
+    # Zniknięcie oceniamy tylko dla obiektów widzianych dotąd przez TO
+    # połączenie (obiekty sprzed wielu połączeń: przez tego agenta) - i tylko
+    # po udanym, pełnym odczycie, bo tylko taki mówi, czego na platformie nie ma.
     powod = f"zniknęła z {opis['platforma']}"
     for klucz, o in istniejace.items():
         if klucz in widziane or o.zniknal_o is not None:
@@ -575,10 +575,10 @@ def _zniknij(db: Session, tenant_id: str, o: NutanixObiekt, dostawca: str, teraz
 def _nazwa_klastra(k, dostawca: str, pol: WirtualizacjaPolaczenie | None, ile_klastrow: int = 1) -> str:
     """Nazwa klastra w ewidencji.
 
-    Region OpenStacka prawie zawsze nazywa sie "regionOne" - kilka chmur
-    wygladaloby identycznie. Klastrem jest wiec nazwa polaczenia ("Openstack
+    Region OpenStacka prawie zawsze nazywa się "regionOne" - kilka chmur
+    wyglądałoby identycznie. Klastrem jest więc nazwa połączenia ("Openstack
     G1 DC1"), a przy kilku regionach w jednej chmurze - z regionem w nawiasie.
-    Prism i vCenter maja wlasne, rozne nazwy klastrow.
+    Prism i vCenter mają własne, różne nazwy klastrów.
     """
     if dostawca == OPENSTACK and pol is not None:
         nazwa = nazwa_polaczenia(pol)
@@ -591,18 +591,18 @@ def _pierwsze(*wartosci):
 
 
 def _przywroc(asset: Asset, dostawca: str = NUTANIX) -> None:
-    """Obiekt wrocil na platforme - cofamy tylko wlasne wycofanie, nie ludzkie."""
+    """Obiekt wrócił na platformę - cofamy tylko własne wycofanie, nie ludzkie."""
     if asset.lifecycle == LIFECYCLE_WYCOFANY and asset.retired_by == dostawca:
         asset.lifecycle, asset.retired_at = LIFECYCLE_AKTYWNY, None
         asset.retired_by = asset.retired_reason = None
 
 
 def _polacz_z_agentem(db: Session, o: NutanixObiekt, agent: Asset, dostawca: str = NUTANIX) -> None:
-    """VM (albo host OpenStacka i Proxmoxa) ma agenta: odczyt dopisuje sie do jego karty.
+    """VM (albo host OpenStacka i Proxmoxa) ma agenta: odczyt dopisuje się do jego karty.
 
-    Wpis zalozony wczesniej z samego odczytu (zanim zainstalowano agenta)
-    zostaje wycofany z adnotacja - nie kasujemy go, bo mogl juz dostac
-    opiekuna albo uwagi, ktore ktos zechce przepisac.
+    Wpis założony wcześniej z samego odczytu (zanim zainstalowano agenta)
+    zostaje wycofany z adnotacją - nie kasujemy go, bo mógł już dostać
+    opiekuna albo uwagi, które ktoś zechce przepisać.
     """
     if o.asset_id and o.asset_id != agent.id:
         stary = db.get(Asset, o.asset_id)
@@ -617,7 +617,7 @@ def _polacz_z_agentem(db: Session, o: NutanixObiekt, agent: Asset, dostawca: str
 
 def _ustaw_relacje(db: Session, tenant_id: str, zrodlo: Asset, cel: Asset | None, rodzaj: str,
                    dostawca: str = NUTANIX, zapisz_zmiane: bool = False) -> None:
-    """Jedna relacja danego rodzaju od zrodla - przepinana, gdy cel sie zmienil."""
+    """Jedna relacja danego rodzaju od źródła - przepinana, gdy cel się zmienił."""
     obecne = db.execute(select(AssetRelation).where(
         AssetRelation.tenant_id == tenant_id, AssetRelation.source_id == zrodlo.id,
         AssetRelation.kind == rodzaj)).scalars().all()
@@ -650,7 +650,7 @@ def _usun_relacje_odczytu(db: Session, tenant_id: str, asset: Asset, dostawca: s
 # --- odczyt dla panelu ------------------------------------------------------
 
 def obiekt_zasobu(db: Session, asset: Asset) -> NutanixObiekt | None:
-    """Obiekt wirtualizacji/pamieci masowej karty - bez OME (ma wlasna sekcje, patrz ome.obiekt_zasobu)."""
+    """Obiekt wirtualizacji/pamieci masowej karty - bez OME (ma własna sekcje, patrz ome.obiekt_zasobu)."""
     return db.execute(select(NutanixObiekt).where(
         NutanixObiekt.tenant_id == asset.tenant_id, NutanixObiekt.asset_id == asset.id,
         NutanixObiekt.zniknal_o.is_(None), NutanixObiekt.dostawca != OME,
@@ -658,13 +658,13 @@ def obiekt_zasobu(db: Session, asset: Asset) -> NutanixObiekt | None:
 
 
 # Stan VM z odczytu platformy: ON/OFF/SUSPENDED (Prism, vCenter, Proxmox) albo
-# stan Novy (ACTIVE, SHUTOFF...). Filtr listy zasobow sprowadza je do dwoch grup.
+# stan Novy (ACTIVE, SHUTOFF...). Filtr listy zasobów sprowadza je do dwóch grup.
 STANY_WLACZONE = ("ON", "ACTIVE", "RUNNING")
 STANY_WYLACZONE = ("OFF", "SHUTOFF", "STOPPED", "SUSPENDED", "PAUSED", "SHELVED", "SHELVED_OFFLOADED")
 
 
 def warunek_stanu_vm(stan: str):
-    """Warunek na Asset: ma maszyne wirtualna z odczytu w danym stanie
+    """Warunek na Asset: ma maszynę wirtualna z odczytu w danym stanie
     ("wlaczone" albo "wylaczone"). None - nieznany stan, bez filtra."""
     stany = {"wlaczone": STANY_WLACZONE, "wylaczone": STANY_WYLACZONE}.get(stan)
     if stany is None:
@@ -677,7 +677,7 @@ def warunek_stanu_vm(stan: str):
 
 def vm_zasobow(db: Session, tenant_id: str, asset_ids: list[str]) -> dict[str, dict]:
     """Asset -> dane maszyny wirtualnej z odczytu (stan, vCPU, RAM, dyski) -
-    jedno zapytanie dla calej listy. Przy kilku obiektach - ostatnio widziany."""
+    jedno zapytanie dla całej listy. Przy kilku obiektach - ostatnio widziany."""
     if not asset_ids:
         return {}
     wynik: dict[str, dict] = {}
@@ -703,9 +703,9 @@ def vm_zasobow(db: Session, tenant_id: str, asset_ids: list[str]) -> dict[str, d
 def drzewo(db: Session, tenant_id: str, zrodlo: WirtualizacjaPolaczenie | None = None) -> list[dict]:
     """Klastry -> hosty -> VM dla widoku Wirtualizacja.
 
-    zrodlo zaweza drzewo do obiektow jednego polaczenia. Obiekty sprzed
-    wielu polaczen nie maja polaczenia - naleza do niego, gdy czytal je ten
-    sam agent z ta sama platforma.
+    źródło zawęża drzewo do obiektów jednego połączenia. Obiekty sprzed
+    wielu połączeń nie mają połączenia - należą do niego, gdy czytał je ten
+    sam agent z tą samą platformą.
     """
     warunki = [NutanixObiekt.tenant_id == tenant_id, NutanixObiekt.zniknal_o.is_(None)]
     if zrodlo is not None:
@@ -738,7 +738,7 @@ def drzewo(db: Session, tenant_id: str, zrodlo: WirtualizacjaPolaczenie | None =
 
 
 def czytnik_milczy(row: WirtualizacjaPolaczenie | None, teraz=None) -> bool:
-    """Wlaczony odczyt, a ostatni udany dawniej niz trzy odstepy."""
+    """Włączony odczyt, a ostatni udany dawniej niż trzy odstępy."""
     if row is None or not row.wlaczona:
         return False
     teraz = teraz or utcnow()

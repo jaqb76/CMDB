@@ -1,20 +1,20 @@
-"""Kopie zapasowe calej instalacji: baza, pliki i opis archiwum.
+"""Kopie zapasowe całej instalacji: baza, pliki i opis archiwum.
 
-Baza to nie wszystko. Instalacja to piec rzeczy, z ktorych cztery nie leza
-w Postgresie: wgrane wersje agenta, zalaczniki zgloszen, zalaczniki bazy
+Baza to nie wszystko. Instalacja to piec rzeczy, z których cztery nie leżą
+w Postgresie: wgrane wersje agenta, załączniki zgłoszeń, załączniki bazy
 wiedzy oraz ``.env`` z ``CMDB_SECRET_KEY``. Archiwum obejmuje trzy pierwsze,
-ostatniej NIE - i to jest decyzja, a nie przeoczenie: kluczem odszyfrowuje sie hasla skrzynki
-zapisane w bazie, wiec klucz w tym samym pliku co zrzut bazy zamienilby kopie
-zapasowa w komplet do odczytania wszystkiego. Klucz jedzie osobnym kanalem.
+ostatniej NIE - i to jest decyzja, a nie przeoczenie: kluczem odszyfrowuje się hasła skrzynki
+zapisane w bazie, więc klucz w tym samym pliku co zrzut bazy zamieniłby kopie
+zapasowa w komplet do odczytania wszystkiego. Klucz jedzie osobnym kanałem.
 
-Kolejnosc w srodku archiwum nie jest dowolna: NAJPIERW baza, POTEM pliki.
-Plik wgrany pomiedzy jednym a drugim ma wtedy postac sieroty bez wiersza
-w bazie - nikomu to nie przeszkadza. W odwrotnej kolejnosci mielibysmy wiersz
-bez pliku, czyli zepsuty link w watku zgloszenia.
+Kolejność w środku archiwum nie jest dowolna: NAJPIERW baza, POTEM pliki.
+Plik wgrany pomiędzy jednym a drugim ma wtedy postać sieroty bez wiersza
+w bazie - nikomu to nie przeszkadza. W odwrotnej kolejności mielibyśmy wiersz
+bez pliku, czyli zepsuty link w wątku zgłoszenia.
 
-Odtwarzanie nie dzieje sie tutaj i nie dzieje sie w dzialajacej aplikacji:
-``pg_restore --clean`` musi usunac tabele, ktore trzymaja otwarte wlasne
-workery. Panel wiec tylko UZBRAJA przywrocenie (``uzbroj``), a wykonuje je
+Odtwarzanie nie dzieje się tutaj i nie dzieje się w działającej aplikacji:
+``pg_restore --clean`` musi usunąć tabele, które trzymają otwarte własne
+workery. Panel więc tylko UZBRAJA przywrócenie (``uzbroj``), a wykonuje je
 ``cmdb_server.wejscie`` przy starcie kontenera, zanim wstanie uvicorn.
 """
 from __future__ import annotations
@@ -38,22 +38,22 @@ from .. import wersja
 
 log = logging.getLogger(__name__)
 
-# Nazwa pliku z opisem archiwum. Lezy w srodku, obok zrzutu i plikow.
+# Nazwa pliku z opisem archiwum. Leży w środku, obok zrzutu i plików.
 MANIFEST = "manifest.json"
 ZRZUT = "baza.dump"
 KATALOGI = {"releases": "release_dir", "helpdesk": "helpdesk_dir", "wiedza": "wiedza_dir"}
 
-# Znacznik "przy najblizszym starcie odtworz to archiwum". Plik, a nie wiersz
-# w bazie - baza za chwile zostanie zastapiona i wiersz zniknalby razem z nia.
+# Znacznik "przy najbliższym starcie odtwórz to archiwum". Plik, a nie wiersz
+# w bazie - baza za chwile zostanie zastąpiona i wiersz zniknąłby razem z nią.
 ZNACZNIK = "do-odtworzenia.json"
 
-# Ile czasu dajemy pg_dump/pg_restore. Kopia duzej bazy potrafi trwac, ale
-# proces, ktory stoi godzine, na pewno nie pracuje.
+# Ile czasu dajemy pg_dump/pg_restore. Kopia dużej bazy potrafi trwać, ale
+# proces, który stoi godzinę, na pewno nie pracuje.
 LIMIT_SEKUND = 1800
 
 
 class BladKopii(RuntimeError):
-    """Kopii nie udalo sie zrobic albo odtworzyc."""
+    """Kopii nie udało się zrobić albo odtworzyć."""
 
 
 @dataclass(frozen=True)
@@ -65,7 +65,7 @@ class Kopia:
     rozmiar: int
     utworzono: datetime
     rodzaj: str          # "dzienna" | "tygodniowa" | "reczna"
-    opis: dict           # manifest, pusty gdy nie da sie go odczytac
+    opis: dict           # manifest, pusty gdy nie da się go odczytać
 
     @property
     def wersja_portalu(self) -> str:
@@ -76,19 +76,19 @@ class Kopia:
         return self.opis.get("instancja", "")
 
 
-# --- polaczenie z baza ------------------------------------------------------
+# --- połączenie z bazą ------------------------------------------------------
 
 def _parametry_bazy() -> tuple[list[str], dict[str, str], str]:
-    """Argumenty i srodowisko dla pg_dump/pg_restore z CMDB_DATABASE_URL.
+    """Argumenty i środowisko dla pg_dump/pg_restore z CMDB_DATABASE_URL.
 
-    Haslo idzie przez PGPASSWORD, a nie przez argument: lista argumentow
-    procesu jest widoczna w ``ps`` dla kazdego na maszynie.
+    Hasło idzie przez PGPASSWORD, a nie przez argument: lista argumentów
+    procesu jest widoczna w ``ps`` dla każdego na maszynie.
 
-    Adres czyta ten sam parser, ktorym laczy sie aplikacja (SQLAlchemy),
-    a nie ``urllib``. Haslo z ``openssl rand -base64`` potrafi zawierac ``/``,
-    a reczne - ``#`` albo ``?``; ``urlparse`` bierze je za poczatek sciezki,
-    fragmentu lub zapytania i gubi nazwe bazy, choc sama aplikacja laczy sie
-    bez problemu. Kopia musi rozumiec adres dokladnie tak jak polaczenie.
+    Adres czyta ten sam parser, którym łączy się aplikacja (SQLAlchemy),
+    a nie ``urllib``. Hasło z ``openssl rand -base64`` potrafi zawierać ``/``,
+    a ręczne - ``#`` albo ``?``; ``urlparse`` bierze je za początek ścieżki,
+    fragmentu lub zapytania i gubi nazwę bazy, choć sama aplikacja łączy się
+    bez problemu. Kopia musi rozumieć adres dokładnie tak jak połączenie.
     """
     try:
         adres = make_url(get_settings().database_url)
@@ -116,15 +116,15 @@ def _uruchom(polecenie: list[str], srodowisko: dict[str, str], co: str) -> None:
             timeout=LIMIT_SEKUND, check=False,
         )
     except FileNotFoundError as blad:
-        # Najczestsza przyczyna: obraz bez klienta PostgreSQL. Mowimy wprost,
-        # czego brakuje, zamiast zostawiac "No such file or directory".
+        # Najczęstsza przyczyna: obraz bez klienta PostgreSQL. Mówimy wprost,
+        # czego brakuje, zamiast zostawiać "No such file or directory".
         raise BladKopii(f"brak programu {polecenie[0]} w obrazie serwera") from blad
     except subprocess.TimeoutExpired as blad:
         raise BladKopii(f"{co} trwało dłużej niż {LIMIT_SEKUND} s") from blad
 
     if wynik.returncode != 0:
-        # Ostatnie linie bledu sa najkonkretniejsze; calosc idzie do dziennika.
-        log.error("%s nie powiodlo sie: %s", co, wynik.stderr.strip())
+        # Ostatnie linie błędu są najkonkretniejsze; całość idzie do dziennika.
+        log.error("%s nie powiodło się: %s", co, wynik.stderr.strip())
         ogon = " | ".join(wynik.stderr.strip().splitlines()[-3:])
         raise BladKopii(f"{co} nie powiodło się: {ogon or 'bez komunikatu'}")
 
@@ -145,12 +145,12 @@ def _rodzaj_z_nazwy(nazwa: str) -> str:
 
 
 def _czytaj_manifest(sciezka: Path) -> dict:
-    """Manifest ze srodka archiwum. Pusty slownik, gdy go tam nie ma.
+    """Manifest ze środka archiwum. Pusty słownik, gdy go tam nie ma.
 
-    Idziemy po kolejnych plikach i konczymy na manifescie. ``extractfile``
-    z nazwa najpierw wczytuje spis CALEGO archiwum, a gzip nie pozwala
-    przeskoczyc - czyli rozpakowanie zrzutu bazy i wszystkich zalacznikow
-    tylko po to, zeby przeczytac kilkaset bajtow opisu.
+    Idziemy po kolejnych plikach i kończymy na manifeście. ``extractfile``
+    z nazwą najpierw wczytuje spis CAŁEGO archiwum, a gzip nie pozwala
+    przeskoczyć - czyli rozpakowanie zrzutu bazy i wszystkich załączników
+    tylko po to, żeby przeczytać kilkaset bajtów opisu.
     """
     try:
         with tarfile.open(sciezka, "r:gz") as paczka:
@@ -164,11 +164,11 @@ def _czytaj_manifest(sciezka: Path) -> dict:
     return {}
 
 
-# Manifesty juz przeczytanych archiwow. Archiwum na dysku sie nie zmienia,
-# a przeglad administratora pyta o liste kopii przy kazdym wejsciu - w starych
-# archiwach manifest lezy za zrzutem bazy, wiec kazde pytanie to rozpakowanie
-# setek megabajtow. Klucz obejmuje rozmiar i czas zmiany, zeby podmieniony
-# plik o tej samej nazwie nie dostal cudzego opisu.
+# Manifesty już przeczytanych archiwów. Archiwum na dysku się nie zmienia,
+# a przegląd administratora pyta o listę kopii przy każdym wejściu - w starych
+# archiwach manifest leży za zrzutem bazy, więc każde pytanie to rozpakowanie
+# setek megabajtów. Klucz obejmuje rozmiar i czas zmiany, żeby podmieniony
+# plik o tej samej nazwie nie dostał cudzego opisu.
 _manifesty: dict[tuple[str, int, int], dict] = {}
 _blokada_manifestow = threading.Lock()
 
@@ -181,7 +181,7 @@ def _opis_archiwum(sciezka: Path, stan: os.stat_result | None = None) -> dict:
             return _manifesty[klucz]
     opis = _czytaj_manifest(sciezka)
     with _blokada_manifestow:
-        # Wpisy po usunietych albo nadpisanych plikach nie sa juz potrzebne.
+        # Wpisy po usuniętych albo nadpisanych plikach nie są już potrzebne.
         for stary in [k for k in _manifesty if k[0] == klucz[0]]:
             del _manifesty[stary]
         _manifesty[klucz] = opis
@@ -207,17 +207,17 @@ def lista() -> list[Kopia]:
 
 
 def znajdz(nazwa: str) -> Kopia | None:
-    """Kopia o tej nazwie. Nazwa jest tylko nazwa pliku - nigdy sciezka.
+    """Kopia o tej nazwie. Nazwa jest tylko nazwa pliku - nigdy ścieżka.
 
-    Pole z formularza nie moze wyprowadzic poza katalog kopii, wiec zamiast
-    sklejac sciezke, szukamy po liscie tego, co faktycznie tam lezy.
+    Pole z formularza nie może wyprowadzić poza katalog kopii, więc zamiast
+    sklejać ścieżkę, szukamy po liście tego, co faktycznie tam leży.
     """
     czysta = Path(nazwa).name
     return next((k for k in lista() if k.nazwa == czysta), None)
 
 
 def miejsce_na_dysku() -> tuple[int, int]:
-    """(wolne bajty, rozmiar ostatniej kopii). Do decyzji, czy zaczynac."""
+    """(wolne bajty, rozmiar ostatniej kopii). Do decyzji, czy zaczynać."""
     wolne = shutil.disk_usage(katalog()).free
     kopie = lista()
     return wolne, (kopie[0].rozmiar if kopie else 0)
@@ -226,8 +226,8 @@ def miejsce_na_dysku() -> tuple[int, int]:
 def usun(nazwa: str) -> Kopia | None:
     """Kasuje kopie o tej nazwie. None, gdy takiej nie ma.
 
-    Uzbrojone przywrocenie nie cierpi: ``uzbroj`` kopiuje archiwum do
-    osobnego pliku, wiec skasowanie oryginalu nie zabiera mu danych.
+    Uzbrojone przywrócenie nie cierpi: ``uzbroj`` kopiuje archiwum do
+    osobnego pliku, więc skasowanie oryginału nie zabiera mu danych.
     """
     kopia = znajdz(nazwa)
     if kopia is None:
@@ -236,7 +236,7 @@ def usun(nazwa: str) -> Kopia | None:
         kopia.sciezka.unlink()
     except OSError as blad:
         raise BladKopii(f"nie mogę usunąć pliku: {blad}") from blad
-    log.info("kopia %s usunieta", kopia.nazwa)
+    log.info("kopia %s usunięta", kopia.nazwa)
     return kopia
 
 
@@ -245,10 +245,10 @@ def usun(nazwa: str) -> Kopia | None:
 def _nazwa_pliku(rodzaj: str, teraz: datetime) -> Path:
     """Wolna nazwa pliku dla kopii.
 
-    Sama data nie wystarcza, niezaleznie od rozdzielczosci: dwie kopie moga
-    powstac w tej samej sekundzie (skrypt w petli, dwa klikniecia, mala baza),
-    a wtedy druga po cichu nadpisywalaby pierwsza. Dlatego przy zajetej nazwie
-    doklejamy licznik, zamiast ufac zegarowi.
+    Sama data nie wystarcza, niezależnie od rozdzielczości: dwie kopie mogą
+    powstać w tej samej sekundzie (skrypt w pętli, dwa kliknięcia, mala baza),
+    a wtedy druga po cichu nadpisywałaby pierwsza. Dlatego przy zajętej nazwie
+    doklejamy licznik, zamiast ufać zegarowi.
     """
     podstawa = f"cmdb-{teraz.strftime('%Y%m%d-%H%M%S')}"
     cel = katalog() / f"{podstawa}-{rodzaj}.tar.gz"
@@ -263,8 +263,8 @@ def utworz(rodzaj: str = "reczna", autor: str = "system") -> Kopia:
     """Zrzut bazy plus pliki w jednym archiwum.
 
     Archiwum powstaje w pliku tymczasowym i dopiero gotowe jest przenoszone
-    pod docelowa nazwe. Przerwana kopia nie zostaje wtedy na liscie jako
-    kusząco wygladajacy, niekompletny plik.
+    pod docelową nazwę. Przerwana kopia nie zostaje wtedy na liście jako
+    kusząco wyglądający, niekompletny plik.
     """
     if rodzaj not in ("dzienna", "tygodniowa", "reczna"):
         raise BladKopii(f"nieznany rodzaj kopii: {rodzaj}")
@@ -284,17 +284,17 @@ def utworz(rodzaj: str = "reczna", autor: str = "system") -> Kopia:
     with tempfile.TemporaryDirectory(dir=str(katalog())) as roboczy:
         praca = Path(roboczy)
 
-        # 1. Baza. Format wlasny: skompresowany i pozwalajacy pg_restore
-        #    wyjac pojedyncza tabele, gdyby kiedys zaszla taka potrzeba.
+        # 1. Baza. Format własny: skompresowany i pozwalający pg_restore
+        #    wyjąć pojedynczą tabelę, gdyby kiedyś zaszła taka potrzeba.
         zrzut = praca / ZRZUT
         _uruchom(
             ["pg_dump", *argumenty, "--format=custom", "--file", str(zrzut), baza],
             srodowisko, "pg_dump",
         )
 
-        # 2. Pliki - PO bazie, swiadomie. Zalacznik wgrany pomiedzy jednym
+        # 2. Pliki - PO bazie, świadomie. Załącznik wgrany pomiędzy jednym
         #    a drugim krokiem zostanie sierota bez wiersza; w odwrotnej
-        #    kolejnosci bylby wiersz bez pliku, czyli zepsuty link w watku.
+        #    kolejności byłby wiersz bez pliku, czyli zepsuty link w wątku.
         obecne: dict[str, str] = {}
         for nazwa, pole in KATALOGI.items():
             zrodlo = Path(getattr(ustawienia, pole))
@@ -318,22 +318,22 @@ def utworz(rodzaj: str = "reczna", autor: str = "system") -> Kopia:
 
         tymczasowy = cel.with_suffix(".tworzone")
         with tarfile.open(tymczasowy, "w:gz") as paczka:
-            # Manifest na poczatku: lista kopii czyta go bez rozpakowywania
+            # Manifest na początku: lista kopii czyta go bez rozpakowywania
             # reszty archiwum.
             for element in sorted(praca.iterdir(), key=lambda e: (e.name != MANIFEST, e.name)):
                 paczka.add(element, arcname=element.name)
         tymczasowy.replace(cel)
 
-    log.info("kopia %s gotowa (%d B), zrobil %s", cel.name, cel.stat().st_size, autor)
+    log.info("kopia %s gotowa (%d B), zrobił %s", cel.name, cel.stat().st_size, autor)
     return znajdz(cel.name)  # type: ignore[return-value]
 
 
 def rotuj() -> list[str]:
-    """Kasuje nadmiarowe kopie. Zwraca nazwy usunietych.
+    """Kasuje nadmiarowe kopie. Zwraca nazwy usuniętych.
 
-    Rotacja liczy sie osobno dla dziennych i tygodniowych, a kopii recznych
-    nie rusza wcale: skoro ktos zrobil ja swiadomie przed ryzykowna zmiana,
-    to nocne zadanie nie ma prawa jej sprzatnac.
+    Rotacja liczy się osobno dla dziennych i tygodniowych, a kopii ręcznych
+    nie rusza wcale: skoro ktoś zrobił ją świadomie przed ryzykowną zmianą,
+    to nocne zadanie nie ma prawa jej sprzątnąć.
     """
     ustawienia = get_settings()
     limity = {
@@ -348,14 +348,14 @@ def rotuj() -> list[str]:
                 kopia.sciezka.unlink()
                 usuniete.append(kopia.nazwa)
             except OSError as blad:
-                log.warning("nie usunalem kopii %s: %s", kopia.nazwa, blad)
+                log.warning("nie usunąłem kopii %s: %s", kopia.nazwa, blad)
     if usuniete:
-        log.info("rotacja usunela %d kopii: %s", len(usuniete), ", ".join(usuniete))
+        log.info("rotacja usunęła %d kopii: %s", len(usuniete), ", ".join(usuniete))
     return usuniete
 
 
 def kopia_nocna(autor: str = "cron") -> Kopia:
-    """Zadanie z crona: w niedziele tygodniowa, w pozostale dni dzienna."""
+    """Zadanie z crona: w niedziele tygodniowa, w pozostałe dni dzienna."""
     teraz = datetime.now(timezone.utc)
     kopia = utworz("tygodniowa" if teraz.weekday() == 6 else "dzienna", autor=autor)
     rotuj()
@@ -365,11 +365,11 @@ def kopia_nocna(autor: str = "cron") -> Kopia:
 # --- odtwarzanie ------------------------------------------------------------
 
 def sprawdz_archiwum(sciezka: Path) -> dict:
-    """Manifest archiwum albo blad z powodem.
+    """Manifest archiwum albo błąd z powodem.
 
-    To nie jest zabezpieczenie przed zlym zamiarem - kto moze przywracac,
-    ten i tak wykonuje SQL jako wlasciciel bazy. To zabezpieczenie przed
-    pomylka: plikiem sprzed roku, archiwum z innej instalacji, uciętym
+    To nie jest zabezpieczenie przed złym zamiarem - kto może przywracać,
+    ten i tak wykonuje SQL jako właściciel bazy. To zabezpieczenie przed
+    pomyłką: plikiem sprzed roku, archiwum z innej instalacji, uciętym
     transferem.
     """
     if not sciezka.is_file():
@@ -391,13 +391,13 @@ def sprawdz_archiwum(sciezka: Path) -> dict:
 
 
 def uzbroj(sciezka: Path, autor: str) -> dict:
-    """Odklada archiwum do odtworzenia przy najblizszym starcie.
+    """Odkłada archiwum do odtworzenia przy najbliższym starcie.
 
-    Panel nie odtwarza bazy sam: uvicorn chodzi w kilku workerach, kazdy
-    trzyma polaczenia, a w tle kreca sie petla IMAP, harmonogram i import
-    wydan. pg_restore --clean musialby usunac tabele, ktore te sesje trzymaja
-    otwarte. Dlatego panel zapisuje znacznik, a odtwarza wejscie kontenera -
-    tam zadnego polaczenia aplikacji jeszcze nie ma.
+    Panel nie odtwarza bazy sam: uvicorn chodzi w kilku workerach, każdy
+    trzyma połączenia, a w tle kręcą się pętla IMAP, harmonogram i import
+    wydań. pg_restore --clean musiałby usunąć tabele, które te sesje trzymają
+    otwarte. Dlatego panel zapisuje znacznik, a odtwarza wejście kontenera -
+    tam żadnego połączenia aplikacji jeszcze nie ma.
     """
     opis = sprawdz_archiwum(sciezka)
     docelowy = katalog() / "do-odtworzenia.tar.gz"
@@ -414,8 +414,8 @@ def uzbroj(sciezka: Path, autor: str) -> dict:
     (katalog() / ZNACZNIK).write_text(
         json.dumps(znacznik, indent=2, ensure_ascii=False), encoding="utf-8"
     )
-    # Wpis takze do dziennika kontenera: audyt w bazie za chwile zostanie
-    # zastapiony odtwarzana zawartoscia i slad po tej decyzji by zniknal.
+    # Wpis także do dziennika kontenera: audyt w bazie za chwile zostanie
+    # zastąpiony odtwarzaną zawartością i ślad po tej decyzji by zniknął.
     log.warning(
         "PRZYWRACANIE UZBROJONE przez %s z archiwum %s (kopia z %s, wersja %s)",
         autor, sciezka.name, opis.get("utworzono"), opis.get("wersja"),
@@ -424,7 +424,7 @@ def uzbroj(sciezka: Path, autor: str) -> dict:
 
 
 def uzbrojone() -> dict | None:
-    """Znacznik czekajacy na restart albo None."""
+    """Znacznik czekający na restart albo None."""
     plik = katalog() / ZNACZNIK
     if not plik.is_file():
         return None
@@ -435,22 +435,22 @@ def uzbrojone() -> dict | None:
 
 
 def rozbroj() -> bool:
-    """Odwolanie uzbrojonego przywrocenia. True, gdy bylo co odwolywac."""
+    """Odwołanie uzbrojonego przywrócenia. True, gdy było co odwoływać."""
     plik = katalog() / ZNACZNIK
     if not plik.is_file():
         return False
     plik.unlink()
-    log.warning("przywracanie odwolane przed restartem")
+    log.warning("przywracanie odwołane przed restartem")
     return True
 
 
 def odtworz(sciezka: Path, *, do_bazy: str | None = None) -> dict:
-    """Odtwarza archiwum. Wolane przy starcie kontenera albo do sprawdzenia.
+    """Odtwarza archiwum. Wołane przy starcie kontenera albo do sprawdzenia.
 
-    ``do_bazy`` wskazuje baze pomocnicza - wtedy niczego nie ruszamy
-    w dzialajacej instalacji i sluzy to wylacznie sprawdzeniu, czy kopia
-    w ogole daje sie odtworzyc. Bez tego argumentu odtwarzamy w miejsce
-    i wolno to robic TYLKO wtedy, gdy aplikacja jeszcze nie wstala.
+    ``do_bazy`` wskazuje bazę pomocnicza - wtedy niczego nie ruszamy
+    w działającej instalacji i służy to wyłącznie sprawdzeniu, czy kopia
+    w ogóle daje się odtworzyć. Bez tego argumentu odtwarzamy w miejsce
+    i wolno to robić TYLKO wtedy, gdy aplikacja jeszcze nie wstała.
     """
     opis = sprawdz_archiwum(sciezka)
     argumenty, srodowisko, baza = _parametry_bazy()
@@ -459,8 +459,8 @@ def odtworz(sciezka: Path, *, do_bazy: str | None = None) -> dict:
     with tempfile.TemporaryDirectory() as roboczy:
         praca = Path(roboczy)
         with tarfile.open(sciezka, "r:gz") as paczka:
-            # filter="data" odrzuca dowiazania i sciezki wychodzace poza
-            # katalog - archiwum moglo przyjsc z zewnatrz.
+            # filter="data" odrzuca dowiązania i ścieżki wychodzące poza
+            # katalog - archiwum mogło przyjść z zewnątrz.
             paczka.extractall(praca, filter="data")
 
         _uruchom(
@@ -472,7 +472,7 @@ def odtworz(sciezka: Path, *, do_bazy: str | None = None) -> dict:
 
         if do_bazy is None:
             # Pliki odtwarzamy tylko przy przywracaniu w miejsce. Sprawdzenie
-            # kopii dotyczy bazy i nie ma prawa podmienic zalacznikow.
+            # kopii dotyczy bazy i nie ma prawa podmienić załączników.
             ustawienia = get_settings()
             for nazwa, pole in KATALOGI.items():
                 zrodlo = praca / nazwa

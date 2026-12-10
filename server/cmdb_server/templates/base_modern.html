@@ -1,8 +1,8 @@
-{# Szerokosc menu pamieta ciasteczko, wiec serwer od razu wysyla strone w tym
-   samym stanie co poprzednia - menu nie zwija sie i nie rozwija przy kazdym
-   przejsciu. #}
+{# Szerokość menu pamięta ciasteczko, więc serwer od razu wysyła stronę w tym
+   samym stanie co poprzednia - menu nie zwija się i nie rozwija przy każdym
+   przejściu. #}
 {% set menu_rozwiniete = request.cookies.get('cmdb_sidebar') == 'rozwiniete' %}
-{# Zaznaczenie aktywnej pozycji liczy serwer, wiec nie przeskakuje ono juz po
+{# Zaznaczenie aktywnej pozycji liczy serwer, więc nie przeskakuje ono już po
    wczytaniu skryptu. #}
 {% from "_menu.html" import grupa, konto_menu with context %}
 {% set sciezka = request.url.path.rstrip('/') or '/' %}
@@ -22,7 +22,7 @@
 {#
   Oznaczenie instancji. Pusta etykieta znaczy produkcje i wtedy nie ma tu nic.
   Barwa jest KLASA, nie stylem: Content-Security-Policy ma style-src 'self',
-  wiec atrybut style="" przegladarka odrzuca.
+  więc atrybut style="" przeglądarka odrzuca.
 #}
 <div class="pasek-instancji pasek-{{ instancja_barwa }}">{{ instancja }}</div>
 {% endif %}
@@ -67,7 +67,7 @@
       {% endif %}
 
       {# Monitorowanie i analiza w jednej grupie: po przeniesieniu audytu do
-         panelu administratora "Analiza" miala dla wiekszosci kont jedna pozycje. #}
+         panelu administratora "Analiza" miała dla większości kont jedną pozycję. #}
       {% call grupa('monitorowanie', 'Monitorowanie i raporty') %}
       <a class="app-nav-link{{ akt('/zmiany') }}" href="/zmiany" title="Ostatnie zmiany"><span class="nav-icon" aria-hidden="true">↻</span><span class="nav-label">Ostatnie zmiany</span></a>
       <a class="app-nav-link{{ akt('/wykrywanie') }}" href="/wykrywanie" title="Wykrywanie sieci"><span class="nav-icon" aria-hidden="true">◎</span><span class="nav-label">Wykrywanie sieci</span></a>
@@ -75,8 +75,8 @@
       <a class="app-nav-link{{ akt('/jakosc') }}" href="/jakosc" title="Jakość danych"><span class="nav-icon" aria-hidden="true">✓</span><span class="nav-label">Jakość danych</span></a>
       <a class="app-nav-link{{ akt('/raporty') }}" href="/raporty" title="Raporty"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label">Raporty</span></a>
       {% if user.is_superadmin and ctx %}
-      {# Audyt zyje w panelu administratora; stad prowadzi od razu na zdarzenia
-         biezacej firmy. #}
+      {# Audyt żyje w panelu administratora; stąd prowadzi od razu na zdarzenia
+         bieżącej firmy. #}
       <a class="app-nav-link nav-system" href="/admin/audyt?firma={{ ctx.tenant_slug | urlencode }}" title="Audyt operacji tej firmy (panel administratora)"><span class="nav-icon" aria-hidden="true">◷</span><span class="nav-label">Audyt operacji</span></a>
       {% endif %}
       {% endcall %}
@@ -94,8 +94,8 @@
       {% endcall %}
     </nav>
 
-    {# Klasyczny widok i pomoc sa w menu konta w gornym pasku - na dole
-       zostaje tylko przejscie do panelu administratora. #}
+    {# Klasyczny widok i pomoc są w menu konta w górnym pasku - na dole
+       zostaje tylko przejście do panelu administratora. #}
     {% if user.is_superadmin %}
     <nav class="sidebar-bottom" aria-label="Nawigacja dodatkowa">
       <a class="app-nav-link nav-system" href="/admin" title="Administracja główna"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-label">Administracja główna</span></a>
@@ -114,9 +114,9 @@
       <div class="userbox">
         {% if helpdesk_widoczny %}
         {#
-          Ile spraw czeka na NASZA odpowiedz. Licznik kasuje wylacznie
-          wiadomosc wyslana do klienta - obejrzenie zgloszenia nie, bo od
-          samego patrzenia nikomu nie odpisano. Skrypt odswieza go w tle,
+          Ile spraw czeka na NASZA odpowiedź. Licznik kasuje wyłącznie
+          wiadomość wysłana do klienta - obejrzenie zgłoszenia nie, bo od
+          samego patrzenia nikomu nie odpisano. Skrypt odświeża go w tle,
           patrz app.js.
         #}
         <a class="czeka-znacznik{{ ' czeka-sa' if czeka_w_helpdesku }}"

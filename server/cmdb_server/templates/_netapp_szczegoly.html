@@ -1,7 +1,7 @@
 {#
-  Zakladka "NetApp" na karcie klastra ONTAP: wezly, agregaty, SVM, wolumeny,
-  LUN-y, dyski, polki, interfejsy i SnapMirror. Sekcje zwiniete, tabele
-  sortowalne (data-sort = wartosc liczbowa), dlugie listy z filtrem.
+  Zakładka "NetApp" na karcie klastra ONTAP: węzły, agregaty, SVM, wolumeny,
+  LUN-y, dyski, polki, interfejsy i SnapMirror. Sekcje zwinięte, tabele
+  sortowalne (data-sort = wartość liczbowa), długie listy z filtrem.
 #}
 {% set d = wirtualizacja.dane or {} %}
 {% macro stan(wartosc, ok='OK') %}{% if wartosc %}<span class="badge badge-danger">{{ wartosc }}</span>{% else %}<span class="badge badge-ok">{{ ok }}</span>{% endif %}{% endmacro %}

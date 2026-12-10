@@ -18,7 +18,7 @@ HIP_A = "a1b2c3d4-0000-4000-8000-00000000000a"
 HIP_B = "a1b2c3d4-0000-4000-8000-00000000000b"
 VM_Z_AGENTEM = "4231a8f2-1c2d-3e4f-5a6b-7c8d9e0f1a2b"
 
-# Ksztalt odpowiedzi jak w Nova API 2.53.
+# Kształt odpowiedzi jak w Nova API 2.53.
 HYPERVISORY = [
     {"id": HIP_A, "hypervisor_hostname": "cmp01.cloud.firma.pl", "hypervisor_type": "QEMU",
      "hypervisor_version": 6002000, "host_ip": "10.50.0.11", "state": "up", "status": "enabled",
@@ -74,7 +74,7 @@ def falszywy_openstack(tmp_path, haslo="tajne", nova="2.96", admin=True, http_w_
 
     def katalog():
         baza = stan["adres"].replace("https://", "http://") if http_w_katalogu else stan["adres"]
-        if katalog_controller:  # nazwa, ktorej agent nie rozwiaze
+        if katalog_controller:  # nazwa, której agent nie rozwiąże
             baza = "http://controller.invalid"
         return [
             {"type": "identity", "name": "keystone", "endpoints": [
@@ -178,7 +178,7 @@ def test_pelny_odczyt_z_application_credential(tmp_path):
     with falszywy_openstack(tmp_path) as (adres, pem, zapytania, logowania, tokeny):
         wynik = openstack.wykonaj(openstack.Openstack(adres, APP_ID, "tajne", pem), "odczyt")
     assert logowania[0]["auth"]["identity"]["methods"] == ["application_credential"]
-    assert "scope" not in logowania[0]["auth"]  # zakres jest w samym poswiadczeniu
+    assert "scope" not in logowania[0]["auth"]  # zakres jest w samym poświadczeniu
     assert wynik["ok"] and wynik["wersja_pc"] == "Nova API 2.96"
     assert wynik["klastry"] == [{"ext_id": "RegionOne", "nazwa": "RegionOne", "wersja": "Nova API 2.96",
                                  "hipernadzorca": "QEMU", "liczba_hostow": 2,
@@ -203,14 +203,14 @@ def test_pelny_odczyt_z_application_credential(tmp_path):
                                  "siec": "web-net"}]
     assert (bastion["projekt"], bastion["strefa"], bastion["typ"]) == ("p-web", "az1", "m1.large")
     assert bastion["opis"] == "skok" and bastion["stan"] == "ON"
-    # Wylaczona maszyna bez hypervisor_hostname trafia na host po nazwie uslugi.
+    # Wyłączona maszyna bez hypervisor_hostname trafia na host po nazwie usługi.
     drugi = vmy[SERWERY[1]["id"]]
     assert drugi["stan"] == "OFF" and drugi["host_id"] == HIP_B
-    # Tylko odczyt: jedyne zapisy to zalozenie i uniewaznienie tokenu.
+    # Tylko odczyt: jedyne zapisy to założenie i unieważnienie tokenu.
     assert [(m, s) for m, s in zapytania if m != "GET"] == [("POST", "/v3/auth/tokens"),
                                                              ("DELETE", "/v3/auth/tokens")]
     assert not tokeny
-    # Punkt "internal" z katalogu nie jest uzywany, gdy jest "public".
+    # Punkt "internal" z katalogu nie jest używany, gdy jest "public".
     assert not any("wewnetrzny" in s for _, s in zapytania)
 
 
@@ -235,7 +235,7 @@ def test_bledy_maja_czytelny_opis(tmp_path):
     with falszywy_openstack(tmp_path, admin=False) as (adres, pem, _, _l, tokeny):
         with pytest.raises(openstack.BladOpenstack, match="HTTP 403.*roli admin"):
             openstack.wykonaj(openstack.Openstack(adres, APP_ID, "tajne", pem), "odczyt")
-        assert not tokeny  # token uniewazniony takze po bledzie
+        assert not tokeny  # token unieważniony także po błędzie
     with falszywy_openstack(tmp_path, nova="2.42") as (adres, pem, _, _l, _t):
         with pytest.raises(openstack.BladOpenstack, match="Pike"):
             openstack.wykonaj(openstack.Openstack(adres, APP_ID, "tajne", pem), "test")
@@ -271,14 +271,14 @@ def test_http_tylko_po_jawnej_zgodzie(tmp_path):
     with falszywy_openstack(tmp_path, tls=False, katalog_controller=True) as (adres, _, zapytania, _l, _t):
         with pytest.raises(openstack.BladOpenstack, match="bez https"):
             openstack.wykonaj(openstack.Openstack(adres, APP_ID, "tajne"), "test")
-        assert not zapytania  # haslo nie wyszlo
-        # Zgoda + reczne adresy: katalog podaje "controller", ktorego agent nie widzi.
+        assert not zapytania  # hasło nie wyszło
+        # Zgoda + ręczne adresy: katalog podaje "controller", którego agent nie widzi.
         klient = openstack.Openstack(adres, APP_ID, "tajne", bez_tls=True,
                                      adres_compute=adres + "/compute/v2.1", adres_volumes=adres + "/volume/v3/")
         wynik = openstack.wykonaj(klient, "odczyt")
     assert wynik["ok"] and len(wynik["vm"]) == 1200
     assert [k["ext_id"] for k in wynik["klastry"]] == ["RegionOne"]  # region z katalogu
-    # Cinder bez ID projektu w adresie dostal je z tokenu.
+    # Cinder bez ID projektu w adresie dostał je z tokenu.
     assert any(s.startswith("/volume/v3/p-admin/volumes/detail") for _, s in zapytania)
     bastion = next(v for v in wynik["vm"] if v["ext_id"] == VM_Z_AGENTEM)
     assert bastion["dyski"][-1]["kontener"] == "ceph-ssd"
@@ -312,7 +312,7 @@ def test_adres_uslugi_bez_sciezki_dostaje_wersje(tmp_path):
 
 def test_nieznane_application_credential_podpowiada_projekt(tmp_path):
     with falszywy_openstack(tmp_path) as (adres, pem, _, _l, _t):
-        # Keystone odpowiada 404 na nieznane ID poswiadczenia.
+        # Keystone odpowiada 404 na nieznane ID poświadczenia.
         with pytest.raises(openstack.BladOpenstack, match="wpisz projekt"):
             klient = openstack.Openstack(adres + "/brak", "admin", "tajne", pem)
             openstack.wykonaj(klient, "test")

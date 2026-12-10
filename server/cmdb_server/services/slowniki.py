@@ -1,17 +1,17 @@
-"""Slowniki firmowe: dzialy, lokalizacje, dostawcy.
+"""Słowniki firmowe: działy, lokalizacje, dostawcy.
 
-Wpis slownika jest RZECZA, a nie slowem: maszyna wskazuje go odwolaniem, wiec
-wszystko, co przy nim zapisano - telefon, adres, kanal zgloszen - jest w jej
-zasiegu. Kopia napisu, ktora byla tu wczesniej, nie mogla niesc niczego.
+Wpis słownika jest RZECZĄ, a nie słowem: maszyna wskazuje go odwołaniem, więc
+wszystko, co przy nim zapisano - telefon, adres, kanał zgłoszeń - jest w jej
+zasięgu. Kopia napisu, która była tu wcześniej, nie mogla nieść niczego.
 
-Zasada pozostaje odwrotna niz w klasycznym slowniku: nie blokujemy wpisania
-nowej wartosci, tylko ja zapamietujemy. Wymuszanie wyboru z listy konczy sie
-tym, ze ktos nie znajduje swojego dzialu i zostawia pole puste - a wtedy nie ma
-ani porzadku, ani danych.
+Zasada pozostaje odwrotna niż w klasycznym słowniku: nie blokujemy wpisania
+nowej wartości, tylko ją zapamiętujemy. Wymuszanie wyboru z listy kończy się
+tym, że ktoś nie znajduje swojego działu i zostawia pole puste - a wtedy nie ma
+ani porządku, ani danych.
 
-Klucz unikalnosci liczymy z nazwy zlozonej do malych liter i bez podwojnych
-spacji, wiec "Magazyn" wpisany drugi raz jako "magazyn " nie zalozy drugiego
-wpisu. Wyswietlamy pierwsza wersje, jaka wpisal czlowiek.
+Klucz unikalności liczymy z nazwy złożonej do małych liter i bez podwójnych
+spacji, więc "Magazyn" wpisany drugi raz jako "magazyn " nie założy drugiego
+wpisu. Wyświetlamy pierwszą wersję, jaka wpisał człowiek.
 """
 from __future__ import annotations
 
@@ -26,11 +26,11 @@ from .scoping import TenantContext
 
 MAKS_DLUGOSC = 200
 
-# Co wskazuje wpis danej kategorii. Dzial nalezy do OSOBY, nie do maszyny:
-# jedna osoba pracuje w dziale, a sprzet ma opiekuna - dzial wynika stad.
-# Ktore kolumny maszyny wskazuja wpis danej kategorii. Dzial nie ma zadnej:
-# maszyna nie zna dzialu wprost, bo dzial nalezy do osoby, ktora sie nia
-# opiekuje. Nie znaczy to jednak, ze dzialu nikt nie uzywa - patrz nizej.
+# Co wskazuje wpis danej kategorii. Dział należy do OSOBY, nie do maszyny:
+# jedna osoba pracuje w dziale, a sprzęt ma opiekuna - dział wynika stąd.
+# Które kolumny maszyny wskazują wpis danej kategorii. Dział nie ma żadnej:
+# maszyna nie zna działu wprost, bo dział należy do osoby, która się nią
+# opiekuje. Nie znaczy to jednak, że działu nikt nie używa - patrz niżej.
 KOLUMNY_ZASOBU: dict[str, tuple[str, ...]] = {
     "osoba": ("owner_id", "uzytkownik_id"),
     "lokalizacja": ("lokalizacja_id",),
@@ -56,10 +56,10 @@ def sprawdz_kategorie(kategoria: str) -> str:
 # --- schemat ----------------------------------------------------------------
 
 def schemat(db: Session, ctx: TenantContext, kategoria: str) -> definicje.Schemat:
-    """Schemat tej firmy; przy pierwszym uzyciu kopia wzorca.
+    """Schemat tej firmy; przy pierwszym użyciu kopia wzorca.
 
-    Kopia, nie wspoldzielenie: od tej chwili schemat nalezy do firmy i pozniejsze
-    poprawki wzorca juz do niej nie wracaja.
+    Kopia, nie współdzielenie: od tej chwili schemat należy do firmy i późniejsze
+    poprawki wzorca już do niej nie wracają.
     """
     sprawdz_kategorie(kategoria)
     wiersz = db.execute(
@@ -79,8 +79,8 @@ def schemat(db: Session, ctx: TenantContext, kategoria: str) -> definicje.Schema
             if ile == 0:
                 nowy = wzorzec.wzorcowy(kategoria)
             else:
-                # Awaryjna zgodnosc dla firmy, ktora jednak ma stare dane:
-                # zachowujemy pola i wybieramy pierwsze wymagane jako etykiete.
+                # Awaryjna zgodność dla firmy, która jednak ma stare dane:
+                # zachowujemy pola i wybieramy pierwsze wymagane jako etykietę.
                 kandydat = next((p for p in pola if p.get("wymagane")), pola[0])
                 kandydat["w_etykiecie"] = True
                 surowy["pola"] = pola
@@ -97,14 +97,14 @@ def schemat(db: Session, ctx: TenantContext, kategoria: str) -> definicje.Schema
             db.add(SchematSlownika(tenant_id=ctx.tenant_id, kategoria=kategoria,
                                    definicja=swiezy.model_dump(), zmienil="wzorzec"))
     except IntegrityError:
-        # Dwa rownolegle zadania moga zalozyc schemat naraz - wynik jest ten sam.
+        # Dwa równoległe żądania mogą założyć schemat naraz - wynik jest ten sam.
         pass
     return swiezy
 
 
 def zapisz_schemat(db: Session, ctx: TenantContext, kategoria: str,
                    nowy: definicje.Schemat) -> definicje.Schemat:
-    """Podmienia schemat firmy. Wywolujacy sprawdza uprawnienia."""
+    """Podmienia schemat firmy. Wywołujący sprawdza uprawnienia."""
     sprawdz_kategorie(kategoria)
     schemat(db, ctx, kategoria)          # gwarantuje istnienie wiersza
     wiersz = db.execute(
@@ -123,10 +123,10 @@ def zapisz_schemat(db: Session, ctx: TenantContext, kategoria: str,
 
 
 def uzycie_pola(db: Session, ctx: TenantContext, kategoria: str, klucz: str) -> int:
-    """Ile wpisow ma wartosc w tym polu.
+    """Ile wpisów ma wartość w tym polu.
 
-    Pole z wartosciami sie nie usuwa - trzeba je najpierw jawnie wyczyscic.
-    Ta liczba jest tresc komunikatu, ktory to tlumaczy.
+    Pole z wartościami się nie usuwa - trzeba je najpierw jawnie wyczyścić.
+    Ta liczba jest treść komunikatu, który to tłumaczy.
     """
     return int(db.execute(
         select(func.count()).select_from(WpisSlownika).where(
@@ -138,7 +138,7 @@ def uzycie_pola(db: Session, ctx: TenantContext, kategoria: str, klucz: str) -> 
 
 
 def wyczysc_pole(db: Session, ctx: TenantContext, kategoria: str, klucz: str) -> int:
-    """Usuwa wartosci jednego pola ze wszystkich wpisow. Zwraca ile."""
+    """Usuwa wartości jednego pola ze wszystkich wpisów. Zwraca ile."""
     ile = 0
     for wpis in db.execute(
         select(WpisSlownika).where(
@@ -159,9 +159,9 @@ def zapewnij(db: Session, ctx: TenantContext, kategoria: str,
              wartosc: str | None) -> WpisSlownika | None:
     """Wpis o tej nazwie; tworzy szkic, gdy jeszcze go nie ma.
 
-    To sciezka "mimochodem" - z formularza maszyny. Pola wymagane sa tu
-    pomijane celowo: gdyby blokowaly, dodanie maszyny od nieznanego dostawcy
-    zaczynaloby sie od wypelniania jego metryczki i nikt nie wpisalby niczego.
+    To ścieżka "mimochodem" - z formularza maszyny. Pola wymagane są tu
+    pomijane celowo: gdyby blokowały, dodanie maszyny od nieznanego dostawcy
+    zaczynałoby się od wypełniania jego metryczki i nikt nie wpisałby niczego.
     """
     sprawdz_kategorie(kategoria)
     czysta = znormalizuj(wartosc)[:MAKS_DLUGOSC]
@@ -176,8 +176,8 @@ def zapewnij(db: Session, ctx: TenantContext, kategoria: str,
     wpis = WpisSlownika(tenant_id=ctx.tenant_id, kategoria=kategoria, wartosc=czysta,
                         klucz=klucz, atrybuty={}, utworzyl=ctx.actor)
     try:
-        # Punkt zapisu, a nie zwykly flush: wycofanie calej transakcji
-        # skasowaloby takze zmiane, dla ktorej ta wartosc powstaje.
+        # Punkt zapisu, a nie zwykły flush: wycofanie całej transakcji
+        # skasowałoby także zmianę, dla której ta wartość powstaje.
         with db.begin_nested():
             db.add(wpis)
     except IntegrityError:
@@ -186,7 +186,7 @@ def zapewnij(db: Session, ctx: TenantContext, kategoria: str,
 
 
 def nowy_szkic(db: Session, ctx: TenantContext, kategoria: str) -> WpisSlownika:
-    """Pusty rekord do wypelnienia formularzem schematu, bez osobnego pola nazwy."""
+    """Pusty rekord do wypełnienia formularzem schematu, bez osobnego pola nazwy."""
     from uuid import uuid4
 
     sprawdz_kategorie(kategoria)
@@ -219,7 +219,7 @@ def wpis(db: Session, ctx: TenantContext, wpis_id: str) -> WpisSlownika | None:
 
 def wybierz(db: Session, ctx: TenantContext, kategoria: str,
             wpis_id: str | None) -> WpisSlownika | None:
-    """Zamienia wartosc selecta na rekord tej firmy i tej kategorii."""
+    """Zamienia wartość selecta na rekord tej firmy i tej kategorii."""
     if not wpis_id:
         return None
     sprawdz_kategorie(kategoria)
@@ -234,8 +234,8 @@ def wybierz(db: Session, ctx: TenantContext, kategoria: str,
 
 
 def _wartosc_odwolania(db: Session, ctx: TenantContext, pole, identyfikator: str) -> str:
-    # Osoba nie jest juz przypadkiem szczegolnym: to wpis slownika jak kazdy
-    # inny, wiec sprawdzamy go ta sama droga.
+    # Osoba nie jest już przypadkiem szczególnym: to wpis słownika jak każdy
+    # inny, więc sprawdzamy go ta sama droga.
     powiazany = db.execute(select(WpisSlownika).where(
         WpisSlownika.id == identyfikator,
         WpisSlownika.tenant_id == ctx.tenant_id,
@@ -262,7 +262,7 @@ def zbuduj_etykiete(db: Session, ctx: TenantContext, opis: definicje.Schemat,
 
 def szczegoly(db: Session, ctx: TenantContext, pozycja: WpisSlownika | None,
               z_kluczem: bool = False) -> list[dict[str, str]]:
-    """Czytelne pola rekordu do podgladu, lacznie z nazwami odwołań."""
+    """Czytelne pola rekordu do podglądu, łącznie z nazwami odwołań."""
     if pozycja is None:
         return []
     opis = schemat(db, ctx, pozycja.kategoria)
@@ -287,10 +287,10 @@ def szczegoly(db: Session, ctx: TenantContext, pozycja: WpisSlownika | None,
 
 def zapisz_wpis(db: Session, ctx: TenantContext, cel: WpisSlownika,
                 dane: dict) -> WpisSlownika:
-    """Swiadoma edycja w karcie slownika - tu pola wymagane obowiazuja."""
+    """Świadoma edycja w karcie słownika - tu pola wymagane obowiązują."""
     opis = schemat(db, ctx, cel.kategoria)
     sprawdzone = definicje.sprawdz(opis, dane, egzekwuj_wymagane=True)
-    # Oprocz formatu sprawdzamy istnienie i przynaleznosc kazdego odwolania.
+    # Oprócz formatu sprawdzamy istnienie i przynależność każdego odwołania.
     for pole in opis.pola:
         if pole.typ == "odwolanie" and sprawdzone.get(pole.klucz):
             _wartosc_odwolania(db, ctx, pole, str(sprawdzone[pole.klucz]))
@@ -316,7 +316,7 @@ def wpisy(db: Session, ctx: TenantContext, kategoria: str | None = None) -> list
 
 
 def podpowiedzi(db: Session, ctx: TenantContext) -> dict[str, list[WpisSlownika]]:
-    """Wszystkie kategorie naraz - formularze biora je razem."""
+    """Wszystkie kategorie naraz - formularze biorą je razem."""
     wynik: dict[str, list[WpisSlownika]] = {k: [] for k in KATEGORIE_SLOWNIKA}
     for pozycja in wpisy(db, ctx):
         wynik.setdefault(pozycja.kategoria, []).append(pozycja)
@@ -324,13 +324,13 @@ def podpowiedzi(db: Session, ctx: TenantContext) -> dict[str, list[WpisSlownika]
 
 
 def uzycie_wpisu(db: Session, ctx: TenantContext, pozycja: WpisSlownika) -> int:
-    """Ile rekordow wskazuje ten wpis - maszyn ORAZ innych wpisow slownika.
+    """Ile rekordów wskazuje ten wpis - maszyn ORAZ innych wpisów słownika.
 
-    Liczenie samych maszyn pokazywalo przy dzialach zero, mimo ze wskazywaly
-    je osoby i lokalizacje. Dzial nie ma wlasnej kolumny w tabeli maszyn -
-    prowadza do niego wylacznie pola typu "odwolanie" z innych slownikow,
-    wiec pominiecie ich znaczylo, ze kazdy dzial wyglada na nieuzywany.
-    A od tej liczby zalezy, czy ktos usunie wpis.
+    Liczenie samych maszyn pokazywało przy działach zero, mimo że wskazywały
+    je osoby i lokalizacje. Dział nie ma własnej kolumny w tabeli maszyn -
+    prowadza do niego wyłącznie pola typu "odwolanie" z innych słowników,
+    więc pominiecie ich znaczyło, że każdy dział wygląda na nieużywany.
+    A od tej liczby zależy, czy ktoś usunie wpis.
     """
     razem = 0
     for kolumna in KOLUMNY_ZASOBU.get(pozycja.kategoria, ()):
@@ -344,7 +344,7 @@ def uzycie_wpisu(db: Session, ctx: TenantContext, pozycja: WpisSlownika) -> int:
 
 
 def _uzycie_w_slownikach(db: Session, ctx: TenantContext, pozycja: WpisSlownika) -> int:
-    """Wpisy innych kategorii, ktore wskazuja ten rekord polem odwolania."""
+    """Wpisy innych kategorii, które wskazują ten rekord polem odwołania."""
     razem = 0
     for kategoria in KATEGORIE_SLOWNIKA:
         opis = schemat(db, ctx, kategoria)
@@ -362,10 +362,10 @@ def _uzycie_w_slownikach(db: Session, ctx: TenantContext, pozycja: WpisSlownika)
 
 
 def pola_wskazujace(db: Session, ctx: TenantContext, kategoria: str, cel: str):
-    """Pola danej kategorii, ktore prowadza do wpisow kategorii ``cel``.
+    """Pola danej kategorii, które prowadza do wpisów kategorii ``cel``.
 
-    Szukamy po SCHEMACIE, a nie po nazwie pola: firma moze nazwac je "Biuro"
-    i przeniesc do innej grupy.
+    Szukamy po SCHEMACIE, a nie po nazwie pola: firma może nazwać je "Biuro"
+    i przenieść do innej grupy.
     """
     return [pole for pole in schemat(db, ctx, kategoria).pola
             if pole.typ == "odwolanie" and pole.cel == cel]
@@ -373,11 +373,11 @@ def pola_wskazujace(db: Session, ctx: TenantContext, kategoria: str, cel: str):
 
 def wskazujace(db: Session, ctx: TenantContext, kategoria: str,
                pozycja: WpisSlownika, klucz: str | None = None) -> list[WpisSlownika]:
-    """Wpisy danej kategorii, ktore wskazuja ten rekord polem odwolania.
+    """Wpisy danej kategorii, które wskazują ten rekord polem odwołania.
 
-    Pytanie "kto siedzi w tej lokalizacji" zadaje sie od strony miejsca,
-    a odpowiedz lezy przy ludziach. ``klucz`` zaweza wynik do jednego pola -
-    bo dwa pola tej samej kategorii moga znaczyc zupelnie co innego.
+    Pytanie "kto siedzi w tej lokalizacji" zadaje się od strony miejsca,
+    a odpowiedź leży przy ludziach. ``klucz`` zawęża wynik do jednego pola -
+    bo dwa pola tej samej kategorii mogą znaczyć zupełnie co innego.
     """
     pola = pola_wskazujace(db, ctx, kategoria, pozycja.kategoria)
     if klucz is not None:
@@ -396,12 +396,12 @@ def wskazujace(db: Session, ctx: TenantContext, kategoria: str,
 
 def powiazania(db: Session, ctx: TenantContext,
                pozycja: WpisSlownika) -> list[dict]:
-    """Kto wskazuje ten rekord - osobno dla KAZDEGO pola.
+    """Kto wskazuje ten rekord - osobno dla KAŻDEGO pola.
 
-    Nie wystarczy podac kategorii. Lokalizacja prowadzi do osoby polem
+    Nie wystarczy podać kategorii. Lokalizacja prowadzi do osoby polem
     "Osoba na miejscu", a osoba do lokalizacji polem "Lokalizacja" - zlanie
-    tego w jedna pozycje "Lokalizacje (1)" kazalo czytelnikowi zgadywac,
-    czym wlasciwie jest to powiazanie, i wygladalo na blad.
+    tego w jedną pozycję "Lokalizacje (1)" kazało czytelnikowi zgadywać,
+    czym właściwie jest to powiązanie, i wyglądało na błąd.
     """
     wynik = []
     for kategoria in KATEGORIE_SLOWNIKA:
@@ -420,10 +420,10 @@ def powiazania(db: Session, ctx: TenantContext,
 
 
 def usun(db: Session, ctx: TenantContext, wpis_id: str) -> WpisSlownika | None:
-    """Kasuje wpis. Maszyny traca odwolanie (ON DELETE SET NULL).
+    """Kasuje wpis. Maszyny tracą odwołanie (ON DELETE SET NULL).
 
-    Odwrotnie niz przed przebudowa: wpis nie jest juz sama podpowiedzia, wiec
-    jego usuniecie faktycznie odpina go od maszyn. Wywolujacy pokazuje, ilu
+    Odwrotnie niż przed przebudową: wpis nie jest już samą podpowiedzią, więc
+    jego usunięcie faktycznie odpina go od maszyn. Wywołujący pokazuje, ilu
     maszyn to dotyczy, zanim spyta o potwierdzenie.
     """
     pozycja = wpis(db, ctx, wpis_id)
@@ -435,11 +435,11 @@ def usun(db: Session, ctx: TenantContext, wpis_id: str) -> WpisSlownika | None:
 
 def wg_roli(db: Session, ctx: TenantContext, kategoria: str, pozycja: WpisSlownika | None,
             rola: str) -> str | None:
-    """Wartosc pola pelniacego wskazana role.
+    """Wartość pola pełniącego wskazaną rolę.
 
-    Funkcje pytaja o ROLE, nie o nazwe pola: dzieki temu zmiana etykiety na
-    "E-mail serwisu" niczego nie psuje. Gdy roli nie pelni zadne pole, funkcja
-    dostaje None i mowi o tym wprost, zamiast dzialac po cichu blednie.
+    Funkcje pytają o ROLE, nie o nazwę pola: dzięki temu zmiana etykiety na
+    "E-mail serwisu" niczego nie psuje. Gdy roli nie pełni żadne pole, funkcja
+    dostaje None i mówi o tym wprost, zamiast działać po cichu blednie.
     """
     if pozycja is None:
         return None

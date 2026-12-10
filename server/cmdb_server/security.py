@@ -1,10 +1,10 @@
-"""Poswiadczenia: tokeny agentow, hasla panelu, sesje i CSRF.
+"""Poświadczenia: tokeny agentów, hasła panelu, sesje i CSRF.
 
-Tokeny maja postac:  cmdb_<typ>_<prefix>_<sekret>
-  * prefix - jawny, sluzy wylacznie do wyszukania wiersza w bazie (indeks),
-  * sekret - 256 bitow entropii; w bazie trzymamy tylko SHA-256 calego tokenu.
-Poniewaz sekret jest losowy i ma pelna entropie, SHA-256 wystarcza (nie ma
-czego zgadywac slownikiem) - w odroznieniu od hasel, gdzie uzywamy Argon2id.
+Tokeny mają postać:  cmdb_<typ>_<prefix>_<sekret>
+  * prefix - jawny, służy wyłącznie do wyszukania wiersza w bazie (indeks),
+  * sekret - 256 bitów entropii; w bazie trzymamy tylko SHA-256 całego tokenu.
+Ponieważ sekret jest losowy i ma pełną entropię, SHA-256 wystarcza (nie ma
+czego zgadywać słownikiem) - w odróżnieniu od haseł, gdzie używamy Argon2id.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ _password_hasher = PasswordHasher()
 
 @dataclass(frozen=True)
 class GeneratedToken:
-    """Wynik wygenerowania tokenu - wartosc jawna widoczna tylko raz."""
+    """Wynik wygenerowania tokenu - wartość jawna widoczna tylko raz."""
 
     plaintext: str
     prefix: str
@@ -62,7 +62,7 @@ def parse_token(token: str) -> tuple[str, str] | None:
 
 
 def verify_token(token: str, expected_hash: str) -> bool:
-    """Porownanie w czasie stalym."""
+    """Porównanie w czasie stałym."""
     return hmac.compare_digest(hash_token(token), expected_hash)
 
 
@@ -101,18 +101,18 @@ def load_session(raw: str) -> dict | None:
         return None
 
 
-# Jak dlugo wazny jest klucz z kodu QR. Tyle, zeby zdazyc zeskanowac kod
-# i zaczac pobieranie - a nie tyle, zeby wklejony komus adres dzialal jutro.
+# Jak długo ważny jest klucz z kodu QR. Tyle, żeby zdążyć zeskanować kod
+# i zacząć pobieranie - a nie tyle, żeby wklejony komuś adres działał jutro.
 KLUCZ_POBRANIA_MAX_AGE = 30 * 60
 
 
 def sign_download_key(user_id: str, session_version: int) -> str:
     """Klucz jednorazowego pobrania wstawiany w adres kodu QR.
 
-    Telefon, ktory skanuje kod, nie ma sesji portalu, a przekierowanie na
-    logowanie i tak nie wrocilo by pod ten adres - wiec zamiast sesji adres
-    niesie podpisany, krotko wazny klucz wystawiony osobie, ktora ten kod
-    ogladala. Zmiana hasla podbija ``session_version`` i uniewaznia klucz
+    Telefon, który skanuje kod, nie ma sesji portalu, a przekierowanie na
+    logowanie i tak nie wróciłoby pod ten adres - więc zamiast sesji adres
+    niesie podpisany, krótko ważny klucz wystawiony osobie, która ten kod
+    oglądała. Zmiana hasła podbija ``session_version`` i unieważnia klucz
     razem z sesjami tego konta.
     """
     return _serializer("cmdb-pobranie").dumps({"uid": user_id, "sv": session_version})
@@ -138,9 +138,9 @@ def check_csrf_token(raw: str, session_id: str, max_age: int = 86400) -> bool:
     return hmac.compare_digest(str(value), session_id)
 
 
-# Drugi krok logowania (kod TOTP). Po poprawnym hasle przegladarka dostaje
-# krotko wazny, podpisany znacznik zamiast sesji - sesja powstaje dopiero po
-# kodzie. Znacznik niesie wersje sesji, wiec zmiana hasla go uniewaznia.
+# Drugi krok logowania (kod TOTP). Po poprawnym haśle przeglądarka dostaje
+# krótko ważny, podpisany znacznik zamiast sesji - sesja powstaje dopiero po
+# kodzie. Znacznik niesie wersje sesji, więc zmiana hasła go unieważnia.
 MFA_MAX_AGE = 5 * 60
 
 
@@ -157,8 +157,8 @@ def load_mfa(raw: str) -> dict | None:
     return dane if isinstance(dane, dict) and dane.get("uid") else None
 
 
-# Logowanie kontem zewnetrznym: state, nonce i weryfikator PKCE jada
-# w podpisanym ciasteczku miedzy przekierowaniem do dostawcy a powrotem.
+# Logowanie kontem zewnętrznym: state, nonce i weryfikator PKCE jadą
+# w podpisanym ciasteczku między przekierowaniem do dostawcy a powrotem.
 OAUTH_MAX_AGE = 10 * 60
 
 

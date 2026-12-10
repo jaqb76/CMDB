@@ -1,11 +1,11 @@
 """Panel bazy wiedzy.
 
-Osobny modul z tego samego powodu co panel monitorowania i helpdesku: ui.py
-jest juz duzy. Trasy dziela z reszta panelu kontekst firmy i renderowanie.
+Osobny moduł z tego samego powodu co panel monitorowania i helpdesku: ui.py
+jest już duży. Trasy dzielą z resztą panelu kontekst firmy i renderowanie.
 
-Uprawnienia sa sprawdzane na KAZDEJ trasie zapisu (``_zapis``), a nie tylko
-w menu - w poprzednim systemie menu chowalo modul, ale trasy przyjmowaly
-zapis od kazdego zalogowanego. Konto tylko do odczytu (viewer, audytor
+Uprawnienia są sprawdzane na KAŻDEJ trasie zapisu (``_zapis``), a nie tylko
+w menu - w poprzednim systemie menu chowało moduł, ale trasy przyjmowały
+zapis od każdego zalogowanego. Konto tylko do odczytu (viewer, audytor
 globalny) dostaje 403.
 """
 from __future__ import annotations
@@ -31,13 +31,13 @@ from .ui import render, resolve_tenant, templates
 
 router = APIRouter(tags=["baza wiedzy"])
 
-# Pomocnicze dla szablonow bazy wiedzy - makra importowane bez kontekstu
-# widza tylko globalne nazwy srodowiska.
+# Pomocnicze dla szablonów bazy wiedzy - makra importowane bez kontekstu
+# widzą tylko globalne nazwy środowiska.
 templates.env.globals["dzisiaj"] = date.today
 templates.env.globals["etykieta_warunku"] = lambda pole: dopasowanie.POLA_DOTYCZY.get(pole, pole)
 
-# Ile pustych wierszy warunku dokladamy w formularzu. Bez skryptu to jedyny
-# sposob na dopisanie warunku; ze skryptem przycisk dodaje kolejne.
+# Ile pustych wierszy warunku dokładamy w formularzu. Bez skryptu to jedyny
+# sposób na dopisanie warunku; ze skryptem przycisk dodaje kolejne.
 PUSTE_WARUNKI = 2
 
 
@@ -257,7 +257,7 @@ def usun_przestrzen(
     return _wroc("/wiedza/przestrzenie", f"Usunięto przestrzeń {cel.nazwa}")
 
 
-# --- formularz artykulu ---------------------------------------------------------------------
+# --- formularz artykułu ---------------------------------------------------------------------
 
 def _formularz(request: Request, user: PortalUser, ctx: TenantContext, db: Session, *,
                art: WiedzaArtykul | None, pola: dict, blad: str = "",
@@ -319,8 +319,8 @@ def nowy(
         "tagi": "", "systemy": "", "dotyczy": [],
         "tresc": "## Kiedy\n\n\n## Kroki\n\n1. \n",
     }
-    # "Artykul dla tej maszyny" z karty zasobu: system = jej nazwa, czyli
-    # artykul od razu pojawi sie na jej karcie.
+    # "Artykuł dla tej maszyny" z karty zasobu: system = jej nazwa, czyli
+    # artykuł od razu pojawi się na jej karcie.
     zasob = scoping.get_asset(db, ctx, maszyna) if maszyna else None
     if zasob is not None:
         pola["systemy"] = zasob.fqdn or zasob.hostname
@@ -329,8 +329,8 @@ def nowy(
 
 
 def _rodzaje_na_klucze(db: Session, ctx: TenantContext, pola: dict) -> dict:
-    """Warunek "rodzaj sprzetu" porownuje klucz rodzaju - ale czlowiek wpisze
-    raczej etykiete ("Drukarka / skaner"). Zamieniamy ja na klucz."""
+    """Warunek "rodzaj sprzętu" porównuje klucz rodzaju - ale człowiek wpisze
+    raczej etykietę ("Drukarka / skaner"). Zamieniamy ją na klucz."""
     etykiety = {wiedza.klucz(e): k for k, e in rodzaje.etykiety(db, ctx).items()}
     for warunek in pola["dotyczy"]:
         if warunek["pole"] == "rodzaj":
@@ -352,24 +352,24 @@ def _pola_formularza(tytul, streszczenie, tresc_, kategoria, przestrzen_id, rodz
 
 
 def _wklejone(obrazy: list[UploadFile]) -> list[wiedza.Plik]:
-    """Obrazy wklejone w edytorze (pole "obrazy"), w kolejnosci numerow kb-obraz:N."""
+    """Obrazy wklejone w edytorze (pole "obrazy"), w kolejności numerów kb-obraz:N."""
     limit = wiedza.limit_zalacznika()
-    # Czytamy o bajt wiecej niz limit - tyle wystarczy, zeby wiedziec, ze
-    # plik jest za duzy; dodaj_zalaczniki odrzuci go z czytelnym bledem.
+    # Czytamy o bajt więcej niż limit - tyle wystarczy, żeby wiedzieć, że
+    # plik jest za duży; dodaj_zalaczniki odrzuci go z czytelnym błędem.
     return [wiedza.Plik(o.filename or "obraz.png", o.content_type, o.file.read(limit + 1))
             for o in obrazy[:wiedza.MAKS_OBRAZOW * 2]]
 
 
 def _bez_obrazow(pola: dict, blad: str) -> str:
-    """Po bledzie formularz wraca bez plikow - zabieramy z tresci znaczniki
-    wklejonych obrazow i mowimy o tym wprost."""
+    """Po błędzie formularz wraca bez plików - zabieramy z treści znaczniki
+    wklejonych obrazów i mówimy o tym wprost."""
     pola["tresc"], byly = wiedza.bez_wklejonych_obrazow(pola.get("tresc") or "")
     return blad + (" Wklejone obrazy nie zostały zapisane - wklej je ponownie." if byly else "")
 
 
 def _zapisz_z_obrazami(db: Session, ctx: TenantContext, pola: dict, obrazy: list[UploadFile],
                        art: WiedzaArtykul | None, opis_zmiany: str):
-    """Zapis artykulu razem z wklejonymi obrazami - jedna wersja na calosc."""
+    """Zapis artykułu razem z wklejonymi obrazami - jedna wersja na całość."""
     tresc_z_adresami, pliki = wiedza.wklejone_obrazy(pola["tresc"], _wklejone(obrazy))
     dane = wiedza.sprawdz_dane({**pola, "tresc": tresc_z_adresami})
     art, nowa = wiedza.zapisz(db, ctx, dane, art, opis_zmiany)
@@ -471,9 +471,9 @@ def zapisz(
     pola["wersja"] = wersja
     _rodzaje_na_klucze(db, ctx, pola)
     if wersja and wersja != art.wersja:
-        # Ktos zapisal artykul, kiedy ten formularz byl otwarty. Nadpisanie
-        # po cichu zgubiloby jego zmiany - pokazujemy formularz z nasza trescia
-        # i numerem wersji, ktora trzeba najpierw obejrzec.
+        # Ktoś zapisał artykuł, kiedy ten formularz był otwarty. Nadpisanie
+        # po cichu zgubiłoby jego zmiany - pokazujemy formularz z naszą treścią
+        # i numerem wersji, która trzeba najpierw obejrzeć.
         pola["wersja"] = art.wersja
         return _formularz(
             request, user, ctx, db, art=art, pola=pola, status_code=409,
@@ -495,7 +495,7 @@ def zapisz(
     return _wroc(f"/wiedza/a/{art.id}", f"Zapisano wersję {art.wersja}")
 
 
-# --- strona artykulu --------------------------------------------------------------------------
+# --- strona artykułu --------------------------------------------------------------------------
 
 @router.get("/wiedza/a/{artykul_id}", response_class=HTMLResponse)
 def artykul(
@@ -515,7 +515,7 @@ def artykul(
         key=lambda para: para[0].hostname.lower(),
     )
 
-    # Kontekst maszyny: pola {hostname} itd. wypelniaja sie jej danymi.
+    # Kontekst maszyny: pola {hostname} itd. wypełniają się jej danymi.
     # Tylko maszyna z tej firmy - identyfikator z cudzego panelu nic nie da.
     kontekst_maszyna = scoping.get_asset(db, ctx, maszyna) if maszyna else None
     kontekst = None
@@ -528,7 +528,7 @@ def artykul(
         request, "wiedza_artykul.html", user, ctx, db,
         art=art, html=tresc.renderuj(art.tresc, kontekst),
         przestrzen=wiedza.przestrzen(db, ctx, art.przestrzen_id),
-        # Nie "sciezka" - pod ta nazwa szablon bazowy trzyma adres strony.
+        # Nie "sciezka" - pod tą nazwą szablon bazowy trzyma adres strony.
         okruszki=wiedza.sciezka(db, ctx, art),
         drzewo=wiedza.drzewo(lista_przestrzeni),
         dzieci=[a for a in lista_przestrzeni if a.rodzic_id == art.id],
@@ -596,7 +596,7 @@ def przejrzany(
 # --- historia ---------------------------------------------------------------------------------
 
 def _diff(stara: str, nowa: str) -> list[tuple[str, str]]:
-    """Porownanie linia po linii: (rodzaj, linia), rodzaj: dod / usu / kon / sep."""
+    """Porównanie linia po linii: (rodzaj, linia), rodzaj: dod / usu / kon / sep."""
     wynik: list[tuple[str, str]] = []
     for linia in difflib.unified_diff(stara.splitlines(), nowa.splitlines(), lineterm="", n=2):
         if linia.startswith(("---", "+++")):
@@ -660,7 +660,7 @@ def przywroc_wersje(
     return _wroc(f"/wiedza/a/{art.id}", f"Przywrócono treść wersji {numer} jako wersję {art.wersja}")
 
 
-# --- zalaczniki --------------------------------------------------------------------------------
+# --- załączniki --------------------------------------------------------------------------------
 
 @router.post("/wiedza/a/{artykul_id}/zalaczniki")
 async def dodaj_zalaczniki(
@@ -677,8 +677,8 @@ async def dodaj_zalaczniki(
     limit = wiedza.limit_zalacznika()
     wczytane: list[wiedza.Plik] = []
     for plik in pliki[:20]:
-        # Czytamy o bajt wiecej niz limit - wiecej nie trzeba, zeby wiedziec,
-        # ze plik jest za duzy, a caly moglby zajac pamiec serwera.
+        # Czytamy o bajt więcej niż limit - więcej nie trzeba, żeby wiedzieć,
+        # że plik jest za duży, a cały mógłby zająć pamięć serwera.
         dane = await plik.read(limit + 1)
         wczytane.append(wiedza.Plik(plik.filename or "", plik.content_type, dane))
     try:
@@ -737,8 +737,8 @@ def pobierz_zalacznik(
     db: Session = Depends(get_db),
 ) -> Response:
     zal, sciezka_pliku = _plik(db, ctx, zalacznik_id)
-    # Zawsze jako plik do pobrania: HTML wgrany jako zalacznik nie moze sie
-    # otworzyc w przegladarce w domenie panelu.
+    # Zawsze jako plik do pobrania: HTML wgrany jako załącznik nie może się
+    # otworzyć w przeglądarce w domenie panelu.
     return FileResponse(sciezka_pliku, filename=zal.nazwa, media_type="application/octet-stream",
                         headers={"X-Content-Type-Options": "nosniff"})
 
@@ -749,7 +749,7 @@ def podglad_zalacznika(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Obrazek do pokazania w artykule. Typ musi sie zgadzac z poczatkiem pliku."""
+    """Obrazek do pokazania w artykule. Typ musi się zgadzać z początkiem pliku."""
     zal, sciezka_pliku = _plik(db, ctx, zalacznik_id)
     with sciezka_pliku.open("rb") as plik:
         typ = do_podgladu(zal.typ_mime, plik.read(16))
@@ -779,7 +779,7 @@ def podglad_dopasowania(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> JSONResponse:
-    """Maszyny pasujace do niezapisanych warunkow - licznik w edytorze."""
+    """Maszyny pasujące do niezapisanych warunków - licznik w edytorze."""
     try:
         warunki = dopasowanie.normalizuj_warunki(
             [{"pole": p, "wartosc": w} for p, w in zip(pole, wartosc)])
@@ -802,8 +802,8 @@ def podglad_tresci(
     csrf_token: str = Form(""),
     user: PortalUser = Depends(require_user),
 ) -> HTMLResponse:
-    """Podglad tresci w edytorze - renderuje serwer, tym samym kodem co strona
-    artykulu, wiec podglad nie rozni sie od tego, co zobaczy czytelnik.
+    """Podgląd treści w edytorze - renderuje serwer, tym samym kodem co strona
+    artykułu, więc podgląd nie różni się od tego, co zobaczy czytelnik.
 
     ``edycja=1`` - HTML dla edytora wizualnego po powrocie z trybu Markdown.
     """
@@ -824,11 +824,11 @@ def linki(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> JSONResponse:
-    """Nazwy hostow/systemow -> adres listy artykulow, tylko dla nazw z artykulem.
+    """Nazwy hostow/systemow -> adres listy artykułów, tylko dla nazw z artykułem.
 
-    Kontrakt z poprzedniego systemu (get-system-links): modul z lista obiektow
-    wysyla nazwy z biezacej strony i dokleja ikone tylko przy tych, ktore
-    wrocily. Jedno zapytanie do bazy bez wzgledu na liczbe nazw.
+    Kontrakt z poprzedniego systemu (get-system-links): moduł z listą obiektów
+    wysyła nazwy z bieżącej strony i dokleja ikonę tylko przy tych, które
+    wróciły. Jedno zapytanie do bazy bez względu na liczbę nazw.
     """
     return JSONResponse(_linki(db, ctx, nazwa))
 
@@ -839,17 +839,17 @@ def linki_post(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> JSONResponse:
-    """To samo co GET, dla dlugich list - ``{"nazwy": [...]}`` albo ``{"systems": [...]}``."""
+    """To samo co GET, dla długich list - ``{"nazwy": [...]}`` albo ``{"systems": [...]}``."""
     nazwy = dane.get("nazwy") or dane.get("systems") or []
     if not isinstance(nazwy, list):
         raise HTTPException(status_code=400, detail="oczekiwano listy nazw")
     return JSONResponse(_linki(db, ctx, nazwy))
 
 
-# --- dla karty maszyny i listy zasobow ------------------------------------------------------------
+# --- dla karty maszyny i listy zasobów ------------------------------------------------------------
 
 def artykuly_maszyny(db: Session, ctx: TenantContext, asset: Asset) -> list[tuple[WiedzaArtykul, list]]:
-    """Artykuly dotyczace maszyny razem z powodem - zakladka "Wiedza"."""
+    """Artykuły dotyczące maszyny razem z powodem - zakładka "Wiedza"."""
     trafienia = {t.artykul_id: t for t in dopasowanie.trafienia(db, ctx.tenant_id, asset_ids=[asset.id])}
     if not trafienia:
         return []

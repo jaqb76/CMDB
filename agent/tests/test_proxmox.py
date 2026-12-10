@@ -16,7 +16,7 @@ from tests.test_nutanix import STAN, KlientPolityki, _certyfikat, odpowiedz, prz
 TOKEN = "PVEAPIToken=cmdb@pve!cmdb=sekret-tokenu"
 BILET = "PVE:cmdb@pve:66AA0000::podpis"
 
-# Ksztalt odpowiedzi jak w API Proxmox VE 8 (/api2/json).
+# Kształt odpowiedzi jak w API Proxmox VE 8 (/api2/json).
 STATUS_KLASTRA = [
     {"type": "cluster", "id": "cluster", "name": "pve-dc1", "nodes": 2, "quorate": 1, "version": 4},
     {"type": "node", "id": "node/pve01", "name": "pve01", "ip": "10.20.0.11", "online": 1, "local": 1, "nodeid": 1},
@@ -37,7 +37,7 @@ ZASOBY = [
      "maxcpu": 2, "maxmem": 2**30, "template": 0},
     {"id": "qemu/9000", "vmid": 9000, "name": "szablon-debian", "node": "pve01", "type": "qemu",
      "status": "stopped", "template": 1},
-    # Wezel offline: maszyna jest na liscie, ale o szczegoly nie pytamy.
+    # Węzeł offline: maszyna jest na liście, ale o szczegóły nie pytamy.
     {"id": "qemu/300", "vmid": 300, "name": "db-02", "node": "pve02", "type": "qemu", "status": "unknown",
      "maxcpu": 8, "maxmem": 16 * 2**30},
 ]
@@ -158,7 +158,7 @@ def test_pelny_odczyt_tokenem_api(tmp_path):
     assert (pve["gniazda"], pve["rdzenie"], pve["watki"], pve["ram_bajty"]) == (2, 32, 64, 512 * 2**30)
     assert pve["hipernadzorca"] == "Proxmox VE 8.2.4 (jądro 6.8.12-1-pve)"
     assert pve["uruchomiony_o"].endswith("Z")
-    assert "cpu_model" not in hosty["pve02"]  # wezel offline - bez szczegolow
+    assert "cpu_model" not in hosty["pve02"]  # węzeł offline - bez szczegółów
 
     vmy = {v["ext_id"]: v for v in wynik["vm"]}
     assert "9000" not in vmy  # szablon to nie maszyna
@@ -189,7 +189,7 @@ def test_pelny_odczyt_tokenem_api(tmp_path):
     db = vmy["300"]
     assert db["host_id"] == "pve02" and db["ram_bajty"] == 16 * 2**30 and db["stan"] == "unknown"
 
-    # Tokenem - same GET-y, bez biletu; o wylaczone maszyny i wezel offline nikt nie pyta.
+    # Tokenem - same GET-y, bez biletu; o wyłączone maszyny i węzeł offline nikt nie pyta.
     assert {m for m, _ in zapytania} == {"GET"}
     assert not any("/qemu/101/agent" in s or "/pve02/" in s for _, s in zapytania)
 
@@ -224,7 +224,7 @@ def test_czytelne_bledy(tmp_path):
 
 
 def test_splaszczenie_bez_konfiguracji():
-    """Brak uprawnien do konfiguracji maszyny - zostaje to, co podaje lista zasobow."""
+    """Brak uprawnień do konfiguracji maszyny - zostaje to, co podaje lista zasobów."""
     v = proxmox.vm(ZASOBY[0], None, "pve-dc1")
     assert (v["gniazda"], v["rdzenie_na_gniazdo"], v["ram_bajty"]) == (1, 4, 8 * 2**30)
     assert v["dyski"] == [{"rozmiar_bajty": 32 * 2**30, "magistrala": None, "kontener": None}]

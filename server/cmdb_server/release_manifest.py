@@ -59,10 +59,10 @@ def validate(payload, repository, ref):
                 require(isinstance(item["systemy"], list) and item["systemy"])
                 require(not set(item["systemy"]) - {"windows", "linux"})
         artifacts = payload["artifacts"]
-        # Wydanie moze dotyczyc jednego systemu: zmiana w skryptach Linuksa nie
-        # tworzy nowego pliku dla Windows. Windows wystepuje wylacznie w parze -
-        # instalator bez workera nie ma czego zainstalowac, a worker bez
-        # instalatora nie ma jak trafic na maszyne.
+        # Wydanie może dotyczyć jednego systemu: zmiana w skryptach Linuksa nie
+        # tworzy nowego pliku dla Windows. Windows występuje wyłącznie w parze -
+        # instalator bez workera nie ma czego zainstalować, a worker bez
+        # instalatora nie ma jak trafić na maszynę.
         require(isinstance(artifacts, list) and 0 < len(artifacts) <= 3)
         expected = {"worker": ("windows", "x86_64", "cmdb-agent.exe"),
                     "setup": ("windows", "x86_64", f"CMDB-Agent-Setup-{payload['version']}.exe"),

@@ -1,17 +1,17 @@
-"""Globalna wyszukiwarka panelu: jedno pole w gornym pasku, wszystko z firmy.
+"""Globalna wyszukiwarka panelu: jedno pole w górnym pasku, wszystko z firmy.
 
-Szuka tam, gdzie w CMDB zyja adresy i nazwy:
+Szuka tam, gdzie w CMDB żyją adresy i nazwy:
 
-* zasoby - nazwa, FQDN (DNS), numer seryjny, glowny IP, rola, opiekun,
-  uzytkownik, lokalizacja, a takze kazdy adres IP i MAC interfejsow z raportu
+* zasoby - nazwa, FQDN (DNS), numer seryjny, główny IP, rola, opiekun,
+  użytkownik, lokalizacja, a także każdy adres IP i MAC interfejsów z raportu
   agenta oraz z odczytu wirtualizacji (IP i MAC kart VM, UUID, projekt),
-* urzadzenia wykryte skanerem sieci - IP, MAC, nazwa,
-* monitorowane uslugi - nazwa i adres,
-* zgloszenia helpdesku - numer, temat, zglaszajacy; tylko dla kogos, kto ma
-  dostep do helpdesku tej firmy (tak jak menu helpdesku).
+* urządzenia wykryte skanerem sieci - IP, MAC, nazwa,
+* monitorowane usługi - nazwa i adres,
+* zgłoszenia helpdesku - numer, temat, zgłaszający; tylko dla kogoś, kto ma
+  dostęp do helpdesku tej firmy (tak jak menu helpdesku).
 
-Zawsze w obrebie jednej firmy (ctx). Wyniki ida z bazy, nie z przegladarki,
-wiec nic, czego konto nie widzi, nie trafia do strony.
+Zawsze w obrębie jednej firmy (ctx). Wyniki idą z bazy, nie z przeglądarki,
+więc nic, czego konto nie widzi, nie trafia do strony.
 """
 from __future__ import annotations
 
@@ -39,8 +39,8 @@ _MAC = re.compile(r"^[0-9a-f]{2}([:-][0-9a-f]{2}){2,5}$", re.I)
 
 
 def warianty(q: str) -> list[str]:
-    """Zapytanie i jego odmiany: MAC wpisany z myslnikami szukamy tez z dwukropkami
-    (i odwrotnie), bo Windows podaje go inaczej niz Linux i hypervisory."""
+    """Zapytanie i jego odmiany: MAC wpisany z myślnikami szukamy też z dwukropkami
+    (i odwrotnie), bo Windows podaje go inaczej niż Linux i hypervisory."""
     q = q.strip()
     wynik = [q]
     if _MAC.match(q):
@@ -51,7 +51,7 @@ def warianty(q: str) -> list[str]:
 
 
 def _sciezka(wyrazenie: str):
-    """Stala sciezka JSON z typem jsonpath - Postgres nie rzutuje jej sam z tekstu."""
+    """Stała ścieżka JSON z typem jsonpath - Postgres nie rzutuje jej sam z tekstu."""
     return literal_column(f"'{wyrazenie}'::jsonpath")
 
 
@@ -60,7 +60,7 @@ def _ktores(kolumna, wzorce: list[str]):
 
 
 def _dlaczego(a: Asset, q: str) -> str:
-    """Ktore pole pasuje - zeby z listy bylo widac, czemu zasob sie pojawil."""
+    """Które pole pasuje - żeby z listy było widać, czemu zasób się pojawił."""
     m = q.lower().replace("-", ":")
     for etykieta, wartosc in (("nazwa", a.hostname), ("DNS", a.fqdn), ("IP", a.primary_ip),
                               ("numer seryjny", a.serial_number), ("rola", a.role_label),
@@ -75,8 +75,8 @@ def _dlaczego(a: Asset, q: str) -> str:
 def zasoby(db: Session, ctx: TenantContext, q: str, limit: int = 50) -> list[dict]:
     wzorce = [f"%{w}%" for w in warianty(q)]
     t = ctx.tenant_id
-    # Z raportu tylko WLASNE adresy interfejsow (IP i MAC) - bez bram i serwerow
-    # DNS, bo te sa wspolne: adres routera trafialby w kazdy komputer w sieci.
+    # Z raportu tylko WŁASNE adresy interfejsów (IP i MAC) - bez bram i serwerów
+    # DNS, bo te są wspólne: adres routera trafiałby w każdy komputer w sieci.
     adresy = func.concat(
         cast(func.jsonb_path_query_array(AssetCurrentReport.payload, _sciezka("$.network.interfaces[*].ip_addresses[*]")), String),
         " ",
@@ -94,7 +94,7 @@ def zasoby(db: Session, ctx: TenantContext, q: str, limit: int = 50) -> list[dic
             _ktores(Asset.primary_ip, wzorce), _ktores(Asset.role_label, wzorce),
             Asset.owner_id.in_(slownik), Asset.uzytkownik_id.in_(slownik), Asset.lokalizacja_id.in_(slownik),
             Asset.id.in_(z_raportu), Asset.id.in_(z_wirtualizacji)))
-        # Dokladne trafienie nazwy/IP najpierw, potem aktywne przed wycofanymi.
+        # Dokładne trafienie nazwy/IP najpierw, potem aktywne przed wycofanymi.
         .order_by(case((func.lower(Asset.hostname) == q_lower, 0), (Asset.primary_ip == q.strip(), 0), else_=1),
                   case((Asset.lifecycle == LIFECYCLE_AKTYWNY, 0), else_=1), Asset.hostname)
         .limit(limit))
@@ -119,7 +119,7 @@ def uslugi(db: Session, ctx: TenantContext, q: str, limit: int = 20) -> list[Mon
 
 
 def zgloszenia(db: Session, ctx: TenantContext, user: PortalUser, q: str, limit: int = 20) -> list[Zgloszenie] | None:
-    """None = konto nie ma dostepu do helpdesku tej firmy (sekcji nie pokazujemy)."""
+    """None = konto nie ma dostępu do helpdesku tej firmy (sekcji nie pokazujemy)."""
     if not helpdesk.ma_dostep(db, user, ctx.tenant_id):
         return None
     wzorce = [f"%{w}%" for w in warianty(q)]
@@ -140,7 +140,7 @@ def wszystko(db: Session, ctx: TenantContext, user: PortalUser, q: str, limit: i
 
 
 def podpowiedzi(db: Session, ctx: TenantContext, user: PortalUser, q: str) -> list[dict]:
-    """Krotka lista do rozwijanej podpowiedzi w gornym pasku."""
+    """Krótka lista do rozwijanej podpowiedzi w górnym pasku."""
     w = wszystko(db, ctx, user, q, limit=8)
     wynik = []
     for z in w["zasoby"]:

@@ -1,14 +1,14 @@
 """Ceph (Ceph Dashboard): zapis odczytu do ewidencji i relacja z OpenStackiem.
 
-Konfiguracja polaczenia, polityka dla agenta, test i "Odczytaj teraz" ida
+Konfiguracja połączenia, polityka dla agenta, test i "Odczytaj teraz" idą
 ta sama droga co wirtualizacja (services/nutanix.py, dostawca "ceph").
-Rozni sie tylko zapis udanego odczytu: klaster Ceph to jeden zasob rodzaju
-"magazyn" (pamiec masowa) z danymi w obiekcie odczytu - wezly i pule sa jego
-szczegolami, nie osobnymi zasobami.
+Różni się tylko zapis udanego odczytu: klaster Ceph to jeden zasób rodzaju
+"magazyn" (pamięć masowa) z danymi w obiekcie odczytu - węzły i pule są jego
+szczegółami, nie osobnymi zasobami.
 
-Klaster identyfikuje fsid - ten sam w kazdym miejscu, ktore o nim mowi.
-Agent OpenStacka podaje fsid klastrow pod backendami Cindera (RBD), wiec
-region OpenStacka laczy sie z klastrem Ceph relacja cluster_storage.
+Klaster identyfikuje fsid - ten sam w każdym miejscu, które o nim mówi.
+Agent OpenStacka podaje fsid klastrów pod backendami Cindera (RBD), więc
+region OpenStacka łączy się z klastrem Ceph relacja cluster_storage.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ RELACJA = "cluster_storage"
 
 def synchronizuj(db: Session, czytnik: Asset, wynik, dostawca: str = CEPH, przestrzen: str = "",
                  pol: WirtualizacjaPolaczenie | None = None) -> dict:
-    """Przeklada udany odczyt Dashboardu na zasob klastra Ceph."""
+    """Przekłada udany odczyt Dashboardu na zasób klastra Ceph."""
     tenant_id = czytnik.tenant_id
     rodzaje.zapewnij_rodzaj(db, tenant_id, TYP)
     teraz = utcnow()
@@ -38,7 +38,7 @@ def synchronizuj(db: Session, czytnik: Asset, wynik, dostawca: str = CEPH, przes
     for k in wynik.klastry:
         fsid = k.ext_id.lower()
         widziane.add(fsid)
-        # Nazwa w ewidencji: wlasna nazwa polaczenia (np. "Ceph DC1"), inaczej adres.
+        # Nazwa w ewidencji: własna nazwa połączenia (np. "Ceph DC1"), inaczej adres.
         nazwa = (nutanix.nazwa_polaczenia(pol) if pol is not None else "") or f"ceph-{fsid[:8]}"
         o = istniejace.get(fsid)
         if o is None:
@@ -74,7 +74,7 @@ def synchronizuj(db: Session, czytnik: Asset, wynik, dostawca: str = CEPH, przes
         liczby["pule"] += len(k.pule)
         liczby["osd"] += k.liczba_osd or 0
 
-    # Znikniecie: tylko klastry widziane dotad przez TO polaczenie.
+    # Zniknięcie: tylko klastry widziane dotąd przez TO połączenie.
     powod = "zniknął z Ceph Dashboard"
     for fsid, o in istniejace.items():
         if fsid in widziane or o.zniknal_o is not None:
@@ -92,9 +92,9 @@ def synchronizuj(db: Session, czytnik: Asset, wynik, dostawca: str = CEPH, przes
 def polacz_magazyny(db: Session, tenant_id: str) -> None:
     """Relacje region OpenStacka -> klaster Ceph wg fsid z Cindera.
 
-    Wolane po kazdym odczycie OpenStacka i Cepha (i po usunieciu polaczenia),
-    bo dowolna strona moze pojawic sie pierwsza. Relacje wykryte (created_by
-    "openstack") sa uzgadniane z odczytem; dodane recznie zostaja nietkniete.
+    Wołane po każdym odczycie OpenStacka i Cepha (i po usunięciu połączenia),
+    bo dowolna strona może pojawić się pierwsza. Relacje wykryte (created_by
+    "openstack") są uzgadniane z odczytem; dodane ręcznie zostają nietknięte.
     """
     obiekty = db.execute(select(NutanixObiekt).where(
         NutanixObiekt.tenant_id == tenant_id, NutanixObiekt.zniknal_o.is_(None),
@@ -124,7 +124,7 @@ def polacz_magazyny(db: Session, tenant_id: str) -> None:
 
 
 def klastry(db: Session, tenant_id: str, zrodlo: WirtualizacjaPolaczenie | None = None) -> list[dict]:
-    """Klastry Ceph dla strony Wirtualizacja, z regionami OpenStacka, ktore z nich korzystaja."""
+    """Klastry Ceph dla strony Wirtualizacja, z regionami OpenStacka, które z nich korzystają."""
     warunki = [NutanixObiekt.tenant_id == tenant_id, NutanixObiekt.zniknal_o.is_(None),
                NutanixObiekt.dostawca == CEPH, NutanixObiekt.rodzaj == RODZAJ]
     if zrodlo is not None:

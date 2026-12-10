@@ -1,12 +1,12 @@
-"""Konta lokalne CMDB: zaproszenia, reset hasla, weryfikacja dwuetapowa.
+"""Konta lokalne CMDB: zaproszenia, reset hasła, weryfikacja dwuetapowa.
 
-Konto lokalne to e-mail i haslo w CMDB - dla firm bez AD, serwisantow
-z zewnatrz i awaryjnego superadmina. Uwierzytelnienie samym haslem jest tu
-najslabszym ogniwem, stad TOTP (kody z aplikacji Google/Microsoft
-Authenticator), ktore firma moze wymusic.
+Konto lokalne to e-mail i hasło w CMDB - dla firm bez AD, serwisantów
+z zewnątrz i awaryjnego superadmina. Uwierzytelnienie samym hasłem jest tu
+najsłabszym ogniwem, stąd TOTP (kody z aplikacji Google/Microsoft
+Authenticator), które firma może wymusić.
 
-TOTP liczymy sami (RFC 6238, HMAC-SHA1, 30 s, 6 cyfr) - to kilkanascie linii
-i nie ma sensu dokladac biblioteki.
+TOTP liczymy sami (RFC 6238, HMAC-SHA1, 30 s, 6 cyfr) - to kilkanaście linii
+i nie ma sensu dokładać biblioteki.
 """
 from __future__ import annotations
 
@@ -45,11 +45,11 @@ log = logging.getLogger(__name__)
 # --- adresy kont lokalnych --------------------------------------------------
 
 def sprawdz_adres(db: Session, email: str) -> None:
-    """ValueError, gdy adres nalezy do domeny katalogu AD.
+    """ValueError, gdy adres należy do domeny katalogu AD.
 
-    Konto lokalne w domenie AD byloby niejednoznaczne: po wpisaniu loginu
-    nie wiadomo, czy haslo sprawdza AD, czy CMDB. Serwisant z zewnatrz
-    dostaje konto na swoj adres.
+    Konto lokalne w domenie AD byłoby niejednoznaczne: po wpisaniu loginu
+    nie wiadomo, czy hasło sprawdza AD, czy CMDB. Serwisant z zewnątrz
+    dostaje konto na swój adres.
     """
     from .tozsamosc import katalog_dla_adresu
 
@@ -75,8 +75,8 @@ def utworz_link(db: Session, rodzaj: str, email: str, *, user: PortalUser | None
         waznosc = timedelta(minutes=2)
     else:
         waznosc = timedelta(minutes=ustawienia.reset_hasla_minut)
-    # Nowy link uniewaznia poprzednie tego samego rodzaju dla tego adresu
-    # (poza kodami aplikacji - ktos moze logowac sie na dwoch telefonach).
+    # Nowy link unieważnia poprzednie tego samego rodzaju dla tego adresu
+    # (poza kodami aplikacji - ktoś może logować się na dwóch telefonach).
     for stary in [] if rodzaj == LINK_MOBILE else db.execute(select(JednorazowyLink).where(
         JednorazowyLink.email == email, JednorazowyLink.rodzaj == rodzaj,
         JednorazowyLink.uzyto.is_(None),
@@ -111,9 +111,9 @@ def adres_linku(baza: str, rodzaj: str, token: str) -> str:
 
 def wyslij_link(db: Session, tenant_id: str | None, email: str, rodzaj: str,
                 adres: str) -> bool:
-    """Wysyla link poczta firmy. False, gdy firma nie ma poczty albo sie nie udalo.
+    """Wysyła link poczta firmy. False, gdy firma nie ma poczty albo się nie udało.
 
-    Konta bez firmy (superadmin, technik) nie maja skad wyslac - administrator
+    Konta bez firmy (superadmin, technik) nie mają skąd wysłać - administrator
     przekazuje link sam.
     """
     from . import poczta
@@ -136,7 +136,7 @@ def wyslij_link(db: Session, tenant_id: str | None, email: str, rodzaj: str,
         poczta.wyslij(db, tenant_id, [email], temat, html, tekst)
         return True
     except poczta.BladPoczty as blad:
-        log.warning("nie wyslalem linku %s do %s: %s", rodzaj, email, blad)
+        log.warning("nie wysłałem linku %s do %s: %s", rodzaj, email, blad)
         return False
 
 
@@ -182,11 +182,11 @@ def kod_teraz(sekret: str, czas: float | None = None) -> str:
 
 def sprawdz_kod(sekret: str, kod: str, ostatni_krok: int | None = None,
                 czas: float | None = None) -> int | None:
-    """Numer okna, w ktorym kod pasuje - albo None.
+    """Numer okna, w którym kod pasuje - albo None.
 
-    Dopuszczamy jedno okno wstecz i w przod (zegar telefonu). Kod z okna nie
-    nowszego niz ostatnio uzyte jest odrzucany - przechwycony kod nie
-    zadziala drugi raz.
+    Dopuszczamy jedno okno wstecz i w przód (zegar telefonu). Kod z okna nie
+    nowszego niż ostatnio użyte jest odrzucany - przechwycony kod nie
+    zadziała drugi raz.
     """
     kod = "".join(c for c in (kod or "") if c.isdigit())
     if len(kod) != CYFR:
@@ -211,7 +211,7 @@ def sekret_konta(user: PortalUser) -> str | None:
 
 
 def mfa_wymagane(db: Session, user: PortalUser) -> bool:
-    """Czy to konto musi miec weryfikacje dwuetapowa (niezaleznie, czy ma)."""
+    """Czy to konto musi mieć weryfikacje dwuetapowa (niezależnie, czy ma)."""
     if user.zrodlo != ZRODLO_LOKALNE:
         return False
     if user.is_superadmin and get_settings().mfa_superadmin:
@@ -227,7 +227,7 @@ def potrzebny_drugi_krok(db: Session, user: PortalUser) -> bool:
 
 
 def zweryfikuj_i_zapisz(user: PortalUser, kod: str) -> bool:
-    """Sprawdza kod wlaczonego TOTP i zapamietuje okno. True = kod dobry."""
+    """Sprawdza kod włączonego TOTP i zapamiętuje okno. True = kod dobry."""
     sekret = sekret_konta(user)
     if not user.totp_wlaczone or not sekret:
         return False

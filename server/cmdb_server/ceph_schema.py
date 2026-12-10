@@ -1,8 +1,8 @@
 """Wynik odczytu klastra Ceph (Ceph Dashboard) od agenta.
 
 Jak przy wirtualizacji (nutanix_schema.py): agent sprowadza odpowiedzi API
-do plaskiej postaci, a limity chronia baze przed raportem, ktory urosl
-z bledu, a nie z wielkosci klastra.
+do płaskiej postaci, a limity chronią bazę przed raportem, który urósł
+z błędu, a nie z wielkości klastra.
 """
 from __future__ import annotations
 
@@ -46,10 +46,10 @@ class OsdCeph(_Model):
     zajete_bajty: int | None = Field(default=None, ge=0)
     pg: int | None = Field(default=None, ge=0)
     up: bool | None = None
-    # "in" to slowo kluczowe Pythona - pole pod inna nazwa, w JSON-ie "in".
+    # "in" to słowo kluczowe Pythona - pole pod inną nazwą, w JSON-ie "in".
     w_klastrze: bool | None = Field(default=None, alias="in")
     stan: str | None = Field(default=None, max_length=64)
-    # Dysk pod OSD (z identyfikatora urzadzenia Cepha).
+    # Dysk pod OSD (z identyfikatora urządzenia Cepha).
     model: str | None = Field(default=None, max_length=128)
     numer_seryjny: str | None = Field(default=None, max_length=64)
     urzadzenie: str | None = Field(default=None, max_length=32)
@@ -67,7 +67,7 @@ class BucketCeph(_Model):
 
 
 class UzytkownikRgw(_Model):
-    """Bez kluczy S3/Swift - agent wysyla tylko ich liczbe."""
+    """Bez kluczy S3/Swift - agent wysyła tylko ich liczbę."""
     uid: str = Field(min_length=1, max_length=128)
     nazwa: str | None = Field(default=None, max_length=_TEKST)
     email: str | None = Field(default=None, max_length=_TEKST)

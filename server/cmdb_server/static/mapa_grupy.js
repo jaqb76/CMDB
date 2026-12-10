@@ -1,13 +1,13 @@
 /* Mapa relacji - widok "grupy".
  *
- * Kazdy host to zwarta grupa: blok hosta, pod nim jego maszyny w kolumnach,
- * polaczone liniami jak w schemacie organizacyjnym. Grupy ukladaja sie
- * w rzedy pod klastrem, a szerokosc rzedu dobieramy tak, zeby calosc miala
- * proporcje okna. Linie prowadzone sa wylacznie wewnatrz grupy (i wzdluz
- * lewej krawedzi sekcji klastra), wiec nie przecinaja sie wcale. Wyjatkiem
- * sa aplikacje - jedna bywa na kilku hostach - dlatego sa domyslnie ukryte.
+ * Każdy host to zwarta grupa: blok hosta, pod nim jego maszyny w kolumnach,
+ * połączone liniami jak w schemacie organizacyjnym. Grupy układają się
+ * w rzędy pod klastrem, a szerokość rzędu dobieramy tak, żeby całość miała
+ * proporcje okna. Linie prowadzone są wyłącznie wewnątrz grupy (i wzdłuż
+ * lewej krawędzi sekcji klastra), więc nie przecinają się wcale. Wyjątkiem
+ * są aplikacje - jedna bywa na kilku hostach - dlatego są domyślnie ukryte.
  *
- * Nazwy pochodza z raportow i z Nutanixa: wstawiamy je wylacznie przez
+ * Nazwy pochodzą z raportów i z Nutanixa: wstawiamy je wyłącznie przez
  * textContent, nigdy jako znaczniki.
  */
 (function () {
@@ -99,15 +99,15 @@
       return e;
     }
     function skroc(t, n) { return t.length > n ? t.slice(0, n - 1) + "…" : t; }
-    // Po zaznaczeniu mapa pokazuje wylacznie zaznaczony zasob i jego relacje -
-    // reszta znika, a uklad przelicza sie dla tego, co zostalo.
+    // Po zaznaczeniu mapa pokazuje wyłącznie zaznaczony zasób i jego relacje -
+    // reszta znika, a układ przelicza się dla tego, co zostało.
     var zakres = null;
     function wZakresie(id) { return !zakres || !!zakres[id]; }
     function vmWidoczne(h) {
       return zwiniete[h] ? [] : (vmHosta[h] || []).filter(function (v) { return filtr[stan(v)] && wZakresie(v); });
     }
 
-    // --- uklad --------------------------------------------------------------------
+    // --- układ --------------------------------------------------------------------
     function grupa(h) {
       var vms = vmWidoczne(h), kol = Math.max(1, Math.ceil(vms.length / MAKS_W_KOLUMNIE));
       var wKol = Math.ceil(vms.length / kol);

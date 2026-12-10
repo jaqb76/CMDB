@@ -1,4 +1,4 @@
-"""Zakladka "Agent" i dodatkowe funkcjonalnosci na karcie maszyny."""
+"""Zakładka "Agent" i dodatkowe funkcjonalności na karcie maszyny."""
 from sqlalchemy import select
 
 from cmdb_server.db import SessionLocal
@@ -32,7 +32,7 @@ def test_karta_ma_zakladke_agent_z_podzakladkami(client, tenant_a, make_user):
     tresc = karta(client, enrolled["asset_id"])
     assert 'data-tab="agent"' in tresc and 'data-panel="agent"' in tresc
     assert "Dodatkowe funkcjonalności" in tresc and "Funkcje podstawowe" in tresc
-    # Domyslnie pierwsza podzakladka: skaner, z formularzem polityki.
+    # Domyślnie pierwsza podzakładka: skaner, z formularzem polityki.
     assert f'action="/assets/{enrolled["asset_id"]}/discovery-policy"' in tresc
     assert f'href="/assets/{enrolled["asset_id"]}?funkcja=monitorowanie#agent"' in tresc
 
@@ -66,7 +66,7 @@ def test_zmiana_skanera_czeka_do_odebrania_przez_agenta(client, tenant_a, make_u
     _, csrf = zaloguj(client, tenant_a, make_user)
     asset_id = enrolled["asset_id"]
 
-    # Wylaczony i nigdy niepobrany skaner na nic nie czeka.
+    # Wyłączony i nigdy niepobrany skaner na nic nie czeka.
     assert "data-funkcje-czekaja" not in karta(client, asset_id)
 
     zapis = client.post(f"/assets/{asset_id}/discovery-policy", data=form(csrf), follow_redirects=False)
@@ -80,7 +80,7 @@ def test_zmiana_skanera_czeka_do_odebrania_przez_agenta(client, tenant_a, make_u
     assert "data-funkcje-czekaja" not in tresc
     assert "agent ma aktualną konfigurację" in tresc
 
-    # Kolejna zmiana - znowu czeka, bo agent ma poprzednia rewizje.
+    # Kolejna zmiana - znowu czeka, bo agent ma poprzednią rewizję.
     client.post(f"/assets/{asset_id}/discovery-policy",
                 data=form(csrf, rewizja, enabled="false"), follow_redirects=False)
     assert "data-funkcje-czekaja" in karta(client, asset_id)
@@ -98,8 +98,8 @@ def test_nowy_cel_monitorowania_czeka_do_odebrania(client, tenant_a, make_user):
     assert pobierz_monitorowanie(client, enrolled).status_code == 200
     assert "data-funkcje-czekaja" not in karta(client, asset_id, "monitorowanie")
 
-    # "Sprawdz teraz" zmienia odpowiedz, ale nie konfiguracje - nie moze
-    # zapalac "czeka na odebranie" przy kazdym kliknieciu.
+    # "Sprawdź teraz" zmienia odpowiedź, ale nie konfiguracje - nie może
+    # zapalać "czeka na odebranie" przy każdym kliknięciu.
     with SessionLocal() as db:
         db.get(MonitorUslugi, monitor_id).wymuszone_o = utcnow()
         db.commit()
@@ -145,7 +145,7 @@ def test_lista_sprzetu_filtruje_po_funkcji(client, tenant_a, make_user):
 
     assert na_liscie("skaner") == {nazwy[skaner["asset_id"]]}
     assert na_liscie("monitorowanie") == {nazwy[monitor["asset_id"]]}
-    # Nieznana wartosc nie zawaza listy do zera - po prostu nie filtruje.
+    # Nieznana wartość nie zaważa listy do zera - po prostu nie filtruje.
     assert na_liscie("nieznana") == set(nazwy.values())
 
 

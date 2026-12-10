@@ -1,17 +1,17 @@
 """Ikona agenta w zasobniku systemowym.
 
-Model watkow (wazny, bo latwo go zepsuc):
+Model wątków (ważny, bo łatwo go zepsuć):
 
-  watek glowny  - petla tkinter (okna MUSZA powstawac i zyc w tym watku),
-  watek ikony   - pystray z wlasna petla komunikatow Windows.
+  wątek główny  - pętla tkinter (okna MUSZĄ powstawać i żyć w tym wątku),
+  wątek ikony   - pystray z własną pętlą komunikatów Windows.
 
-Menu ikony nie dotyka widgetow bezposrednio: wrzuca polecenie do kolejki,
-ktora watek glowny odpytuje przez root.after(). To jedyny bezpieczny sposob
-polaczenia dwoch petli zdarzen - wolanie tkinter prosto z watku ikony
-konczy sie zawieszeniem albo cichym uszkodzeniem interfejsu.
+Menu ikony nie dotyka widgetów bezpośrednio: wrzuca polecenie do kolejki,
+która wątek główny odpytuje przez root.after(). To jedyny bezpieczny sposób
+połączenia dwóch pętli zdarzeń - wolanie tkinter prosto z wątku ikony
+kończy się zawieszeniem albo cichym uszkodzeniem interfejsu.
 
-Ikona nie wymaga uprawnien administratora: czyta wylacznie plik statusu,
-a operacje wymagajace uprawnien (ustawienia, wymuszona synchronizacja)
+Ikona nie wymaga uprawnień administratora: czyta wyłącznie plik statusu,
+a operacje wymagające uprawnień (ustawienia, wymuszona synchronizacja)
 uruchamia jako osobny, podniesiony proces.
 """
 from __future__ import annotations
@@ -49,10 +49,10 @@ ICON_COLORS = {
 
 
 def _make_icon_image(state: str):
-    """Znak marki na kafelku, dol kafelka w barwie stanu - bez dolaczanych plikow.
+    """Znak marki na kafelku, dol kafelka w barwie stanu - bez dołączanych plików.
 
-    Pasek stanu lezy ponizej znaku, wiec go nie zaslania, a przy 16 px w
-    zasobniku nadal ma trzy piksele wysokosci - dosc, zeby kolor byl widoczny.
+    Pasek stanu leży poniżej znaku, więc go nie zasłania, a przy 16 px w
+    zasobniku nadal ma trzy piksele wysokości - dość, żeby kolor był widoczny.
     """
     from PIL import Image, ImageDraw
 
@@ -76,11 +76,11 @@ class TrayApp:
         self.restart_requested = False
         self._executable_signature = self._file_signature()
 
-        # Przed pierwszym oknem, inaczej Windows zdazy nadac przyciskowi
-        # na pasku zadan identyfikator wyliczony z nazwy procesu.
+        # Przed pierwszym oknem, inaczej Windows zdąży nadać przyciskowi
+        # na pasku zadań identyfikator wyliczony z nazwy procesu.
         appearance.use_app_identity()
         self.root = tk.Tk()
-        self.root.withdraw()          # ikona zyje w zasobniku, nie na pasku zadan
+        self.root.withdraw()          # ikona żyje w zasobniku, nie na pasku zadań
         self.root.title("Nexassert Agent")
         brand_window(self.root)
 
@@ -92,15 +92,15 @@ class TrayApp:
             on_open_log=self.open_log,
         )
 
-    # --- polecenia z menu (wykonywane w watku glownym) --------------------
+    # --- polecenia z menu (wykonywane w wątku głównym) --------------------
 
     def request_sync(self) -> None:
-        """Wymusza przebieg. Najpierw zadanie harmonogramu (dziala jako SYSTEM
-        i zbierze komplet danych), a gdy sie nie da - podniesienie uprawnien."""
+        """Wymusza przebieg. Najpierw zadanie harmonogramu (działa jako SYSTEM
+        i zbierze komplet danych), a gdy się nie da - podniesienie uprawnień."""
         if is_windows() and trigger_scheduled_task():
             log.info("wymuszono przebieg zadania harmonogramu")
             return
-        log.info("zadanie niedostepne - uruchamiam agenta z podniesieniem uprawnien")
+        log.info("zadanie niedostępne - uruchamiam agenta z podniesieniem uprawnień")
         if not run_agent_elevated(["run"]):
             messagebox.showwarning(
                 "Synchronizacja",
@@ -110,7 +110,7 @@ class TrayApp:
             )
 
     def open_settings(self) -> None:
-        """Ustawienia wymagaja zapisu do katalogu programu, wiec zawsze
+        """Ustawienia wymagają zapisu do katalogu programu, więc zawsze
         uruchamiamy je jako osobny, podniesiony proces."""
         if not run_agent_elevated(["configure"], gui=True):
             messagebox.showwarning(
@@ -120,7 +120,7 @@ class TrayApp:
             )
 
     def run_diagnostics(self) -> None:
-        """Diagnostyka jest tylko odczytem sieci - nie wymaga uprawnien."""
+        """Diagnostyka jest tylko odczytem sieci - nie wymaga uprawnień."""
         if not self.config.server_url:
             messagebox.showinfo(
                 "Diagnostyka", "Agent nie ma jeszcze ustawionego adresu serwera."
@@ -149,7 +149,7 @@ class TrayApp:
             self.icon.stop()
         self.root.quit()
 
-    # --- most miedzy watkiem ikony a watkiem glownym ----------------------
+    # --- most między wątkiem ikony a wątkiem głównym ----------------------
 
     def _enqueue(self, name: str):
         def handler(*_args):
@@ -172,8 +172,8 @@ class TrayApp:
                 if handler:
                     try:
                         handler()
-                    except Exception:  # zaden blad menu nie moze ubic ikony
-                        log.exception("blad obslugi polecenia '%s'", command)
+                    except Exception:  # żaden błąd menu nie może ubić ikony
+                        log.exception("błąd obsługi polecenia '%s'", command)
         except queue.Empty:
             pass
         self.root.after(POLL_MS, self._poll_commands)
@@ -210,11 +210,11 @@ class TrayApp:
         return "Nexassert Agent - brak synchronizacji"
 
     def _refresh_icon(self) -> None:
-        """Kolor i podpowiedz ikony odswiezane cyklicznie z pliku statusu."""
+        """Kolor i podpowiedź ikony odświeżane cyklicznie z pliku statusu."""
         try:
             signature = self._file_signature()
             if self._executable_signature is not None and signature is not None and signature != self._executable_signature:
-                # Restart w tej samej sesji uzytkownika, nigdy jako SYSTEM.
+                # Restart w tej samej sesji użytkownika, nigdy jako SYSTEM.
                 self.restart_requested = True
                 self.quit()
                 return
@@ -225,7 +225,7 @@ class TrayApp:
                     self.icon.icon = _make_icon_image(snapshot.last_status)
                     self._current_state = snapshot.last_status
         except Exception:
-            log.exception("nie udalo sie odswiezyc ikony")
+            log.exception("nie udało się odświeżyć ikony")
         self.root.after(TRAY_REFRESH_MS, self._refresh_icon)
 
     @staticmethod
@@ -247,7 +247,7 @@ class TrayApp:
         self.root.after(POLL_MS, self._poll_commands)
         self.root.after(TRAY_REFRESH_MS, self._refresh_icon)
 
-        # Takze pierwszy start jest cichy. Okna otwieraja tylko akcje menu.
+        # Także pierwszy start jest cichy. Okna otwierają tylko akcje menu.
         self.root.mainloop()
         return 0
 
@@ -266,7 +266,7 @@ def run_tray(config: AgentConfig) -> int:
         return 0
     app = None
     try:
-        log.info("uruchamiam ikone w zasobniku, konfiguracja: %s", default_config_path())
+        log.info("uruchamiam ikonę w zasobniku, konfiguracja: %s", default_config_path())
         app = TrayApp(config)
         result = app.run()
     finally:

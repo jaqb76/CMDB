@@ -1,4 +1,4 @@
-"""Smoke testy panelu - kazdy widok musi sie wyrenderowac."""
+"""Smoke testy panelu - każdy widok musi się wyrenderować."""
 from __future__ import annotations
 
 from cmdb_server.db import SessionLocal
@@ -33,18 +33,18 @@ def test_all_pages_render(client, tenant_a, make_user):
         assert response.status_code == 200, f"{path} -> {response.status_code}"
         assert "Traceback" not in response.text
 
-    # Audyt operacji widzi tylko administrator glowny - konto firmy nie ma
-    # go w menu i nie wejdzie pod adres wpisany recznie.
+    # Audyt operacji widzi tylko administrator główny - konto firmy nie ma
+    # go w menu i nie wejdzie pod adres wpisany ręcznie.
     assert 'href="/audit"' not in client.get("/").text
     assert client.get("/audit").status_code == 403
 
     detail = client.get(f"/assets/{asset_id}").text
-    # Dane ze wszystkich sekcji raportu trafiaja do widoku.
-    assert "Intel Core i5-11500" in detail          # sprzet
+    # Dane ze wszystkich sekcji raportu trafiają do widoku.
+    assert "Intel Core i5-11500" in detail          # sprzęt
     assert "Mozilla Firefox" in detail              # oprogramowanie
-    assert "jkowalski" in detail                    # uzytkownicy
-    assert "Print Spooler" in detail                # uslugi
-    assert "10.10.5.21" in detail                   # siec
+    assert "jkowalski" in detail                    # użytkownicy
+    assert "Print Spooler" in detail                # usługi
+    assert "10.10.5.21" in detail                   # sieć
 
 
 def test_pomoc_uzywa_zewnetrznych_stylow_zgodnych_z_csp(client, tenant_a, make_user):
@@ -63,7 +63,7 @@ def test_pomoc_uzywa_zewnetrznych_stylow_zgodnych_z_csp(client, tenant_a, make_u
 
 
 def test_asset_without_report_renders(client, tenant_a, make_user):
-    """Maszyna zarejestrowana, ale bez raportu - widok nie moze sie wysypac."""
+    """Maszyna zarejestrowana, ale bez raportu - widok nie może się wysypać."""
     enroll(client, tenant_a["token"], machine_id="maszyna-nowa-01", hostname="NOWA")
     with SessionLocal() as db:
         asset_id = db.execute(select(Asset)).scalar_one().id
@@ -77,7 +77,7 @@ def test_asset_without_report_renders(client, tenant_a, make_user):
 
 
 def test_owner_lifecycle(client, tenant_a, make_user):
-    """Osoba jest wpisem slownika, wiec powstaje ta sama droga co lokalizacja."""
+    """Osoba jest wpisem słownika, więc powstaje ta sama droga co lokalizacja."""
     from .test_sprzet_slowniki_konta import _dodaj_wpis
 
     asset_id = _seed(client, tenant_a)
@@ -100,7 +100,7 @@ def test_owner_lifecycle(client, tenant_a, make_user):
     assert "Anna Nowak" in detail
     assert "serwer plikow" in detail
     assert "Anna Nowak" in client.get("/assets").text
-    # Stary adres nadal dziala - prowadzi do slownika osob.
+    # Stary adres nadal działa - prowadzi do słownika osób.
     assert client.get("/owners", follow_redirects=False).status_code == 303
 
 
@@ -119,10 +119,10 @@ def test_token_issued_once_and_revocable(client, tenant_a, make_user):
     assert "cmdb_ent_" in location
 
     issued = location.split("issued=")[1]
-    # Nowy token dziala od razu do rejestracji agenta.
+    # Nowy token działa od razu do rejestracji agenta.
     assert enroll(client, issued, machine_id="maszyna-z-panelu-1").status_code == 201
 
-    # Po odswiezeniu listy tokenu juz nie widac (jest tylko skrot w bazie).
+    # Po odświeżeniu listy tokenu już nie widać (jest tylko skrót w bazie).
     plain_list = client.get("/tokens").text
     assert issued not in plain_list
 
@@ -140,9 +140,9 @@ def test_raw_json_endpoint_returns_full_payload(client, tenant_a, make_user):
 
 # --- motyw ------------------------------------------------------------------
 #
-# Ciemny motyw dzialal wczesniej wylacznie wedlug ustawienia systemu. Wybor
-# uzytkownika wstawia SERWER do atrybutu data-theme - gdyby robil to dopiero
-# JavaScript, przy kazdym wejsciu mignelaby wersja jasna.
+# Ciemny motyw działał wcześniej wyłącznie według ustawienia systemu. Wybór
+# użytkownika wstawia SERWER do atrybutu data-theme - gdyby robił to dopiero
+# JavaScript, przy każdym wejściu mignęłaby wersja jasna.
 
 def test_bez_ciasteczka_motyw_idzie_za_systemem(client, tenant_a, make_user):
     make_user(tenant_a["id"], "motyw@firma.pl", "haslo-do-testow-123")
@@ -161,7 +161,7 @@ def test_wybrany_motyw_trafia_do_html(client, tenant_a, make_user):
 
 
 def test_obca_wartosc_ciasteczka_jest_ignorowana(client, tenant_a, make_user):
-    """Wartosc trafia wprost do HTML, wiec przepuszczamy wylacznie znane nazwy."""
+    """Wartość trafia wprost do HTML, więc przepuszczamy wyłącznie znane nazwy."""
     make_user(tenant_a["id"], "motyw@firma.pl", "haslo-do-testow-123")
     _login(client, "motyw@firma.pl", "haslo-do-testow-123")
     client.cookies.set("cmdb_motyw", '"><script>alert(1)</script>')
@@ -172,7 +172,7 @@ def test_obca_wartosc_ciasteczka_jest_ignorowana(client, tenant_a, make_user):
 
 
 def test_logowanie_tez_honoruje_motyw(client):
-    """Inaczej po wylogowaniu motyw by znikal."""
+    """Inaczej po wylogowaniu motyw by znikał."""
     client.cookies.set("cmdb_motyw", "ciemny")
     assert 'data-theme="ciemny"' in client.get("/login").text
 
@@ -207,20 +207,20 @@ def test_zwijane_menu_jest_w_obu_panelach(client, tenant_a, make_user):
     assert 'data-sidebar-toggle' in administracja
     assert "Firmy i konta" in administracja
     assert "Wydania agentów" in administracja
-    # Administrator glowny dostaje wlasne menu systemowe, bez pozycji
+    # Administrator główny dostaje własne menu systemowe, bez pozycji
     # operacyjnych konkretnej firmy.
     assert "Wykrywanie sieci" not in administracja
 
 
 def test_z_administracji_widac_droge_powrotna_do_portalu(client, tenant_a, make_user):
-    """Wyjscie z panelu administratora bylo tylko przez klikniecie we wlasny
+    """Wyjście z panelu administratora było tylko przez kliknięcie we własny
     e-mail - czego nikt nie zgaduje."""
     make_user(None, "root@powrot.pl", "haslo-do-testow-123")
     _login(client, "root@powrot.pl", "haslo-do-testow-123")
 
     nowy = client.get("/admin").text
-    # Powrot jest i w menu bocznym, i w pasku gornym - zwiniete menu pokazuje
-    # samą strzalke, wiec podpis musi zostac gdzies widoczny.
+    # Powrót jest i w menu bocznym, i w pasku górnym - zwinięte menu pokazuje
+    # samą strzałkę, więc podpis musi zostać gdzieś widoczny.
     assert nowy.count("nav-powrot") == 2
     assert nowy.count("Portal firmowy") == 2
     assert 'class="app-nav-link nav-powrot" href="/"' in nowy
@@ -256,16 +256,16 @@ def test_skrypt_pamieta_szerokosc_menu():
 # --- ikona ------------------------------------------------------------------
 
 def test_favicon_jest_wydawany(client):
-    """Przegladarki pytaja o /favicon.ico niezaleznie od naglowka strony -
-    bez tej trasy kazde wejscie zostawialo w logu 404."""
+    """Przeglądarki pytają o /favicon.ico niezależnie od nagłówka strony -
+    bez tej trasy każde wejście zostawiało w logu 404."""
     odpowiedz = client.get("/favicon.ico")
     assert odpowiedz.status_code == 200
     assert odpowiedz.content[:4] == bytes([0, 0, 1, 0]), "to nie jest plik ICO"
 
 
 def test_favicon_ma_kilka_rozmiarow():
-    """Jeden rozmiar wystarcza przegladarce, ale zakladka, pasek zadan
-    i skrot na pulpicie prosza o rozne."""
+    """Jeden rozmiar wystarcza przeglądarce, ale zakładka, pasek zadań
+    i skrót na pulpicie proszą o różne."""
     from pathlib import Path
 
     from PIL import Image
@@ -286,8 +286,8 @@ def test_strony_wskazuja_ikone(client, tenant_a, make_user):
 
 
 def test_marka_nexassert_na_logowaniu_i_w_menu(client, tenant_a, make_user):
-    """Logo i nazwa marki stoja na ekranie logowania i w menu portalu, a sam
-    znak jest plikiem statycznym (CSP nie wpusci SVG wklejonego stylem)."""
+    """Logo i nazwa marki stoją na ekranie logowania i w menu portalu, a sam
+    znak jest plikiem statycznym (CSP nie wpuści SVG wklejonego stylem)."""
     logowanie = client.get("/login").text
     assert "Nexassert" in logowanie
     assert 'src="/static/logo.svg"' in logowanie
@@ -301,11 +301,11 @@ def test_marka_nexassert_na_logowaniu_i_w_menu(client, tenant_a, make_user):
     assert "<title>" in pulpit and "Nexassert</title>" in pulpit
     assert 'src="/static/logo.svg"' in pulpit
 
-# --- pamiec podreczna plikow statycznych -------------------------------------
+# --- pamięć podręczna plików statycznych -------------------------------------
 
 def test_arkusz_stylow_ma_znacznik_wersji(client, tenant_a, make_user):
-    """Bez znacznika przegladarka trzymala poprzedni arkusz i uzytkownik po
-    wdrozeniu poprawki wygladu dalej widzial stary uklad."""
+    """Bez znacznika przeglądarka trzymała poprzedni arkusz i użytkownik po
+    wdrożeniu poprawki wyglądu dalej widział stary układ."""
     make_user(tenant_a["id"], "styl@firma.pl", "bardzo-dlugie-haslo")
     _login(client, "styl@firma.pl", "bardzo-dlugie-haslo")
 
@@ -315,8 +315,8 @@ def test_arkusz_stylow_ma_znacznik_wersji(client, tenant_a, make_user):
 
 
 def test_znacznik_zmienia_sie_razem_z_trescia(tmp_path, monkeypatch):
-    """Znacznik ma odwzorowywac tresc pliku - staly numer wersji wypuszczalby
-    nowy arkusz dopiero przy pamietaniu o jego podniesieniu."""
+    """Znacznik ma odwzorowywać treść pliku - stały numer wersji wypuszczałby
+    nowy arkusz dopiero przy pamiętaniu o jego podniesieniu."""
     from cmdb_server.api import ui
 
     plik = tmp_path / "probny.css"
@@ -339,10 +339,10 @@ def test_brak_pliku_nie_wywraca_strony(tmp_path, monkeypatch):
     assert ui._odcisk("nie-ma.css") == "/static/nie-ma.css"
 
 
-# --- czas w strefie czytajacego ----------------------------------------------
+# --- czas w strefie czytającego ----------------------------------------------
 
 def test_daty_wychodza_jako_element_time(client, tenant_a, make_user):
-    """Sam napis "16:25 UTC" zmusza czytajacego do przeliczania w pamieci."""
+    """Sam napis "16:25 UTC" zmusza czytającego do przeliczania w pamięci."""
     asset_id = _seed(client, tenant_a)
     make_user(tenant_a["id"], "czas@firma.pl", "bardzo-dlugie-haslo")
     _login(client, "czas@firma.pl", "bardzo-dlugie-haslo")
@@ -353,14 +353,14 @@ def test_daty_wychodza_jako_element_time(client, tenant_a, make_user):
 
 
 def test_znacznik_czasu_zostaje_w_utc(client, tenant_a, make_user):
-    """Atrybut datetime musi byc jednoznaczny - przeliczaniem zajmuje sie
-    przegladarka, a nie serwer, ktory nie zna strefy czytajacego."""
+    """Atrybut datetime musi być jednoznaczny - przeliczaniem zajmuje się
+    przeglądarka, a nie serwer, który nie zna strefy czytającego."""
     from cmdb_server.api.ui import _fmt_dt
     from datetime import datetime, timezone
 
     wynik = str(_fmt_dt(datetime(2026, 8, 31, 16, 25, tzinfo=timezone.utc)))
     assert 'datetime="2026-08-31T16:25:00Z"' in wynik
-    # Bez JavaScriptu widac nadal poprawna godzine, tyle ze w UTC.
+    # Bez JavaScriptu widać nadal poprawną godzinę, tyle że w UTC.
     assert "2026-08-31 16:25 UTC" in wynik
 
 
@@ -378,15 +378,15 @@ def test_skrypt_przelicza_strefe():
               / "cmdb_server" / "static" / "app.js").read_text(encoding="utf-8")
     assert "time[data-czas]" in skrypt
     assert "resolvedOptions" in skrypt
-    # Zapis UTC ma zostac w podpowiedzi - to wspolny punkt odniesienia
-    # przy porownywaniu z logami serwera.
+    # Zapis UTC ma zostać w podpowiedzi - to wspólny punkt odniesienia
+    # przy porównywaniu z logami serwera.
     assert "el.title" in skrypt
 
 
-# --- gorny pasek --------------------------------------------------------------
+# --- górny pasek --------------------------------------------------------------
 
 def test_przycisk_zmiany_firmy_jest_zapasowy(client, tenant_a, make_user):
-    """Lista firm wysyla formularz sama, wiec przycisk obok tylko rozpycha
+    """Lista firm wysyła formularz sama, więc przycisk obok tylko rozpycha
     pasek. Zostaje w kodzie, bo bez skryptu jest jedynym sposobem zmiany."""
     from pathlib import Path
 
@@ -394,24 +394,24 @@ def test_przycisk_zmiany_firmy_jest_zapasowy(client, tenant_a, make_user):
     szablon = (katalog / "templates" / "base_modern.html").read_text(encoding="utf-8")
     skrypt = (katalog / "static" / "app.js").read_text(encoding="utf-8")
 
-    assert "data-zapasowy" in szablon, "przycisk musi zostac dla przegladarki bez skryptu"
-    assert "data-zapasowy" in skrypt, "skrypt chowa go, gdy juz dziala"
+    assert "data-zapasowy" in szablon, "przycisk musi zostać dla przeglądarki bez skryptu"
+    assert "data-zapasowy" in skrypt, "skrypt chowa go, gdy już działa"
     assert "data-autosubmit" in szablon
 
 
 def test_prawa_strona_paska_nie_zawija(client, tenant_a, make_user):
-    """Jeden zestaw akcji przeniesiony w polowie do drugiej linii wyglada
-    jak usterka, a nie jak uklad."""
+    """Jeden zestaw akcji przeniesiony w połowie do drugiej linii wygląda
+    jak usterka, a nie jak układ."""
     from pathlib import Path
 
     styl = (Path(__file__).resolve().parent.parent
             / "cmdb_server" / "static" / "app.css").read_text(encoding="utf-8")
     fragment = styl.split(".userbox {")[1].split("}")[0]
     assert "flex-wrap: nowrap" in fragment
-    # Adres skraca sie zamiast rozpychac pasek.
+    # Adres skraca się zamiast rozpychać pasek.
     assert "text-overflow: ellipsis" in styl.split(".user-email {")[1].split("}")[0]
 
-# --- przelaczanie klasycznego i nowego ukladu -------------------------------
+# --- przełączanie klasycznego i nowego układu -------------------------------
 
 def test_uzytkownik_moze_przelaczac_stary_i_nowy_layout(client, tenant_a, make_user):
     make_user(tenant_a["id"], "layout@firma.pl", "haslo-do-testow-123")
@@ -437,8 +437,8 @@ def test_uzytkownik_moze_przelaczac_stary_i_nowy_layout(client, tenant_a, make_u
 
 
 def test_rozwiniete_menu_nie_miga_przy_przejsciu_miedzy_stronami(client, tenant_a, make_user):
-    """Stan menu przychodzi z serwera, wiec kolejna strona rysuje sie od razu
-    rozwinieta - bez zwijania i rozwijania przy kazdym kliknieciu pozycji."""
+    """Stan menu przychodzi z serwera, więc kolejna strona rysuje się od razu
+    rozwinięta - bez zwijania i rozwijania przy każdym kliknięciu pozycji."""
     make_user(tenant_a["id"], "menu-stan@firma.pl", "haslo-do-testow-123")
     _login(client, "menu-stan@firma.pl", "haslo-do-testow-123")
 
@@ -450,7 +450,7 @@ def test_rozwiniete_menu_nie_miga_przy_przejsciu_miedzy_stronami(client, tenant_
     assert 'class="app-layout"' in rozwiniete
     assert "sidebar-collapsed" not in rozwiniete
     assert "Zwiń menu" in rozwiniete
-    # Zaden skrypt nie poprawia juz szerokosci po narysowaniu strony.
+    # Żaden skrypt nie poprawia już szerokości po narysowaniu strony.
     assert "localStorage" not in rozwiniete
 
 
@@ -467,9 +467,9 @@ def test_aktywna_pozycja_menu_jest_zaznaczana_przez_serwer(client, tenant_a, mak
 
 
 def test_szablony_nie_maja_skryptow_w_tresci_strony():
-    """Naglowek CSP dopuszcza tylko script-src 'self', wiec skrypt wpisany
-    wprost w szablon przegladarka blokuje - i widac to dopiero na serwerze,
-    bo testy HTML-a same z siebie niczego nie wykonuja."""
+    """Nagłówek CSP dopuszcza tylko script-src 'self', więc skrypt wpisany
+    wprost w szablon przeglądarka blokuje - i widać to dopiero na serwerze,
+    bo testy HTML-a same z siebie niczego nie wykonują."""
     from pathlib import Path
 
     katalog = Path(__file__).resolve().parent.parent / "cmdb_server" / "templates"
@@ -477,12 +477,12 @@ def test_szablony_nie_maja_skryptow_w_tresci_strony():
         tresc = szablon.read_text(encoding="utf-8")
         for fragment in tresc.split("<script")[1:]:
             naglowek = fragment.split(">")[0]
-            assert "src=" in naglowek, f"{szablon.name}: skrypt w tresci strony"
+            assert "src=" in naglowek, f"{szablon.name}: skrypt w treści strony"
 
 
 def test_menu_nie_animuje_sie_przy_wczytywaniu_strony():
-    """Przejscie miedzy stronami nie moze uruchamiac animacji menu - zwijanie
-    i rozwijanie ma byc widoczne tylko wtedy, gdy klika je czlowiek."""
+    """Przejście między stronami nie może uruchamiać animacji menu - zwijanie
+    i rozwijanie ma być widoczne tylko wtedy, gdy klika je człowiek."""
     from pathlib import Path
 
     katalog = Path(__file__).resolve().parent.parent / "cmdb_server"
@@ -497,8 +497,8 @@ def test_menu_nie_animuje_sie_przy_wczytywaniu_strony():
 
 
 def test_odcisk_pliku_statycznego_zmienia_sie_po_podmianie(tmp_path, monkeypatch):
-    """Bez tego poprawka w app.css albo app.js wygladala na nieskuteczna:
-    adres z ?v= zostawal ten sam, wiec przegladarka podawala stary plik."""
+    """Bez tego poprawka w app.css albo app.js wyglądała na nieskuteczna:
+    adres z ?v= zostawał ten sam, więc przeglądarka podawała stary plik."""
     from cmdb_server.api import ui
 
     katalog = tmp_path

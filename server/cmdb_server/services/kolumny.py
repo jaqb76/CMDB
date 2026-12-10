@@ -1,15 +1,15 @@
-"""Katalog atrybutow, ktore mozna pokazac w tabeli raportu.
+"""Katalog atrybutów, które można pokazać w tabeli raportu.
 
-Kazda kolumna zna swoje zrodlo, bo od tego zalezy koszt jej policzenia:
+Każda kolumna zna swoje źródło, bo od tego zależy koszt jej policzenia:
 
-* ``asset``  - pole maszyny, dostepne od reki,
-* ``raport`` - z ostatniego raportu agenta; wymaga odczytania jego tresci,
-* ``cve``    - wymaga zestawienia pakietow z kanalem podatnosci, czyli
-  najdrozszej operacji w calym module.
+* ``asset``  - pole maszyny, dostępne od reki,
+* ``raport`` - z ostatniego raportu agenta; wymaga odczytania jego treści,
+* ``cve``    - wymaga zestawienia pakietów z kanałem podatności, czyli
+  najdroższej operacji w całym module.
 
-Dzieki temu liczymy wylacznie to, co uzytkownik faktycznie zaznaczyl. Kolumna
-z liczba podatnosci przy stu maszynach to sto dopasowan - bez tego rozroznienia
-placilibysmy za nia takze wtedy, gdy nikt jej nie zaznaczyl.
+Dzięki temu liczymy wyłącznie to, co użytkownik faktycznie zaznaczył. Kolumna
+z liczbą podatności przy stu maszynach to sto dopasowań - bez tego rozróżnienia
+płacilibyśmy za nią także wtedy, gdy nikt jej nie zaznaczył.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from ..models import TYPY_SPRZETU
 
 
 def bajty(wartosc) -> str | None:
-    """Rozmiar w postaci czytelnej dla czlowieka."""
+    """Rozmiar w postaci czytelnej dla człowieka."""
     if not wartosc:
         return None
     liczba = float(wartosc)
@@ -32,7 +32,7 @@ def bajty(wartosc) -> str | None:
 
 
 def sciezka(dane, *czlony):
-    """Wartosc zagniezdzona w raporcie albo None, gdy ktoregos czlonu brak."""
+    """Wartość zagnieżdżona w raporcie albo None, gdy któregoś członu brak."""
     biezace = dane
     for czlon in czlony:
         if not isinstance(biezace, dict):
@@ -90,7 +90,7 @@ KOLUMNY: list[dict] = [
     {"klucz": "last_seen", "etykieta": "Ostatni kontakt", "grupa": "System", "zrodlo": "asset",
      "wartosc": lambda k: k["maszyna"].last_seen, "typ": "data"},
 
-    # --- sprzet ---
+    # --- sprzęt ---
     {"klucz": "manufacturer", "etykieta": "Producent", "grupa": "Sprzęt", "zrodlo": "asset",
      "wartosc": lambda k: k["maszyna"].manufacturer, "domyslna": True},
     {"klucz": "model", "etykieta": "Model", "grupa": "Sprzęt", "zrodlo": "asset",
@@ -125,7 +125,7 @@ KOLUMNY: list[dict] = [
     {"klucz": "support_contract", "etykieta": "Umowa wsparcia", "grupa": "Zakup",
      "zrodlo": "asset", "wartosc": lambda k: k["maszyna"].support_contract},
 
-    # --- podatnosci (najdrozsze) ---
+    # --- podatności (najdroższe) ---
     {"klucz": "cve_powazne", "etykieta": "Poważne CVE", "grupa": "Podatności", "zrodlo": "cve",
      "wartosc": lambda k: (k["cve"] or {}).get("critical_count"),
      "typ": "liczba", "alarm": True},
@@ -156,10 +156,10 @@ def grupy() -> dict[str, list[dict]]:
 
 
 def wybrane(zapis) -> list[dict]:
-    """Kolumny zapisane przy definicji; przy braku wyboru - zestaw domyslny.
+    """Kolumny zapisane przy definicji; przy braku wyboru - zestaw domyślny.
 
-    Nieznane klucze pomijamy, zamiast sie wywracac: definicja mogla powstac
-    przy wersji, ktora znala kolumne juz usunieta.
+    Nieznane klucze pomijamy, zamiast się wywracać: definicja mogla powstać
+    przy wersji, która znała kolumnę już usunięta.
     """
     klucze = zapis if isinstance(zapis, list) and zapis else DOMYSLNE
     return [WG_KLUCZA[klucz] for klucz in klucze if klucz in WG_KLUCZA]
@@ -169,8 +169,8 @@ def tabela(db: Session, maszyny: list, kolumny: list[dict],
            ostatni_raport, tenant_id: str) -> list[dict]:
     """Wiersze tabeli dla wybranych kolumn.
 
-    Tresc raportu agenta odczytujemy tylko wtedy, gdy ktoras kolumna jej
-    potrzebuje, a podatnosci liczymy wylacznie dla kolumn, ktore o nie prosza.
+    Treść raportu agenta odczytujemy tylko wtedy, gdy któraś kolumna jej
+    potrzebuje, a podatności liczymy wyłącznie dla kolumn, które o nie proszą.
     """
     from ..models import WpisSlownika
     from . import cve
@@ -179,8 +179,8 @@ def tabela(db: Session, maszyny: list, kolumny: list[dict],
     trzeba_raportu = bool(zrodla & {"raport", "cve"})
     trzeba_cve = "cve" in zrodla
 
-    # Mape opiekunow budujemy tylko wtedy, gdy jakas kolumna o nia prosi -
-    # przy jednej kolumnie mniej nie ma powodu odpytywac bazy.
+    # Mapę opiekunów budujemy tylko wtedy, gdy jakaś kolumna o nią prosi -
+    # przy jednej kolumnie mniej nie ma powodu odpytywać bazy.
     opiekunowie: dict[str, str] = {}
     if any(kolumna["klucz"] in ("owner", "uzytkownik") for kolumna in kolumny):
         opiekunowie = {

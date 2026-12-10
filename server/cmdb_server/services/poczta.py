@@ -1,8 +1,8 @@
-"""Wysylka raportow poczta, z poswiadczeniami kazdej firmy osobno.
+"""Wysyłka raportów poczta, z poświadczeniami każdej firmy osobno.
 
-Kazda firma podaje wlasny serwer SMTP. Wspolna skrzynka operatora oznaczalaby,
-ze wiadomosci o jednej organizacji ida infrastruktura, do ktorej ma dostep
-inna - a caly system jest zbudowany wokol tego, ze firmy sie nie widza.
+Każda firma podaje własny serwer SMTP. Wspólna skrzynka operatora oznaczałaby,
+że wiadomości o jednej organizacji idą infrastruktura, do której ma dostęp
+inna - a cały system jest zbudowany wokół tego, że firmy się nie widzą.
 """
 from __future__ import annotations
 
@@ -19,13 +19,13 @@ from . import sekrety
 
 log = logging.getLogger(__name__)
 
-# Serwer poczty bywa wolny, a wysylka idzie w tle - ale nie moze wisiec
-# w nieskonczonosc, bo zablokowalaby kolejne raporty.
+# Serwer poczty bywa wolny, a wysyłka idzie w tle - ale nie może wisieć
+# w nieskończoność, bo zablokowałaby kolejne raporty.
 LIMIT_SEKUND = 30
 
 
 class BladPoczty(RuntimeError):
-    """Nie udalo sie wyslac wiadomosci."""
+    """Nie udało się wysłać wiadomości."""
 
 
 def ustawienia(db: Session, tenant_id: str) -> UstawieniaPoczty | None:
@@ -47,7 +47,7 @@ def _polaczenie(konfiguracja: UstawieniaPoczty):
 
 def wyslij(db: Session, tenant_id: str, adresaci: list[str], temat: str,
            tresc_html: str, tresc_tekst: str) -> None:
-    """Wysyla wiadomosc przez serwer wskazany przez firme."""
+    """Wysyła wiadomość przez serwer wskazany przez firmę."""
     konfiguracja = ustawienia(db, tenant_id)
     if konfiguracja is None:
         raise BladPoczty("firma nie ma skonfigurowanej poczty")
@@ -58,16 +58,16 @@ def wyslij(db: Session, tenant_id: str, adresaci: list[str], temat: str,
     wiadomosc["Subject"] = temat
     wiadomosc["From"] = formataddr((konfiguracja.nazwa_nadawcy or "Nexassert", konfiguracja.nadawca))
     wiadomosc["To"] = ", ".join(adresaci)
-    # Wersja tekstowa nie jest ozdoba: czesc klientow i filtrow ocenia
-    # wiadomosc bez alternatywy tekstowej jako podejrzana.
+    # Wersja tekstowa nie jest ozdoba: część klientów i filtrów ocenia
+    # wiadomość bez alternatywy tekstowej jako podejrzana.
     wiadomosc.set_content(tresc_tekst)
     wiadomosc.add_alternative(tresc_html, subtype="html")
 
     haslo = sekrety.odszyfruj(konfiguracja.haslo_szyfr)
-    # Sprawdzamy PRZED nawiazaniem polaczenia. Inaczej niedostepny serwer
-    # przykrywa prawdziwa przyczyne bledem o odmowie polaczenia, a
-    # administrator szuka problemu w sieci zamiast wpisac haslo ponownie.
-    # Nieczytelne haslo znaczy zwykle, ze zmienil sie CMDB_SECRET_KEY.
+    # Sprawdzamy PRZED nawiązaniem połączenia. Inaczej niedostępny serwer
+    # przykrywa prawdziwą przyczynę błędem o odmowie połączenia, a
+    # administrator szuka problemu w sieci zamiast wpisać hasło ponownie.
+    # Nieczytelne hasło znaczy zwykle, że zmienił się CMDB_SECRET_KEY.
     if konfiguracja.uzytkownik and konfiguracja.haslo_szyfr and not haslo:
         raise BladPoczty("nie mogę odczytać zapisanego hasła SMTP - wpisz je ponownie")
 
@@ -81,11 +81,11 @@ def wyslij(db: Session, tenant_id: str, adresaci: list[str], temat: str,
     except (smtplib.SMTPException, OSError, ssl.SSLError) as exc:
         raise BladPoczty(f"{type(exc).__name__}: {exc}") from exc
 
-    log.info("wyslano raport do %d adresatow przez %s", len(adresaci), konfiguracja.host)
+    log.info("wysłano raport do %d adresatów przez %s", len(adresaci), konfiguracja.host)
 
 
 def sprawdz(db: Session, tenant_id: str, adres: str) -> None:
-    """Wysyla wiadomosc probna - jedyny pewny sposob sprawdzenia ustawien."""
+    """Wysyła wiadomość próbna - jedyny pewny sposób sprawdzenia ustawień."""
     wyslij(
         db, tenant_id, [adres],
         "Nexassert: wiadomość próbna",

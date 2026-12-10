@@ -1,17 +1,19 @@
-# Domyslnie git sam rozpoznaje pliki tekstowe i normalizuje je w repozytorium.
+# Domyślnie git sam rozpoznaje pliki tekstowe i normalizuje je w repozytorium.
 * text=auto
 
-# Skrypty powloki MUSZA miec zakonczenia LF takze w kopii roboczej.
+# Skrypty powłoki MUSZĄ mieć zakończenia LF także w kopii roboczej.
 # Na Windows core.autocrlf=true wystawia je jako CRLF, a wtedy pierwsza linia
-# to "#!/usr/bin/env bash" ze znakiem powrotu karetki na koncu - Linux szuka
-# wtedy interpretera o takiej wlasnie nazwie i konczy sie bledem
-# "No such file or directory". Te pliki jada na maszyny docelowe.
+# to "#!/usr/bin/env bash" ze znakiem powrotu karetki na końcu - Linux szuka
+# wtedy interpretera o takiej właśnie nazwie i kończy się błędem
+# "No such file or directory". Te pliki jadą na maszyny docelowe.
 *.sh text eol=lf
 
-# Skrypty PowerShell zostaja z CRLF - to ich naturalne srodowisko.
+# Skrypty PowerShell zostają z CRLF - to ich naturalne środowisko.
+# Zapisuj je (i cmdb-agent.iss) w UTF-8 z BOM: Windows PowerShell 5.1 i Inno
+# Setup czytają plik bez BOM w stronie kodowej systemu i psują polskie znaki.
 *.ps1 text eol=crlf
 
-# Pliki binarne: bez zadnej konwersji.
+# Pliki binarne: bez żadnej konwersji.
 *.exe binary
 *.bin binary
 *.tar.gz binary

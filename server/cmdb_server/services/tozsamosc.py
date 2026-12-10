@@ -1,15 +1,15 @@
-"""Kto moze sie zalogowac i z jakimi uprawnieniami.
+"""Kto może się zalogować i z jakimi uprawnieniami.
 
-Jedno wejscie dla panelu WWW i aplikacji mobilnej: ``uwierzytelnij``. Po
+Jedno wejście dla panelu WWW i aplikacji mobilnej: ``uwierzytelnij``. Po
 domenie loginu wybiera katalog firmy (AD) albo konto lokalne CMDB -
-uzytkownik niczego nie wybiera.
+użytkownik niczego nie wybiera.
 
-Uprawnienia kont z katalogu wynikaja z grup i sa liczone od nowa przy kazdym
+Uprawnienia kont z katalogu wynikają z grup i są liczone od nowa przy każdym
 logowaniu oraz przy synchronizacji co kwadrans. Zasada granicy firmy:
-  * katalog firmy X daje wylacznie role admin/viewer w firmie X,
-  * superadmina, audytora i technika helpdesku daje wylacznie katalog
-    operatora - administrator AD klienta moze dopisac sie do dowolnej grupy
-    u siebie i nie moze przez to wyjsc poza swoja firme.
+  * katalog firmy X daje wyłącznie role admin/viewer w firmie X,
+  * superadmina, audytora i technika helpdesku daje wyłącznie katalog
+    operatora - administrator AD klienta może dopisać się do dowolnej grupy
+    u siebie i nie może przez to wyjść poza swoją firmę.
 """
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ SPOSOB_LOKALNE = "lokalne"
 
 @dataclass
 class Wynik:
-    """Wynik logowania. ``user`` None znaczy odmowe; ``powod`` mowi jaka."""
+    """Wynik logowania. ``user`` None znaczy odmowę; ``powod`` mówi jaka."""
 
     user: PortalUser | None
     powod: str = ""  # "haslo" | "brak_dostepu" | "katalog" | "lokalne_wylaczone"
@@ -90,10 +90,10 @@ def domeny_zajete(db: Session, pomijajac: str | None = None) -> dict[str, Katalo
 
 
 def katalog_dla_adresu(db: Session, email: str) -> KatalogTozsamosci | None:
-    """Katalog, do ktorego nalezy domena adresu - takze nieaktywny.
+    """Katalog, do którego należy domena adresu - także nieaktywny.
 
-    Konto lokalne z adresem w domenie katalogu byloby niejednoznaczne:
-    po wpisaniu takiego loginu nie wiadomo, czy pytac AD, czy CMDB.
+    Konto lokalne z adresem w domenie katalogu byłoby niejednoznaczne:
+    po wpisaniu takiego loginu nie wiadomo, czy pytać AD, czy CMDB.
     """
     domena, _ = ldap.rozbierz_login(email)
     return domeny_zajete(db).get(domena) if domena else None
@@ -110,7 +110,7 @@ def sposob_logowania(db: Session, login: str) -> dict:
 # --- uprawnienia z grup -----------------------------------------------------
 
 def ustal_uprawnienia(kat: KatalogTozsamosci, wpis: WpisKatalogu) -> Uprawnienia | None:
-    """Uprawnienia osoby z katalogu albo None, gdy nie ma dostepu."""
+    """Uprawnienia osoby z katalogu albo None, gdy nie ma dostępu."""
     if not wpis.aktywne:
         return None
     grupy = wpis.identyfikatory_grup()
@@ -143,7 +143,7 @@ def ustal_uprawnienia(kat: KatalogTozsamosci, wpis: WpisKatalogu) -> Uprawnienia
     return None
 
 
-# --- zakladanie i aktualizacja kont -----------------------------------------
+# --- zakładanie i aktualizacja kont -----------------------------------------
 
 def _obecne(db: Session, user: PortalUser) -> Uprawnienia:
     firmy = set(db.execute(
@@ -160,9 +160,9 @@ def _znajdz_konto(db: Session, kat: KatalogTozsamosci, wpis: WpisKatalogu) -> Po
     )).scalar_one_or_none()
     if konto is not None or not wpis.email:
         return konto
-    # Jednorazowe przejecie istniejacego konta lokalnego tej samej firmy -
-    # tylko gdy adres jest w domenie tego katalogu. Po nim konto jest juz
-    # wiazane po GUID, a adres nie ma znaczenia.
+    # Jednorazowe przejecie istniejącego konta lokalnego tej samej firmy -
+    # tylko gdy adres jest w domenie tego katalogu. Po nim konto jest już
+    # wiązane po GUID, a adres nie ma znaczenia.
     domena, _ = ldap.rozbierz_login(wpis.email)
     if domena not in {normalizuj_domene(d) for d in kat.domeny or []}:
         return None
@@ -194,14 +194,14 @@ def _email_konta(db: Session, kat: KatalogTozsamosci, wpis: WpisKatalogu,
 def zastosuj(db: Session, kat: KatalogTozsamosci, wpis: WpisKatalogu,
              upr: Uprawnienia | None, konto: PortalUser | None = None,
              aktor: str = "system") -> PortalUser | None:
-    """Zaklada albo aktualizuje konto wedlug katalogu. None = brak dostepu."""
+    """Zakłada albo aktualizuje konto według katalogu. None = brak dostępu."""
     from .scoping import audit
 
     if konto is None:
         konto = _znajdz_konto(db, kat, wpis)
 
     if konto is not None and konto.wylaczone_recznie:
-        # Superadmin wylaczyl konto w CMDB - katalog tego nie cofa.
+        # Superadmin wyłączył konto w CMDB - katalog tego nie cofa.
         konto.ostatnia_synchronizacja = utcnow()
         return None
 
@@ -219,7 +219,7 @@ def zastosuj(db: Session, kat: KatalogTozsamosci, wpis: WpisKatalogu,
 
     email = _email_konta(db, kat, wpis, konto)
     if email is None:
-        log.warning("katalog %s: %s nie ma adresu albo adres jest zajety przez inne konto",
+        log.warning("katalog %s: %s nie ma adresu albo adres jest zajęty przez inne konto",
                     kat.nazwa, wpis.login)
         return None
 
@@ -252,7 +252,7 @@ def zastosuj(db: Session, kat: KatalogTozsamosci, wpis: WpisKatalogu,
         audit(db, None, action="katalog.konto_utworzone", target=email,
               detail={"katalog": kat.nazwa, "rola": upr.rola, "grupy": upr.zrodla}, actor=aktor)
     elif poprzednie.klucz() != upr.klucz() or not byl_aktywny:
-        # Zmiana uprawnien ma dzialac od razu, a nie po wygasnieciu sesji.
+        # Zmiana uprawnień ma działać od razu, a nie po wygaśnięciu sesji.
         konto.session_version = PortalUser.session_version + 1
         audit(db, None, action="katalog.uprawnienia_zmienione", target=email,
               detail={"katalog": kat.nazwa, "rola": upr.rola, "grupy": upr.zrodla,
@@ -275,7 +275,7 @@ def _ustaw_firmy_helpdesku(db: Session, konto: PortalUser, firmy: set[str]) -> N
 # --- logowanie --------------------------------------------------------------
 
 def uwierzytelnij(db: Session, login: str, haslo: str) -> Wynik:
-    """Sprawdza login i haslo - w katalogu albo lokalnie."""
+    """Sprawdza login i hasło - w katalogu albo lokalnie."""
     from .auth import authenticate_user
 
     kat = katalog_dla_loginu(db, login)
@@ -285,7 +285,7 @@ def uwierzytelnij(db: Session, login: str, haslo: str) -> Wynik:
         try:
             wpis = ldap.klient(kat).sprawdz_haslo(login, haslo)
         except BladKatalogu as blad:
-            log.warning("katalog %s niedostepny przy logowaniu: %s", kat.nazwa, blad)
+            log.warning("katalog %s niedostępny przy logowaniu: %s", kat.nazwa, blad)
             return Wynik(None, "katalog", SPOSOB_AD)
         if wpis is None:
             return Wynik(None, "haslo", SPOSOB_AD)
@@ -322,8 +322,8 @@ KOMUNIKATY = {
 def synchronizuj(db: Session, kat: KatalogTozsamosci) -> dict:
     """Przelicza uprawnienia wszystkich kont z katalogu.
 
-    Konto usuniete albo wylaczone w AD traci dostep. Gdy katalog nie odpowiada,
-    NIE ruszamy zadnego konta - awaria sieci nie moze wylogowac calej firmy.
+    Konto usunięte albo wyłączone w AD traci dostęp. Gdy katalog nie odpowiada,
+    NIE ruszamy żadnego konta - awaria sieci nie może wylogować całej firmy.
     """
     wynik = {"sprawdzone": 0, "odebrane": 0, "zmienione": 0, "blad": None}
     try:
@@ -363,7 +363,7 @@ def synchronizuj_wszystkie(db: Session) -> dict:
     ).scalars().all():
         try:
             wyniki[kat.nazwa] = synchronizuj(db, kat)
-        except Exception as blad:  # jeden katalog nie moze zatrzymac reszty
+        except Exception as blad:  # jeden katalog nie może zatrzymać reszty
             db.rollback()
             log.error("synchronizacja katalogu %s: %s", kat.nazwa, blad)
             wyniki[kat.nazwa] = {"blad": str(blad)}

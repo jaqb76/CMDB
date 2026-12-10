@@ -1,4 +1,4 @@
-"""Diagnostyka polaczenia i budzety czasowe rejestracji."""
+"""Diagnostyka połączenia i budżety czasowe rejestracji."""
 from __future__ import annotations
 
 import pathlib
@@ -18,26 +18,26 @@ from cmdb_agent.config import (
 from cmdb_agent.transport import worst_case_seconds
 
 
-# --- budzety czasowe --------------------------------------------------------
+# --- budżety czasowe --------------------------------------------------------
 
 def test_interactive_budget_fits_in_process_timeout():
-    """Regresja: okno ustawien ubijalo agenta 76 s zanim ten zdazyl zglosic
-    brak lacznosci - uzytkownik dostawal surowy wyjatek Pythona zamiast
-    zrozumialego komunikatu."""
+    """Regresja: okno ustawień ubijało agenta 76 s zanim ten zdążył zgłosić
+    brak łączności - użytkownik dostawał surowy wyjątek Pythona zamiast
+    zrozumiałego komunikatu."""
     budget = worst_case_seconds(INTERACTIVE_TIMEOUT_SECONDS, INTERACTIVE_MAX_RETRIES)
     assert budget < INTERACTIVE_PROCESS_TIMEOUT, (
-        f"agent może potrzebowac {budget:.0f} s, a okno ubija go po "
+        f"agent może potrzebować {budget:.0f} s, a okno ubija go po "
         f"{INTERACTIVE_PROCESS_TIMEOUT} s"
     )
 
 
 def test_interactive_budget_is_short_enough_for_a_human():
-    """Ktos patrzy na okno - odpowiedz ma przyjsc w kilkanascie sekund."""
+    """Ktoś patrzy na okno - odpowiedź ma przyjść w kilkanaście sekund."""
     assert worst_case_seconds(INTERACTIVE_TIMEOUT_SECONDS, INTERACTIVE_MAX_RETRIES) <= 45
 
 
 def test_background_budget_is_patient():
-    """W tle cierpliwosc jest zaleta - agent ma przetrwac chwilowa awarie sieci."""
+    """W tle cierpliwość jest zaleta - agent ma przetrwać chwilową awarię sieci."""
     defaults = AgentConfig()
     assert worst_case_seconds(defaults.timeout_seconds, defaults.max_retries) > 120
 
@@ -63,7 +63,7 @@ def test_unknown_host_reports_resolution_failure():
 
 
 def test_closed_port_reports_refusal():
-    # Port zajmowany i natychmiast zwalniany - polaczenie zostanie odrzucone.
+    # Port zajmowany i natychmiast zwalniany - połączenie zostanie odrzucone.
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
@@ -77,8 +77,8 @@ def test_closed_port_reports_refusal():
 
 
 def test_silent_drop_reports_firewall(monkeypatch):
-    """Zapora odrzucajaca pakiety po cichu daje timeout, nie odmowe."""
-    # Nie zakladamy, ze konkretne prywatne IP jest routowalne w CI.
+    """Zapora odrzucająca pakiety po cichu daje timeout, nie odmowę."""
+    # Nie zakładamy, że konkretne prywatne IP jest routowalne w CI.
     def timeout(*args, **kwargs):
         raise socket.timeout("timed out")
     monkeypatch.setattr(socket.socket, "connect", timeout)
@@ -91,8 +91,8 @@ def test_silent_drop_reports_firewall(monkeypatch):
 
 
 def test_untrusted_certificate_is_distinguished_from_name_mismatch(tls_server):
-    """Dwie rozne przyczyny, dwie rozne rady - mylenie ich wysyla uzytkownika
-    po zly plik CA."""
+    """Dwie różne przyczyny, dwie różne rady - mylenie ich wysyła użytkownika
+    po zły plik CA."""
     host, port, ca_path = tls_server
 
     steps, hints = diagnose.run_diagnostics(f"https://127.0.0.1:{port}")
@@ -104,7 +104,7 @@ def test_untrusted_certificate_is_distinguished_from_name_mismatch(tls_server):
 
 def test_healthy_connection_passes_every_step(tls_server, monkeypatch):
     host, port, ca_path = tls_server
-    # Serwer testowy konczy na TLS - krok HTTP pomijamy.
+    # Serwer testowy kończy na TLS - krok HTTP pomijamy.
     monkeypatch.setattr(
         diagnose, "probe_health",
         lambda url, ca: diagnose.Step("Odpowiedź serwera CMDB", diagnose.OK, "schema_version=1", 0.01),
@@ -115,10 +115,10 @@ def test_healthy_connection_passes_every_step(tls_server, monkeypatch):
 
 
 def test_working_ipv4_is_not_reported_as_failure(tls_server, monkeypatch):
-    """Regresja ze zgloszenia: nazwa rozwiazywala sie na ::1 i 127.0.0.1,
-    proba na IPv6 konczyla sie odmowa, a mimo dzialajacego IPv4, TLS-a
-    i odpowiedzi serwera diagnostyka orzekala 'polaczenie NIE dziala'.
-    Klient przechodzi do kolejnego adresu, wiec to ostrzezenie, nie awaria."""
+    """Regresja ze zgłoszenia: nazwa rozwiązywała się na ::1 i 127.0.0.1,
+    próba na IPv6 kończyła się odmowa, a mimo działającego IPv4, TLS-a
+    i odpowiedzi serwera diagnostyka orzekała 'polaczenie NIE działa'.
+    Klient przechodzi do kolejnego adresu, więc to ostrzeżenie, nie awaria."""
     host, port, ca_path = tls_server
     real_getaddrinfo = socket.getaddrinfo
 
@@ -147,7 +147,7 @@ def test_working_ipv4_is_not_reported_as_failure(tls_server, monkeypatch):
 
 
 def test_all_addresses_failing_is_still_an_error(monkeypatch):
-    """Degradacja dotyczy tylko sytuacji, w ktorej cos faktycznie dziala."""
+    """Degradacja dotyczy tylko sytuacji, w której coś faktycznie działa."""
     monkeypatch.setattr(diagnose, "PROBE_TIMEOUT", 0.3)
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
@@ -249,10 +249,10 @@ def tls_server(tmp_path):
 # --- ponowne uruchomienie po aktualizacji ------------------------------------
 
 def test_flaga_po_aktualizacji_poprzedza_polecenie():
-    """Regresja: --po-aktualizacji jest opcja globalna. Doklejona na koncu
-    trafiala do podparsera polecenia "run", ktory jej nie zna, i nowa wersja
-    konczyla sie bledem "unrecognized arguments". Aktualizacja wychodzila
-    poprawnie, ale obiecany cykl na nowej wersji cicho nie dochodzil do skutku.
+    """Regresja: --po-aktualizacji jest opcja globalna. Doklejona na końcu
+    trafiała do podparsera polecenia "run", który jej nie zna, i nowa wersja
+    kończyła się błędem "unrecognized arguments". Aktualizacja wychodziła
+    poprawnie, ale obiecany cykl na nowej wersji cicho nie dochodził do skutku.
     """
     from cmdb_agent.main import _argumenty_cyklu, build_parser
 
@@ -260,7 +260,7 @@ def test_flaga_po_aktualizacji_poprzedza_polecenie():
     argumenty = _argumenty_cyklu(args)
 
     assert argumenty.index("--po-aktualizacji") < argumenty.index("run")
-    # ...i tak zlozone argumenty musza dac sie sparsowac przez sam agent.
+    # ...i tak złożone argumenty muszą dać się sparsować przez sam agent.
     ponowne = build_parser().parse_args(argumenty)
     assert ponowne.command == "run"
     assert ponowne.po_aktualizacji is True

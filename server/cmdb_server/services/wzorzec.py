@@ -1,13 +1,13 @@
-"""Wzorcowy schemat slownikow - punkt wyjscia dla nowej firmy.
+"""Wzorcowy schemat słowników - punkt wyjścia dla nowej firmy.
 
-Firma dostaje KOPIE wzorca i od tej chwili schemat nalezy wylacznie do niej.
-Pozniejsze poprawki wzorca dotycza tylko firm zakladanych po nich; nic nie
-wraca do juz dzialajacych. Dzieki temu nie ma scalania, wersjonowania ani
-podgladu roznic - schemat ma jednego wlasciciela i jedna historie.
+Firma dostaje KOPIE wzorca i od tej chwili schemat należy wyłącznie do niej.
+Późniejsze poprawki wzorca dotyczą tylko firm zakładanych po nich; nic nie
+wraca do już działających. Dzięki temu nie ma scalania, wersjonowania ani
+podglądu różnic - schemat ma jednego właściciela i jedną historię.
 
-Producent nie ma tu slownika swiadomie: zna go agent i czyta wprost ze sprzetu
-(kolumna ``manufacturer``). Reczna lista obok automatycznej tylko rozjezdzalaby
-sie z prawda. ``dostawca`` to kto inny - firma, u ktorej kupiono i ktora
+Producent nie ma tu słownika świadomie: zna go agent i czyta wprost ze sprzętu
+(kolumna ``manufacturer``). Ręczna lista obok automatycznej tylko rozjeżdżałaby
+się z prawdą. ``dostawca`` to kto inny - firma, u której kupiono i która
 serwisuje.
 """
 from __future__ import annotations
@@ -18,8 +18,8 @@ WZORCE: dict[str, list[dict]] = {
     "rodzaj": [
         {"klucz": "nazwa", "etykieta": "Nazwa rodzaju", "typ": "tekst",
          "wymagane": True, "w_etykiecie": True, "grupa": "Tożsamość"},
-        # Klucz jest tozsamoscia rodzaju: po nim leza wpisy sprzetu i po nim
-        # rozpoznaja go relacje. Etykiete zmienia sie dowolnie, klucza nigdy.
+        # Klucz jest tożsamością rodzaju: po nim leżą wpisy sprzętu i po nim
+        # rozpoznają go relacje. Etykietę zmienia się dowolnie, klucza nigdy.
         {"klucz": "klucz_rodzaju", "etykieta": "Klucz", "typ": "tekst",
          "wymagane": True, "grupa": "Tożsamość",
          "podpowiedz": "małe litery bez spacji, np. projektor"},
@@ -74,11 +74,11 @@ WZORCE: dict[str, list[dict]] = {
         {"klucz": "telefon", "etykieta": "Telefon", "typ": "tekst", "format": "telefon",
          "grupa": "Kontakt", "podpowiedz": "+48 22 579 00 00"},
     ],
-    # Lokalizacja nie ma "osoby na miejscu" swiadomie. Pole wygladalo jak
-    # przypisanie ludzi do miejsca, a znaczylo co innego - kontakt do jednej
-    # osoby z kluczem do szafy. Skutek byl taki, ze na karcie czlowieka
-    # pojawialo sie powiazanie z lokalizacja, ktorego nikt swiadomie nie
-    # tworzyl. Kto pracuje w danym miejscu, mowi pole "Lokalizacja" przy
+    # Lokalizacja nie ma "osoby na miejscu" świadomie. Pole wyglądało jak
+    # przypisanie ludzi do miejsca, a znaczyło co innego - kontakt do jednej
+    # osoby z kluczem do szafy. Skutek był taki, że na karcie człowieka
+    # pojawiało się powiązanie z lokalizacją, którego nikt świadomie nie
+    # tworzył. Kto pracuje w danym miejscu, mówi pole "Lokalizacja" przy
     # osobie; kontakt do lokalizacji jest w polu "Telefon".
     "dostawca": [
         {"klucz": "nazwa_firmy", "etykieta": "Dostawca", "typ": "tekst",
@@ -108,12 +108,12 @@ WZORCE: dict[str, list[dict]] = {
 
 
 def wzorcowy(kategoria: str) -> Schemat:
-    """Swieza kopia wzorca. Nigdy nie wspoldzielona - firma dostaje swoja."""
+    """Świeża kopia wzorca. Nigdy nie współdzielona - firma dostaje swoja."""
     return Schemat(kategoria=kategoria, wersja=1, pola=WZORCE.get(kategoria, []))
 
 
-# Rodzaje sprzetu, ktore firma dostaje na start. Klucze musza zgadzac sie
-# z TYPY_SPRZETU, bo to one leza przy istniejacym sprzecie.
+# Rodzaje sprzętu, które firma dostaje na start. Klucze muszą zgadzać się
+# z TYPY_SPRZETU, bo to one leżą przy istniejącym sprzęcie.
 RODZAJE_STARTOWE: list[tuple[str, str]] = [
     ("komputer", "Komputer / serwer"),
     ("siec", "Sprzęt sieciowy"),
@@ -128,13 +128,13 @@ RODZAJE_STARTOWE: list[tuple[str, str]] = [
     ("inne", "Inne"),
 ]
 
-# Klucze, na ktorych stoi kod: relacje sprawdzaja po nich, czy zwiazek ma sens,
-# a wykrywanie sieci klasyfikuje znaleziska. Zmiana albo usuniecie takiego
-# rodzaju wylaczyloby funkcje bez zadnego komunikatu.
+# Klucze, na których stoi kod: relacje sprawdzają po nich, czy związek ma sens,
+# a wykrywanie sieci klasyfikuje znaleziska. Zmiana albo usunięcie takiego
+# rodzaju wyłączyłoby funkcje bez żadnego komunikatu.
 KLUCZE_CHRONIONE = frozenset({"komputer", "vm", "host", "klaster", "magazyn", "aplikacja"})
 
-# Zestawy pol wlasciwych dla rodzaju. Sa punktem wyjscia, nie ograniczeniem -
-# administrator dokłada i usuwa je tak samo jak w kazdym innym schemacie.
+# Zestawy pól właściwych dla rodzaju. Są punktem wyjścia, nie ograniczeniem -
+# administrator dokłada i usuwa je tak samo jak w każdym innym schemacie.
 POLA_RODZAJU: dict[str, list[dict]] = {
     "monitor": [
         {"klucz": "przekatna_cale", "etykieta": "Przekątna (cale)", "typ": "liczba",
@@ -177,5 +177,5 @@ POLA_RODZAJU: dict[str, list[dict]] = {
 
 
 def wzorcowe_pola_rodzaju(klucz: str) -> Schemat:
-    """Zestaw pol dla rodzaju sprzetu; pusty, gdy nie mamy dla niego wzorca."""
+    """Zestaw pól dla rodzaju sprzętu; pusty, gdy nie mamy dla niego wzorca."""
     return Schemat(kategoria="sprzet", wersja=1, pola=POLA_RODZAJU.get(klucz, []))

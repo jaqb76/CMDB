@@ -1,14 +1,14 @@
-"""Migracja pomostowa dokladajaca kolumny do bazy z danymi.
+"""Migracja pomostowa dokładająca kolumny do bazy z danymi.
 
-Sprawdzamy przypadek, ktory najlatwiej przeoczyc: kolumny wymaganej nie da sie
-dodac do tabeli z wierszami bez wartosci domyslnej, ale ta wartosc jest tylko
+Sprawdzamy przypadek, który najłatwiej przeoczyć: kolumny wymaganej nie da się
+dodać do tabeli z wierszami bez wartości domyślnej, ale ta wartość jest tylko
 zgadywaniem. Dla architektury zgadywanie ma konsekwencje - wydanie dla ARM
-oznaczone jako x86_64 trafiloby na Raspberry Pi jako plik nie do uruchomienia.
+oznaczone jako x86_64 trafiłoby na Raspberry Pi jako plik nie do uruchomienia.
 
-Stan "przed migracja" odtwarzamy, podmieniajac tabele w bazie testowej na jej
-starszy uklad. Robimy to na tym samym silniku co produkcja - roznice miedzy
-silnikami wychodza wlasnie tutaj (typ boolean, arytmetyka dat), wiec migracja
-sprawdzana gdzie indziej nie sprawdzalaby tego, o co chodzi.
+Stan "przed migracją" odtwarzamy, podmieniając tabele w bazie testowej na jej
+starszy układ. Robimy to na tym samym silniku co produkcja - różnice między
+silnikami wychodzą właśnie tutaj (typ boolean, arytmetyka dat), więc migracja
+sprawdzana gdzie indziej nie sprawdzałaby tego, o co chodzi.
 """
 from __future__ import annotations
 
@@ -35,11 +35,11 @@ def _naglowek_pe(maszyna: int) -> bytes:
 
 
 def _cofnij_tabele(nazwa: str, definicja: str) -> None:
-    """Podmienia tabele na jej starszy uklad.
+    """Podmienia tabele na jej starszy układ.
 
-    CASCADE zdejmuje takze klucze obce wskazujace na te tabele - w bazie
-    testowej to bez znaczenia, bo schemat powstaje od nowa przed kazdym
-    przypadkiem, a bez tego nie da sie odtworzyc stanu sprzed migracji.
+    CASCADE zdejmuje także klucze obce wskazujące na te tabele - w bazie
+    testowej to bez znaczenia, bo schemat powstaje od nowa przed każdym
+    przypadkiem, a bez tego nie da się odtworzyć stanu sprzed migracji.
     """
     with engine.begin() as conn:
         conn.execute(text(f"DROP TABLE IF EXISTS {nazwa} CASCADE"))
@@ -54,7 +54,7 @@ def _migruj() -> None:
 
 @pytest.fixture()
 def stara_baza():
-    """Uklad sprzed rozroznienia architektur - agent_releases bez kolumny arch."""
+    """Układ sprzed rozróżnienia architektur - agent_releases bez kolumny arch."""
     from cmdb_server.config import get_settings
 
     katalog_wydan = Path(get_settings().release_dir)
@@ -105,13 +105,13 @@ def test_architektura_czytana_z_pliku_a_nie_zgadywana(stara_baza):
 
     assert _architektury() == {
         "0.4.0": "x86_64",
-        "0.4.1": "aarch64",   # wartosc domyslna to x86_64 - naglowek ja poprawil
+        "0.4.1": "aarch64",   # wartość domyślna to x86_64 - nagłówek ją poprawił
         "0.4.2": "x86_64",
     }
 
 
 def test_wydanie_z_nieczytelnym_plikiem_zostaje_z_wartoscia_domyslna(stara_baza):
-    """Brak pliku nie moze wywrocic startu serwera - zostaje ostrzezenie w logu."""
+    """Brak pliku nie może wywrócić startu serwera - zostaje ostrzeżenie w logu."""
     katalog = stara_baza
     _dodaj_wydanie(katalog, "0.4.0", "linux", _naglowek_elf(0xB7))
     nazwa = _dodaj_wydanie(katalog, "0.4.1", "linux", b"cokolwiek")
@@ -135,12 +135,12 @@ def test_migracja_jest_idempotentna(stara_baza):
 
 
 def test_stare_assets_dostaja_rodzaj_i_zrodlo():
-    """Baza zalozona przed podzialem na sprzet z agentem i wpisy reczne.
+    """Baza założona przed podziałem na sprzęt z agentem i wpisy ręczne.
 
-    Kolumny 'typ' i 'zrodlo' sa wymagane, wiec do tabeli z danymi da sie je
-    dolozyc tylko z wartoscia domyslna. Wartosc jest tu faktem, a nie
-    zgadywaniem: wszystko, co bylo w bazie wczesniej, przyszlo od agenta
-    i jest komputerem - wpisow recznych wtedy jeszcze nie bylo.
+    Kolumny 'typ' i 'zrodlo' są wymagane, więc do tabeli z danymi da się je
+    dołożyć tylko z wartością domyślna. Wartość jest tu faktem, a nie
+    zgadywaniem: wszystko, co było w bazie wcześniej, przyszło od agenta
+    i jest komputerem - wpisów ręcznych wtedy jeszcze nie było.
     """
     _cofnij_tabele(
         "assets",
@@ -172,11 +172,11 @@ def test_stare_assets_dostaja_rodzaj_i_zrodlo():
 
 
 def test_stare_konta_nie_staja_sie_audytorami():
-    """Nowa flaga uprawnien musi dolozyc sie jako WYLACZONA.
+    """Nowa flaga uprawnień musi dołożyć się jako WYŁĄCZONA.
 
-    Kolumna wymagana bez poprawnej wartosci domyslnej zamienilaby kazde
-    istniejace konto w audytora widzacego wszystkie firmy - czyli cicho
-    zniosla izolacje danych przy zwyklej aktualizacji serwera.
+    Kolumna wymagana bez poprawnej wartości domyślnej zamieniłaby każde
+    istniejące konto w audytora widzącego wszystkie firmy - czyli cicho
+    zniosła izolacje danych przy zwykłej aktualizacji serwera.
     """
     _cofnij_tabele(
         "portal_users",
@@ -203,12 +203,12 @@ def test_stare_konta_nie_staja_sie_audytorami():
 
 
 def test_wartosc_logiczna_jako_literal_postgresa():
-    """PostgreSQL nie przyjmie liczby jako domyslnej wartosci kolumny boolean.
+    """PostgreSQL nie przyjmie liczby jako domyślnej wartości kolumny boolean.
 
-    ALTER TABLE z "DEFAULT 0" konczy sie bledem "column is of type boolean but
+    ALTER TABLE z "DEFAULT 0" kończy się błędem "column is of type boolean but
     default expression is of type integer", czyli serwer nie wstaje po
-    aktualizacji. Sprawdzamy sam literal, bo dotyczy on KAZDEJ przyszlej
-    kolumny logicznej, nie tylko tych, ktore juz sa w modelu.
+    aktualizacji. Sprawdzamy sam literal, bo dotyczy on KAŻDEJ przyszłej
+    kolumny logicznej, nie tylko tych, które już są w modelu.
     """
     from sqlalchemy import Boolean, Column
 
@@ -219,8 +219,8 @@ def test_wartosc_logiczna_jako_literal_postgresa():
 
 
 def test_konfiguracja_odrzuca_silnik_inny_niz_postgres():
-    """Kod uzywa JSONB, blokad doradczych i indeksow GIN - na innym silniku nie
-    dziala wcale, wiec lepiej powiedziec to przy starcie niz w polowie pracy."""
+    """Kod używa JSONB, blokad doradczych i indeksów GIN - na innym silniku nie
+    działa wcale, więc lepiej powiedzieć to przy starcie niż w połowie pracy."""
     from cmdb_server.config import Settings
 
     ustawienia = Settings(database_url="sqlite:///./cmdb.db")
@@ -228,11 +228,11 @@ def test_konfiguracja_odrzuca_silnik_inny_niz_postgres():
         ustawienia.validate_for_runtime()
 
 
-# --- rownoczesny start procesow roboczych -----------------------------------
+# --- równoczesny start procesów roboczych -----------------------------------
 #
-# Serwer produkcyjny dziala w kilku procesach i kazdy wykonuje init_db przy
-# starcie. Bez blokady wszystkie naraz stwierdzaja brak tabel i probuja je
-# utworzyc: jeden wygrywa, reszta dostaje "duplicate key value violates
+# Serwer produkcyjny działa w kilku procesach i każdy wykonuje init_db przy
+# starcie. Bez blokady wszystkie naraz stwierdzają brak tabel i próbują je
+# utworzyć: jeden wygrywa, reszta dostaje "duplicate key value violates
 # unique constraint pg_type_typname_nsp_index" i nie wstaje.
 
 class _PolaczenieAtrapa:
@@ -263,15 +263,15 @@ def test_schemat_tworzony_pod_blokada(monkeypatch):
     modul.init_db()
 
     kolejnosc = [w[0] for w in dziennik]
-    assert "pg_advisory_lock" in kolejnosc[0], "blokada musi byc przed tworzeniem"
+    assert "pg_advisory_lock" in kolejnosc[0], "blokada musi być przed tworzeniem"
     assert kolejnosc[1] == "SCHEMAT"
-    assert "pg_advisory_unlock" in kolejnosc[2], "blokade trzeba zwolnic"
-    assert dziennik[0][1] == dziennik[2][1], "ten sam klucz przy zajeciu i zwolnieniu"
+    assert "pg_advisory_unlock" in kolejnosc[2], "blokadę trzeba zwolnić"
+    assert dziennik[0][1] == dziennik[2][1], "ten sam klucz przy zajęciu i zwolnieniu"
 
 
 def test_blokada_zwalniana_takze_po_bledzie(monkeypatch):
-    """Nieudana migracja nie moze zostawic blokady - kolejne procesy czekalyby
-    na nia w nieskonczonosc."""
+    """Nieudana migracja nie może zostawić blokady - kolejne procesy czekałyby
+    na nią w nieskończoność."""
     import cmdb_server.db as modul
 
     dziennik = []

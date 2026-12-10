@@ -74,9 +74,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /*
- * Czytelny widok danych zasobu. Raport agenta to zagniezdzony JSON - zamiast
- * pokazywac go surowo, kazda sekcja to zwijana karta, listy obiektow to osobne
- * wiersze z tytulem, a bajty, procenty i daty sa formatowane po ludzku.
+ * Czytelny widok danych zasobu. Raport agenta to zagnieżdżony JSON - zamiast
+ * pokazywać go surowo, każda sekcja to zwijana karta, listy obiektów to osobne
+ * wiersze z tytułem, a bajty, procenty i daty są formatowane po ludzku.
  */
 
 // ---------------------------------------------------------------------------
@@ -126,7 +126,7 @@ import java.util.Locale
 }
 
 // ---------------------------------------------------------------------------
-// Zakladka "Sprzet": podsumowanie z faktow + szczegoly z raportu
+// Zakładka „Sprzęt”: podsumowanie z faktów + szczegóły z raportu
 // ---------------------------------------------------------------------------
 
 private data class FactSpec(val label: String, val icon: ImageVector, val detailPath: List<String>? = null, val unit: String? = null)
@@ -156,7 +156,7 @@ private val factSpecs: Map<String, FactSpec> = linkedMapOf(
     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHeading("Sprzęt")
         if (facts.isEmpty()) EmptyState("Brak danych w tej sekcji")
-        // Znane klucze w ustalonej kolejnosci, nieznane na koncu.
+        // Znane klucze w ustalonej kolejności, nieznane na końcu.
         val keys = factSpecs.keys.filter { it in facts } + facts.keys.filter { it !in factSpecs }
         keys.forEach { key ->
             val value = facts.getValue(key)
@@ -236,7 +236,7 @@ private val factSpecs: Map<String, FactSpec> = linkedMapOf(
 }
 
 // ---------------------------------------------------------------------------
-// Zakladki "System" i "Siec": raport agenta w zwijanych sekcjach
+// Zakładki "System" i "Siec": raport agenta w zwijanych sekcjach
 // ---------------------------------------------------------------------------
 
 private val sectionIcons = mapOf(
@@ -257,7 +257,7 @@ private val sectionIcons = mapOf(
             EmptyState("Brak danych w tej sekcji")
             return@Column
         }
-        // Proste pola (kolektor, czas zbierania...) w jednej karcie na gorze.
+        // Proste pola (kolektor, czas zbierania...) w jednej karcie na górze.
         val simple = entries.filterValues { it is JsonPrimitive }
         if (simple.isNotEmpty()) {
             ElevatedCmdbCard { simple.forEach { (k, v) -> KeyValueRow(labelFor(k), formatPrimitive(k, v)) } }
@@ -303,7 +303,7 @@ private val sectionIcons = mapOf(
 }
 
 // ---------------------------------------------------------------------------
-// Ogolny, czytelny renderer JSON-a
+// Ogólny, czytelny renderer JSON-a
 // ---------------------------------------------------------------------------
 
 private const val PAGE = 15
@@ -346,7 +346,7 @@ private const val PAGE = 15
     }
 }
 
-/** Element listy: tytul z najbardziej opisowego pola, reszta jako wiersze. */
+/** Element listy: tytuł z najbardziej opisowego pola, reszta jako wiersze. */
 @Composable private fun ObjectItem(obj: JsonObject, parentKey: String) {
     val titleKey = titleKeys.firstOrNull { obj.str(it) != null }
     val title = titleKey?.let { obj.str(it)?.let { t -> if (it.endsWith("_bytes")) formatBytes(t.toLongOrNull()) else t } }
@@ -495,7 +495,7 @@ private fun JsonObject.long(key: String): Long? = (get(key) as? JsonPrimitive)?.
 private fun JsonObject.double(key: String): Double? = (get(key) as? JsonPrimitive)?.let { it.doubleOrNull ?: it.contentOrNull?.toDoubleOrNull() }
 
 // ---------------------------------------------------------------------------
-// Zakladka "Podatnosci"
+// Zakładka „Podatności”
 // ---------------------------------------------------------------------------
 
 @Composable internal fun VulnerabilitiesTab(data: Vulnerabilities?) {
@@ -506,7 +506,7 @@ private fun JsonObject.double(key: String): Double? = (get(key) as? JsonPrimitiv
             InfoCard(Icons.Outlined.Info, "Brak danych", "Serwer nie przesłał informacji o podatnościach. Zaktualizuj serwer CMDB.")
             return@Column
         }
-        // "Nieznany" to nie zero - mowimy wprost, ze nie sprawdzilismy.
+        // "Nieznany" to nie zero - mówimy wprost, że nie sprawdziliśmy.
         if (data.status != "ok") {
             InfoCard(Icons.Outlined.Info, "Nie sprawdzono", data.detail ?: "Nie udało się ustalić podatności tej maszyny.")
             return@Column
@@ -596,7 +596,7 @@ private fun JsonObject.double(key: String): Double? = (get(key) as? JsonPrimitiv
 }
 
 // ---------------------------------------------------------------------------
-// Zakladka "Aktualizacje"
+// Zakładka "Aktualizacje"
 // ---------------------------------------------------------------------------
 
 @Composable internal fun UpdatesTab(report: JsonObject?) {
@@ -659,7 +659,7 @@ private fun JsonObject.double(key: String): Double? = (get(key) as? JsonPrimitiv
 }
 
 // ---------------------------------------------------------------------------
-// Drobne elementy wspolne dla zakladek
+// Drobne elementy wspólne dla zakładek
 // ---------------------------------------------------------------------------
 
 /** Lista z przyciskiem "Pokaż więcej" - pierwsze 15 pozycji, potem po 30. */

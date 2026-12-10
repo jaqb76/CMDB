@@ -1,10 +1,10 @@
-"""Przeniesienie calego zgloszenia pomiedzy firmami w jednej transakcji.
+"""Przeniesienie całego zgłoszenia pomiędzy firmami w jednej transakcji.
 
-Wpisy i pliki zachowuja tozsamosc. Zgloszenie dostaje numer wedlug konwencji
+Wpisy i pliki zachowują tożsamość. Zgłoszenie dostaje numer według konwencji
 firmy docelowej, a dawny numer nadal prowadzi do tej samej sprawy. Zmiana firmy
-musi tez zmienic zakres raportow czasu, relacje sprzetowe i odbiorcow
-przyszlych maili. ``przenies`` nie wykonuje commit ani wysylki; transakcja
-nalezy do wywolujacego, a powiadomienie zglaszajacego wysyla
+musi też zmienić zakres raportów czasu, relacje sprzętowe i odbiorców
+przyszłych maili. ``przenies`` nie wykonuje commit ani wysyłki; transakcja
+należy do wywołującego, a powiadomienie zgłaszającego wysyła
 ``helpdesk_wysylka.wyslij_powiadomienie_o_przeniesieniu`` dopiero po commit.
 """
 from __future__ import annotations
@@ -37,9 +37,9 @@ class Konflikt(helpdesk.BladHelpdesku):
 
 
 def uprawniona_rola(user: PortalUser) -> bool:
-    # HelpdeskDostep nadaje prawa operacyjne niezaleznie od ogolnej roli
+    # HelpdeskDostep nadaje prawa operacyjne niezależnie od ogólnej roli
     # viewer/admin (tak samo jak tenant_context_for(..., helpdesk=True)).
-    # Konkretne firmy sprawdzamy osobno; sam viewer bez dostepow nic nie zyskuje.
+    # Konkretne firmy sprawdzamy osobno; sam viewer bez dostępów nic nie zyskuje.
     return bool(user.is_active and (user.is_superadmin or (
         not user.is_global_viewer and not user.tenant_id
     )))
@@ -66,7 +66,7 @@ def ostatnie(db: Session, zgloszenie_id: str) -> PrzeniesienieZgloszenia | None:
 
 
 def wersja(db: Session, zgloszenie: Zgloszenie) -> str:
-    """Odcisk stanu pokazanego przed zatwierdzeniem, takze przy powrocie A-B-A."""
+    """Odcisk stanu pokazanego przed zatwierdzeniem, także przy powrocie A-B-A."""
     przeniesienie = ostatnie(db, zgloszenie.id)
     dane = [zgloszenie.tenant_id, zgloszenie.ostatnia_aktywnosc.isoformat(),
             zgloszenie.status, zgloszenie.technik_id, zgloszenie.zglaszajacy_email,
@@ -191,7 +191,7 @@ def przenies(
     tenant_id: str, kontakt_id: str = "", technik_id: str = "", powod: str,
     ip: str | None = None, oczekiwany_kontakt: str | None = None, powiadom: bool = True,
 ) -> Zgloszenie:
-    # Blokade tej samej sprawy biora tez zapisy WWW, mobilne i odbior poczty.
+    # Blokadę tej samej sprawy biorą też zapisy WWW, mobilne i odbiór poczty.
     zgloszenie = db.execute(select(Zgloszenie).where(Zgloszenie.id == zgloszenie_id)
         .with_for_update().execution_options(populate_existing=True)).scalar_one_or_none()
     if zgloszenie is None:
@@ -221,8 +221,8 @@ def przenies(
     numer, numer_pelny = helpdesk.nadaj_numer(db, tenant_id)
     szczegoly["numer_wewnetrzny_do"] = numer
     szczegoly["numer_pelny_do"] = numer_pelny
-    # Adres zapamietany w rejestrze, bo po transferze pole kontaktu wskazuje
-    # juz nowa firme; wysylka idzie dopiero po commit.
+    # Adres zapamiętany w rejestrze, bo po transferze pole kontaktu wskazuje
+    # już nową firmę; wysyłka idzie dopiero po commit.
     szczegoly["powiadomienie"] = {
         "wlaczone": bool(powiadom), "adres": zgloszenie.zglaszajacy_email or None}
     db.add(NumerPoprzedniZgloszenia(
@@ -259,7 +259,7 @@ def przenies(
 
 
 def dozwolony_nadawca(db: Session, zgloszenie: Zgloszenie, adres: str) -> bool:
-    """Po transferze stare Message-ID i numer nie uprawniaja starej firmy."""
+    """Po transferze stare Message-ID i numer nie uprawniają starej firmy."""
     adres = adres.strip().lower()
     firma = helpdesk.firma_dla_adresu(db, adres)
     if firma is not None:

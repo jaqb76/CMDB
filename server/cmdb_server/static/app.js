@@ -1,11 +1,11 @@
-// Panel CMDB - minimum JS, bez zewnetrznych bibliotek (CSP: script-src 'self').
+// Panel CMDB - minimum JS, bez zewnętrznych bibliotek (CSP: script-src 'self').
 (function () {
   "use strict";
 
-  // Zwijane menu aplikacji. Na duzym ekranie wybor jedzie w ciasteczku, bo
-  // serwer musi znac go juz przy renderowaniu strony - inaczej kazde przejscie
-  // zaczynaloby sie od menu zwinietego i widac by bylo jego rozwijanie. Na
-  // telefonie panel zawsze startuje zamkniety i wysuwa sie nad trescia.
+  // Zwijane menu aplikacji. Na dużym ekranie wybór jedzie w ciasteczku, bo
+  // serwer musi znać go już przy renderowaniu strony - inaczej każde przejście
+  // zaczynałoby się od menu zwiniętego i widać by było jego rozwijanie. Na
+  // telefonie panel zawsze startuje zamknięty i wysuwa się nad treścią.
   (function () {
     var shell = document.querySelector("[data-sidebar-shell]");
     if (!shell) { return; }
@@ -51,26 +51,26 @@
       updateButtons();
     }
 
-    // Przejscie ze starego zapisu w localStorage: przegladarka, ktora pamieta
-    // rozwiniete menu sprzed zmiany, przepisuje je raz na ciasteczko. Bez tego
-    // serwer az do pierwszego klikniecia wysylalby menu zwiniete.
+    // Przejście ze starego zapisu w localStorage: przeglądarka, która pamięta
+    // rozwinięte menu sprzed zmiany, przepisuje je raz na ciasteczko. Bez tego
+    // serwer aż do pierwszego kliknięcia wysyłałby menu zwinięte.
     if (zapisanyStan() === null) {
       var stary = false;
       try { stary = window.localStorage.getItem("cmdb_sidebar_expanded") === "1"; }
-      catch (e) { /* Tryb prywatny moze blokowac localStorage. */ }
+      catch (e) { /* Tryb prywatny może blokować localStorage. */ }
       if (stary) {
         saveExpanded(true);
         if (!mobile.matches) { body.classList.remove("sidebar-collapsed"); }
       }
     }
 
-    // Serwer wyslal juz strone w zapamietanym stanie, wiec tutaj wystarczy
-    // dopasowac opisy przyciskow.
+    // Serwer wysłał już stronę w zapamiętanym stanie, więc tutaj wystarczy
+    // dopasować opisy przycisków.
     updateButtons();
 
     toggles.forEach(function (button) {
       button.addEventListener("click", function () {
-        // Plynne przejscie ma sens tylko wtedy, gdy szerokosc zmienia czlowiek.
+        // Płynne przejście ma sens tylko wtedy, gdy szerokość zmienia człowiek.
         body.classList.add("menu-animuje");
         if (mobile.matches) {
           body.classList.toggle("sidebar-mobile-open");
@@ -88,16 +88,16 @@
       });
     });
 
-    // Na telefonie wybor pozycji od razu chowa panel - inaczej wysunieta
-    // warstwa wisi nad strona przez caly czas jej wczytywania.
+    // Na telefonie wybór pozycji od razu chowa panel - inaczej wysunięta
+    // warstwa wisi nad stroną przez cały czas jej wczytywania.
     document.querySelectorAll(".app-nav-link[href]").forEach(function (link) {
       link.addEventListener("click", function () {
         if (mobile.matches) { closeMobile(); }
       });
     });
 
-    // Po przejsciu z widoku mobilnego na desktop nie zostawiamy niewidzialnej
-    // warstwy blokujacej strone.
+    // Po przejściu z widoku mobilnego na desktop nie zostawiamy niewidzialnej
+    // warstwy blokującej stronę.
     mobile.addEventListener("change", function () {
       closeMobile();
       if (!mobile.matches) {
@@ -106,16 +106,16 @@
       updateButtons();
     });
 
-    // Zaznaczenie ustawia juz szablon; tutaj zostaje tylko dopisanie
-    // aria-current oraz zapasowe wyliczenie dla widokow spoza listy.
+    // Zaznaczenie ustawia już szablon; tutaj zostaje tylko dopisanie
+    // aria-current oraz zapasowe wyliczenie dla widoków spoza listy.
     var path = window.location.pathname.replace(/\/$/, "") || "/";
     document.querySelectorAll(".app-nav-link[href]").forEach(function (link) {
       if (link.classList.contains("is-active")) {
         link.setAttribute("aria-current", "page");
         return;
       }
-      // Link "#" (przelacznik ukladu) to przycisk, nie strona - jego adres
-      // rozwiazuje sie do biezacej strony i swiecilby zawsze jako aktywny.
+      // Link "#" (przełącznik układu) to przycisk, nie strona - jego adres
+      // rozwiązuje się do bieżącej strony i świeciłby zawsze jako aktywny.
       if (link.getAttribute("href").charAt(0) === "#") { return; }
       var href = new URL(link.href, window.location.origin).pathname.replace(/\/$/, "") || "/";
       var exact = link.hasAttribute("data-nav-exact");
@@ -125,10 +125,10 @@
       }
     });
 
-    // Na niskim ekranie aktywna pozycja moze lezec ponizej widocznej czesci
-    // przewijanej listy - pokazujemy ja, zeby bylo widac, gdzie jestesmy.
-    // Liczymy recznie zamiast scrollIntoView: to przewijaloby takze cala
-    // strone, a na telefonie menu stoi poza ekranem.
+    // Na niskim ekranie aktywna pozycja może leżeć poniżej widocznej części
+    // przewijanej listy - pokazujemy ją, żeby było widać, gdzie jesteśmy.
+    // Liczymy ręcznie zamiast scrollIntoView: to przewijałoby także cała
+    // stronę, a na telefonie menu stoi poza ekranem.
     var lista = document.querySelector(".app-nav");
     var aktywna = lista && lista.querySelector(".app-nav-link.is-active");
     if (aktywna) {
@@ -137,7 +137,7 @@
     }
   })();
 
-  // Zakladki na karcie maszyny.
+  // Zakładki na karcie maszyny.
   document.querySelectorAll("[data-tabs]").forEach(function (root) {
     var buttons = root.querySelectorAll(".tab-button");
     var panels = root.querySelectorAll(".tab-panel");
@@ -156,27 +156,27 @@
 
     function zHasza() {
       var nazwa = window.location.hash.replace("#", "");
-      // Panel bez aktywnego przycisku (np. "Sprzet" maszyny wirtualnej bez
-      // agenta) jest pusty - stary odnosnik z haszem nie powinien go otwierac.
+      // Panel bez aktywnego przycisku (np. „Sprzęt” maszyny wirtualnej bez
+      // agenta) jest pusty - stary odnośnik z haszem nie powinien go otwierać.
       if (nazwa && root.querySelector('[data-panel="' + CSS.escape(nazwa) + '"]')
           && root.querySelector('.tab-button[data-tab="' + CSS.escape(nazwa) + '"]')) {
         activate(nazwa);
       }
     }
     zHasza();
-    // Odnosnik do zakladki z tej samej strony (np. "Wycofaj z uzytku"
-    // w naglowku) nie przeladowuje jej - bez tego nasluchu klikniecie
-    // przewijaloby do ukrytego panelu i wygladalo na zepsute.
+    // Odnośnik do zakładki z tej samej strony (np. "Wycofaj z użytku"
+    // w nagłówku) nie przeładowuje jej - bez tego nasłuchu kliknięcie
+    // przewijałoby do ukrytego panelu i wyglądało na zepsute.
     window.addEventListener("hashchange", zHasza);
   });
 
-  // Paski zajetosci - szerokosc ustawiana z JS, bo CSP blokuje style inline.
+  // Paski zajętości - szerokość ustawiana z JS, bo CSP blokuje style inline.
   document.querySelectorAll(".meter-fill[data-percent]").forEach(function (el) {
     var pct = parseFloat(el.dataset.percent);
     el.style.width = Math.max(0, Math.min(100, isNaN(pct) ? 0 : pct)) + "%";
   });
 
-  // Filtrowanie dlugich tabel (oprogramowanie, uslugi) po stronie przegladarki.
+  // Filtrowanie długich tabel (oprogramowanie, usługi) po stronie przeglądarki.
   document.querySelectorAll("[data-filter-for]").forEach(function (input) {
     var table = document.getElementById(input.dataset.filterFor);
     if (!table) { return; }
@@ -188,10 +188,10 @@
     });
   });
 
-  // Sortowanie tabel "sortowalna": klik w naglowek sortuje rosnaco, drugi -
-  // malejaco. Komorka z data-sort sortuje sie po tej wartosci (np. bajty
+  // Sortowanie tabel "sortowalna": klik w nagłówek sortuje rosnąco, drugi -
+  // malejąco. Komórka z datą-sort sortuje się po tej wartości (np. bajty
   // zamiast "10.0 TB" i "2.2 GB" jako tekstu); reszta jak tekst, z liczbami
-  // w srodku ("osd.12" po "osd.9"). Ukryte filtrem wiersze zostaja ukryte.
+  // w środku ("osd.12" po "osd.9"). Ukryte filtrem wiersze zostają ukryte.
   document.querySelectorAll("table.sortowalna").forEach(function (tabela) {
     var naglowki = tabela.querySelectorAll("thead th");
     var porownaj = new Intl.Collator("pl", { numeric: true, sensitivity: "base" }).compare;
@@ -228,7 +228,7 @@
   });
 
   // Formularze administracyjne kierowane do wybranej firmy: adres akcji
-  // zawiera znacznik PODMIEN, ktory zastepujemy identyfikatorem z listy.
+  // zawiera znacznik PODMIEŃ, który zastępujemy identyfikatorem z listy.
   document.querySelectorAll("form[data-tenant-form]").forEach(function (form) {
     var select = form.querySelector("[data-tenant-select]");
     if (!select) { return; }
@@ -242,7 +242,7 @@
     });
   });
 
-  // Zaznaczanie wszystkich maszyn na liscie aktualizacji.
+  // Zaznaczanie wszystkich maszyn na liście aktualizacji.
   document.querySelectorAll("[data-zaznacz-wszystkie]").forEach(function (box) {
     box.addEventListener("change", function () {
       var tabela = box.closest("table");
@@ -253,20 +253,20 @@
     });
   });
 
-  // Przelacznik firmy dla superadmina.
+  // Przełącznik firmy dla superadmina.
   document.querySelectorAll("select[data-autosubmit]").forEach(function (select) {
     select.addEventListener("change", function () { select.form.submit(); });
-    // Skoro lista wysyla formularz sama, przycisk obok niczego nie wnosi.
+    // Skoro lista wysyła formularz sama, przycisk obok niczego nie wnosi.
     // Chowamy go dopiero tutaj: bez skryptu jest jedynym sposobem zmiany firmy.
     var zapasowy = select.form && select.form.querySelector("[data-zapasowy]");
     if (zapasowy) { zapasowy.hidden = true; }
   });
 
-  // Przelacznik motywu: system -> jasny -> ciemny -> system.
+  // Przełącznik motywu: system -> jasny -> ciemny -> system.
   //
-  // Wybor trzymamy w ciasteczku, a nie w localStorage, bo atrybut data-theme
-  // wstawia serwer przy renderowaniu strony - dzieki temu przy wejsciu nie
-  // miga wersja jasna, zanim JavaScript zdazy cokolwiek zrobic.
+  // Wybór trzymamy w ciasteczku, a nie w localStorage, bo atrybut data-theme
+  // wstawia serwer przy renderowaniu strony - dzięki temu przy wejściu nie
+  // miga wersja jasna, zanim JavaScript zdąży cokolwiek zrobić.
   var KOLEJNOSC = ["", "jasny", "ciemny"];
 
   document.querySelectorAll("[data-motyw]").forEach(function (przycisk) {
@@ -280,7 +280,7 @@
         document.documentElement.removeAttribute("data-theme");
       }
 
-      // Rok waznosci; SameSite=Lax wystarcza, bo to zwykla preferencja widoku.
+      // Rok ważności; SameSite=Lax wystarcza, bo to zwykła preferencja widoku.
       var atrybuty = "; path=/; max-age=31536000; SameSite=Lax";
       if (location.protocol === "https:") {
         atrybuty += "; Secure";
@@ -290,15 +290,15 @@
   });
 
 
-  // --- hasla ---------------------------------------------------------------
+  // --- hasła ---------------------------------------------------------------
 
   function poleObok(przycisk) {
     var grupa = przycisk.closest(".pole-hasla");
     return grupa ? grupa.querySelector("input") : null;
   }
 
-  // Podglad hasla na zadanie. Domyslnie zakryte: haslo wpisywane w panelu
-  // widzi kazdy, kto akurat patrzy w ekran, a odslania sie je tylko na czas
+  // Podgląd hasła na żądanie. Domyślnie zakryte: hasło wpisywane w panelu
+  // widzi każdy, kto akurat patrzy w ekran, a odsłania się je tylko na czas
   // przepisania.
   document.querySelectorAll("[data-pokaz-haslo]").forEach(function (przycisk) {
     przycisk.addEventListener("click", function () {
@@ -312,9 +312,9 @@
     });
   });
 
-  // Generator hasla. Losowosc bierzemy z crypto, nie z Math.random - to
-  // drugie jest przewidywalne i nie nadaje sie do niczego, co ma chronic
-  // konto. Alfabet bez znakow mylacych sie przy przepisywaniu (0/O, 1/l/I).
+  // Generator hasła. Losowość bierzemy z crypto, nie z Math.random - to
+  // drugie jest przewidywalne i nie nadaje się do niczego, co ma chronić
+  // konto. Alfabet bez znaków mylących się przy przepisywaniu (0/O, 1/l/I).
   var ZNAKI = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   var DLUGOSC_LOSOWANEGO = 18;
 
@@ -333,8 +333,8 @@
       var pole = poleObok(przycisk);
       if (!pole) { return; }
       pole.value = losoweHaslo();
-      // Odslaniamy od razu: wygenerowanego hasla nie da sie odczytac pozniej,
-      // wiec zakryte byloby haslem, ktorego nikt nie zna.
+      // Odsłaniamy od razu: wygenerowanego hasła nie da się odczytać później,
+      // więc zakryte byłoby hasłem, którego nikt nie zna.
       pole.type = "text";
       var podglad = przycisk.closest(".pole-hasla").querySelector("[data-pokaz-haslo]");
       if (podglad) {
@@ -346,8 +346,8 @@
     });
   });
 
-  // Okno ustawiania hasla wybranemu koncie. Jedno na strone - adres konta
-  // wstawiamy przy otwarciu, zamiast powielac formularz przy kazdym wierszu.
+  // Okno ustawiania hasła wybranemu koncie. Jedno na stronę - adres konta
+  // wstawiamy przy otwarciu, zamiast powielać formularz przy każdym wierszu.
   document.querySelectorAll("[data-okno-hasla]").forEach(function (okno) {
     var formularz = okno.querySelector("[data-okno-formularz]");
     var pole = okno.querySelector("[data-pole-hasla]");
@@ -358,8 +358,8 @@
       przycisk.addEventListener("click", function () { okno.close(); });
     });
 
-    // Sprzatanie po zamknieciu - takze klawiszem Escape, ktory omija przyciski.
-    // Bez tego poprzednie haslo zostawaloby w polu, odsloniete, do nastepnego
+    // Sprzątanie po zamknięciu - także klawiszem Escape, który omija przyciski.
+    // Bez tego poprzednie hasło zostawałoby w polu, odsłonięte, do następnego
     // otwarcia okna.
     okno.addEventListener("close", function () {
       pole.value = "";
@@ -381,8 +381,8 @@
     });
   });
 
-  // Wirtualizacja: klikniecie wiersza zrodla odczytu filtruje drzewo (link
-  // w kolumnie adresu robi to samo bez JS). Linki w wierszu dzialaja po swojemu.
+  // Wirtualizacja: kliknięcie wiersza źródła odczytu filtruje drzewo (link
+  // w kolumnie adresu robi to samo bez JS). Linki w wierszu działają po swojemu.
   document.querySelectorAll(".wirt-zrodlo[data-href]").forEach(function (wiersz) {
     wiersz.addEventListener("click", function (event) {
       if (event.target.closest("a, button")) { return; }
@@ -395,10 +395,10 @@
     });
   });
 
-  // Wirtualizacja: wyszukiwarka po calym drzewie, takze zwinietym. Kazde
-  // slowo zapytania musi wystapic (VM: nazwa, IP, MAC, DNS/hostname z agenta,
-  // UUID, projekt...; host: nazwa, IP, IPMI, numer seryjny). Trafienia sie
-  // rozwijaja, reszta znika; puste pole wraca do zwinietego drzewa.
+  // Wirtualizacja: wyszukiwarka po całym drzewie, także zwiniętym. Każde
+  // słowo zapytania musi wystąpić (VM: nazwa, IP, MAC, DNS/hostname z agenta,
+  // UUID, projekt...; host: nazwa, IP, IPMI, numer seryjny). Trafienia się
+  // rozwijają, reszta znika; puste pole wraca do zwiniętego drzewa.
   (function () {
     var pole = document.querySelector("[data-wirt-szukaj]");
     if (!pole) { return; }
@@ -444,7 +444,7 @@
           ? "znaleziono: maszyny " + vmTrafione + ", hosty " + hostyTrafione : "";
       }
       if (brak) { brak.hidden = !slowa.length || vmTrafione + hostyTrafione > 0; }
-      // Zapytanie w adresie - wynik da sie odswiezyc i komus wyslac.
+      // Zapytanie w adresie - wynik da się odświeżyć i komuś wysłać.
       if (window.history && window.history.replaceState) {
         var url = new URL(window.location.href);
         if (zapytanie) { url.searchParams.set("q", pole.value.trim()); } else { url.searchParams.delete("q"); }
@@ -463,7 +463,7 @@
     });
     if (pole.value.trim()) { filtruj(); }
   })();
-  // Rozwin / zwin wszystkie klastry i hosty naraz.
+  // Rozwiń / zwiń wszystkie klastry i hosty naraz.
   document.querySelectorAll("[data-wirt-rozwin]").forEach(function (przycisk) {
     przycisk.addEventListener("click", function () {
       var otworz = przycisk.dataset.wirtRozwin === "1";
@@ -473,9 +473,9 @@
     });
   });
 
-  // Globalna wyszukiwarka w gornym pasku. Bez JS formularz idzie na /szukaj;
-  // z JS podpowiada wyniki w trakcie pisania. Strzalki wybieraja, Enter
-  // otwiera wybrany wynik (albo pelna strone wynikow), Esc zamyka, "/"
+  // Globalna wyszukiwarka w górnym pasku. Bez JS formularz idzie na /szukaj;
+  // z JS podpowiada wyniki w trakcie pisania. Strzałki wybierają, Enter
+  // otwiera wybrany wynik (albo pełną stronę wyników), Esc zamyka, "/"
   // przenosi kursor do pola z dowolnego miejsca strony.
   (function () {
     var form = document.querySelector("[data-szukaj-globalne]");
@@ -528,10 +528,10 @@
       fetch("/szukaj.json?q=" + encodeURIComponent(q), { credentials: "same-origin" })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (dane) {
-          // Odpowiedz na starsze zapytanie nie nadpisuje nowszej.
+          // Odpowiedź na starsze zapytanie nie nadpisuje nowszej.
           if (dane && numer === licznik && document.activeElement === pole) { pokaz(q, dane.wyniki || []); }
         })
-        .catch(function () { /* bez podpowiedzi zostaje zwykly formularz */ });
+        .catch(function () { /* bez podpowiedzi zostaje zwykły formularz */ });
     }
 
     pole.addEventListener("input", function () {
@@ -560,14 +560,14 @@
     });
   })();
 
-  // Listy, ktore po wyborze przenosza na wskazany adres.
+  // Listy, które po wyborze przenoszą na wskazany adres.
   document.querySelectorAll("[data-autonawigacja]").forEach(function (lista) {
     lista.addEventListener("change", function () {
       if (lista.value) { window.location.href = lista.value; }
     });
   });
 
-  // Sekcje edytowane dopiero po kliknieciu "Edytuj": domyslnie widac sam
+  // Sekcje edytowane dopiero po kliknięciu "Edytuj": domyślnie widać sam
   // odczyt, formularz wychodzi na jego miejsce, "Anuluj" przywraca odczyt
   // i cofa niezapisane zmiany.
   function przelaczEdycje(id, edycja) {
@@ -590,7 +590,7 @@
     przycisk.addEventListener("click", function () { przelaczEdycje(przycisk.dataset.edycjaAnuluj, false); });
   });
 
-  // Wspolne natywne okna: changelog wydania i podglad relacji zasobu.
+  // Wspólne natywne okna: changelog wydania i podgląd relacji zasobu.
   document.querySelectorAll("[data-dialog-open]").forEach(function (przycisk) {
     przycisk.addEventListener("click", function () {
       var okno = document.getElementById(przycisk.dataset.dialogOpen);
@@ -610,14 +610,14 @@
   });
 
 
-  // Czas w strefie czytajacego.
+  // Czas w strefie czytającego.
   //
-  // Serwer liczy i zapisuje wszystko w UTC, bo strefa serwera nie moze wplywac
-  // na dane. Ale czlowiek oglada raport u siebie i "16:25 UTC" zmusza go do
-  // przeliczania w pamieci. Atrybut datetime pozostaje jednoznaczny (UTC),
-  // podmieniamy tylko to, co widac.
+  // Serwer liczy i zapisuje wszystko w UTC, bo strefa serwera nie może wpływać
+  // na dane. Ale człowiek ogląda raport u siebie i "16:25 UTC" zmusza go do
+  // przeliczania w pamięci. Atrybut datetime pozostaje jednoznaczny (UTC),
+  // podmieniamy tylko to, co widać.
   //
-  // Bez tego skryptu strona nadal pokazuje poprawna godzine UTC - dlatego
+  // Bez tego skryptu strona nadal pokazuje poprawną godzinę UTC - dlatego
   // przeliczanie jest tutaj, a nie w szablonie.
   (function () {
     var elementy = document.querySelectorAll("time[data-czas]");
@@ -642,9 +642,9 @@
 
     elementy.forEach(function (el) {
       var chwila = new Date(el.getAttribute("datetime"));
-      if (isNaN(chwila.getTime())) { return; }   // nie psujemy tego, co widac
-      // Podpowiedz zachowuje zapis UTC - przy zglaszaniu bledu i porownywaniu
-      // z logami serwera to ta wartosc jest wspolnym punktem odniesienia.
+      if (isNaN(chwila.getTime())) { return; }   // nie psujemy tego, co widać
+      // Podpowiedź zachowuje zapis UTC - przy zgłaszaniu błędu i porównywaniu
+      // z logami serwera to ta wartość jest wspólnym punktem odniesienia.
       el.title = el.textContent.trim() + (strefa ? "  (pokazano w strefie " + strefa + ")" : "");
       el.textContent = format.format(chwila).replace(",", "");
     });
@@ -653,9 +653,9 @@
 
   // Rozpoznawanie formatu przy wpisywaniu.
   //
-  // To jest WYGODA, nie zabezpieczenie: serwer sprawdza dokladnie te same
-  // wzorce jeszcze raz przy zapisie. Tutaj chodzi tylko o to, zeby czlowiek
-  // zobaczyl blad od razu, a nie po przeladowaniu strony.
+  // To jest WYGODA, nie zabezpieczenie: serwer sprawdza dokładnie te same
+  // wzorce jeszcze raz przy zapisie. Tutaj chodzi tylko o to, żeby człowiek
+  // zobaczył błąd od razu, a nie po przeładowaniu strony.
   (function () {
     var wzorce = {
       kod_pocztowy: /^\d{2}-\d{3}$/,
@@ -690,8 +690,8 @@
       var format = pole.dataset.format;
       pole.addEventListener("blur", function () {
         if (!pole.value.trim()) { pole.setCustomValidity(""); return; }
-        // Porzadkujemy dopiero po wyjsciu z pola - poprawianie w trakcie
-        // pisania przestawia kursor i walczy z czlowiekiem.
+        // Porządkujemy dopiero po wyjściu z pola - poprawianie w trakcie
+        // pisania przestawia kursor i walczy z człowiekiem.
         pole.value = porzadkuj(format, pole.value);
         var wzorzec = wzorce[format];
         var dobrze = !wzorzec || wzorzec.test(pole.value);
@@ -704,12 +704,12 @@
   })();
 
 
-  // Formularz dodawania sprzetu dostraja sie do wybranego rodzaju.
+  // Formularz dodawania sprzętu dostraja się do wybranego rodzaju.
   //
-  // Zestawy pol wszystkich rodzajow przychodza ze strona, wiec zmiana rodzaju
-  // przestawia formularz od razu. Przeladowanie strony byloby prostsze, ale
-  // skasowaloby wszystko, co czlowiek zdazyl juz wpisac wyzej - a rodzaj
-  // zmienia sie zwykle po zorientowaniu sie, ze wybralo sie zly.
+  // Zestawy pól wszystkich rodzajów przychodzą ze stroną, więc zmiana rodzaju
+  // przestawia formularz od razu. Przeładowanie strony byłoby prostsze, ale
+  // skasowałoby wszystko, co człowiek zdążył już wpisać wyżej - a rodzaj
+  // zmienia się zwykle po zorientowaniu się, że wybrało się zły.
   (function () {
     var wybor = document.querySelector("[data-rodzaj-sprzetu]");
     if (!wybor) { return; }
@@ -802,8 +802,8 @@
 
 })();
 
-// Przelaczanie pelnego ukladu portalu. Wybor dotyczy portalu firmowego i
-// panelu administratora oraz jest zachowany pomiedzy kolejnymi stronami.
+// Przełączanie pełnego układu portalu. Wybór dotyczy portalu firmowego i
+// panelu administratora oraz jest zachowany pomiędzy kolejnymi stronami.
 (function () {
   "use strict";
   document.querySelectorAll("[data-layout-switch]").forEach(function (button) {
@@ -816,9 +816,9 @@
   });
 })();
 
-// Zwijane grupy menu. Zwiniete grupy jada w ciasteczku, zeby serwer rysowal
+// Zwijane grupy menu. Zwinięte grupy jadą w ciasteczku, żeby serwer rysował
 // menu od razu w tym samym stanie (patrz _menu.html). Zapisujemy stan
-// wszystkich grup widocznych na stronie, a klucze grup z drugiego ukladu
+// wszystkich grup widocznych na stronie, a klucze grup z drugiego układu
 // (portal / panel administratora) przepisujemy bez zmian.
 (function () {
   "use strict";
@@ -858,7 +858,7 @@
   });
 })();
 
-// Menu konta w gornym pasku: <details> otwiera sie sam, tutaj tylko
+// Menu konta w górnym pasku: <details> otwiera się sam, tutaj tylko
 // zamykanie klikiem poza menu i klawiszem Esc.
 (function () {
   "use strict";
@@ -877,11 +877,11 @@
   });
 })();
 
-// Formularz monitorowanej uslugi: pola zalezne od sposobu sprawdzenia.
-// Sciezka HTTP nie ma sensu przy sprawdzeniu TCP, a nazwa w certyfikacie
-// przy protokole bez TLS - pokazywanie ich zawsze kaze wypelniac pola,
-// ktore i tak zostana pominiete przy zapisie. Bez skryptu widac wszystkie
-// pola i formularz nadal dziala; serwer i tak sprawdza je od nowa.
+// Formularz monitorowanej usługi: pola zależne od sposobu sprawdzenia.
+// Ścieżka HTTP nie ma sensu przy sprawdzeniu TCP, a nazwa w certyfikacie
+// przy protokole bez TLS - pokazywanie ich zawsze każe wypełniać pola,
+// które i tak zostaną pominięte przy zapisie. Bez skryptu widać wszystkie
+// pola i formularz nadal działa; serwer i tak sprawdza je od nowa.
 (function () {
   "use strict";
   var Z_TLS = ["tls", "https"];
@@ -894,9 +894,9 @@
     var blokTls = form.querySelector("[data-monitoring-tls]");
     if (!wybor) { return; }
 
-    // Port sprzed zmiany, zeby nie nadpisac wartosci wpisanej recznie:
-    // ktos, kto wpisal 8443, nie chce dostac z powrotem 443 tylko dlatego,
-    // ze przelaczyl sposob sprawdzenia.
+    // Port sprzed zmiany, żeby nie nadpisać wartości wpisanej ręcznie:
+    // ktoś, kto wpisał 8443, nie chce dostać z powrotem 443 tylko dlatego,
+    // że przełączył sposób sprawdzenia.
     var poprzedniDomyslny = wybor.options[wybor.selectedIndex]
       ? wybor.options[wybor.selectedIndex].dataset.port : null;
 
@@ -918,15 +918,15 @@
   });
 
   // --- rodzaj konta panelu -------------------------------------------------
-  // Formularz konta pokazywal naraz wszystkie pola: rodzaj, firme i role -
-  // takze wtedy, gdy do wybranego rodzaju nie pasowaly. Superadmin nie ma
+  // Formularz konta pokazywał naraz wszystkie pola: rodzaj, firmę i role -
+  // także wtedy, gdy do wybranego rodzaju nie pasowały. Superadmin nie ma
   // firmy, audytor nie ma roli (nigdzie nie zapisuje), a technik dostaje firmy
-  // w osobnej kolumnie. Pole, ktorego wartosc i tak nic nie zmienia, tylko
-  // podpowiada, ze cos znaczy.
+  // w osobnej kolumnie. Pole, którego wartość i tak nic nie zmienia, tylko
+  // podpowiada, że coś znaczy.
   //
-  // Pola niepasujace do rodzaju sa WYLACZANE, a nie tylko chowane: wylaczone
-  // pole nie idzie w formularzu, wiec serwer nie dostaje wartosci, ktorej nikt
-  // nie widzial na ekranie.
+  // Pola niepasujące do rodzaju są WYŁĄCZANE, a nie tylko chowane: wyłączone
+  // pole nie idzie w formularzu, więc serwer nie dostaje wartości, której nikt
+  // nie widział na ekranie.
   document.querySelectorAll("[data-konto-form]").forEach(function (form) {
     var wybor = form.querySelector("[data-konto-zakres]");
     if (!wybor) { return; }
@@ -951,10 +951,10 @@
     rysuj();
   });
 
-  // --- podsumowanie przy zamykaniu zgloszenia -------------------------------
-  // Tresc doklejana do maila o zakonczeniu ma sens tylko wtedy, gdy zgloszenie
-  // wlasnie sie zamyka. Przy pozostalych statusach nic nie wychodzi, a przy
-  // zgloszeniu juz zamknietym nie ma przejscia, wiec i maila. Bez skryptu pole
+  // --- podsumowanie przy zamykaniu zgłoszenia -------------------------------
+  // Treść doklejana do maila o zakończeniu ma sens tylko wtedy, gdy zgłoszenie
+  // właśnie się zamyka. Przy pozostałych statusach nic nie wychodzi, a przy
+  // zgłoszeniu już zamkniętym nie ma przejścia, więc i maila. Bez skryptu pole
   // zostaje widoczne - puste niczego nie psuje.
   document.querySelectorAll("[data-status-wybor]").forEach(function (wybor) {
     var form = wybor.closest("form");
@@ -970,13 +970,13 @@
     rysuj();
   });
 
-  // --- znacznik "czeka na odpowiedz" ---------------------------------------
-  // Panel jest skladany na serwerze, wiec bez tego licznik zmienialby sie
-  // dopiero przy przejsciu na inna strone - a technik siedzi na jednym
-  // ekranie dlugimi kwadransami i to wlasnie wtedy przychodzi poczta.
+  // --- znacznik "czeka na odpowiedź" ---------------------------------------
+  // Panel jest składany na serwerze, więc bez tego licznik zmieniałby się
+  // dopiero przy przejściu na inną stronę - a technik siedzi na jednym
+  // ekranie długimi kwadransami i to właśnie wtedy przychodzi poczta.
   //
-  // Odpytywanie NICZEGO nie oznacza jako zalatwione. Licznik kasuje wylacznie
-  // odpowiedz wyslana do klienta, wiec moze tu spokojnie chodzic w kolko.
+  // Odpytywanie NICZEGO nie oznacza jako załatwione. Licznik kasuje wyłącznie
+  // odpowiedź wysłana do klienta, więc może tu spokojnie chodzić w kółko.
   document.querySelectorAll("[data-czeka]").forEach(function (znacznik) {
     var liczba = znacznik.querySelector("[data-czeka-liczba]");
     var napis = znacznik.querySelector("[data-czeka-napis]");
@@ -1002,10 +1002,10 @@
           pokaz(Number(dane.czeka) || 0);
         })
         .catch(function () {
-          // Zerwana siec albo wygasla sesja. Zostawiamy ostatnia znana liczbe
-          // - wyzerowanie jej wygladaloby jak "wszystko odpisane" i bylo by
-          // po prostu nieprawda. Po kilku probach przestajemy pytac, zeby nie
-          // dobijac serwera, ktory i tak nie odpowiada.
+          // Zerwana sieć albo wygasła sesja. Zostawiamy ostatnią znaną liczbę
+          // - wyzerowanie jej wyglądałoby jak "wszystko odpisane" i byłoby
+          // po prostu nieprawda. Po kilku próbach przestajemy pytać, żeby nie
+          // dobijać serwera, który i tak nie odpowiada.
           bledy += 1;
           if (bledy >= 5) { clearInterval(zegar); }
         });
@@ -1013,17 +1013,17 @@
 
     var zegar = setInterval(sprawdz, CO_ILE);
 
-    // Powrot do karty po dluzszej przerwie: sprawdzamy od razu, zamiast czekac
-    // do konca biezacego odstepu.
+    // Powrót do karty po dłuższej przerwie: sprawdzamy od razu, zamiast czekać
+    // do końca bieżącego odstępu.
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) { sprawdz(); }
     });
   });
 })();
 
-// Okno szczegolow CVE na karcie maszyny. Link prowadzi do pelnej strony
-// (dziala bez skryptu); ze skryptem pobieramy sama tresc i pokazujemy ja
-// w oknie, zeby nie tracic miejsca na dlugiej liscie podatnosci.
+// Okno szczegółów CVE na karcie maszyny. Link prowadzi do pełnej strony
+// (działa bez skryptu); ze skryptem pobieramy samą treść i pokazujemy ją
+// w oknie, żeby nie tracić miejsca na długiej liście podatności.
 (function () {
   "use strict";
   var okno = null;

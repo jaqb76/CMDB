@@ -1,4 +1,4 @@
-"""Raport spakowany gzipem musi byc przyjety tak samo jak zwykly JSON."""
+"""Raport spakowany gzipem musi być przyjęty tak samo jak zwykły JSON."""
 from __future__ import annotations
 
 import gzip
@@ -46,7 +46,7 @@ def test_broken_gzip_is_rejected(client, tenant_a):
 
 
 def test_zip_bomb_is_rejected(client, tenant_a):
-    """Maly plik rozpakowujacy sie do gigabajtow nie moze zjesc pamieci serwera."""
+    """Mały plik rozpakowujący się do gigabajtów nie może zjeść pamięci serwera."""
     agent_token = enroll(client, tenant_a["token"], machine_id="maszyna-gzip-01").json()[
         "agent_token"
     ]

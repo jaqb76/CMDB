@@ -1,16 +1,16 @@
 """Dell OpenManage Enterprise: serwery z OME dopisane do ewidencji.
 
-Konfiguracja polaczenia, polityka dla agenta, test i "Odczytaj teraz" ida
+Konfiguracja połączenia, polityka dla agenta, test i "Odczytaj teraz" idą
 ta sama droga co wirtualizacja (services/nutanix.py, dostawca "ome").
 
-OME opisuje fizyczny sprzet, ktory zwykle juz jest w CMDB - jako maszyna
-z agentem, host ESXi z vCenter albo wpis reczny. Kluczem jest Service Tag,
-czyli numer seryjny: serwer, ktorego numer jest juz w ewidencji, dostaje
-dane OME na swojej karcie (sekcja "Sprzet (OME)"), a nie drugi wpis.
-Wlasna karte (zrodlo "ome") zakladamy tylko serwerom, ktorych w ewidencji
-nie ma. Gdy taki serwer pojawi sie pozniej inna droga (np. instalacja
-agenta), kolejny odczyt przepina dane OME na tamta karte, a wpis z OME
-wycofuje z adnotacja.
+OME opisuje fizyczny sprzęt, który zwykle już jest w CMDB - jako maszyna
+z agentem, host ESXi z vCenter albo wpis ręczny. Kluczem jest Service Tag,
+czyli numer seryjny: serwer, którego numer jest już w ewidencji, dostaje
+dane OME na swojej karcie (sekcja "Sprzęt (OME)"), a nie drugi wpis.
+Własną kartę (źródło "ome") zakładamy tylko serwerom, których w ewidencji
+nie ma. Gdy taki serwer pojawi się później inna droga (np. instalacja
+agenta), kolejny odczyt przepina dane OME na tamtą kartę, a wpis z OME
+wycofuje z adnotacją.
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def _karty_po_numerze(db: Session, tenant_id: str, tagi: set[str]) -> dict[str, 
     """Service Tag -> karta spoza OME z tym numerem seryjnym (aktywna).
 
     Przy kilku kartach z tym samym numerem wygrywa maszyna z agentem, potem
-    host wirtualizacji, potem reszta - agent wie o maszynie najwiecej.
+    host wirtualizacji, potem reszta - agent wie o maszynie najwięcej.
     """
     if not tagi:
         return {}
@@ -51,7 +51,7 @@ def _karty_po_numerze(db: Session, tenant_id: str, tagi: set[str]) -> dict[str, 
 
 def synchronizuj(db: Session, czytnik: Asset, wynik, dostawca: str = OME, przestrzen: str = "",
                  pol: WirtualizacjaPolaczenie | None = None) -> dict:
-    """Przeklada udany odczyt OME na dane przy kartach serwerow."""
+    """Przekłada udany odczyt OME na dane przy kartach serwerów."""
     tenant_id = czytnik.tenant_id
     teraz = utcnow()
     liczby = {"serwery": 0, "dopasowane": 0, "nowe": 0, "wycofane": 0}
@@ -98,7 +98,7 @@ def synchronizuj(db: Session, czytnik: Asset, wynik, dostawca: str = OME, przest
         nutanix._przywroc(asset, OME)
         o.asset_id = asset.id
 
-    # Znikniecie: tylko serwery widziane dotad przez TO polaczenie.
+    # Zniknięcie: tylko serwery widziane dotąd przez TO połączenie.
     for tag, o in istniejace.items():
         if tag in widziane or o.zniknal_o is not None:
             continue
@@ -112,8 +112,8 @@ def synchronizuj(db: Session, czytnik: Asset, wynik, dostawca: str = OME, przest
 
 
 def _przepnij(db: Session, o: NutanixObiekt, karta: Asset) -> None:
-    """Dane OME na istniejacej karcie. Wpis zalozony wczesniej z samego OME
-    zostaje wycofany z adnotacja (nie kasujemy - mogl dostac opiekuna, uwagi)."""
+    """Dane OME na istniejącej karcie. Wpis założony wcześniej z samego OME
+    zostaje wycofany z adnotacją (nie kasujemy - mógł dostać opiekuna, uwagi)."""
     if o.asset_id and o.asset_id != karta.id:
         stary = db.get(Asset, o.asset_id)
         if stary is not None and stary.zrodlo == OME and stary.lifecycle == LIFECYCLE_AKTYWNY:
@@ -124,7 +124,7 @@ def _przepnij(db: Session, o: NutanixObiekt, karta: Asset) -> None:
 
 
 def obiekt_zasobu(db: Session, asset: Asset) -> NutanixObiekt | None:
-    """Dane OME karty (sekcja "Sprzet (OME)")."""
+    """Dane OME karty (sekcja "Sprzęt (OME)")."""
     return db.execute(select(NutanixObiekt).where(
         NutanixObiekt.tenant_id == asset.tenant_id, NutanixObiekt.asset_id == asset.id,
         NutanixObiekt.dostawca == OME, NutanixObiekt.zniknal_o.is_(None),

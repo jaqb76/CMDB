@@ -1,9 +1,9 @@
 name: CMDB Android screenshots
-# Zrzuty ekranow aplikacji Android do docs/zrzuty/aplikacja. Rysuje je
+# Zrzuty ekranów aplikacji Android do docs/zrzuty/aplikacja. Rysuje je
 # Paparazzi na JVM (bez telefonu i emulatora) z danych zapisanych przez
-# server/tests/zrzuty_ekranu.py. Obrazy trafiaja commitem na te sama galaz,
-# z ktorej przyszedl przebieg - w pull requeście da sie je obejrzec przed
-# scaleniem. Commit tokenem GITHUB_TOKEN nie uruchamia workflowow ponownie.
+# server/tests/zrzuty_ekranu.py. Obrazy trafiają commitem na te sama gałąź,
+# z której przyszedł przebieg - w pull requeście da się je obejrzeć przed
+# scaleniem. Commit tokenem GITHUB_TOKEN nie uruchamia workflowów ponownie.
 on:
   workflow_dispatch:
   push:
@@ -29,8 +29,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # W pull requeście pracujemy na jego galezi, a nie na scalonym
-          # podgladzie - inaczej nie byloby gdzie dopisac obrazow.
+          # W pull requeście pracujemy na jego gałęzi, a nie na scalonym
+          # podglądzie - inaczej nie byłoby gdzie dopisać obrazów.
           ref: ${{ github.event.pull_request.head.ref || github.ref }}
       - uses: actions/setup-java@v4
         with:
@@ -64,7 +64,7 @@ jobs:
           path: docs/zrzuty/aplikacja/*.png
           retention-days: 3
       - name: Commit screenshots
-        # Wylacznie galezie tego repozytorium - token przebiegu z forka i tak
+        # Wyłącznie gałęzie tego repozytorium - token przebiegu z forka i tak
         # nie ma prawa zapisu.
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         shell: bash

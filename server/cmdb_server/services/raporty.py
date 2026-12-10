@@ -1,16 +1,16 @@
-"""Raporty wysylane cyklicznie poczta.
+"""Raporty wysyłane cyklicznie poczta.
 
-Trzy rodzaje, bo trzy rozne pytania:
+Trzy rodzaje, bo trzy różne pytania:
 
-* **podatnosci** - co wymaga lataniia i jak pilnie,
-* **sprzet** - co w ogole mamy i w jakim stanie,
-* **gwarancje** - czemu konczy sie wsparcie.
+* **podatności** - co wymaga łatania i jak pilnie,
+* **sprzęt** - co w ogóle mamy i w jakim stanie,
+* **gwarancje** - czemu kończy się wsparcie.
 
-Wykresy sa rysowane paskami z HTML i CSS, a nie obrazkami ani biblioteka
-JavaScript. Powod jest prozaiczny: klienty poczty nie uruchamiaja skryptow,
-wiekszosc wycina SVG, a obrazek trzeba by dolaczac jako zalacznik i liczyc
-na to, ze odbiorca zgodzi sie go wyswietlic. Pasek zbudowany z komorki tabeli
-z tlem renderuje sie wszedzie - w Outlooku, Gmailu i w przegladarce.
+Wykresy są rysowane paskami z HTML i CSS, a nie obrazkami ani biblioteka
+JavaScript. Powód jest prozaiczny: klienty poczty nie uruchamiają skryptów,
+większość wycina SVG, a obrazek trzeba by dołączać jako załącznik i liczyć
+na to, że odbiorca zgodzi się go wyświetlić. Pasek zbudowany z komórki tabeli
+z tłem renderuje się wszędzie - w Outlooku, Gmailu i w przeglądarce.
 """
 from __future__ import annotations
 
@@ -41,10 +41,10 @@ CZESTOTLIWOSCI = {
     "miesiecznie": timedelta(days=30),
 }
 
-# Ile dni naprzod uznajemy gwarancje za "konczaca sie".
+# Ile dni naprzód uznajemy gwarancje za "kończąca się".
 HORYZONT_GWARANCJI = 90
 
-# Barwy paskow - te same co w panelu, zeby raport nie wygladal jak z innego
+# Barwy pasków - te same co w panelu, żeby raport nie wyglądał jak z innego
 # programu. Zapisane wprost, bo w poczcie nie ma zmiennych CSS.
 BARWY = ["#2f6fd0", "#4a86dd", "#6ea5f0", "#93bdf5", "#b8d4f9"]
 BARWA_ALARM = "#a52222"
@@ -56,10 +56,10 @@ def _procent(czesc: int, calosc: int) -> float:
 
 
 def wykres(pozycje: list[tuple[str, int]], barwa: str | None = None) -> list[dict]:
-    """Dane paska: etykieta, wartosc i szerokosc w procentach.
+    """Dane paska: etykieta, wartość i szerokość w procentach.
 
-    Szerokosc liczymy wzgledem NAJWIEKSZEJ pozycji, a nie sumy - inaczej przy
-    kilkunastu kategoriach wszystkie paski bylyby nieczytelnie krotkie.
+    Szerokość liczymy względem NAJWIĘKSZEJ pozycji, a nie sumy - inaczej przy
+    kilkunastu kategoriach wszystkie paski byłyby nieczytelnie krótkie.
     """
     if not pozycje:
         return []
@@ -100,7 +100,7 @@ def _ostatni_raport(db: Session, asset_id: str) -> dict | None:
     ).scalar_one_or_none()
 
 
-# --- sprzet -----------------------------------------------------------------
+# --- sprzęt -----------------------------------------------------------------
 
 def dane_sprzet(db: Session, tenant_id: str) -> dict:
     maszyny = _maszyny(db, tenant_id)
@@ -114,8 +114,8 @@ def dane_sprzet(db: Session, tenant_id: str) -> dict:
         wersje_agenta[maszyna.agent_version or "nieznana"] += 1
 
     prog = utcnow() - timedelta(hours=48)
-    # Sprzet wpisany recznie nie ma agenta i nigdy sie nie odezwie - liczenie
-    # go jako "bez kontaktu" zamienialoby raport w stala falszywa alarmowke.
+    # Sprzęt wpisany ręcznie nie ma agenta i nigdy się nie odezwie - liczenie
+    # go jako "bez kontaktu" zamieniałoby raport w stałą fałszywą alarmówkę.
     bez_kontaktu = [
         m for m in maszyny
         if m.zrodlo == ZRODLO_AGENT
@@ -137,7 +137,7 @@ def dane_sprzet(db: Session, tenant_id: str) -> dict:
 # --- gwarancje --------------------------------------------------------------
 
 def _kontakty_dostawcow(db: Session, tenant_id: str, maszyny: list) -> list[dict]:
-    """Dostawcy maszyn z listy, razem z kanalem zgloszen z ich kart slownika."""
+    """Dostawcy maszyn z listy, razem z kanałem zgłoszeń z ich kart słownika."""
     from .scoping import TenantContext
     from . import slowniki
 
@@ -180,10 +180,10 @@ def dane_gwarancje(db: Session, tenant_id: str, horyzont: int = HORYZONT_GWARANC
     po_terminie.sort(key=lambda m: m.warranty_until, reverse=True)
     koncza_sie.sort(key=lambda m: m.warranty_until)
 
-    # Do kogo zglosic konczaca sie gwarancje. Pytamy o ROLE, nie o nazwe pola:
-    # firma moze nazwac je "E-mail serwisu" i przeniesc do innej grupy, a raport
-    # ma dalej dzialac. Gdy roli nie pelni zadne pole, mowimy o tym wprost -
-    # cicha bezczynnosc wygladalaby jak brak dostawcow do zawiadomienia.
+    # Do kogo zgłosić kończąca się gwarancje. Pytamy o ROLE, nie o nazwę pola:
+    # firma może nazwać je "E-mail serwisu" i przenieść do innej grupy, a raport
+    # ma dalej działać. Gdy roli nie pełni żadne pole, mówimy o tym wprost -
+    # cicha bezczynność wyglądałaby jak brak dostawców do zawiadomienia.
     kontakty = _kontakty_dostawcow(db, tenant_id, po_terminie + koncza_sie)
 
     return {
@@ -192,8 +192,8 @@ def dane_gwarancje(db: Session, tenant_id: str, horyzont: int = HORYZONT_GWARANC
         "po_terminie": po_terminie,
         "koncza_sie": koncza_sie,
         "na_gwarancji": len(na_gwarancji),
-        # Brak daty to nie to samo co brak gwarancji - znaczy tylko, ze nikt
-        # jej nie wpisal. Mieszanie tych dwoch rzeczy dawaloby falszywy obraz.
+        # Brak daty to nie to samo co brak gwarancji - znaczy tylko, że nikt
+        # jej nie wpisał. Mieszanie tych dwóch rzeczy dawałoby fałszywy obraz.
         "bez_danych": bez_danych,
         "kontakty": kontakty,
         "wykres": wykres(
@@ -207,7 +207,7 @@ def dane_gwarancje(db: Session, tenant_id: str, horyzont: int = HORYZONT_GWARANC
     }
 
 
-# --- podatnosci -------------------------------------------------------------
+# --- podatności -------------------------------------------------------------
 
 def dane_podatnosci(db: Session, tenant_id: str) -> dict:
     maszyny = _maszyny(db, tenant_id)
@@ -258,7 +258,7 @@ def dane_podatnosci(db: Session, tenant_id: str) -> dict:
     for pasek in paski:
         pasek["szerokosc"] = max(2, round(pasek["wartosc"] * 100 / najwieksza))
 
-    # Maszyny z najwieksza liczba rzeczy do zrobienia - od nich zaczyna sie prace.
+    # Maszyny z największą liczbą rzeczy do zrobienia - od nich zaczyna się prace.
     najgorsze = sorted(
         (w for w in wiersze if w["wynik"]),
         key=lambda w: (-w["wynik"]["critical_count"] - (w["wynik"].get("upgrade_critical_count") or 0),
@@ -279,19 +279,19 @@ def dane_podatnosci(db: Session, tenant_id: str) -> dict:
 
 # --- aktualizacje -----------------------------------------------------------
 
-# Po ilu godzinach indeks pakietow uznajemy za nieswiezy. Liczba brakow
-# odczytana ze starego indeksu moze byc zanizona - i wtedy cisza w raporcie
-# nie znaczy, ze nie ma czego instalowac.
+# Po ilu godzinach indeks pakietów uznajemy za nieświeży. Liczba braków
+# odczytana ze starego indeksu może być zaniżona - i wtedy cisza w raporcie
+# nie znaczy, że nie ma czego instalować.
 INDEKS_NIESWIEZY_GODZIN = 72
 
 
 def dane_aktualizacje(db: Session, tenant_id: str) -> dict:
-    """Co czeka na instalacje - osobno od podatnosci.
+    """Co czeka na instalacje - osobno od podatności.
 
-    Podatnosc i brakujaca aktualizacja to dwa rozne pytania. Podatnosc mowi,
-    co grozi; aktualizacja mowi, co da sie zainstalowac dzisiaj. Maszyna moze
-    nie miec ani jednego znanego CVE i miec trzydziesci zaleglych poprawek -
-    raport o podatnosciach jej nie pokaze.
+    Podatność i brakująca aktualizacja to dwa różne pytania. Podatność mówi,
+    co grozi; aktualizacja mówi, co da się zainstalować dzisiaj. Maszyna może
+    nie mieć ani jednego znanego CVE i mieć trzydzieści zaległych poprawek -
+    raport o podatnościach jej nie pokaże.
     """
     maszyny = _maszyny(db, tenant_id)
 
@@ -304,9 +304,9 @@ def dane_aktualizacje(db: Session, tenant_id: str) -> dict:
         payload = _ostatni_raport(db, maszyna.id)
         stan = ((payload or {}).get("software") or {}).get("updates_pending")
         if not isinstance(stan, dict):
-            # Sprzet wpisany recznie nie ma agenta i nie ma czego raportowac -
-            # trzymanie go w rubryce "nieznane" zamienialoby ja w spis wpisow
-            # recznych zamiast w liste maszyn do sprawdzenia.
+            # Sprzęt wpisany ręcznie nie ma agenta i nie ma czego raportować -
+            # trzymanie go w rubryce "nieznane" zamieniałoby ją w spis wpisów
+            # ręcznych zamiast w listę maszyn do sprawdzenia.
             if maszyna.zrodlo == ZRODLO_AGENT:
                 nieznane.append({"maszyna": maszyna, "powod": "agent nie przysłał danych"})
             continue
@@ -342,7 +342,7 @@ def dane_aktualizacje(db: Session, tenant_id: str) -> dict:
         else:
             aktualne.append(wpis)
 
-    # Kolejnosc pracy: najpierw poprawki bezpieczenstwa, dopiero potem objetosc.
+    # Kolejność pracy: najpierw poprawki bezpieczeństwa, dopiero potem objętość.
     z_bezpieczenstwem.sort(key=lambda w: (-w["bezpieczenstwa"], -w["czekajace"]))
     ze_zwyklymi.sort(key=lambda w: -w["czekajace"])
 
@@ -367,21 +367,21 @@ def dane_aktualizacje(db: Session, tenant_id: str) -> dict:
 
 
 def dane_wykorzystanie(db: Session, tenant_id: str) -> dict:
-    """Zestawienia "pierwsza dziesiatka" - od czego zaczac."""
+    """Zestawienia "pierwsza dziesiątka" - od czego zacząć."""
     from . import zestawienia
 
     return zestawienia.zbierz(db, _maszyny(db, tenant_id), _ostatni_raport)
 
 
-# --- uslugi i certyfikaty ---------------------------------------------------
+# --- usługi i certyfikaty ---------------------------------------------------
 
 def dane_uslugi(db: Session, tenant_id: str) -> dict:
-    """Stan monitorowanych uslug i waznosc ich certyfikatow.
+    """Stan monitorowanych usług i ważność ich certyfikatów.
 
-    Powiadomienia ida w chwili zmiany stanu i trafiaja do dyzurnego. Ten
-    raport odpowiada na inne pytanie - "jak nam sie to wiodlo przez ostatni
-    okres" - i idzie do kogos, kto nie siedzi przy alarmach. Stad procent
-    dostepnosci zamiast pojedynczych zdarzen.
+    Powiadomienia idą w chwili zmiany stanu i trafiają do dyżurnego. Ten
+    raport odpowiada na inne pytanie - "jak nam się to wiodło przez ostatni
+    okres" - i idzie do kogoś, kto nie siedzi przy alarmach. Stąd procent
+    dostępności zamiast pojedynczych zdarzeń.
     """
     from . import monitoring
 
@@ -389,14 +389,14 @@ def dane_uslugi(db: Session, tenant_id: str) -> dict:
     dzisiaj = utcnow()
 
     niedostepne = [c for c in cele if c.stan_dostepnosci == "awaria"]
-    # Cele, o ktorych agent przestal raportowac. Osobno od awarii, bo to nie
-    # jest awaria uslugi - to utrata monitorowania, i naprawia sie ja przy
-    # agencie. Zamilczenie zliczone jako "dziala" byloby najgorszym z bledow
-    # tego raportu: cisza wygladalaby jak sprawnosc.
+    # Cele, o których agent przestał raportować. Osobno od awarii, bo to nie
+    # jest awaria usługi - to utrata monitorowania, i naprawia się ją przy
+    # agencie. Zamilczenie zliczone jako "dziala" byłoby najgorszym z błędów
+    # tego raportu: cisza wyglądałaby jak sprawność.
     milczace = [c for c in cele if monitoring.milczy(c, dzisiaj)]
-    # Cel bez czynnej maszyny sprawdzajacej nie jest sprawdzany wcale.
-    # Osobno od milczacych: tam agent przestal gadac, tu nikomu tego nie
-    # zlecono - i naprawia sie to inaczej.
+    # Cel bez czynnej maszyny sprawdzającej nie jest sprawdzany wcale.
+    # Osobno od milczących: tam agent przestał gadać, tu nikomu tego nie
+    # zlecono - i naprawia się to inaczej.
     osierocone = [(c, monitoring.bez_wykonawcy(c)) for c in cele]
     osierocone = [(c, powod) for c, powod in osierocone if powod]
     wygasle, koncza_sie, niezaufane = [], [], []
@@ -414,9 +414,9 @@ def dane_uslugi(db: Session, tenant_id: str) -> dict:
     wygasle.sort(key=lambda para: para[1])
     koncza_sie.sort(key=lambda para: para[1])
 
-    # Dostepnosc liczymy z historii pomiarow, a nie ze stanu "teraz":
-    # usluga, ktora wstala minute przed wyslaniem raportu, nie byla dostepna
-    # przez caly tydzien i raport nie moze tego zamiatac pod dywan.
+    # Dostępność liczymy z historii pomiarów, a nie ze stanu "teraz":
+    # usługa, która wstała minutę przed wysłaniem raportu, nie była dostępna
+    # przez cały tydzień i raport nie może tego zamiatać pod dywan.
     dostepnosci = [
         {"cel": cel, "okno": monitoring.dostepnosc(db, cel.id, tenant_id, 168)}
         for cel in cele
@@ -437,8 +437,8 @@ def dane_uslugi(db: Session, tenant_id: str) -> dict:
         "niezaufane": niezaufane,
         "najgorsze": najgorsze,
         "srednia_dostepnosc": srednia,
-        # Cel bez pomiarow to nie jest cel sprawny - to cel, ktorego nikt
-        # jeszcze nie zmierzyl. Liczymy go osobno, zeby nie zawyzal sredniej.
+        # Cel bez pomiarów to nie jest cel sprawny - to cel, którego nikt
+        # jeszcze nie zmierzył. Liczymy go osobno, żeby nie zawyżał średniej.
         "bez_pomiarow": len(dostepnosci) - len(zmierzone),
         "wykres_stanow": wykres([
             ("działa", sum(1 for c in cele if c.stan == "ok")),
@@ -460,11 +460,11 @@ BUDOWNICZOWIE = {
 
 
 def zbuduj(db: Session, tenant: Tenant, rodzaj: str, wybor_kolumn=None) -> dict:
-    """Dane raportu wraz z naglowkiem wspolnym dla wszystkich rodzajow.
+    """Dane raportu wraz z nagłówkiem wspólnym dla wszystkich rodzajów.
 
-    Tabela szczegolowa jest wspolna dla wszystkich rodzajow - rozni je to,
-    co jest nad nia: kafelki i wykresy. Dzieki temu wybor kolumn dziala
-    wszedzie tak samo i nie trzeba go definiowac osobno dla kazdego raportu.
+    Tabela szczegółowa jest wspólna dla wszystkich rodzajów - różni je to,
+    co jest nad nią: kafelki i wykresy. Dzięki temu wybór kolumn działa
+    wszędzie tak samo i nie trzeba go definiować osobno dla każdego raportu.
     """
     from . import kolumny as katalog
 
@@ -487,10 +487,10 @@ def zbuduj(db: Session, tenant: Tenant, rodzaj: str, wybor_kolumn=None) -> dict:
 
 
 def nalezy_wyslac(definicja, teraz=None) -> bool:
-    """Czy nadszedl czas na kolejna wysylke tego raportu.
+    """Czy nadszedł czas na kolejną wysyłkę tego raportu.
 
-    Raport nigdy niewyslany idzie od razu - inaczej po dodaniu definicji
-    trzeba by czekac caly okres, nie wiedzac, czy cokolwiek dziala.
+    Raport nigdy niewysłany idzie od razu - inaczej po dodaniu definicji
+    trzeba by czekać cały okres, nie wiedząc, czy cokolwiek działa.
     """
     if not definicja.aktywny:
         return False
@@ -503,11 +503,11 @@ def nalezy_wyslac(definicja, teraz=None) -> bool:
 
 
 def adresaci(definicja, raport: dict | None = None) -> list[str]:
-    """Adresy rozbierane z pola tekstowego - przecinek, srednik albo nowa linia.
+    """Adresy rozbierane z pola tekstowego - przecinek, średnik albo nowa linia.
 
-    Raport gwarancyjny moze dodatkowo isc do dostawcow, ktorych dotyczy: adres
-    bierzemy z pola pelniacego role ``email_zgloszen``. Wlacza sie to jawnie
-    przy definicji raportu, bo wysylka na zewnatrz firmy nie moze byc
+    Raport gwarancyjny może dodatkowo iść do dostawców, których dotyczy: adres
+    bierzemy z pola pełniącego role ``email_zgloszen``. Włącza się to jawnie
+    przy definicji raportu, bo wysyłka na zewnątrz firmy nie może być
     niespodzianka.
     """
     surowe = (definicja.adresaci or "").replace(";", ",").replace("\n", ",")
@@ -519,10 +519,10 @@ def adresaci(definicja, raport: dict | None = None) -> list[str]:
     return lista
 
 
-# --- renderowanie i wysylka -------------------------------------------------
+# --- renderowanie i wysyłka -------------------------------------------------
 
 def renderuj(raport: dict) -> tuple[str, str]:
-    """Zwraca (HTML, tekst). Obie wersje ida w tej samej wiadomosci."""
+    """Zwraca (HTML, tekst). Obie wersje idą w tej samej wiadomości."""
     from ..api.ui import templates
 
     html = templates.get_template("raport.html").render(raport=raport)
@@ -530,9 +530,9 @@ def renderuj(raport: dict) -> tuple[str, str]:
 
 
 def wersja_tekstowa(raport: dict) -> str:
-    """Skrot raportu bez znacznikow.
+    """Skrót raportu bez znaczników.
 
-    Nie jest ozdoba: czesc klientow i filtrow antyspamowych ocenia wiadomosc
+    Nie jest ozdoba: część klientów i filtrów antyspamowych ocenia wiadomość
     bez alternatywy tekstowej jako podejrzana.
     """
     d = raport["dane"]
@@ -629,11 +629,11 @@ def wersja_tekstowa(raport: dict) -> str:
 
 
 def wyslij_raport(db: Session, definicja) -> None:
-    """Buduje i wysyla jeden raport. Wynik zapisuje przy definicji.
+    """Buduje i wysyła jeden raport. Wynik zapisuje przy definicji.
 
-    Blad nie jest przemilczany ani rzucany dalej: trafia do definicji, zeby
-    administrator zobaczyl w panelu, ze wysylka sie nie udaje. Wyjatek
-    przerwalby caly przebieg i pozostale raporty tez by nie poszly.
+    Błąd nie jest przemilczany ani rzucany dalej: trafia do definicji, żeby
+    administrator zobaczył w panelu, że wysyłka się nie udaje. Wyjątek
+    przerwałby cały przebieg i pozostałe raporty też by nie poszły.
     """
     from ..models import Tenant
     from . import poczta
@@ -643,8 +643,8 @@ def wyslij_raport(db: Session, definicja) -> None:
         return
 
     try:
-        # Raport budujemy przed ustaleniem odbiorcow: przy wysylce do dostawcow
-        # ich adresy sa w jego danych, a nie w definicji.
+        # Raport budujemy przed ustaleniem odbiorców: przy wysyłce do dostawców
+        # ich adresy są w jego danych, a nie w definicji.
         raport = zbuduj(db, tenant, definicja.rodzaj, definicja.kolumny)
         odbiorcy = adresaci(definicja, raport)
         if not odbiorcy:
@@ -655,8 +655,8 @@ def wyslij_raport(db: Session, definicja) -> None:
         poczta.wyslij(db, tenant.id, odbiorcy, temat, html, tekst)
         definicja.ostatni_status = "ok"
         definicja.ostatni_blad = None
-    except Exception as exc:  # celowo szeroko - zaden raport nie moze zatrzymac reszty
-        log.error("raport %s (%s) nie zostal wyslany: %s", definicja.nazwa, tenant.slug, exc)
+    except Exception as exc:  # celowo szeroko - żaden raport nie może zatrzymać reszty
+        log.error("raport %s (%s) nie został wysłany: %s", definicja.nazwa, tenant.slug, exc)
         definicja.ostatni_status = "blad"
         definicja.ostatni_blad = str(exc)[:1000]
     finally:
@@ -665,7 +665,7 @@ def wyslij_raport(db: Session, definicja) -> None:
 
 
 def wyslij_zalegle(db: Session) -> dict:
-    """Wysyla wszystkie raporty, ktorych termin minal."""
+    """Wysyła wszystkie raporty, których termin minął."""
     from ..models import DefinicjaRaportu
 
     definicje = db.execute(

@@ -1,4 +1,4 @@
-"""Generator przykladowych raportow agenta."""
+"""Generator przykładowych raportów agenta."""
 from __future__ import annotations
 
 from datetime import datetime, timezone

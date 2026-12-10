@@ -1,14 +1,14 @@
 """Zrzuty ekranu portalu do dokumentacji (docs/zrzuty).
 
-Nie jest zwyklym testem - nazwa nie zaczyna sie od "test_", wiec pytest go
-nie zbiera. Uruchamia sie go recznie, gdy zmieni sie wyglad:
+Nie jest zwykłym testem - nazwa nie zaczyna się od "test_", więc pytest go
+nie zbiera. Uruchamia się go ręcznie, gdy zmieni się wygląd:
 
     cd server
     ZRZUTY=1 python -m pytest tests/zrzuty_ekranu.py -q
 
-Wymaga bazy testowej (jak pozostale testy) i Playwrighta z Chromium
-(pip install playwright; przegladarke wskazuje CHROMIUM, domyslnie ta
-z playwright install). Dane sa przykladowe - generowane tutaj, bez zadnej
+Wymaga bazy testowej (jak pozostałe testy) i Playwrighta z Chromium
+(pip install playwright; przeglądarkę wskazuje CHROMIUM, domyślnie ta
+z playwright install). Dane są przykładowe - generowane tutaj, bez żadnej
 prawdziwej maszyny.
 """
 from __future__ import annotations
@@ -34,7 +34,7 @@ from .test_cve import _pakiet, _raport as _raport_debian, kanal_debian  # noqa: 
 from .test_cve_windows import _pobierz_kanal
 from .test_tenant_isolation import _login
 
-pytestmark = pytest.mark.skipif(not os.environ.get("ZRZUTY"), reason="tylko na zadanie: ZRZUTY=1")
+pytestmark = pytest.mark.skipif(not os.environ.get("ZRZUTY"), reason="tylko na żądanie: ZRZUTY=1")
 
 KATALOG = Path(__file__).resolve().parents[2] / "docs" / "zrzuty"
 STATIC = Path(__file__).resolve().parents[1] / "cmdb_server" / "static"
@@ -93,7 +93,7 @@ def _debian_serwer():
 
 
 def _flota(tenant_id: str, ile: int, przedrostek: str) -> None:
-    """Pozostale zasoby firmy: stacje, serwery, drukarki, sprzet sieciowy."""
+    """Pozostałe zasoby firmy: stacje, serwery, drukarki, sprzęt sieciowy."""
     teraz = utcnow()
     with SessionLocal() as db:
         for i in range(ile):
@@ -149,13 +149,13 @@ def _html(client, adres: str) -> str:
     html = client.get(adres).text
     for nazwa in ("app.css", "app.js"):
         html = re.sub(rf'/static/{re.escape(nazwa)}\?v=[^"]*', (STATIC / nazwa).as_uri(), html)
-    # Pasek "DEVELOPMENT" oznacza instancje testowa - na zrzucie tylko by mylil.
+    # Pasek "DEVELOPMENT" oznacza instancje testowa - na zrzucie tylko by mylił.
     html = re.sub(r'<div class="pasek-instancji[^"]*">[^<]*</div>', "", html)
     return html.replace('src="/static/', f'src="{STATIC.as_uri()}/').replace('href="/static/', f'href="{STATIC.as_uri()}/')
 
 
 def _przyklad(client, tenant_a, tenant_b) -> str:
-    """Przykladowa instalacja: dwie firmy, flota, podatnosci, ruch. Zwraca id SRV-FS01."""
+    """Przykładowa instalacja: dwie firmy, flota, podatności, ruch. Zwraca id SRV-FS01."""
     random.seed(7)
     _pobierz_kanal()
     with SessionLocal() as db:
@@ -223,12 +223,12 @@ def test_zrzuty_ekranu(client, tenant_a, tenant_b, make_user, kanal_debian, tmp_
         przegladarka.close()
 
 
-# --- dane dla zrzutow aplikacji Android -----------------------------------------
+# --- dane dla zrzutów aplikacji Android -----------------------------------------
 #
-# Aplikacja ma wlasne, natywne ekrany. Zrzuty rysuje test Paparazzi w CI
+# Aplikacja ma własne, natywne ekrany. Zrzuty rysuje test Paparazzi w CI
 # (android/app/src/test/.../ZrzutyEkranow.kt) - bez telefonu i bez serwera,
-# z odpowiedzi API mobilnego zapisanych tutaj. Dzieki temu ekrany pokazuja
-# dokladnie to, co zwraca serwer, a nie dane zmyslone w Kotlinie.
+# z odpowiedzi API mobilnego zapisanych tutaj. Dzięki temu ekrany pokazują
+# dokładnie to, co zwraca serwer, a nie dane zmyślone w Kotlinie.
 
 DANE_APLIKACJI = (Path(__file__).resolve().parents[2] / "android" / "app" / "src" / "test"
                   / "resources" / "zrzuty")

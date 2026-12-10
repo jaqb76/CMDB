@@ -1,17 +1,17 @@
 """Odczyt klastra Ceph przez Ceph Dashboard REST API - strona agenta.
 
-Te same zasady co przy Prism Central (patrz nutanix.py): laczy sie agent,
-nie serwer; konto w Dashboardzie wystarczy z rola read-only; haslo tylko
-w pamieci; certyfikat weryfikowany zawsze, a http tylko po jawnej zgodzie
+Te same zasady co przy Prism Central (patrz nutanix.py): łączy się agent,
+nie serwer; konto w Dashboardzie wystarczy z rolą read-only; hasło tylko
+w pamięci; certyfikat weryfikowany zawsze, a http tylko po jawnej zgodzie
 w panelu (Dashboard bywa wystawiony bez TLS, zwykle na porcie 8080).
 
 Jedyny zapis po stronie Cepha to sesja: POST /api/auth wydaje token JWT,
-na koncu POST /api/auth/logout go uniewaznia. Wszystko pozostale to GET.
+na końcu POST /api/auth/logout go unieważnia. Wszystko pozostałe to GET.
 
-Serwer dostaje jeden klaster na polaczenie (Dashboard to jeden klaster):
-fsid, wersja, zdrowie z ostrzezeniami, pojemnosc, OSD, monitory, wezly
-z rolami i pule z zajetoscia. Po fsid serwer laczy klaster z regionem
-OpenStacka, ktorego Cinder trzyma wolumeny w tym Cephie.
+Serwer dostaje jeden klaster na połączenie (Dashboard to jeden klaster):
+fsid, wersja, zdrowie z ostrzeżeniami, pojemność, OSD, monitory, węzły
+z rolami i pule z zajętością. Po fsid serwer łączy klaster z regionem
+OpenStacka, którego Cinder trzyma wolumeny w tym Cephie.
 """
 from __future__ import annotations
 
@@ -34,14 +34,14 @@ MAKS_HOSTOW = 2000
 MAKS_PUL = 2000
 MAKS_OSD = 10000
 MAKS_BUCKETOW = 10000
-MAKS_UZYTKOWNIKOW = 500  # szczegoly to jedno zapytanie na uzytkownika
-# Wersja API Dashboardu - wspolna dla wszystkich uzywanych tu zasobow od Pacific.
+MAKS_UZYTKOWNIKOW = 500  # szczegóły to jedno zapytanie na użytkownika
+# Wersja API Dashboardu - wspólna dla wszystkich używanych tu zasobów od Pacific.
 ACCEPT = "application/vnd.ceph.api.v1.0+json"
 _FSID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 
 class BladCeph(BladPrism):
-    """Odczyt sie nie udal - komunikat trafia do panelu, wiec bez hasel."""
+    """Odczyt się nie udał - komunikat trafia do panelu, więc bez haseł."""
 
 
 class _Przekierowanie(Exception):
@@ -53,7 +53,7 @@ class _Przekierowanie(Exception):
 class _BezPrzekierowan(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         # Dashboard na mgr w trybie standby przekierowuje na aktywny mgr - o tym,
-        # czy pojsc za przekierowaniem, decyduje klient (tylko po zweryfikowanym https).
+        # czy pójść za przekierowaniem, decyduje klient (tylko po zweryfikowanym https).
         raise _Przekierowanie(newurl)
 
 
@@ -68,7 +68,7 @@ def _opis_bledu(exc: urllib.error.HTTPError) -> str:
 
 
 class CephDashboard:
-    """Minimalny klient: token z /api/auth, potem GET z naglowkiem Bearer."""
+    """Minimalny klient: token z /api/auth, potem GET z nagłówkiem Bearer."""
 
     def __init__(self, adres: str, uzytkownik: str, haslo: str, ca_pem: str = "",
                  bez_tls: bool = False, limit_czasu: int = LIMIT_CZASU):
@@ -83,7 +83,7 @@ class CephDashboard:
 
     def _ustaw_adres(self, adres: str) -> None:
         self.adres = adres.rstrip("/")
-        # Przekierowan nie wykonuje urllib - patrz _zadanie (tylko standby -> aktywny mgr).
+        # Przekierowań nie wykonuje urllib - patrz _zadanie (tylko standby -> aktywny mgr).
         self._opener = urllib.request.build_opener(
             urllib.request.HTTPSHandler(context=kontekst_tls(self.adres, self._ca_pem)), _BezPrzekierowan())
 
@@ -107,7 +107,7 @@ class CephDashboard:
             return
         try:
             self._zadanie("/api/auth/logout", "POST", b"{}")
-        except Exception as exc:  # token i tak wygasnie sam
+        except Exception as exc:  # token i tak wygaśnie sam
             log.debug("wylogowanie z Ceph Dashboard: %s", exc)
         self.token = None
 
@@ -163,10 +163,10 @@ class CephDashboard:
     def _po_przekierowaniu(self, cel: str, sciezka: str, metoda: str, tresc, uwierzytelnij: bool, opcjonalne: bool):
         """Mgr w trybie standby wskazuje aktywny mgr ("https://<ip>:8443/").
 
-        Idziemy tam raz i tylko po https: zrodlo przekierowania przeszlo
-        weryfikacje TLS, a nowy adres przechodzi ja osobno (ten sam certyfikat
-        Dashboardu albo zaufane CA). Po http przekierowanie moglby podstawic
-        ktokolwiek w sieci - wtedy blad, nie haslo pod obcy adres.
+        Idziemy tam raz i tylko po https: źródło przekierowania przeszło
+        weryfikacje TLS, a nowy adres przechodzi ją osobno (ten sam certyfikat
+        Dashboardu albo zaufane CA). Po http przekierowanie mógłby podstawić
+        ktokolwiek w sieci - wtedy błąd, nie hasło pod obcy adres.
         """
         czesci = urllib.parse.urlsplit(cel)
         nowy = f"{czesci.scheme}://{czesci.netloc}"
@@ -183,7 +183,7 @@ class CephDashboard:
         return self._zadanie(sciezka, opcjonalne=opcjonalne)
 
 
-# --- splaszczenie ------------------------------------------------------------
+# --- spłaszczenie ------------------------------------------------------------
 
 def _wersja(tekst) -> str | None:
     """'ceph version 18.2.1 (7fe91d5d...) reef (stable)' -> '18.2.1 reef'."""
@@ -194,7 +194,7 @@ def _wersja(tekst) -> str | None:
 
 
 def _ostrzezenia(zdrowie: dict) -> list[str]:
-    """Kontrole zdrowia: Dashboard podaje je jako liste albo slownik (zaleznie od wersji)."""
+    """Kontrole zdrowia: Dashboard podaje je jako listę albo słownik (zależnie od wersji)."""
     kontrole = zdrowie.get("checks") or []
     if isinstance(kontrole, dict):
         kontrole = [dict(v, type=k) for k, v in kontrole.items() if isinstance(v, dict)]
@@ -209,7 +209,7 @@ def _ostrzezenia(zdrowie: dict) -> list[str]:
 
 
 def _fsid(dash: CephDashboard, minimal: dict) -> str | None:
-    """fsid z kilku miejsc - zalezy od wersji Cepha, co Dashboard podaje."""
+    """fsid z kilku miejsc - zależy od wersji Cepha, co Dashboard podaje."""
     kandydaci = [_z(minimal, "mon_status.monmap.fsid", "fsid")]
     if not any(kandydaci):
         dane = dash.get("/api/health/get_cluster_fsid", opcjonalne=True)
@@ -221,8 +221,8 @@ def _fsid(dash: CephDashboard, minimal: dict) -> str | None:
 
 
 def host(d: dict) -> dict:
-    """Wezel. Reef (orchestrator) podaje uslugi jako service_instances
-    [{"type": "osd", "count": 25}], starsze wersje - liste services."""
+    """Węzeł. Reef (orchestrator) podaje usługi jako service_instances
+    [{"type": "osd", "count": 25}], starsze wersje - listę services."""
     uslugi = [u for u in d.get("services") or [] if isinstance(u, dict)]
     instancje = [u for u in d.get("service_instances") or [] if isinstance(u, dict)]
     role = sorted({str(u.get("type")) for u in uslugi + instancje if u.get("type")})
@@ -277,8 +277,8 @@ def osd(d: dict) -> dict:
 def urzadzenie(devid) -> dict:
     """'SAMSUNG_MZILT7T6HALA0D3_S5YTNE0R903389' -> model i numer seryjny.
 
-    Ceph sklada identyfikator urzadzenia z producenta, modelu i numeru
-    seryjnego rozdzielonych "_"; numer seryjny to ostatni czlon.
+    Ceph składa identyfikator urządzenia z producenta, modelu i numeru
+    seryjnego rozdzielonych "_"; numer seryjny to ostatni człon.
     """
     tekst = str(devid or "").strip()
     if "_" not in tekst:
@@ -290,9 +290,9 @@ def urzadzenie(devid) -> dict:
 def urzadzenia_osd(dash: "CephDashboard", osd_lista: list[dict], hosty: list[dict]) -> dict[int, dict]:
     """osd.N -> {model, numer_seryjny, urzadzenie} z /api/host/<fqdn>/devices.
 
-    Jedno zapytanie na host zamiast na OSD. Lista OSD podaje krotka nazwe
-    hosta, a urzadzenia odpowiadaja tylko na pelna - domene bierzemy z listy
-    wezlow. OSD, ktorych tak nie znajdziemy, pytamy pojedynczo.
+    Jedno zapytanie na host zamiast na OSD. Lista OSD podaje krótką nazwę
+    hosta, a urządzenia odpowiadają tylko na pełną - domenę bierzemy z listy
+    węzłów. OSD, których tak nie znajdziemy, pytamy pojedynczo.
     """
     domeny = {h["nazwa"].split(".", 1)[1] for h in hosty if "." in (h.get("nazwa") or "")}
     wynik: dict[int, dict] = {}
@@ -321,12 +321,12 @@ def _dopisz(wynik: dict[int, dict], u) -> None:
                 numer = int(str(demon)[4:])
             except ValueError:
                 continue
-            # OSD na kilku urzadzeniach (np. DB/WAL na NVMe) - pierwsze to dane.
+            # OSD na kilku urządzeniach (np. DB/WAL na NVMe) - pierwsze to dane.
             wynik.setdefault(numer, dict(urzadzenie(u.get("devid")), urzadzenie=_tekst(miejsce.get("dev"), 32)))
 
 
 def bucket(d: dict) -> dict:
-    uzycie = (d.get("usage") or {}).get("rgw.main") or {}  # klucz z kropka - nie przez _z
+    uzycie = (d.get("usage") or {}).get("rgw.main") or {}  # klucz z kropką - nie przez _z
     kwota = d.get("bucket_quota") or {}
     return {
         "nazwa": _tekst(d.get("bucket")) or "",
@@ -340,7 +340,7 @@ def bucket(d: dict) -> dict:
 
 
 def uzytkownik_rgw(d: dict) -> dict:
-    """Uzytkownik RGW BEZ kluczy - access/secret S3 i Swift nigdy nie opuszczaja agenta.
+    """Użytkownik RGW BEZ kluczy - access/secret S3 i Swift nigdy nie opuszczają agenta.
     Do CMDB trafia tylko ich liczba."""
     kwota = d.get("user_quota") or {}
     return {
@@ -371,17 +371,17 @@ def cephfs(d: dict) -> dict:
 
 
 def _lista(dash: CephDashboard, sciezka: str, maks: int) -> list[dict]:
-    """Opcjonalna lista (RGW albo CephFS moze nie byc wdrozony) - pusta, gdy brak."""
+    """Opcjonalna lista (RGW albo CephFS może nie być wdrożony) - pusta, gdy brak."""
     try:
         dane = dash.get(sciezka, opcjonalne=True)
     except BladCeph as exc:
-        log.warning("Ceph: %s niedostepne: %s", sciezka, exc)
+        log.warning("Ceph: %s niedostępne: %s", sciezka, exc)
         return []
     return [x for x in dane[:maks] if isinstance(x, (dict, str))] if isinstance(dane, list) else []
 
 
 def wykonaj(dash: CephDashboard, rodzaj: str) -> dict:
-    """Test (logowanie + podsumowanie) albo pelny odczyt. Zwraca tresc wyniku."""
+    """Test (logowanie + podsumowanie) albo pełny odczyt. Zwraca treść wyniku."""
     start = time.monotonic()
     with dash:
         podsumowanie = dash.get("/api/summary") or {}
@@ -427,8 +427,8 @@ def wykonaj(dash: CephDashboard, rodzaj: str) -> dict:
             klaster["osd"] = [osd(x) for x in _lista(dash, "/api/osd", MAKS_OSD) if isinstance(x, dict)]
             try:
                 dyski_osd = urzadzenia_osd(dash, klaster["osd"], klaster["hosty"])
-            except BladCeph as exc:  # numery seryjne to dodatek - bez nich odczyt i tak sie liczy
-                log.warning("Ceph: urzadzenia OSD niedostepne: %s", exc)
+            except BladCeph as exc:  # numery seryjne to dodatek - bez nich odczyt i tak się liczy
+                log.warning("Ceph: urządzenia OSD niedostępne: %s", exc)
                 dyski_osd = {}
             for o in klaster["osd"]:
                 o.update(dyski_osd.get(o["id"], {"model": None, "numer_seryjny": None, "urzadzenie": None}))
@@ -448,7 +448,7 @@ def wykonaj(dash: CephDashboard, rodzaj: str) -> dict:
     return wynik
 
 
-# --- praca w petli monitora -------------------------------------------------
+# --- praca w pętli monitora -------------------------------------------------
 
 class CzytnikCeph(CzytnikNutanix):
     nazwa = "Ceph"

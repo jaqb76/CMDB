@@ -45,7 +45,7 @@ def test_first_push_uses_parent_instead_of_zero_object(tmp_path):
     old = _MODULE.subprocess
     try:
         # changed_files korzysta z cwd procesu, dlatego na chwile przekazujemy
-        # wywolania do malego repozytorium testowego.
+        # wywołania do małego repozytorium testowego.
         class Local:
             @staticmethod
             def run(args, **kwargs):

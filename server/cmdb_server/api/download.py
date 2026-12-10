@@ -1,16 +1,16 @@
-"""Wydawanie instalatorow agenta po HTTPS.
+"""Wydawanie instalatorów agenta po HTTPS.
 
-Zeby postawic agenta na nowej maszynie, nie powinno byc potrzebne klonowanie
-repozytorium - czesto prywatnego, a poswiadczen do niego nie chcemy rozdawac
-po serwerowni. Serwer wydaje wiec sam to, co jest do instalacji potrzebne.
+Żeby postawić agenta na nowej maszynie, nie powinno być potrzebne klonowanie
+repozytorium - często prywatnego, a poświadczeń do niego nie chcemy rozdawać
+po serwerowni. Serwer wydaje więc sam to, co jest do instalacji potrzebne.
 
-Podzial na to, co publiczne, a co za tokenem:
+Podział na to, co publiczne, a co za tokenem:
 
 - skrypt startowy jest publiczny; nie ma w nim nic tajnego, a wymaganie tokenu
-  do jego pobrania oznaczaloby podawanie go dwa razy w jednym poleceniu,
-- wlasciwe pliki agenta wymagaja tokenu firmowego, tego samego, ktorym maszyna
-  sie rejestruje. Kto go nie ma, nie zainstaluje agenta - i nie zobaczy, jakie
-  wersje sa w tej instalacji uzywane.
+  do jego pobrania oznaczałoby podawanie go dwa razy w jednym poleceniu,
+- właściwe pliki agenta wymagają tokenu firmowego, tego samego, którym maszyna
+  się rejestruje. Kto go nie ma, nie zainstaluje agenta - i nie zobaczy, jakie
+  wersje są w tej instalacji używane.
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ ZNACZNIK_ADRESU = "@@ADRES_SERWERA@@"
 
 
 def adres_publiczny(request: Request) -> str:
-    """Adres, pod ktorym klienci widza ten serwer."""
+    """Adres, pod którym klienci widzą ten serwer."""
     ustawiony = get_settings().public_url.strip().rstrip("/")
     if ustawiony:
         return ustawiony
@@ -45,11 +45,11 @@ def adres_publiczny(request: Request) -> str:
 
 
 def _skrypt(nazwa: str) -> str:
-    """Tresc skryptu startowego.
+    """Treść skryptu startowego.
 
-    W obrazie produkcyjnym skrypty leza obok kodu serwera. W repozytorium
-    czesc z nich zyje w katalogu agenta - stamtad je bierzemy, zeby nie
-    trzymac dwoch kopii tego samego pliku.
+    W obrazie produkcyjnym skrypty leżą obok kodu serwera. W repozytorium
+    część z nich żyje w katalogu agenta - stamtąd je bierzemy, żeby nie
+    trzymać dwóch kopii tego samego pliku.
     """
     kandydaci = [
         KATALOG_BOOTSTRAP / nazwa,
@@ -85,9 +85,9 @@ def skrypt_instalacyjny(request: Request) -> PlainTextResponse:
 def skrypt_instalacyjny_windows(request: Request) -> PlainTextResponse:
     """Skrypt startowy dla Windows, z wpisanym adresem tego serwera.
 
-    Windows nie mial odpowiednika install.sh: pod /download/agent-windows.exe
-    lezy SAM AGENT, bo to jego podmienia samoaktualizacja. Uruchomiony wprost
-    wypisywal tylko skladnie i nie instalowal niczego.
+    Windows nie miał odpowiednika install.sh: pod /download/agent-windows.exe
+    leży SAM AGENT, bo to jego podmienia samoaktualizacja. Uruchomiony wprost
+    wypisywał tylko składnie i nie instalował niczego.
     """
     return PlainTextResponse(
         content=_skrypt("install.ps1").replace(ZNACZNIK_ADRESU, adres_publiczny(request)),
@@ -100,8 +100,8 @@ def skrypt_instalacyjny_windows(request: Request) -> PlainTextResponse:
 def deinstalator_windows() -> PlainTextResponse:
     """Skrypt odinstalowania dla Windows.
 
-    Wydawany tak samo jak instalator: kto zainstalowal agenta jednym
-    poleceniem, musi umiec go usunac tak samo - bez szukania po repozytorium.
+    Wydawany tak samo jak instalator: kto zainstalował agenta jednym
+    poleceniem, musi umieć go usunąć tak samo - bez szukania po repozytorium.
     """
     return PlainTextResponse(_skrypt("uninstall-agent.ps1"))
 
@@ -114,7 +114,7 @@ def deinstalator_linux() -> PlainTextResponse:
 
 @router.get("/install-agent.ps1", response_class=PlainTextResponse)
 def wlasciwy_instalator_windows() -> PlainTextResponse:
-    """Wlasciwy instalator dla Windows, pobierany przez skrypt startowy."""
+    """Właściwy instalator dla Windows, pobierany przez skrypt startowy."""
     return PlainTextResponse(
         content=_skrypt("install-agent.ps1"),
         media_type="text/plain; charset=utf-8",
@@ -127,20 +127,20 @@ def paczka_linux(
     db: Session = Depends(get_db),
     auth: tuple[EnrollmentToken, Tenant] = Depends(require_enrollment_token_do_pobrania),
 ) -> FileResponse:
-    """Zrodla agenta dla Linuksa.
+    """Źródła agenta dla Linuksa.
 
-    Zrodla, a nie plik wykonywalny: PyInstaller nie kompiluje na inna
-    architekture, wiec jeden build nie obsluzylby zarazem serwerow x86
-    i Raspberry Pi. Agent stoi na samej bibliotece standardowej, wiec
-    dziala wszedzie tam, gdzie jest Python.
+    Źródła, a nie plik wykonywalny: PyInstaller nie kompiluje na inna
+    architekturę, więc jeden build nie obsłużyłby zarazem serwerów x86
+    i Raspberry Pi. Agent stoi na samej bibliotece standardowej, więc
+    działa wszędzie tam, gdzie jest Python.
     """
     _, tenant = auth
-    # Wersja obowiazujaca te firme - tak samo jak przy pliku dla Windows.
+    # Wersja obowiązująca te firmę - tak samo jak przy pliku dla Windows.
     wydanie = upgrades.wersja_dla_firmy(db, tenant.id, "linux", pakiet.ARCH_ZRODLA)
     if wydanie is None:
-        # Nikt nie ustawil jeszcze polityki. Instalacje nowej maszyny lepiej
-        # przeprowadzic na najnowszej dostepnej wersji, niz odmowic - o tym,
-        # do czego maszyna sie PO instalacji aktualizuje, decyduje juz
+        # Nikt nie ustawił jeszcze polityki. Instalacje nowej maszyny lepiej
+        # przeprowadzić na najnowszej dostępnej wersji, niż odmówić - o tym,
+        # do czego maszyna się PO instalacji aktualizuje, decyduje już
         # ustawienie firmy albo wersja aktywna.
         wydanie = db.execute(
             select(AgentRelease)
@@ -149,7 +149,7 @@ def paczka_linux(
             .order_by(AgentRelease.created_at.desc())
         ).scalars().first()
     if wydanie is None:
-        log.error("brak paczki zrodel agenta w magazynie wydan")
+        log.error("brak paczki źródeł agenta w magazynie wydań")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="paczka agenta dla Linuksa nie została przygotowana na tym serwerze",
@@ -163,7 +163,7 @@ def paczka_linux(
             detail="plik paczki jest niedostępny na serwerze",
         )
 
-    log.info("firma %s pobiera zrodla agenta %s", tenant.slug, wydanie.version)
+    log.info("firma %s pobiera źródła agenta %s", tenant.slug, wydanie.version)
     return FileResponse(
         path=sciezka,
         media_type="application/gzip",
@@ -181,20 +181,20 @@ def ikona_windows(
     db: Session = Depends(get_db),
     auth: tuple[EnrollmentToken, Tenant] = Depends(require_enrollment_token_do_pobrania),
 ) -> FileResponse:
-    """Wariant z ikona w zasobniku - dodatek do agenta, nie zamiennik.
+    """Wariant z ikoną w zasobniku - dodatek do agenta, nie zamiennik.
 
-    Instalator kopiuje go, jesli lezy obok agenta. Przy instalacji z serwera
-    agent jest pobierany do katalogu tymczasowego, wiec bez tego endpointu
-    ikona nie mialaby skad sie tam wziasc i nigdy nie byla instalowana.
+    Instalator kopiuje go, jeśli leży obok agenta. Przy instalacji z serwera
+    agent jest pobierany do katalogu tymczasowego, więc bez tego endpointu
+    ikona nie miałaby skąd się tam wziąć i nigdy nie była instalowana.
 
     Osobny endpoint, a nie drugi plik przy tym samym wydaniu, bo magazyn
-    trzyma jeden plik na wpis - ikona jest wiec zapisana jako wpis o wlasnej
+    trzyma jeden plik na wpis - ikona jest więc zapisana jako wpis o własnej
     "architekturze" i nigdy nie trafia do samoaktualizacji.
     """
     _, tenant = auth
     wydanie = upgrades.wersja_ikony(db, tenant.id)
     if wydanie is None:
-        # Brak ikony nie jest bledem instalacji - agent dziala bez niej.
+        # Brak ikony nie jest błędem instalacji - agent działa bez niej.
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="dla tej firmy nie wgrano wariantu z ikoną w zasobniku",
@@ -207,7 +207,7 @@ def ikona_windows(
             detail="plik jest niedostępny na serwerze",
         )
 
-    log.info("firma %s pobiera ikone agenta %s", tenant.slug, wydanie.version)
+    log.info("firma %s pobiera ikonę agenta %s", tenant.slug, wydanie.version)
     return FileResponse(
         path=sciezka,
         media_type="application/octet-stream",
@@ -225,11 +225,11 @@ def instalator_windows(
     db: Session = Depends(get_db),
     auth: tuple[EnrollmentToken, Tenant] = Depends(require_enrollment_token_do_pobrania),
 ) -> FileResponse:
-    """Plik agenta dla Windows w wersji obowiazujacej te firme.
+    """Plik agenta dla Windows w wersji obowiązującej te firmę.
 
-    Nie ma tu parametru wskazujacego wydanie - serwer wydaje dokladnie to,
-    co sam uznaje za wersje docelowa dla tej firmy. Nie da sie wiec tym
-    endpointem wyciagnac dowolnego pliku z magazynu.
+    Nie ma tu parametru wskazującego wydanie - serwer wydaje dokładnie to,
+    co sam uznaje za wersje docelowa dla tej firmy. Nie da się więc tym
+    endpointem wyciągnąć dowolnego pliku z magazynu.
     """
     _, tenant = auth
     wydanie = upgrades.wersja_dla_firmy(db, tenant.id, "windows")

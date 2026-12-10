@@ -1,17 +1,17 @@
 """Odczyt macierzy NetApp ONTAP (REST API, ONTAP 9.6+) - strona agenta.
 
-Te same zasady co przy Prism Central (patrz nutanix.py): laczy sie agent,
-nie serwer; konto ONTAP z rola "readonly"; haslo tylko w pamieci; certyfikat
-weryfikowany zawsze (domyslny self-signed klastra wklejony w konfiguracji
-zostaje przypiety, patrz nutanix.kontekst_tls).
+Te same zasady co przy Prism Central (patrz nutanix.py): łączy się agent,
+nie serwer; konto ONTAP z rolą "readonly"; hasło tylko w pamięci; certyfikat
+weryfikowany zawsze (domyślny self-signed klastra wklejony w konfiguracji
+zostaje przypięty, patrz nutanix.kontekst_tls).
 
-ONTAP uwierzytelnia kazde zapytanie naglowkiem Basic - nie ma sesji, wiec
-po stronie macierzy nie powstaje zaden zapis. Wszystkie zapytania to GET.
+ONTAP uwierzytelnia każde zapytanie nagłówkiem Basic - nie ma sesji, więc
+po stronie macierzy nie powstaje żaden zapis. Wszystkie zapytania to GET.
 
-Kazda lista prosi o konkretne pola (?fields=...). Gdy wersja ONTAP ktoregos
-nie zna (HTTP 400), agent ponawia z fields=*, zamiast przerywac odczyt.
-Listy poza klastrem i wezlami sa opcjonalne - brak uprawnien albo funkcji
-(np. SnapMirror) daje pusta liste, nie blad.
+Każda lista prosi o konkretne pola (?fields=...). Gdy wersja ONTAP któregoś
+nie zna (HTTP 400), agent ponawia z fields=*, zamiast przerywać odczyt.
+Listy poza klastrem i węzłami są opcjonalne - brak uprawnień albo funkcji
+(np. SnapMirror) daje pustą listę, nie błąd.
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ MAKS_OBIEKTOW = 20000
 
 
 class BladNetapp(BladPrism):
-    """Odczyt sie nie udal - komunikat trafia do panelu, wiec bez hasel."""
+    """Odczyt się nie udał - komunikat trafia do panelu, więc bez haseł."""
 
 
 class _BezPrzekierowan(urllib.request.HTTPRedirectHandler):
@@ -44,7 +44,7 @@ class _BezPrzekierowan(urllib.request.HTTPRedirectHandler):
 
 
 class _NieznanePole(Exception):
-    """HTTP 400 przy liscie pol - ta wersja ONTAP ktoregos nie zna."""
+    """HTTP 400 przy liście pól - ta wersja ONTAP któregoś nie zna."""
 
 
 def _opis_bledu(exc: urllib.error.HTTPError) -> str:
@@ -65,7 +65,7 @@ class Ontap:
         # Z adresu System Managera ("https://x/sysmgr/v4/") zostaje sam host - API jest pod /api.
         self.adres = f"{czesci.scheme}://{czesci.netloc}"
         self._autoryzacja = "Basic " + base64.b64encode(f"{uzytkownik}:{haslo}".encode("utf-8")).decode("ascii")
-        # Bez przekierowan: przekierowanie mogloby zaniesc naglowek z haslem na inny host.
+        # Bez przekierowań: przekierowanie mogłoby zanieść nagłówek z hasłem na inny host.
         self._opener = urllib.request.build_opener(
             urllib.request.HTTPSHandler(context=kontekst_tls(self.adres, ca_pem)), _BezPrzekierowan())
         self.limit_czasu = limit_czasu
@@ -114,7 +114,7 @@ class Ontap:
             try:
                 return self.get(sciezka + "?" + urllib.parse.urlencode({"fields": wybor})) or {}
             except _NieznanePole as exc:
-                log.info("ONTAP: %s nie zna czesci pol%s - ponawiam z fields=*", sciezka, exc)
+                log.info("ONTAP: %s nie zna części pól%s - ponawiam z fields=*", sciezka, exc)
         return {}
 
     def lista(self, sciezka: str, pola: str, opcjonalne: bool = True) -> list[dict]:
@@ -123,7 +123,7 @@ class Ontap:
             try:
                 return self._strony(sciezka, wybor, opcjonalne)
             except _NieznanePole as exc:
-                log.info("ONTAP: %s nie zna czesci pol%s - ponawiam z fields=*", sciezka, exc)
+                log.info("ONTAP: %s nie zna części pól%s - ponawiam z fields=*", sciezka, exc)
         return []
 
     def _strony(self, sciezka: str, pola: str, opcjonalne: bool) -> list[dict]:
@@ -142,7 +142,7 @@ class Ontap:
         return wynik
 
 
-# --- splaszczenie ------------------------------------------------------------
+# --- spłaszczenie ------------------------------------------------------------
 
 def _bajty(wartosc) -> int | None:
     liczba = _liczba(wartosc)
@@ -159,7 +159,7 @@ def _wersja(dane: dict) -> str | None:
 
 
 def _stan(wartosc, dobre=("online", "up", "ok", "normal", "present", "true")) -> str | None:
-    """Stan inny niz poprawny - pusty dla sprawnych (jak przy OME i Cephie)."""
+    """Stan inny niż poprawny - pusty dla sprawnych (jak przy OME i Cephie)."""
     if wartosc is None:
         return None
     tekst = str(wartosc).lower()
@@ -248,7 +248,7 @@ def snapmirror(d: dict) -> dict:
 
 
 def wykonaj(ontap: Ontap, rodzaj: str) -> dict:
-    """Test (klaster + wezly) albo pelny odczyt. Zwraca tresc wyniku."""
+    """Test (klaster + węzły) albo pełny odczyt. Zwraca treść wyniku."""
     start = time.monotonic()
     k = ontap.obiekt("/api/cluster", "name,uuid,version,serial_number,location,contact,management_interfaces")
     if not k.get("uuid"):
@@ -278,7 +278,7 @@ def wykonaj(ontap: Ontap, rodzaj: str) -> dict:
         surowe_polki = ontap.lista(
             "/api/storage/shelves", "name,id,uid,serial_number,model,module_type,state,disk_count,connection_type")
         klaster["polki"] = [polka(x) for x in surowe_polki]
-        # Dysk wskazuje polke wewnetrznym uid ("16017705184660070400") - pokazujemy jej nazwe ("1.0").
+        # Dysk wskazuje półkę wewnętrznym uid ("16017705184660070400") - pokazujemy jej nazwę ("1.0").
         nazwy_polek = {str(x.get("uid")): str(x.get("name") or x.get("id")) for x in surowe_polki if x.get("uid")}
         for d in klaster["dyski"]:
             d["polka"] = nazwy_polek.get(str(d["polka"]), d["polka"])
@@ -291,7 +291,7 @@ def wykonaj(ontap: Ontap, rodzaj: str) -> dict:
     return wynik
 
 
-# --- praca w petli monitora -------------------------------------------------
+# --- praca w pętli monitora -------------------------------------------------
 
 class CzytnikNetapp(CzytnikNutanix):
     nazwa = "NetApp"

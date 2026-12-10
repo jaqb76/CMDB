@@ -1,13 +1,13 @@
-"""Wykrywanie zmian miedzy kolejnymi raportami maszyny.
+"""Wykrywanie zmian między kolejnymi raportami maszyny.
 
-To jest wlasciwy powod, dla ktorego stawia sie CMDB: nie "co jest na
-maszynie", tylko "co sie na niej zmienilo i kiedy". Sam spis sprzetu daje
-kazdy skrypt inwentaryzacyjny.
+To jest właściwy powód, dla którego stawia się CMDB: nie "co jest na
+maszynie", tylko "co się na niej zmieniło i kiedy". Sam spis sprzętu daje
+każdy skrypt inwentaryzacyjny.
 
-Porownujemy wylacznie rzeczy, ktorych zmiana cos znaczy. Lista procesow
-i zalogowanych sesji jest z definicji zmienna przy kazdym odczycie i
-zasypalaby historie szumem - te sekcje sa pomijane tak samo, jak przy
-deduplikacji raportow.
+Porównujemy wyłącznie rzeczy, których zmiana coś znaczy. Lista procesów
+i zalogowanych sesji jest z definicji zmienna przy każdym odczycie i
+zasypałaby historie szumem - te sekcje są pomijane tak samo, jak przy
+deduplikacji raportów.
 """
 from __future__ import annotations
 
@@ -21,13 +21,13 @@ from sqlalchemy.orm import Session
 log = logging.getLogger(__name__)
 
 # Ile zmian jednego rodzaju zapisujemy przy jednym raporcie. Pierwsza
-# instalacja agenta na maszynie z setkami programow nie ma sensu rozpisywac
-# na setki wpisow - liczy sie, ze maszyna pojawila sie w systemie.
+# instalacja agenta na maszynie z setkami programów nie ma sensu rozpisywać
+# na setki wpisów - liczy się, że maszyna pojawiła się w systemie.
 LIMIT_NA_SEKCJE = 60
 
 
 def _pobierz(payload: dict, sciezka: str) -> Any:
-    """Wartosc spod sciezki 'a.b.c', albo None."""
+    """Wartość spod ścieżki 'a.b.c', albo None."""
     biezacy: Any = payload
     for czesc in sciezka.split("."):
         if not isinstance(biezacy, dict):
@@ -42,11 +42,11 @@ def _tekst(wartosc: Any) -> str | None:
     return str(wartosc)[:400]
 
 
-# --- opis tego, co porownujemy ---------------------------------------------
+# --- opis tego, co porównujemy ---------------------------------------------
 #
-# Kazda pozycja to lista obiektow rozpoznawanych po kluczu. Zmiana pola
-# z "sledzone" liczy sie jako modyfikacja; pojawienie sie i znikniecie
-# obiektu - jako dodanie i usuniecie.
+# Każda pozycja to lista obiektów rozpoznawanych po kluczu. Zmiana pola
+# z "sledzone" liczy się jako modyfikacja; pojawienie się i zniknięcie
+# obiektu - jako dodanie i usunięcie.
 
 LISTY: list[dict] = [
     {
@@ -107,7 +107,7 @@ LISTY: list[dict] = [
     },
 ]
 
-# Pojedyncze wartosci, ktorych zmiana jest istotna sama w sobie.
+# Pojedyncze wartości, których zmiana jest istotna sama w sobie.
 SKALARY: list[tuple[str, str, str]] = [
     ("os.name", "os", "system operacyjny"),
     ("os.version", "os", "wersja systemu"),
@@ -196,8 +196,8 @@ def _porownaj_skalary(stary: dict, nowy: dict) -> Iterable[dict]:
             stara_tekst, nowa_tekst = _tekst(stara), _tekst(nowa)
         if stara_tekst == nowa_tekst:
             continue
-        # Pojawienie sie wartosci tam, gdzie jej nie bylo, to nie jest zmiana
-        # wartosci - to uzupelnienie danych przez nowsza wersje agenta.
+        # Pojawienie się wartości tam, gdzie jej nie było, to nie jest zmiana
+        # wartości - to uzupełnienie danych przez nowszą wersję agenta.
         akcja = "zmieniono" if stara_tekst and nowa_tekst else "dodano" if nowa_tekst else "usunieto"
         yield {
             "category": kategoria,
@@ -210,12 +210,12 @@ def _porownaj_skalary(stary: dict, nowy: dict) -> Iterable[dict]:
 
 
 def wykryj_zmiany(poprzedni: dict | None, biezacy: dict) -> list[dict]:
-    """Zwraca liste zmian miedzy dwoma raportami.
+    """Zwraca listę zmian między dwoma raportami.
 
-    Brak poprzedniego raportu (pierwszy raport maszyny) daje pusta liste -
-    rozpisywanie kilkuset zainstalowanych programow na osobne wpisy
-    "dodano" nie niesie informacji; liczy sie, ze maszyna pojawila sie
-    w systemie, a to widac po first_seen.
+    Brak poprzedniego raportu (pierwszy raport maszyny) daje pustą listę -
+    rozpisywanie kilkuset zainstalowanych programów na osobne wpisy
+    "dodano" nie niesie informacji; liczy się, że maszyna pojawiła się
+    w systemie, a to widać po first_seen.
     """
     if not poprzedni:
         return []
@@ -225,7 +225,7 @@ def wykryj_zmiany(poprzedni: dict | None, biezacy: dict) -> list[dict]:
         z_sekcji = list(_porownaj_liste(poprzedni, biezacy, opis))
         if len(z_sekcji) > LIMIT_NA_SEKCJE:
             log.info(
-                "sekcja %s zmienila sie w %d miejscach - zapisuje %d",
+                "sekcja %s zmieniła się w %d miejscach - zapisuje %d",
                 opis["path"], len(z_sekcji), LIMIT_NA_SEKCJE,
             )
             z_sekcji = z_sekcji[:LIMIT_NA_SEKCJE]
@@ -237,23 +237,23 @@ def wykryj_zmiany(poprzedni: dict | None, biezacy: dict) -> list[dict]:
 
 # --- historia zmian widziana jako raporty -----------------------------------
 #
-# Jeden raport agenta potrafi wywolac kilkanascie zmian naraz: podniesiona
-# wersja agenta, dwa nowe interfejsy wirtualne, kilka uslug. Wypisane osobno
-# wygladaja jak kilkanascie zdarzen, choc zdarzenie bylo jedno - i zasypuja
-# liste tak, ze zmiana, na ktorej komus zalezy, ginie miedzy szumem.
+# Jeden raport agenta potrafi wywołać kilkanaście zmian naraz: podniesiona
+# wersja agenta, dwa nowe interfejsy wirtualne, kilka usług. Wypisane osobno
+# wyglądają jak kilkanaście zdarzeń, choć zdarzenie było jedno - i zasypują
+# listę tak, że zmiana, na której komuś zależy, ginie między szumem.
 #
-# Grupujemy po snapshot_id: wszystkie zmiany z jednego raportu maja ten sam.
-# Starsze wpisy moga go nie miec (zapis sprzed wprowadzenia kolumny), wiec
-# dla nich kluczem zastepczym jest maszyna i chwila raportu.
+# Grupujemy po snapshot_id: wszystkie zmiany z jednego raportu mają ten sam.
+# Starsze wpisy mogą go nie mieć (zapis sprzed wprowadzenia kolumny), więc
+# dla nich kluczem zastępczym jest maszyna i chwila raportu.
 
-# Ile raportow pokazujemy na jednej stronie. Limit jest na RAPORTACH, a nie
-# na zmianach: przyciecie po zmianach urwaloby ostatni raport w polowie
-# i pokazalo przy nim liczbe mniejsza, niz bylo naprawde.
+# Ile raportów pokazujemy na jednej stronie. Limit jest na RAPORTACH, a nie
+# na zmianach: przycięcie po zmianach urwałoby ostatni raport w połowie
+# i pokazało przy nim liczbę mniejsza, niż było naprawdę.
 LIMIT_RAPORTOW = 200
 
 
 def _klucz_raportu(model):
-    """Wyrazenie SQL identyfikujace raport, z ktorego pochodzi zmiana."""
+    """Wyrażenie SQL identyfikujące raport, z którego pochodzi zmiana."""
     return func.coalesce(
         model.snapshot_id,
         model.asset_id + ":" + cast(model.occurred_at, String),
@@ -268,10 +268,10 @@ def klucze_raportow(
     asset_id: str = "",
     limit: int = LIMIT_RAPORTOW,
 ) -> list[str]:
-    """Klucze najnowszych raportow, ktore w ogole cos zmienily.
+    """Klucze najnowszych raportów, które w ogóle coś zmieniły.
 
-    Bez ``od`` siega wstecz bez ograniczenia - karta maszyny nie ma filtra
-    czasu, a historia jednej maszyny i tak miesci sie w limicie raportow.
+    Bez ``od`` sięga wstecz bez ograniczenia - karta maszyny nie ma filtra
+    czasu, a historia jednej maszyny i tak mieści się w limicie raportów.
     """
     from ..models import AssetChange
 
@@ -299,7 +299,7 @@ def zmiany_raportow(
     kategoria: str = "",
     asset_id: str = "",
 ) -> list[tuple]:
-    """Wszystkie zmiany nalezace do wskazanych raportow, wraz z maszyna."""
+    """Wszystkie zmiany należące do wskazanych raportów, wraz z maszyną."""
     from ..models import Asset, AssetChange
 
     if not klucze:
@@ -319,12 +319,12 @@ def zmiany_raportow(
 
 
 def pogrupuj(wiersze: Iterable[tuple]) -> list[dict]:
-    """Zmiany jako lista raportow: [(AssetChange, Asset), ...] -> grupy.
+    """Zmiany jako lista raportów: [(AssetChange, Asset), ...] -> grupy.
 
-    Kolejnosc grup bierze sie z kolejnosci wierszy (najnowsze pierwsze).
-    Klucza szukamy w slowniku, a nie porownaniem z poprzednim wierszem:
-    dwie maszyny moga zaraportowac w tej samej sekundzie i ich zmiany
-    przeplotlyby sie ze soba.
+    Kolejność grup bierze się z kolejności wierszy (najnowsze pierwsze).
+    Klucza szukamy w słowniku, a nie porównaniem z poprzednim wierszem:
+    dwie maszyny mogą zaraportować w tej samej sekundzie i ich zmiany
+    przeplotłyby się ze sobą.
     """
     grupy: dict[str, dict] = {}
     for zmiana, maszyna in wiersze:
@@ -349,8 +349,8 @@ def pogrupuj(wiersze: Iterable[tuple]) -> list[dict]:
     wynik = list(grupy.values())
     for grupa in wynik:
         grupa["liczba"] = len(grupa["zmiany"])
-        # Kategorie od najliczniejszej: pierwsze slowo w podsumowaniu ma mowic,
-        # czego ten raport dotyczyl przede wszystkim.
+        # Kategorie od najliczniejszej: pierwsze słowo w podsumowaniu ma mówić,
+        # czego ten raport dotyczył przede wszystkim.
         grupa["podsumowanie"] = sorted(
             (
                 {"kategoria": kategoria, **liczby, "razem": sum(liczby.values())}
@@ -364,8 +364,8 @@ def pogrupuj(wiersze: Iterable[tuple]) -> list[dict]:
 def odmiana_zmian(ile: int) -> str:
     """1 zmiana / 2 zmiany / 5 zmian - liczebnik po polsku.
 
-    Napis "1 zmian" w podsumowaniu wyglada jak usterka, a pojawialby sie
-    przy kazdym raporcie z pojedyncza zmiana, czyli najczesciej.
+    Napis "1 zmian" w podsumowaniu wygląda jak usterka, a pojawiałby się
+    przy każdym raporcie z pojedynczą zmianą, czyli najczęściej.
     """
     if ile == 1:
         return "1 zmiana"

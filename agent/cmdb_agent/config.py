@@ -1,7 +1,7 @@
 """Konfiguracja agenta.
 
-Priorytet: argumenty CLI > zmienne srodowiskowe > plik konfiguracyjny > domyslne.
-Plik konfiguracyjny lezy obok stanu agenta:
+Priorytet: argumenty CLI > zmienne środowiskowe > plik konfiguracyjny > domyślne.
+Plik konfiguracyjny leży obok stanu agenta:
   Windows: %ProgramData%\\CMDB\\agent.conf
   Linux:   /etc/cmdb-agent/agent.conf
 """
@@ -15,17 +15,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
-# --- budzet rejestracji uruchamianej z okna ustawien -------------------------
-# Rejestracja w tle moze sobie pozwolic na cierpliwosc (4 proby po 60 s).
-# Rejestracja z okna jest interaktywna - ktos na nia patrzy - wiec skracamy
-# budzet, zeby uzytkownik dostal odpowiedz w kilkanascie sekund zamiast po
+# --- budżet rejestracji uruchamianej z okna ustawień -------------------------
+# Rejestracja w tle może sobie pozwolić na cierpliwość (4 próby po 60 s).
+# Rejestracja z okna jest interaktywna - ktoś na nią patrzy - więc skracamy
+# budżet, żeby użytkownik dostał odpowiedź w kilkanaście sekund zamiast po
 # czterech minutach.
 INTERACTIVE_TIMEOUT_SECONDS = 15
 INTERACTIVE_MAX_RETRIES = 2
 
-# Limit podprocesu MUSI byc wiekszy niz budzet agenta, inaczej okno ubija go,
-# zanim ten zdazy zwrocic zrozumialy blad - i zamiast "brak lacznosci"
-# uzytkownik widzi surowy wyjatek Pythona. Pilnuje tego test.
+# Limit podprocesu MUSI być większy niż budżet agenta, inaczej okno ubija go,
+# zanim ten zdąży zwrócić zrozumiały błąd - i zamiast "brak łączności"
+# użytkownik widzi surowy wyjątek Pythona. Pilnuje tego test.
 INTERACTIVE_PROCESS_TIMEOUT = 120
 
 
@@ -46,37 +46,37 @@ def default_config_path() -> Path:
 
 @dataclass
 class AgentConfig:
-    # Adres serwera CMDB. Wylacznie https - agent odmawia wysylki po http.
+    # Adres serwera CMDB. Wyłącznie https - agent odmawia wysyłki po http.
     server_url: str = ""
-    # Token rejestracyjny firmy (uzywany tylko przy pierwszym uruchomieniu).
+    # Token rejestracyjny firmy (używany tylko przy pierwszym uruchomieniu).
     enrollment_token: str = ""
-    # Wlasny plik CA - dla wewnetrznego PKI firmy.
+    # Własny plik CA - dla wewnętrznego PKI firmy.
     ca_bundle: str | None = None
-    # Opcjonalne przypiecie certyfikatu: SHA-256 certyfikatu serwera (hex).
+    # Opcjonalne przypięcie certyfikatu: SHA-256 certyfikatu serwera (hex).
     pin_sha256: str | None = None
 
     report_interval_seconds: int = 3600
-    # Losowe rozproszenie startu, zeby 500 maszyn nie uderzylo w serwer naraz.
+    # Losowe rozproszenie startu, żeby 500 maszyn nie uderzyło w serwer naraz.
     jitter_seconds: int = 300
     timeout_seconds: int = 60
     max_retries: int = 4
 
-    # Zbieranie listy procesow bywa uznawane za nadmiarowe - mozna wylaczyc.
+    # Zbieranie listy procesów bywa uznawane za nadmiarowe - można wyłączyć.
     collect_processes: bool = True
     collect_services: bool = True
     collect_updates: bool = True
-    # Wykrywanie BRAKUJACYCH poprawek. Na Linuksie to odczyt z lokalnego
-    # indeksu pakietow - szybkie i bez ruchu sieciowego. Na Windows oznacza
-    # odpytanie uslugi Windows Update, ktore potrafi trwac kilka minut.
+    # Wykrywanie BRAKUJĄCYCH poprawek. Na Linuksie to odczyt z lokalnego
+    # indeksu pakietów - szybkie i bez ruchu sieciowego. Na Windows oznacza
+    # odpytanie usługi Windows Update, które potrafi trwać kilka minut.
     collect_pending_updates: bool = True
-    # Linux: agent sam pobiera indeks pakietow (apt update / dnf makecache)
-    # do WLASNEGO katalogu danych, nie ruszajac systemowego. Bez tego na
-    # maszynach, na ktorych nikt nie robi "apt update", lista brakow opiera
-    # sie na indeksie sprzed miesiecy. Wymaga dostepu maszyny do repozytoriow.
+    # Linux: agent sam pobiera indeks pakietów (apt update / dnf makecache)
+    # do WŁASNEGO katalogu danych, nie ruszając systemowego. Bez tego na
+    # maszynach, na których nikt nie robi "apt update", lista braków opiera
+    # się na indeksie sprzed miesięcy. Wymaga dostępu maszyny do repozytoriów.
     refresh_package_index: bool = True
-    # Co ile godzin najwyzej odswiezac ten indeks.
+    # Co ile godzin najwyżej odświeżać ten indeks.
     package_index_max_age_hours: int = 24
-    # Maksymalna liczba pozycji na liste - zabezpieczenie przed gigantycznym raportem.
+    # Maksymalna liczba pozycji na listę - zabezpieczenie przed gigantycznym raportem.
     max_items_per_section: int = 5000
 
     # Runtime values from the authenticated CMDB policy only. Local files/env
@@ -92,9 +92,9 @@ class AgentConfig:
     data_dir: Path = field(default_factory=default_data_dir)
     log_level: str = "INFO"
 
-    # Ustawiane, gdy plik konfiguracyjny istnieje, ale biezacy uzytkownik nie
-    # ma do niego dostepu - agent dziala dalej na wartosciach domyslnych,
-    # a polecenie moze o tym poinformowac.
+    # Ustawiane, gdy plik konfiguracyjny istnieje, ale bieżący użytkownik nie
+    # ma do niego dostępu - agent działa dalej na wartościach domyślnych,
+    # a polecenie może o tym poinformować.
     config_access_denied: Path | None = None
     _source_path: Path | None = field(default=None, init=False, repr=False)
 
@@ -154,16 +154,16 @@ def load_config(config_path: Path | None = None, overrides: dict | None = None) 
     try:
         # utf-8-sig, a nie utf-8: Windows PowerShell 5.1 zapisuje pliki
         # z "-Encoding UTF8" wraz ze znacznikiem BOM, tak samo Notatnik.
-        # json.loads na takim tekscie konczy sie bledem "Unexpected UTF-8 BOM".
+        # json.loads na takim tekście kończy się błędem "Unexpected UTF-8 BOM".
         # utf-8-sig zdejmuje znacznik, gdy jest, i nie przeszkadza, gdy go nie ma.
         raw_text = path.read_text(encoding="utf-8-sig")
     except FileNotFoundError:
         raw_text = None
     except PermissionError:
-        # Sytuacja normalna na Windows: agent.conf zawiera token firmowy, wiec
-        # instalator zaweza do niego dostep do SYSTEM i administratorow.
-        # Zwykly uzytkownik uruchamiajacy 'show' czy 'status' ma dostac
-        # zrozumiala informacje, a nie slad stosu.
+        # Sytuacja normalna na Windows: agent.conf zawiera token firmowy, więc
+        # instalator zawęża do niego dostęp do SYSTEM i administratorów.
+        # Zwykły użytkownik uruchamiający 'show' czy 'status' ma dostać
+        # zrozumiałą informację, a nie ślad stosu.
         config.config_access_denied = path
         raw_text = None
     except OSError as exc:
@@ -205,10 +205,10 @@ def _apply(config: AgentConfig, values: dict) -> None:
 
 
 def forget_enrollment_token(config: AgentConfig) -> None:
-    """Usuwa zuzyty bootstrap z konfiguracji dopiero po zapisaniu klucza maszyny.
+    """Usuwa zużyty bootstrap z konfiguracji dopiero po zapisaniu klucza maszyny.
 
-    Plik zarzadzany zewnetrznie moze byc tylko do odczytu. Wtedy ostrzegamy,
-    ale nie odrzucamy juz poprawnie zapisanego poswiadczenia agenta.
+    Plik zarządzany zewnętrznie może być tylko do odczytu. Wtedy ostrzegamy,
+    ale nie odrzucamy już poprawnie zapisanego poświadczenia agenta.
     """
     from .state import _harden_file
     token, config.enrollment_token = config.enrollment_token, ""

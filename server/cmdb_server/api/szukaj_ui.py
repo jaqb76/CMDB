@@ -1,4 +1,4 @@
-"""Globalna wyszukiwarka: pole w gornym pasku, strona wynikow i podpowiedzi."""
+"""Globalna wyszukiwarka: pole w górnym pasku, strona wyników i podpowiedzi."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -27,6 +27,6 @@ def strona(request: Request, q: str = Query("", max_length=200),
 def podpowiedzi(q: str = Query("", max_length=200),
                 user: PortalUser = Depends(require_user), ctx: TenantContext = Depends(resolve_tenant),
                 db: Session = Depends(get_db)) -> Response:
-    # Wyniki zaleza od konta i firmy - nie do pamieci podrecznej po drodze.
+    # Wyniki zależą od konta i firmy - nie do pamięci podręcznej po drodze.
     return JSONResponse({"q": q.strip(), "wyniki": szukaj.podpowiedzi(db, ctx, user, q)},
                         headers={"Cache-Control": "no-store"})

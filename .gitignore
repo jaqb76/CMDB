@@ -17,12 +17,12 @@ server/.quickstart/
 .env
 *.env.local
 
-# Raporty diagnostyczne zawieraja realny inwentarz maszyny:
-# konta, SID-y, adresy MAC, liste oprogramowania. Nie do repozytorium.
+# Raporty diagnostyczne zawierają realny inwentarz maszyny:
+# konta, SID-y, adresy MAC, listę oprogramowania. Nie do repozytorium.
 raport-testowy.json
 raport*.json
 
-# Agent: stan i poswiadczenia (NIGDY do repozytorium)
+# Agent: stan i poświadczenia (NIGDY do repozytorium)
 agent-state.json
 agent/dist/
 agent/build/
@@ -34,7 +34,7 @@ agent/build/
 *.crt
 !deploy/nginx/*.conf
 
-# Narzedzia
+# Narzędzia
 .DS_Store
 .idea/
 .vscode/
@@ -42,7 +42,7 @@ agent/build/
 # Wyniki budowania agenta
 agent/dist/
 
-# Paczka zrodel agenta jest artefaktem pochodnym - buduje sie ja z tego repo
+# Paczka źródeł agenta jest artefaktem pochodnym - buduje się ją z tego repo
 # poleceniem: python -m cmdb_server.pakiet ../agent
 server/releases/cmdb-agent-zrodla.tar.gz
 server/releases/cmdb-agent-zrodla.json

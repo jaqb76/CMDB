@@ -1,11 +1,11 @@
-"""Statystyki ruchu portalu: liczba zapytan, bledy i czasy odpowiedzi.
+"""Statystyki ruchu portalu: liczba zapytań, błędy i czasy odpowiedzi.
 
-Liczymy w pamieci procesu, a do bazy trafia suma z pol minuty. Zapis przy
-kazdym zapytaniu podwajalby prace bazy przy kazdym raporcie agenta - czyli
-spowalnial dokladnie to, co mamy mierzyc.
+Liczymy w pamięci procesu, a do bazy trafia suma z pół minuty. Zapis przy
+każdym zapytaniu podwajałby prace bazy przy każdym raporcie agenta - czyli
+spowalniał dokładnie to, co mamy mierzyć.
 
-Czego to NIE jest: dziennika dostepu. Nie zapisujemy adresow, uzytkownikow
-ani sciezek - wylacznie liczby w kilku grupach. Pelny dziennik ma nginx.
+Czego to NIE jest: dziennika dostępu. Nie zapisujemy adresów, użytkowników
+ani ścieżek - wyłącznie liczby w kilku grupach. Pełny dziennik ma nginx.
 """
 from __future__ import annotations
 
@@ -21,14 +21,14 @@ from ..models import StatystykaRuchu, utcnow
 
 log = logging.getLogger(__name__)
 
-# Gorne granice przedzialow czasu odpowiedzi (ms) i ich kolumny.
+# Górne granice przedziałów czasu odpowiedzi (ms) i ich kolumny.
 PROGI_MS = (50, 100, 250, 500, 1000, 2500)
 KOLUMNY = ("do_50", "do_100", "do_250", "do_500", "do_1000", "do_2500", "powyzej")
 
 CO_ILE_SEKUND = 30
 DNI_HISTORII = 30
 
-# Kolejnosc ma znaczenie: pierwsze pasujace wygrywa.
+# Kolejność ma znaczenie: pierwsze pasujące wygrywa.
 GRUPY = (
     ("/api/v1/mobile", "mobilna"),
     ("/api/", "agenty"),
@@ -65,7 +65,7 @@ def _przedzial(ms: float) -> str:
 
 
 def zanotuj(sciezka: str, status: int, ms: float, chwila: datetime | None = None) -> None:
-    """Jedno zapytanie. Wywolywane z middleware - musi byc tanie."""
+    """Jedno zapytanie. Wywoływane z middleware - musi być tanie."""
     minuta = (chwila or utcnow()).replace(second=0, microsecond=0)
     klucz = (minuta, grupa(sciezka))
     with _blokada:
@@ -85,7 +85,7 @@ def zanotuj(sciezka: str, status: int, ms: float, chwila: datetime | None = None
 
 
 def zrzuc(db: Session) -> int:
-    """Dopisuje zebrane liczby do bazy. Zwraca liczbe zapisanych wierszy."""
+    """Dopisuje zebrane liczby do bazy. Zwraca liczbę zapisanych wierszy."""
     with _blokada:
         porcja = dict(_licznik)
         _licznik.clear()
@@ -110,7 +110,7 @@ def sprzataj(db: Session) -> None:
 
 
 def petla(zatrzymaj: threading.Event) -> None:
-    """Watek procesu roboczego: zapis co CO_ILE_SEKUND i raz na godzine sprzatanie."""
+    """Wątek procesu roboczego: zapis co CO_ILE_SEKUND i raz na godzinę sprzątanie."""
     from ..db import SessionLocal
 
     ostatnie_sprzatanie = utcnow()
@@ -122,17 +122,17 @@ def petla(zatrzymaj: threading.Event) -> None:
                     sprzataj(db)
                     ostatnie_sprzatanie = utcnow()
         except Exception:  # noqa: BLE001 - statystyki nie moga polozyc portalu
-            log.warning("nie zapisalem statystyk ruchu", exc_info=True)
-    # Przy zamykaniu procesu zapisujemy resztke, zeby restart nie gubil minuty.
+            log.warning("nie zapisałem statystyk ruchu", exc_info=True)
+    # Przy zamykaniu procesu zapisujemy resztkę, żeby restart nie gubił minuty.
     try:
         with SessionLocal() as db:
             zrzuc(db)
     except Exception:  # noqa: BLE001
-        log.warning("nie zapisalem statystyk ruchu przy zamykaniu", exc_info=True)
+        log.warning("nie zapisałem statystyk ruchu przy zamykaniu", exc_info=True)
 
 
 def percentyl(przedzialy: dict[str, int], ulamek: float) -> float | None:
-    """Gorna granica przedzialu, w ktorym wypada percentyl (np. 0.95)."""
+    """Górna granica przedziału, w którym wypada percentyl (np. 0.95)."""
     razem = sum(przedzialy.get(k, 0) for k in KOLUMNY)
     if not razem:
         return None

@@ -13,7 +13,7 @@
 {%- if wartosc is none -%}—{%- elif wartosc > 2500 -%}&gt; 2,5 s{%- elif wartosc >= 1000 -%}{{ '%.1f' | format(wartosc / 1000) }} s{%- else -%}{{ wartosc | round | int }} ms{%- endif -%}
 {%- endmacro %}
 
-{# Pasek zajetosci 0-100% z progami uwagi i alarmu. #}
+{# Pasek zajętości 0-100% z progami uwagi i alarmu. #}
 {% macro pasek(procent) -%}
 <svg class="zajetosc-pasek" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
   <rect class="pasek-tlo" x="0" y="0" width="100" height="8" rx="4"/>

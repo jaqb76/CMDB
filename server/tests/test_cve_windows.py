@@ -1,4 +1,4 @@
-"""Podatnosci Windows z biuletynow MSRC (format CVRF)."""
+"""Podatności Windows z biuletynów MSRC (format CVRF)."""
 from __future__ import annotations
 
 import json
@@ -11,7 +11,7 @@ from cmdb_server.services import cve, cve_windows
 
 from .test_tenant_isolation import _login
 
-# Okrojony biuletyn w ksztalcie api.msrc.microsoft.com/cvrf/v3.0/cvrf/{id}.
+# Okrojony biuletyn w kształcie api.msrc.microsoft.com/cvrf/v3.0/cvrf/{id}.
 BIULETYN = {
     "DocumentTracking": {"Identification": {"ID": {"Value": "2026-Sep"}}},
     "ProductTree": {"FullProductName": [
@@ -33,7 +33,7 @@ BIULETYN = {
                  "ProductID": ["11923", "11924"]},
                 {"Type": 2, "Description": {"Value": "5043076"}, "FixedBuild": "10.0.22631.4169",
                  "ProductID": ["12242"]},
-                # Obejscie, a nie poprawka - nie liczy sie.
+                # Obejście, a nie poprawka - nie liczy się.
                 {"Type": 0, "Description": {"Value": "Wylacz usluge"}, "ProductID": ["11923"]},
             ],
         },
@@ -43,7 +43,7 @@ BIULETYN = {
             "Threats": [{"Type": 3, "Description": {"Value": "Critical"}, "ProductID": ["11954"]}],
             "CVSSScoreSets": [{"BaseScore": 9.8, "ProductID": ["11954"]}],
             "Remediations": [
-                # .NET ma wlasne numery wersji - to nie jest kompilacja systemu.
+                # .NET ma własne numery wersji - to nie jest kompilacja systemu.
                 {"Type": 2, "Description": {"Value": "5044020"}, "FixedBuild": "4.8.4739.0",
                  "ProductID": ["11954"]},
             ],
@@ -54,7 +54,7 @@ BIULETYN = {
             "Threats": [{"Type": 3, "Description": {"Value": "Critical"}, "ProductID": ["11923"]}],
             "CVSSScoreSets": [{"BaseScore": 9.8, "ProductID": ["11923"]}],
             "Remediations": [
-                # Zwykla aktualizacja i hotpatch - wystarczy dogonic ktorakolwiek.
+                # Zwykła aktualizacja i hotpatch - wystarczy dogonić którakolwiek.
                 {"Type": 2, "Description": {"Value": "5042881"}, "FixedBuild": "10.0.20348.2700",
                  "ProductID": ["11923"]},
                 {"Type": 2, "Description": {"Value": "5042999"}, "FixedBuild": "10.0.20348.2655",
@@ -127,7 +127,7 @@ def test_nieaktualna_maszyna_jest_podatna():
     assert najgorsza["score_source"] == "Microsoft"
     assert najgorsza["priority_label"] == "Microsoft"
     assert "msrc.microsoft.com" in najgorsza["link"]
-    # Aktualizacje sa zbiorcze - jedna pozycja do zainstalowania.
+    # Aktualizacje są zbiorcze - jedna pozycja do zainstalowania.
     assert len(wynik["packages_summary"]) == 1
     assert wynik["packages_summary"][0]["fixed_version"] == "10.0.20348.2700"
 
@@ -226,8 +226,8 @@ def test_karta_i_pulpit_pokazuja_podatnosci_windows(client, tenant_a, make_user)
 # --- kontekst liczby: okno danych i ostatnia aktualizacja zbiorcza ----------------
 
 def test_maszyna_starsza_niz_dane_dostaje_ostrzezenie():
-    """Zgloszenie: 2452 luki na maszynie z poprawkami z 2022, a dane siegaja
-    dwoch lat - liczba jest zanizona i karta musi to powiedziec."""
+    """Zgłoszenie: 2452 luki na maszynie z poprawkami z 2022, a dane sięgają
+    dwóch lat - liczba jest zaniżona i karta musi to powiedzieć."""
     _pobierz_kanal()
     with SessionLocal() as db:
         wynik = cve.dopasuj(db, _raport(poprawka="2600"))

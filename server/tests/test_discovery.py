@@ -71,9 +71,9 @@ def test_older_or_partial_scan_does_not_refresh_absent_devices(client, tenant_a)
     assert send(client, enrolled, partial).status_code == 200
     with SessionLocal() as db:
         device = db.get(DiscoveryDevice, device_id)
-        # Porownujemy chwile, a nie napisy: psycopg zwraca czas w strefie sesji,
-        # wiec ten sam moment ma inny zapis w UTC i w Warszawie. Test przechodzil
-        # wylacznie na maszynach ustawionych na UTC - czyli w CI, ale nie u nas.
+        # Porównujemy chwile, a nie napisy: psycopg zwraca czas w strefie sesji,
+        # więc ten sam moment ma inny zapis w UTC i w Warszawie. Test przechodził
+        # wyłącznie na maszynach ustawionych na UTC - czyli w CI, ale nie u nas.
         assert device.hostname == "printer.lan"
         assert as_utc(device.last_seen) == datetime.fromisoformat(initial)
         assert db.get(DiscoveryScanner, enrolled["asset_id"]).details["errors"] == ["limit czasu"]
@@ -144,10 +144,10 @@ def test_banners_are_escaped_in_html(client, tenant_a, make_user):
     assert '<script>alert(1)</script>' not in html and '&lt;script&gt;' in html
 
 
-# --- automatyczne wiazanie z ewidencja ---------------------------------------
+# --- automatyczne wiązanie z ewidencją ---------------------------------------
 
 def _maszyna_z_interfejsami(tenant_id, hostname, maki, adresy, lifecycle="aktywny"):
-    """Maszyna, ktora zglosila o sobie podane adresy sprzetowe i sieciowe."""
+    """Maszyna, która zgłosiła o sobie podane adresy sprzętowe i sieciowe."""
     with SessionLocal() as db:
         asset = Asset(tenant_id=tenant_id, machine_id="maszyna-" + hostname, hostname=hostname,
                       zrodlo="agent", lifecycle=lifecycle,
@@ -172,8 +172,8 @@ def _urzadzenie(ip, mac="", hostname=""):
 
 
 def test_maszyna_z_dwoma_interfejsami_wiaze_sie_sama(client, tenant_a):
-    """Dwa interfejsy to dwie obserwacje, ale jedna maszyna. Recznie trzeba
-    bylo przeklejac UUID przy kazdym adresie osobno."""
+    """Dwa interfejsy to dwie obserwacje, ale jedna maszyna. Ręcznie trzeba
+    było przeklejać UUID przy każdym adresie osobno."""
     asset_id = _maszyna_z_interfejsami(
         tenant_a["id"], "raspberry",
         maki=["AA:AA:AA:00:00:01", "AA:AA:AA:00:00:02"],
@@ -192,7 +192,7 @@ def test_maszyna_z_dwoma_interfejsami_wiaze_sie_sama(client, tenant_a):
 
 
 def test_wielkosc_liter_w_mac_nie_ma_znaczenia(client, tenant_a):
-    """Agent zglasza MAC wielkimi literami, skaner malymi."""
+    """Agent zgłasza MAC wielkimi literami, skaner małymi."""
     asset_id = _maszyna_z_interfejsami(tenant_a["id"], "serwer",
                                        maki=["BB:BB:BB:00:00:01"], adresy=["10.0.0.20"])
     _skan(client, tenant_a, [_urzadzenie("10.0.0.20", "bb:bb:bb:00:00:01")])
@@ -201,8 +201,8 @@ def test_wielkosc_liter_w_mac_nie_ma_znaczenia(client, tenant_a):
 
 
 def test_ten_sam_mac_na_dwoch_maszynach_czeka_na_czlowieka(client, tenant_a):
-    """Stacja dokujaca uzycza MAC-a kolejnym laptopom, wirtualny MAC VRRP stoi
-    na dwoch routerach. Automat nie ma z czego wybrac."""
+    """Stacja dokująca użycza MAC-a kolejnym laptopom, wirtualny MAC VRRP stoi
+    na dwóch routerach. Automat nie ma z czego wybrać."""
     _maszyna_z_interfejsami(tenant_a["id"], "laptop-1", maki=["CC:CC:CC:00:00:01"], adresy=["10.0.0.30"])
     _maszyna_z_interfejsami(tenant_a["id"], "laptop-2", maki=["CC:CC:CC:00:00:01"], adresy=["10.0.0.31"])
     _skan(client, tenant_a, [_urzadzenie("10.0.0.30", "cc:cc:cc:00:00:01")])
@@ -213,20 +213,20 @@ def test_ten_sam_mac_na_dwoch_maszynach_czeka_na_czlowieka(client, tenant_a):
 
 
 def test_znany_mac_bez_dopasowania_blokuje_wiazanie_po_ip(client, tenant_a):
-    """Widzimy sprzet, ktorego zadna maszyna o sobie nie zglosila. To nie jest
-    brak informacji, tylko informacja przeciwna - adres IP mogl sie przeniesc."""
+    """Widzimy sprzęt, którego żadna maszyna o sobie nie zgłosiła. To nie jest
+    brak informacji, tylko informacja przeciwna - adres IP mógł się przenieść."""
     _maszyna_z_interfejsami(tenant_a["id"], "stary-serwer",
                             maki=["DD:DD:DD:00:00:01"], adresy=["10.0.0.40"])
     _skan(client, tenant_a, [_urzadzenie("10.0.0.40", "ee:ee:ee:99:99:99")])
     with SessionLocal() as db:
         wiersz = db.execute(select(DiscoveryDevice)).scalar_one()
-        assert wiersz.asset_id is None, "DHCP mogl przeniesc adres na inne urzadzenie"
+        assert wiersz.asset_id is None, "DHCP mógł przenieść adres na inne urządzenie"
         assert "nieznany w ewidencji" in wiersz.link_reason
 
 
 def test_bez_mac_wiaze_po_adresie_zgloszonym_przez_maszyne(client, tenant_a):
-    """Urzadzenie spoza segmentu skanera nie ma wpisu ARP, wiec MAC-a nie znamy.
-    Adres z wlasnego raportu maszyny nadal jest dobrym dowodem."""
+    """Urządzenie spoza segmentu skanera nie ma wpisu ARP, więc MAC-a nie znamy.
+    Adres z własnego raportu maszyny nadal jest dobrym dowodem."""
     asset_id = _maszyna_z_interfejsami(tenant_a["id"], "zdalny", maki=[], adresy=["10.0.0.50"])
     _skan(client, tenant_a, [_urzadzenie("10.0.0.50")])
     with SessionLocal() as db:
@@ -236,7 +236,7 @@ def test_bez_mac_wiaze_po_adresie_zgloszonym_przez_maszyne(client, tenant_a):
 
 
 def test_nie_wiaze_z_wycofanym_zasobem(client, tenant_a):
-    """Wiazanie z czyms, co przestalo istniec, tworzy falszywy obraz."""
+    """Wiązanie z czymś, co przestało istnieć, tworzy fałszywy obraz."""
     _maszyna_z_interfejsami(tenant_a["id"], "zlomowany", maki=["FF:FF:FF:00:00:01"],
                             adresy=["10.0.0.60"], lifecycle="wycofany")
     _skan(client, tenant_a, [_urzadzenie("10.0.0.60", "ff:ff:ff:00:00:01")])
@@ -245,8 +245,8 @@ def test_nie_wiaze_z_wycofanym_zasobem(client, tenant_a):
 
 
 def test_automat_nie_zmienia_decyzji_czlowieka(client, tenant_a, make_user):
-    """Czlowiek przypisal urzadzenie do maszyny A; skan nie moze go przeniesc
-    do B tylko dlatego, ze B ma pasujacy adres."""
+    """Człowiek przypisał urządzenie do maszyny A; skan nie może go przenieść
+    do B tylko dlatego, że B ma pasujący adres."""
     ludzka = _maszyna_z_interfejsami(tenant_a["id"], "wybrana-recznie", maki=[], adresy=[])
     _maszyna_z_interfejsami(tenant_a["id"], "pasujaca", maki=["11:11:11:00:00:01"], adresy=["10.0.0.70"])
     enrolled = _skan(client, tenant_a, [_urzadzenie("10.0.0.70", "11:11:11:00:00:01")])
@@ -268,11 +268,11 @@ def test_automat_nie_zmienia_decyzji_czlowieka(client, tenant_a, make_user):
 
 
 def test_dopasowanie_zostaje_w_granicach_firmy(client, tenant_a, tenant_b):
-    """Ten sam adres w dwoch firmach to dwa rozne urzadzenia."""
+    """Ten sam adres w dwóch firmach to dwa różne urządzenia."""
     obcy = _maszyna_z_interfejsami(tenant_b["id"], "obca", maki=["22:22:22:00:00:01"], adresy=["10.0.0.80"])
     _skan(client, tenant_a, [_urzadzenie("10.0.0.80", "22:22:22:00:00:01")])
     with SessionLocal() as db:
         wiersz = db.execute(select(DiscoveryDevice).where(
             DiscoveryDevice.tenant_id == tenant_a["id"])).scalar_one()
-        assert wiersz.asset_id is None, "nie wolno siegnac do zasobu innej firmy"
+        assert wiersz.asset_id is None, "nie wolno sięgnąć do zasobu innej firmy"
         assert wiersz.asset_id != obcy

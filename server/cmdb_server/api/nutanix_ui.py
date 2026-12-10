@@ -1,8 +1,8 @@
 """Panel: konfiguracja odczytu Prism Central / vCenter / OpenStack / Proxmox i widok Wirtualizacja.
 
-Wszyscy dostawcy maja te same trasy pod wlasnym przedrostkiem
+Wszyscy dostawcy mają te same trasy pod własnym przedrostkiem
 (/assets/{id}/nutanix, /assets/{id}/vmware, /assets/{id}/proxmox...) - jawnie, bez parametru w
-sciezce, ktory zlapalby tez /assets/{id}/owner i podobne.
+ścieżce, który złapałby też /assets/{id}/owner i podobne.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ router = APIRouter(tags=["nutanix"])
 
 
 # Komunikat jedzie w adresie jako KOD, a nie tekst: dowolny napis z URL-a
-# wyswietlony w panelu pozwalalby spreparowac link z "komunikatem systemu".
+# wyświetlony w panelu pozwalałby spreparować link z "komunikatem systemu".
 KOMUNIKATY = {
     "adres": "Niepoprawny adres {pl} — podaj https://nazwa[:port]{sciezka}.",
     "ca": "Certyfikat CA musi być w formacie PEM (-----BEGIN CERTIFICATE-----).",
@@ -60,8 +60,8 @@ def _maszyna(db: Session, ctx: TenantContext, asset_id: str) -> Asset:
 
 
 def _wybrane(db: Session, asset: Asset, dostawca: str, polaczenie_id: str):
-    """Polaczenie z formularza. Bez identyfikatora - jedyne polaczenie
-    (formularze sprzed wielu polaczen); przy kilku trzeba wskazac."""
+    """Połączenie z formularza. Bez identyfikatora - jedyne połączenie
+    (formularze sprzed wielu połączeń); przy kilku trzeba wskazać."""
     if polaczenie_id:
         row = nutanix.polaczenie(db, asset, dostawca, polaczenie_id)
         if row is None:
@@ -83,15 +83,15 @@ def _zapisz(dostawca: str, asset_id: str, request: Request, polaczenie_id: str, 
     if polaczenie_id:
         row = _wybrane(db, asset, dostawca, polaczenie_id)
     elif revision == "unassigned":
-        row = None  # nowe polaczenie
+        row = None  # nowe połączenie
     else:
-        # Formularz bez identyfikatora, ale z rewizja - rewizja wskazuje polaczenie.
+        # Formularz bez identyfikatora, ale z rewizją - rewizja wskazuje połączenie.
         row = next((r for r in nutanix.polaczenia(db, asset, dostawca) if r.revision == revision), None)
     if revision != nutanix.wersja(row):
         raise HTTPException(409, "konfiguracja zmieniła się w międzyczasie; odśwież stronę")
     if interwal_minut not in nutanix.INTERWALY_MINUT:
         raise HTTPException(422, "niedozwolony odstęp odczytu")
-    # Zgode na http znaja OpenStack i Ceph; Prism i vCenter dostaja zwykle "zly adres".
+    # Zgodę na http znają OpenStack i Ceph; Prism i vCenter dostają zwykle "zły adres".
     bez_tls = bez_tls and opis["http"]
     if opis["http"] and not bez_tls and any(
             a.strip().lower().startswith("http://") for a in (adres, adres_compute, adres_volumes)):
@@ -103,7 +103,7 @@ def _zapisz(dostawca: str, asset_id: str, request: Request, polaczenie_id: str, 
         return RedirectResponse(_karta(dostawca, asset.id, "adres"), status_code=303)
     try:
         # Bez dopisywania portu: klasycznie Nova to 8774, a Cinder 8776, ale za
-        # routerem OpenShift (RHOSO) albo load balancerem - 443. Port wpisuje sie jawnie.
+        # routerem OpenShift (RHOSO) albo load balancerem - 443. Port wpisuje się jawnie.
         uslugi = {k: nutanix.normalizuj_adres(v, None, True, bez_tls) if v.strip() and opis["projekt"] else None
                   for k, v in (("compute", adres_compute), ("volumes", adres_volumes))}
     except ValueError:
@@ -148,7 +148,7 @@ def _zapisz(dostawca: str, asset_id: str, request: Request, polaczenie_id: str, 
         row.bez_tls = bez_tls
     row.revision, row.updated_by, row.updated_at = str(uuid4()), user.email, utcnow()
     db.flush()
-    # Hasla nie ma w audycie w zadnej postaci - tylko fakt, ze sie zmienilo.
+    # Hasła nie ma w audycie w żadnej postaci - tylko fakt, że się zmieniło.
     audit(db, ctx, action=f"{dostawca}.config_changed", target=asset.id,
           detail={"polaczenie": row.id, "nowe": nowe, "before": przed, "after": stan(),
                   "haslo_zmienione": haslo_zmienione, "revision": row.revision}, ip=client_ip(request))
@@ -158,7 +158,7 @@ def _zapisz(dostawca: str, asset_id: str, request: Request, polaczenie_id: str, 
 
 def _zlec_test(dostawca: str, asset_id: str, request: Request, polaczenie_id: str, csrf_token: str,
                user: PortalUser, ctx: TenantContext, db: Session) -> Response:
-    """Zleca agentowi test polaczenia. Serwer nie laczy sie z platforma sam."""
+    """Zleca agentowi test połączenia. Serwer nie łączy się z platformą sam."""
     verify_csrf(request, user, csrf_token)
     _require_write(ctx)
     asset = _maszyna(db, ctx, asset_id)
@@ -174,7 +174,7 @@ def _zlec_test(dostawca: str, asset_id: str, request: Request, polaczenie_id: st
 
 def _zlec_odczyt(dostawca: str, asset_id: str, request: Request, polaczenie_id: str, csrf_token: str,
                  user: PortalUser, ctx: TenantContext, db: Session) -> Response:
-    """Pelny odczyt przy najblizszym sprawdzeniu konfiguracji (do 5 minut).
+    """Pełny odczyt przy najbliższym sprawdzeniu konfiguracji (do 5 minut).
 
     Tak jak test: serwer nie wola agenta, tylko zostawia mu zlecenie.
     """
@@ -193,15 +193,15 @@ def _zlec_odczyt(dostawca: str, asset_id: str, request: Request, polaczenie_id: 
 
 def _usun(dostawca: str, asset_id: str, request: Request, polaczenie_id: str, csrf_token: str,
           user: PortalUser, ctx: TenantContext, db: Session) -> Response:
-    """Usuwa polaczenie; jego maszyny wypadaja z ewidencji jak po zniknieciu."""
+    """Usuwa połączenie; jego maszyny wypadają z ewidencji jak po zniknięciu."""
     verify_csrf(request, user, csrf_token)
     _require_write(ctx)
     asset = _maszyna(db, ctx, asset_id)
     if not polaczenie_id:
         raise HTTPException(422, "wskaż połączenie")
     row = _wybrane(db, asset, dostawca, polaczenie_id)
-    # Ta sama blokada co przy przyjmowaniu odczytu - usuniecie nie moze
-    # przeplesc sie z synchronizacja tych samych obiektow.
+    # Ta sama blokada co przy przyjmowaniu odczytu - usunięcie nie może
+    # przepleść się z synchronizacją tych samych obiektów.
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
                {"key": "nutanix:" + ctx.tenant_id})
     opis = {"polaczenie": row.id, "adres": row.adres, "nazwa": row.nazwa}
@@ -230,8 +230,8 @@ def wirtualizacja(request: Request, zrodlo: str = Query("", max_length=36),
                          "opis": nutanix.DOSTAWCY.get(row.dostawca, {}),
                          "nazwa": nutanix.nazwa_polaczenia(row),
                          "milczy": nutanix.czytnik_milczy(row, teraz)})
-    # Filtr po zrodle: tylko polaczenie tej firmy (lista czytnikow jest juz
-    # zawezona do niej); nieznany identyfikator = bez filtra.
+    # Filtr po źródle: tylko połączenie tej firmy (lista czytników jest już
+    # zawężona do niej); nieznany identyfikator = bez filtra.
     wybrany = next((c for c in czytniki if c["ustawienia"].id == zrodlo), None) if zrodlo else None
     from ..services import ceph, netapp
     zawezenie = wybrany["ustawienia"] if wybrany else None
@@ -240,13 +240,13 @@ def wirtualizacja(request: Request, zrodlo: str = Query("", max_length=36),
                   magazyny=ceph.klastry(db, ctx.tenant_id, zawezenie),
                   macierze=netapp.klastry(db, ctx.tenant_id, zawezenie),
                   dostawcy=nutanix.DOSTAWCY, czytniki=czytniki, wybrany=wybrany, q=q.strip(),
-                  # Nazwa zrodla przy kazdym klastrze - kilka platform ma klastry o tych samych nazwach.
+                  # Nazwa źródła przy każdym klastrze - kilka platform ma klastry o tych samych nazwach.
                   zrodla={c["ustawienia"].id: c["nazwa"] for c in czytniki})
 
 
 def _trasy(dostawca: str) -> None:
-    """Trasy panelu dla jednego dostawcy. Polaczenie wskazuje pole formularza,
-    nie sciezka - tak nic nie koliduje z innymi trasami /assets/{id}/..."""
+    """Trasy panelu dla jednego dostawcy. Połączenie wskazuje pole formularza,
+    nie ścieżka - tak nic nie koliduje z innymi trasami /assets/{id}/..."""
 
     def zapisz(asset_id: str, request: Request,
                polaczenie_id: str = Form("", max_length=36),

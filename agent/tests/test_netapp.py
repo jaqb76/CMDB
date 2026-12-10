@@ -114,7 +114,7 @@ def falszywy_ontap(tmp_path, haslo="tajne", bez_pola_services=False, bez_snapmir
 
 def test_pelny_odczyt_klastra(tmp_path):
     with falszywy_ontap(tmp_path) as (adres, pem, zapytania):
-        # Adres z przegladarki (System Manager) - API i tak jest pod /api.
+        # Adres z przeglądarki (System Manager) - API i tak jest pod /api.
         wynik = netapp.wykonaj(netapp.Ontap(adres + "/sysmgr/v4/", "cmdb-ro", "tajne", pem), "odczyt")
     assert wynik["ok"] and wynik["wersja_pc"] == "9.12.1P3"
     [k] = wynik["klastry"]
@@ -151,7 +151,7 @@ def test_starszy_ontap_bez_pola_i_bez_snapmirror(tmp_path):
         wynik = netapp.wykonaj(netapp.Ontap(adres, "cmdb-ro", "tajne", pem), "odczyt")
     k = wynik["klastry"][0]
     assert k["interfejsy"][0]["ip"] == "10.70.1.10"  # ponowione z fields=*
-    assert k["snapmirror"] == []  # funkcja niedostepna - pusta lista, nie blad
+    assert k["snapmirror"] == []  # funkcja niedostępna - pusta lista, nie błąd
     assert any("fields=%2A" in s for _, s in zapytania if s.startswith("/api/network"))
 
 
@@ -161,7 +161,7 @@ def test_bledy(tmp_path):
             netapp.wykonaj(netapp.Ontap(adres, "cmdb-ro", "zle", pem), "test")
         with pytest.raises(netapp.BladNetapp, match="nie jest zaufany"):
             netapp.wykonaj(netapp.Ontap(adres, "cmdb-ro", "tajne"), "test")
-        # Certyfikat klastra bez zgodnej nazwy - przypiety przechodzi.
+        # Certyfikat klastra bez zgodnej nazwy - przypięty przechodzi.
         assert netapp.wykonaj(netapp.Ontap(adres.replace("localhost", "127.0.0.1"), "cmdb-ro", "tajne", pem), "test")["ok"]
 
 

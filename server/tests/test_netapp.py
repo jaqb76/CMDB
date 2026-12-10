@@ -1,4 +1,4 @@
-"""NetApp ONTAP: konfiguracja polaczenia i zapis klastra (pamiec masowa)."""
+"""NetApp ONTAP: konfiguracja połączenia i zapis klastra (pamięć masowa)."""
 from sqlalchemy import select
 
 from cmdb_server.db import SessionLocal
@@ -63,7 +63,7 @@ def _wlaczony(client, tenant, make_user):
 def test_konfiguracja_netapp(client, tenant_a, make_user):
     enrolled, _, _ = _wlaczony(client, tenant_a, make_user)
     p = polityka(client, enrolled)["policy"]
-    assert p["adres"] == "https://172.16.2.137/sysmgr/v4" and "bez_tls" not in p  # sciezke agent pomija
+    assert p["adres"] == "https://172.16.2.137/sysmgr/v4" and "bez_tls" not in p  # ścieżkę agent pomija
     with SessionLocal() as db:
         assert db.scalars(select(AuditLog).where(AuditLog.action == "netapp.config_changed")).one()
     strona = client.get(f"/assets/{enrolled['asset_id']}?funkcja=netapp").text
@@ -81,10 +81,10 @@ def test_odczyt_zaklada_klaster_netapp(client, tenant_a, make_user):
         assert ustawienia_agenta(db, enrolled["asset_id"], "netapp").odczyt_liczby == {
             "klastry": 1, "wezly": 2, "wolumeny": 1, "dyski": 2, "nowe": 1, "wycofane": 0}
     karta = client.get(f"/assets/{k.id}").text
-    # Przeglad: problemy i pojemnosc.
+    # Przegląd: problemy i pojemność.
     assert "NetApp ONTAP" in karta and "wymaga uwagi" in karta and "agregat aggr1 zajęty w 90.0%" in karta
     assert "dyski w złym stanie: 1" in karta and "relacje SnapMirror niezdrowe: 1" in karta
-    # Zakladka NetApp: zwiniete, sortowalne sekcje.
+    # Zakładka NetApp: zwinięte, sortowalne sekcje.
     assert 'data-tab="netapp">NetApp <span class="badge badge-warn"' in karta
     zakladka = karta.split('data-panel="netapp"', 1)[1].split("</section>", 1)[0]
     assert zakladka.count('<details class="panel wirt-klaster sekcja-karty">') == 9 and "<details open" not in zakladka

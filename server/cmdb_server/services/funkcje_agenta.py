@@ -1,13 +1,13 @@
-"""Dodatkowe funkcjonalnosci agenta: katalog, stan i slad odbioru konfiguracji.
+"""Dodatkowe funkcjonalności agenta: katalog, stan i ślad odbioru konfiguracji.
 
 Agent robi zawsze to samo (inwentaryzacja), a ponad to - tylko to, co mu
-wlaczono na jego karcie: skaner sieci, monitorowanie uslug, a docelowo
-kolejne integracje. Kazda funkcja ma wlasna konfiguracje i wlasny adres,
-spod ktorego agent ja pobiera; ten modul niczego tu nie ujednolica poza
-jednym - odpowiedzia na pytanie, co jest wlaczone i czy agent juz o tym wie.
+włączono na jego karcie: skaner sieci, monitorowanie usług, a docelowo
+kolejne integracje. Każda funkcja ma własną konfigurację i własny adres,
+spod którego agent ją pobiera; ten moduł niczego tu nie ujednolica poza
+jednym - odpowiedzią na pytanie, co jest włączone i czy agent już o tym wie.
 
 Katalog jest w kodzie, a nie w bazie: funkcja to kod po stronie agenta
-i serwera, wiec nie da sie jej "dodac" formularzem.
+i serwera, więc nie da się jej „dodać” formularzem.
 """
 from __future__ import annotations
 
@@ -34,8 +34,8 @@ PROXMOX = "proxmox"
 CEPH = "ceph"
 OME = "ome"
 NETAPP = "netapp"
-# Funkcje odczytu platform (wirtualizacja, pamiec masowa, sprzet) - wspolna
-# konfiguracja polaczen (services/nutanix.py).
+# Funkcje odczytu platform (wirtualizacja, pamięć masowa, sprzęt) - wspólna
+# konfiguracja połączeń (services/nutanix.py).
 WIRTUALIZACJA = (NUTANIX, VMWARE, OPENSTACK, PROXMOX, CEPH, NETAPP, OME)
 
 
@@ -47,8 +47,8 @@ class Funkcja:
     opis: str
 
 
-# Kolejnosc tu jest kolejnoscia w panelu - grupy wystepuja w kolejnosci
-# pierwszego pojawienia sie.
+# Kolejność tu jest kolejnością w panelu - grupy występują w kolejności
+# pierwszego pojawienia się.
 KATALOG: tuple[Funkcja, ...] = (
     Funkcja(SKANER, "Skaner sieci", "Sieć",
             "Wykrywa urządzenia w podsieciach widzianych z tej maszyny."),
@@ -88,19 +88,19 @@ def grupy() -> list[tuple[str, list[Funkcja]]]:
 # --- wersja wydanej konfiguracji --------------------------------------------
 
 def wersja_skanera(row: DiscoveryPolicy | None) -> str:
-    """Ta sama rewizja, ktora agent dostaje w odpowiedzi."""
+    """Ta sama rewizja, która agent dostaje w odpowiedzi."""
     return row.revision if row else "unassigned"
 
 
-# Pola odpowiedzi, ktore zmieniaja sie bez zmiany konfiguracji: znacznik
-# czasu wydania, znany odcisk certyfikatu (serwer uczy sie go z wynikow)
-# i jednorazowe "sprawdz teraz". Liczone do skrotu dawalyby "czeka na
-# odebranie" po kazdym raporcie, choc administrator niczego nie zmienial.
+# Pola odpowiedzi, które zmieniają się bez zmiany konfiguracji: znacznik
+# czasu wydania, znany odcisk certyfikatu (serwer uczy się go z wyników)
+# i jednorazowe "sprawdź teraz". Liczone do skrótu dawałyby "czeka na
+# odebranie" po każdym raporcie, choć administrator niczego nie zmieniał.
 _ULOTNE_CELU = ("znany_odcisk", "wymus")
 
 
 def wersja_monitorowania(polityka: dict) -> str:
-    """Skrot tresci polityki monitorowania - ona sama nie ma rewizji."""
+    """Skrót treści polityki monitorowania - ona sama nie ma rewizji."""
     tresc = {
         "enabled": polityka.get("enabled", False),
         "interwal_raportu": polityka.get("interwal_raportu"),
@@ -114,11 +114,11 @@ def wersja_monitorowania(polityka: dict) -> str:
 
 
 def polityka_monitorowania(db: Session, asset: Asset) -> dict:
-    """Dokladnie to, co dostanie agent - wspolne dla endpointu i panelu.
+    """Dokładnie to, co dostanie agent - wspólne dla endpointu i panelu.
 
-    Gdyby panel liczyl wersje z czego innego niz endpoint, "odebrana" nigdy
-    nie zgadzalaby sie z "biezaca" dla maszyny wylaczonej albo przy
-    monitorowaniu wylaczonym w calej instalacji.
+    Gdyby panel liczył wersje z czego innego niż endpoint, "odebrana" nigdy
+    nie zgadzałaby się z "biezaca" dla maszyny wyłączonej albo przy
+    monitorowaniu wyłączonym w całej instalacji.
     """
     from ..config import get_settings
     from . import monitoring
@@ -130,10 +130,10 @@ def polityka_monitorowania(db: Session, asset: Asset) -> dict:
 
 
 def zapisz_odbior(db: Session, asset: Asset, klucz: str, wersja: str) -> None:
-    """Zapamietuje, ze agent pobral te wersje. Wola to endpoint agenta.
+    """Zapamiętuje, że agent pobrał te wersje. Wola to endpoint agenta.
 
     Upsert, bo agent przychodzi po konfiguracje wielokrotnie, a dwa procesy
-    serwera moga obsluzyc dwa zapytania tej samej maszyny naraz.
+    serwera mogą obsłużyć dwa zapytania tej samej maszyny naraz.
     """
     teraz = utcnow()
     db.execute(
@@ -160,10 +160,10 @@ class StanFunkcji:
 
     @property
     def czeka(self) -> bool:
-        """Konfiguracja zmieniona, a agent jeszcze jej nie pobral.
+        """Konfiguracja zmieniona, a agent jeszcze jej nie pobrał.
 
-        Funkcja nigdy niewlaczona i nigdy niepobrana nie "czeka" - nie ma
-        na co. Wylaczenie czeka tak samo jak wlaczenie: do chwili odbioru
+        Funkcja nigdy niewłączona i nigdy niepobrana nie "czeka" - nie ma
+        na co. Wyłączenie czeka tak samo jak włączenie: do chwili odbioru
         agent pracuje na poprzednim ustawieniu.
         """
         if self.odebrana_wersja is None:
@@ -191,7 +191,7 @@ def stan(db: Session, asset: Asset) -> list[StanFunkcji]:
         zakres += polityka.cidrs
         podsumowanie = ", ".join(zakres) or "brak zakresu"
     else:
-        # Plakietka "wylaczona" mowi to samo - drugi napis bylby echem.
+        # Plakietka "wylaczona" mówi to samo - drugi napis byłby echem.
         podsumowanie = ""
     wynik.append(StanFunkcji(funkcja(SKANER), polityka.enabled, podsumowanie,
                              wersja_skanera(row), *_odb(SKANER)))
@@ -244,10 +244,10 @@ def _cele(n: int) -> str:
     return "celów"
 
 
-# --- filtr listy sprzetu ----------------------------------------------------
+# --- filtr listy sprzętu ----------------------------------------------------
 
 def warunek_filtra(klucz: str):
-    """Warunek SQL "na tej maszynie wlaczono funkcje" dla listy sprzetu."""
+    """Warunek SQL "na tej maszynie włączono funkcje" dla listy sprzętu."""
     if klucz == SKANER:
         return exists().where(
             DiscoveryPolicy.asset_id == Asset.id,

@@ -1,20 +1,20 @@
 """Plik aplikacji Android wydawany przez portal.
 
-Telefon technika nie ma jak pobrac APK z prywatnego repozytorium na GitHubie:
-wymagaloby to konta z dostepem do repozytorium, ktorego technik miec nie musi.
-Plik wydaje wiec ten sam serwer, z ktorym aplikacja i tak rozmawia, a na
-stronie instalacji stoi kod QR - zeby nie przepisywac dlugiego adresu z ekranu
+Telefon technika nie ma jak pobrać APK z prywatnego repozytorium na GitHubie:
+wymagałoby to konta z dostępem do repozytorium, którego technik mieć nie musi.
+Plik wydaje więc ten sam serwer, z którym aplikacja i tak rozmawia, a na
+stronie instalacji stoi kod QR - żeby nie przepisywać długiego adresu z ekranu
 na telefon.
 
-APK lezy w PODKATALOGU katalogu wydan agenta. Ten katalog jest juz wolumenem
-w docker compose i wchodzi do kopii zapasowej, wiec plik przezywa odtworzenie
-kontenera. Wlasny katalog wymagalby dopisania wolumenu przy kazdym wdrozeniu -
-i po cichu ginalby wszedzie tam, gdzie nikt by tego nie zrobil.
+APK leży w PODKATALOGU katalogu wydań agenta. Ten katalog jest już wolumenem
+w docker compose i wchodzi do kopii zapasowej, więc plik przezywa odtworzenie
+kontenera. Własny katalog wymagałby dopisania wolumenu przy każdym wdrożeniu -
+i po cichu ginąłby wszędzie tam, gdzie nikt by tego nie zrobił.
 
-Wersji nie da sie odczytac z samego pliku: numer siedzi w skompilowanym
-AndroidManifest.xml, ktorego rozbieranie byloby osobna biblioteka. Bierzemy go
-wiec z nazwy pliku wydania ("CMDB-Mobile-0.5.0-debug.apk") albo z pola w
-formularzu i traktujemy jako opis, a nie jako fakt wyciagniety z bajtow.
+Wersji nie da się odczytać z samego pliku: numer siedzi w skompilowanym
+AndroidManifest.xml, którego rozbieranie byłoby osobna biblioteka. Bierzemy go
+więc z nazwy pliku wydania ("CMDB-Mobile-0.5.0-debug.apk") albo z pola w
+formularzu i traktujemy jako opis, a nie jako fakt wyciągnięty z bajtów.
 """
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ WZORZEC_WERSJI = re.compile(r"(\d+(?:\.\d+){1,3})")
 
 
 class BladAplikacji(RuntimeError):
-    """Pliku nie da sie przyjac jako aplikacji Android."""
+    """Pliku nie da się przyjąć jako aplikacji Android."""
 
 
 @dataclass(frozen=True)
@@ -55,7 +55,7 @@ class Aplikacja:
 
     @property
     def nazwa_pobrania(self) -> str:
-        """Nazwa, pod ktora plik zapisze sie na telefonie."""
+        """Nazwa, pod którą plik zapisze się na telefonie."""
         return f"CMDB-Mobile-{self.wersja}.apk"
 
 
@@ -75,11 +75,11 @@ def wersja_z_nazwy(nazwa: str | None) -> str:
 
 
 def sprawdz_apk(sciezka: Path) -> None:
-    """Czy to naprawde aplikacja Android.
+    """Czy to naprawdę aplikacja Android.
 
-    Sprawdzamy zawartosc, a nie rozszerzenie: plik z niewlasciwa trescia
-    zaladowalby sie na strone z kodem QR i telefon odmowilby instalacji bez
-    slowa wyjasnienia. Lepiej odmowic tutaj, przy wgrywaniu.
+    Sprawdzamy zawartość, a nie rozszerzenie: plik z niewłaściwą treścią
+    załadowałby się na stronę z kodem QR i telefon odmówiłby instalacji bez
+    słowa wyjaśnienia. Lepiej odmówić tutaj, przy wgrywaniu.
     """
     if not zipfile.is_zipfile(sciezka):
         raise BladAplikacji("to nie jest plik APK (APK jest archiwum ZIP)")
@@ -95,11 +95,11 @@ def sprawdz_apk(sciezka: Path) -> None:
 
 
 def opis() -> Aplikacja | None:
-    """Opis wgranego pliku albo None, gdy portal nie ma czego wydawac.
+    """Opis wgranego pliku albo None, gdy portal nie ma czego wydawać.
 
     Opis bez pliku jest traktowany jak brak aplikacji: po odtworzeniu kontenera
-    bez wolumenu zostaje sam JSON, a kod QR prowadzacy do nieistniejacego pliku
-    jest gorszy niz jego brak.
+    bez wolumenu zostaje sam JSON, a kod QR prowadzący do nieistniejącego pliku
+    jest gorszy niż jego brak.
     """
     sciezka = plik()
     dane_opisu = katalog() / NAZWA_OPISU
@@ -115,16 +115,16 @@ def opis() -> Aplikacja | None:
             wgrano=datetime.fromisoformat(zapis["wgrano"]),
         )
     except (OSError, ValueError, KeyError) as blad:
-        log.warning("nie moge odczytac opisu aplikacji mobilnej: %s", blad)
+        log.warning("nie mogę odczytać opisu aplikacji mobilnej: %s", blad)
         return None
 
 
 def przyjmij(tymczasowy: Path, *, wersja: str, sha256: str, wgral: str | None) -> Aplikacja:
     """Wstawia wgrany plik na miejsce poprzedniego i zapisuje jego opis.
 
-    Podmiana idzie przez plik tymczasowy w tym samym katalogu, wiec albo mamy
-    stary komplet, albo nowy - nigdy polowy pliku pod adresem, ktory wlasnie
-    ktos skanuje kodem QR.
+    Podmiana idzie przez plik tymczasowy w tym samym katalogu, więc albo mamy
+    stary komplet, albo nowy - nigdy połowy pliku pod adresem, który właśnie
+    ktoś skanuje kodem QR.
     """
     sprawdz_apk(tymczasowy)
     docelowy = plik()
@@ -152,7 +152,7 @@ def przyjmij(tymczasowy: Path, *, wersja: str, sha256: str, wgral: str | None) -
 
 
 def usun() -> bool:
-    """Zdejmuje aplikacje z portalu. Zwraca, czy bylo co zdejmowac."""
+    """Zdejmuje aplikacje z portalu. Zwraca, czy było co zdejmować."""
     bylo = plik().is_file()
     plik().unlink(missing_ok=True)
     (katalog() / NAZWA_OPISU).unlink(missing_ok=True)

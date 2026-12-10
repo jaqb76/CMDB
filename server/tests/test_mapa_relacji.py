@@ -39,11 +39,11 @@ def test_mapa_zawiera_graf_firmy_i_zaczyna_od_klastra(client, tenant_a, tenant_b
     obcy = zasob(tenant_b["id"], "obcy", "klaster")
     zaloguj(client, tenant_a, make_user)
 
-    # Domyslnie widok grup - cala infrastruktura, bez wskazanego zasobu.
+    # Domyślnie widok grup - cała infrastruktura, bez wskazanego zasobu.
     odp = client.get("/relacje/mapa")
     assert odp.status_code == 200
     assert 'data-mapa-grupy' in odp.text and 'src="/static/mapa_grupy.js' in odp.text
-    # Widok sciezki - dotychczasowe kolumny, od pierwszego klastra.
+    # Widok ścieżki - dotychczasowe kolumny, od pierwszego klastra.
     odp = client.get("/relacje/mapa?widok=sciezka")
     assert f'data-mapa-zrodlo="/relacje/mapa.json?zasob={klaster}&amp;kierunek=w-dol"' in odp.text
     assert 'src="/static/mapa.js' in odp.text
@@ -62,7 +62,7 @@ def test_mapa_zawiera_graf_firmy_i_zaczyna_od_klastra(client, tenant_a, tenant_b
 
 
 def test_nazwa_zasobu_trafia_tylko_do_danych(client, tenant_a, make_user):
-    """Nazwa z raportu nie moze trafic do HTML strony - mapa wstawia ja przez textContent."""
+    """Nazwa z raportu nie może trafić do HTML strony - mapa wstawia ją przez textContent."""
     t = tenant_a["id"]
     zly = zasob(t, "</script><script>alert(1)</script>", "vm")
     host = zasob(t, "host-1", "host")
@@ -81,7 +81,7 @@ def test_bez_relacji_jest_podpowiedz_i_odnosniki(client, tenant_a, make_user):
 
 
 def test_stan_maszyn_na_mapie(client, tenant_a, make_user):
-    """Kolor bloku: agent / agent milczy / bez agenta / wylaczona wg Nutanixa."""
+    """Kolor bloku: agent / agent milczy / bez agenta / wyłączona wg Nutanixa."""
     from datetime import timedelta
 
     from cmdb_server.models import NutanixObiekt, utcnow

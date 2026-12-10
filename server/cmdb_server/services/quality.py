@@ -1,4 +1,4 @@
-"""Jakosc biezacego inwentarza, bez zaladowania pelnych raportow JSON."""
+"""Jakość bieżącego inwentarza, bez załadowania pełnych raportów JSON."""
 from datetime import timedelta
 
 from sqlalchemy import func, select
@@ -38,8 +38,8 @@ def quality_rows(db, ctx):
         if row.zrodlo == "agent":
             if errors:
                 issues.append("errors")
-            # Kontakt z agentem i data pomiaru to rozne rzeczy: replay starego
-            # raportu nie moze sprawic, ze stary inwentarz stanie sie swiezy.
+            # Kontakt z agentem i data pomiaru to różne rzeczy: replay starego
+            # raportu nie może sprawić, że stary inwentarz stanie się świeży.
             if (row.measured_at is None or as_utc(row.measured_at) < cutoff or
                     row.last_seen is None or as_utc(row.last_seen) < cutoff):
                 issues.append("stale")

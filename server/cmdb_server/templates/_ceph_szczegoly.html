@@ -1,21 +1,21 @@
 {#
-  Zakladka "Ceph" na karcie klastra: OSD, buckety i uzytkownicy RGW, bramy RGW,
-  CephFS. Podsumowanie (zdrowie, pojemnosc, wezly, pule) jest na zakladce Przeglad.
-  Sekcje sa zwiniete - naglowek mowi, ile czego jest i czy cos wymaga uwagi.
-  Tabele "sortowalna": klik w naglowek sortuje (data-sort = wartosc liczbowa).
-  Uzytkownicy RGW bez kluczy - agent wysyla tylko ich liczbe.
+  Zakładka "Ceph" na karcie klastra: OSD, buckety i użytkownicy RGW, bramy RGW,
+  CephFS. Podsumowanie (zdrowie, pojemność, węzły, pule) jest na zakładce Przegląd.
+  Sekcje są zwinięte - nagłówek mówi, ile czego jest i czy coś wymaga uwagi.
+  Tabele "sortowalna": klik w nagłówek sortuje (data-sort = wartość liczbowa).
+  Użytkownicy RGW bez kluczy - agent wysyła tylko ich liczbę.
 #}
 {% set d = wirtualizacja.dane or {} %}
 {% set osd = d.osd or [] %}
 {% set zle = osd | selectattr('stan') | list %}
 
 {% if osd %}
-{# Zestawienie: host x klasa -> liczba OSD i pojemnosc. #}
+{# Zestawienie: host x klasa -> liczba OSD i pojemność. #}
 {% set grupy = {} %}{% set kolejnosc = [] %}{% set hosty_osd = [] %}
 {% for x in osd %}{% set k = (x.host or '?') ~ '|' ~ (x.klasa or '?') %}
   {% if (x.host or '?') not in hosty_osd %}{% set _ = hosty_osd.append(x.host or '?') %}{% endif %}
   {% if k not in grupy %}{% set _ = kolejnosc.append(k) %}{% set _ = grupy.update({k: {'n': 0, 'b': 0, 'u': 0, 'z': 0, 'r': {}, 'rk': []}}) %}{% endif %}
-  {# Rozmiary dyskow w grupie: "23 x 7.0 TB" - dyski o tym samym rozmiarze razem. #}
+  {# Rozmiary dysków w grupie: "23 x 7.0 TB" - dyski o tym samym rozmiarze razem. #}
   {% set rozmiar = (x.rozmiar_bajty | bytes) if x.rozmiar_bajty else 'nieznany' %}
   {% if rozmiar not in grupy[k].r %}{% set _ = grupy[k].rk.append(rozmiar) %}{% endif %}
   {% set _ = grupy[k].r.update({rozmiar: grupy[k].r.get(rozmiar, 0) + 1}) %}

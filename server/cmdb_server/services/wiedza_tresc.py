@@ -1,18 +1,18 @@
-"""Tresc artykulow bazy wiedzy: Markdown -> HTML, pola maszyny, wyszukiwanie.
+"""Treść artykułów bazy wiedzy: Markdown -> HTML, pola maszyny, wyszukiwanie.
 
-Tresc trzymamy jako Markdown, a nie HTML z edytora. Powody:
+Treść trzymamy jako Markdown, a nie HTML z edytora. Powody:
 
-* bezpieczenstwo - renderujemy z WYLACZONYM surowym HTML, wiec ``<script>``
-  wpisany w tresc zawsze wychodzi jako tekst; HTML z edytora trzeba by czyscic
-  przy kazdym zapisie i latwo cos przepuscic,
-* historia - porownanie dwoch wersji Markdownu to porownanie linii tekstu,
-* wyszukiwanie - do indeksu trafia tekst bez znacznikow.
+* bezpieczeństwo - renderujemy z WYŁĄCZONYM surowym HTML, więc ``<script>``
+  wpisany w treść zawsze wychodzi jako tekst; HTML z edytora trzeba by czyścić
+  przy każdym zapisie i łatwo coś przepuścić,
+* historia - porównanie dwóch wersji Markdownu to porównanie linii tekstu,
+* wyszukiwanie - do indeksu trafia tekst bez znaczników.
 
 Rozszerzenia wzorowane na Confluence:
 
-* panele - blok miedzy ``:::uwaga Tytul`` a ``:::`` (info, uwaga, stop, ok),
+* panele - blok między ``:::uwaga Tytul`` a ``:::`` (info, uwaga, stop, ok),
 * pola maszyny - ``{hostname}``, ``{fqdn}``, ``{ip}``, ``{system}``,
-  ``{lokalizacja}``; artykul otwarty w kontekscie maszyny podstawia jej dane.
+  ``{lokalizacja}``; artykuł otwarty w kontekście maszyny podstawia jej dane.
 """
 from __future__ import annotations
 
@@ -23,9 +23,9 @@ from functools import lru_cache
 from markdown_it import MarkdownIt
 from markupsafe import Markup, escape
 
-# html=False: znaczniki wpisane w tresc ida na strone jako tekst. Walidacja
-# odnosnikow markdown-it odrzuca javascript:, vbscript: i data: (poza
-# obrazkami), wiec z tresci nie da sie tez zrobic klikalnego skryptu.
+# html=False: znaczniki wpisane w treść idą na stronę jako tekst. Walidacja
+# odnośników markdown-it odrzuca javascript:, vbscript: i data: (poza
+# obrazkami), więc z treści nie da się też zrobić klikalnego skryptu.
 _md = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
 
 PANELE: dict[str, str] = {
@@ -51,10 +51,10 @@ _ZNACZNIK = re.compile(r"(<[^>]*>)")
 
 
 def _podziel(tresc: str) -> list[tuple[str, str, str]]:
-    """Dzieli tresc na odcinki: ("md", "", tekst) i ("panel", rodzaj, tytul+tekst).
+    """Dzieli treść na odcinki: ("md", "", tekst) i ("panel", rodzaj, tytuł+tekst).
 
-    Panel dziala tylko na najwyzszym poziomie dokumentu, poza blokami kodu -
-    ``:::`` wewnatrz przykladu w bloku kodu zostaje przykladem.
+    Panel działa tylko na najwyższym poziomie dokumentu, poza blokami kodu -
+    ``:::`` wewnątrz przykładu w bloku kodu zostaje przykładem.
     """
     odcinki: list[tuple[str, str, str]] = []
     bufor: list[str] = []
@@ -88,17 +88,17 @@ def _podziel(tresc: str) -> list[tuple[str, str, str]]:
         (wnetrze if panel is not None else bufor).append(linia)
 
     if panel is not None:
-        # Niezamkniety panel obejmuje reszte tresci - lepsze niz zgubienie jej.
+        # Niezamknięty panel obejmuje resztę treści - lepsze niż zgubienie jej.
         odcinki.append(("panel", panel[0], panel[1] + "\x00" + "\n".join(wnetrze)))
     zamknij_bufor()
     return odcinki
 
 
 def _pola(html: str, kontekst: dict[str, str] | None) -> str:
-    """Podstawia pola maszyny w TEKSCIE strony, nigdy wewnatrz znacznikow.
+    """Podstawia pola maszyny w TEKŚCIE strony, nigdy wewnątrz znaczników.
 
-    Wartosci pochodza z raportu agenta, wiec sa escapowane jak kazdy inny
-    tekst od uzytkownika.
+    Wartości pochodzą z raportu agenta, więc są escapowane jak każdy inny
+    tekst od użytkownika.
     """
     def zamien(dopasowanie: re.Match) -> str:
         klucz = dopasowanie.group(1)
@@ -114,10 +114,10 @@ def _pola(html: str, kontekst: dict[str, str] | None) -> str:
 
 
 def renderuj(tresc: str, kontekst: dict[str, str] | None = None, *, edycja: bool = False) -> Markup:
-    """HTML artykulu, gotowy do wstawienia w szablon.
+    """HTML artykułu, gotowy do wstawienia w szablon.
 
-    ``edycja`` - HTML dla edytora wizualnego: pola maszyny zostaja zwyklym
-    tekstem ``{hostname}``, bo edytor zamienia tresc z powrotem na Markdown.
+    ``edycja`` - HTML dla edytora wizualnego: pola maszyny zostają zwykłym
+    tekstem ``{hostname}``, bo edytor zamienia treść z powrotem na Markdown.
     """
     czesci: list[str] = []
     for rodzaj, podtyp, tekst in _podziel(tresc or ""):
@@ -135,7 +135,7 @@ def renderuj(tresc: str, kontekst: dict[str, str] | None = None, *, edycja: bool
 
 
 def kontekst_maszyny(asset, payload: dict | None = None) -> dict[str, str]:
-    """Wartosci pol {hostname} itd. dla wskazanej maszyny."""
+    """Wartości pól {hostname} itd. dla wskazanej maszyny."""
     os_info = (payload or {}).get("os") or {}
     system = os_info.get("name") or " ".join(
         x for x in (asset.os_name, asset.os_version) if x
@@ -153,10 +153,10 @@ def kontekst_maszyny(asset, payload: dict | None = None) -> dict[str, str]:
 
 @lru_cache(maxsize=4096)
 def _znak_bez_ogonka(znak: str) -> str:
-    """Jeden znak -> jeden znak: bez ogonkow i malymi literami.
+    """Jeden znak -> jeden znak: bez ogonków i małymi literami.
 
-    Dlugosc tekstu musi zostac taka sama, bo po pozycjach w tekscie
-    znormalizowanym wycinamy fragment z oryginalu (podswietlenie wyniku).
+    Długość tekstu musi zostać taka sama, bo po pozycjach w tekście
+    znormalizowanym wycinamy fragment z oryginału (podświetlenie wyniku).
     """
     if znak in "łŁ":
         return "l"
@@ -171,45 +171,45 @@ def bez_ogonkow(tekst: str) -> str:
 
 
 def do_indeksu(tekst: str) -> str:
-    """Tekst dla to_tsvector('simple', ...): bez ogonkow i bez interpunkcji.
+    """Tekst dla to_tsvector('simple', ...): bez ogonków i bez interpunkcji.
 
     Interpunkcje zamieniamy na spacje po obu stronach (indeks i zapytanie),
     inaczej parser Postgresa traktuje "db02.example.local" jako jeden wyraz,
-    a zapytanie "db02" nie trafialoby w nic.
+    a zapytanie "db02" nie trafiałoby w nic.
     """
     return re.sub(r"[^\w]+", " ", bez_ogonkow(tekst))
 
 
 def slowa_zapytania(zapytanie: str) -> list[str]:
-    """Slowa zapytania, bezpieczne do zlozenia w tsquery (same litery i cyfry)."""
+    """Słowa zapytania, bezpieczne do złożenia w tsquery (same litery i cyfry)."""
     slowa = [s[:40] for s in re.findall(r"\w+", bez_ogonkow(zapytanie or ""))]
     return list(dict.fromkeys(s for s in slowa if s))[:8]
 
 
 def tsquery(zapytanie: str) -> str | None:
-    """Zapytanie "wszystkie slowa, kazde jako poczatek wyrazu" albo None."""
+    """Zapytanie "wszystkie słowa, każde jako początek wyrazu" albo None."""
     slowa = slowa_zapytania(zapytanie)
     return " & ".join(f"{s}:*" for s in slowa) if slowa else None
 
 
 _ZNACZNIKI_MD = [
     (re.compile(r"^[ \t]*:::[ \t]*\w*", re.M), ""),       # panele
-    (re.compile(r"^[ \t]*(#{1,6}|>|[-*+]|\d+[.)])[ \t]+", re.M), ""),   # naglowki, listy
-    (re.compile(r"^[ \t]*(`{3,}|~{3,}).*$", re.M), ""),    # ploty blokow kodu
-    (re.compile(r"^[ \t]*\|?[ \t:|-]+\|[ \t:|-]*$", re.M), ""),   # linia pod naglowkiem tabeli
+    (re.compile(r"^[ \t]*(#{1,6}|>|[-*+]|\d+[.)])[ \t]+", re.M), ""),   # nagłówki, listy
+    (re.compile(r"^[ \t]*(`{3,}|~{3,}).*$", re.M), ""),    # ploty bloków kodu
+    (re.compile(r"^[ \t]*\|?[ \t:|-]+\|[ \t:|-]*$", re.M), ""),   # linia pod nagłówkiem tabeli
     (re.compile(r"\*\*|__|`|\|"), " "),
 ]
 
 
 def bez_znacznikow(tekst: str) -> str:
-    """Tresc Markdown jako zwykly tekst - do fragmentu w wynikach wyszukiwania."""
+    """Treść Markdown jako zwykły tekst - do fragmentu w wynikach wyszukiwania."""
     for wzor, zamiana in _ZNACZNIKI_MD:
         tekst = wzor.sub(zamiana, tekst or "")
     return tekst
 
 
 def fragment(tekst: str, zapytanie: str, szerokosc: int = 90) -> Markup:
-    """Fragment tresci wokol pierwszego trafienia, z podswietlonymi slowami."""
+    """Fragment treści wokół pierwszego trafienia, z podświetlonymi słowami."""
     tekst = re.sub(r"\s+", " ", bez_znacznikow(tekst)).strip()
     slowa = slowa_zapytania(zapytanie)
     znormalizowany = bez_ogonkow(tekst)
