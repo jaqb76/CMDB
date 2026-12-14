@@ -86,6 +86,14 @@ z bazy bez zmian, więc otwarcie i zapis bez edycji nie tworzą wersji ani nie
 przeformatowują starych artykułów. HTML do edycji renderuje serwer
 (`renderuj(..., edycja=True)` — pola `{hostname}` zostają tekstem).
 
+Gdy kursor stoi w tabeli, pasek pokazuje przyciski wierszy i kolumn: wstaw
+wiersz nad/pod, kolumnę z lewej/prawej, usuń wiersz, kolumnę albo całą
+tabelę. Pierwszy wiersz to nagłówek tabeli Markdown — nowy wiersz „nad” nim
+trafia pod nagłówek, a samego nagłówka usunąć się nie da. Tab przechodzi do
+następnej komórki, w ostatniej dodaje wiersz. Szerokości kolumn nie da się
+ustawić ręcznie (tabela Markdown jej nie zapisuje) — na stronie artykułu
+tabela zajmuje całą szerokość kolumny treści, a tekst zostaje w 80 znakach.
+
 Wklejanie (`oczysc`) przyjmuje `text/html` ze schowka i przepisuje go na
 białą listę znaczników:
 

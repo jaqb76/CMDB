@@ -50,6 +50,16 @@
         <button type="button" class="btn btn-small" data-wiz="insertOrderedList" data-md-linia="1. " title="Kroki">1. Kroki</button>
         <button type="button" class="btn btn-small" data-wiz="blok-kodu" data-md="&#10;```&#10;|&#10;```&#10;" title="Blok kodu">Blok kodu</button>
         <button type="button" class="btn btn-small" data-wiz="tabela" data-md="&#10;| Kolumna | Kolumna |&#10;|---|---|&#10;| | |&#10;|" title="Tabela">Tabela</button>
+        <span class="kb-tabela-narzedzia" role="group" aria-label="Tabela" data-kb-tabela-narzedzia hidden>
+          <span class="muted">Tabela:</span>
+          <button type="button" class="btn btn-small" data-kb-tab="wiersz-nad" title="Wstaw wiersz powyżej">+ wiersz ↑</button>
+          <button type="button" class="btn btn-small" data-kb-tab="wiersz-pod" title="Wstaw wiersz poniżej (Tab w ostatniej komórce też dodaje wiersz)">+ wiersz ↓</button>
+          <button type="button" class="btn btn-small" data-kb-tab="kolumna-lewo" title="Wstaw kolumnę z lewej">+ kolumna ←</button>
+          <button type="button" class="btn btn-small" data-kb-tab="kolumna-prawo" title="Wstaw kolumnę z prawej">+ kolumna →</button>
+          <button type="button" class="btn btn-small" data-kb-tab="usun-wiersz" title="Usuń wiersz z kursorem">− wiersz</button>
+          <button type="button" class="btn btn-small" data-kb-tab="usun-kolumne" title="Usuń kolumnę z kursorem">− kolumna</button>
+          <button type="button" class="btn btn-small" data-kb-tab="usun-tabele" title="Usuń całą tabelę">Usuń tabelę</button>
+        </span>
         <button type="button" class="btn btn-small" data-wiz="obraz" title="Obraz z pliku - zapisze się jako załącznik">Obraz</button>
         <select data-kb-panel aria-label="Wstaw panel">
           <option value="">Panel…</option>
@@ -84,7 +94,7 @@
         <code>{lokalizacja}</code> wypełniają się, gdy artykuł otworzysz z karty maszyny.
       </p>
       <p class="muted small" data-kb-pomoc-wiz hidden>
-        Tab w tabeli przechodzi do następnej komórki, w ostatniej dodaje wiersz. Ctrl+Shift+V wkleja sam tekst.
+        W tabeli pasek pokazuje przyciski wierszy i kolumn; Tab przechodzi do następnej komórki, w ostatniej dodaje wiersz. Ctrl+Shift+V wkleja sam tekst.
         Pola maszyny, np. <code>{hostname}</code>, wypełniają się, gdy artykuł otworzysz z karty maszyny.
       </p>
     </div>

@@ -177,6 +177,7 @@
       if (pomocMd) { pomocMd.hidden = !naMd; }
       if (pomocWiz) { pomocWiz.hidden = naMd; }
       oknoLinku.hidden = true;
+      if (narzedziaTabeli) { narzedziaTabeli.hidden = true; }
     });
   }
 
@@ -212,7 +213,105 @@
     var styl = narzedzia.querySelector("[data-kb-styl]");
     var blok = el.closest("h2, h3, h4, p, li, pre, td, th");
     if (styl) { styl.value = blok && /^H[234]$/.test(blok.nodeName) ? blok.nodeName.toLowerCase() : "p"; }
+    var komorka = el.closest("td, th");
+    biezacaKomorka = komorka && edytor.contains(komorka) ? komorka : null;
+    if (narzedziaTabeli) { narzedziaTabeli.hidden = !biezacaKomorka; }
   });
+
+  // --- tabela: wiersze i kolumny ------------------------------------------------------------
+
+  var biezacaKomorka = null;   // komorka z kursorem - przyciski paska zabieraja fokus
+  var narzedziaTabeli = narzedzia ? narzedzia.querySelector("[data-kb-tabela-narzedzia]") : null;
+
+  function wierszeTabeli(tabela) {
+    return Array.prototype.slice.call(tabela.querySelectorAll("tr")).filter(function (tr) { return tr.closest("table") === tabela; });
+  }
+
+  function nowaKomorka(tag) {
+    var c = document.createElement(tag);
+    c.appendChild(document.createElement("br"));
+    return c;
+  }
+
+  function kursorW(el, zaznacz) {
+    var r = document.createRange();
+    r.selectNodeContents(el);
+    if (!zaznacz) { r.collapse(true); }
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+
+  // Tabela w Markdown to prosta siatka: pierwszy wiersz jest naglowkiem,
+  // nie ma scalonych komorek - wiec wystarczy indeks kolumny.
+  function edytujTabele(akcja) {
+    var k = biezacaKomorka;
+    if (!k || !edytor.contains(k)) { return; }
+    var tabela = k.closest("table"), tr = k.parentNode;
+    var wiersze = wierszeTabeli(tabela);
+    var kolumn = wiersze.reduce(function (m, w) { return Math.max(m, w.children.length); }, 0);
+    var kol = Array.prototype.indexOf.call(tr.children, k);
+    var naglowek = tr === wiersze[0];
+    var cel = null, zaznacz = false;
+
+    if (akcja === "wiersz-nad" || akcja === "wiersz-pod") {
+      var nowy = document.createElement("tr");
+      for (var i = 0; i < kolumn; i++) { nowy.appendChild(nowaKomorka("td")); }
+      if (naglowek) {
+        // nad naglowkiem wiersza byc nie moze - nowy idzie na poczatek danych
+        var tb = tabela.tBodies[0] || tabela.createTBody();
+        tb.insertBefore(nowy, tb.firstChild);
+      } else {
+        tr.parentNode.insertBefore(nowy, akcja === "wiersz-nad" ? tr : tr.nextSibling);
+      }
+      cel = nowy.children[Math.min(kol, kolumn - 1)];
+    } else if (akcja === "kolumna-lewo" || akcja === "kolumna-prawo") {
+      wiersze.forEach(function (w) {
+        var c = nowaKomorka(w === wiersze[0] ? "th" : "td");
+        if (w === wiersze[0]) { c.textContent = "Kolumna"; }
+        while (w.children.length < kol) { w.appendChild(nowaKomorka(w === wiersze[0] ? "th" : "td")); }
+        var obok = w.children[kol];
+        if (!obok) { w.appendChild(c); }
+        else { w.insertBefore(c, akcja === "kolumna-prawo" ? obok.nextSibling : obok); }
+        if (w === tr) { cel = c; }
+      });
+      zaznacz = naglowek;
+    } else if (akcja === "usun-wiersz") {
+      if (naglowek) {
+        pokaz("Pierwszy wiersz to nagłówek tabeli - nie da się go usunąć. Zmień jego treść albo usuń całą tabelę.", true);
+        return;
+      }
+      var indeks = wiersze.indexOf(tr);
+      var sasiad = wiersze[indeks + 1] || wiersze[indeks - 1];
+      tr.remove();
+      cel = sasiad.children[Math.min(kol, sasiad.children.length - 1)];
+    } else if (akcja === "usun-kolumne") {
+      if (kolumn <= 1) { akcja = "usun-tabele"; }
+      else {
+        wiersze.forEach(function (w) { if (w.children[kol]) { w.children[kol].remove(); } });
+        cel = tr.children[Math.min(kol, tr.children.length - 1)];
+      }
+    }
+    if (akcja === "usun-tabele") {
+      if (!window.confirm("Usunąć całą tabelę?")) { return; }
+      var p = tabela.nextElementSibling && tabela.nextElementSibling.nodeName === "P" ? tabela.nextElementSibling : null;
+      if (!p) { p = document.createElement("p"); p.appendChild(document.createElement("br")); tabela.parentNode.insertBefore(p, tabela.nextSibling); }
+      tabela.remove();
+      cel = p;
+    }
+    pokaz("");
+    wypelnijPuste();
+    zmiana();
+    edytor.focus();
+    if (cel) { kursorW(cel, zaznacz); }
+  }
+
+  if (narzedziaTabeli) {
+    narzedziaTabeli.querySelectorAll("[data-kb-tab]").forEach(function (b) {
+      b.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      b.addEventListener("click", function () { edytujTabele(b.dataset.kbTab); });
+    });
+  }
 
   // --- obrazy -------------------------------------------------------------------------------
 

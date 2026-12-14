@@ -1574,7 +1574,12 @@ a.kb-licznik:hover { text-decoration: none; background: var(--accent); color: va
 .kb-kontekst label { margin: 0; }
 .kb-kontekst select { width: auto; }
 
-.kb-tresc { max-width: 80ch; font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
+.kb-tresc { font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
+/* Tekst w wygodnej szerokosci do czytania, ale tabela moze zajac cala kolumne -
+   inaczej szeroka tabela miescila sie w 80 znakach tylko z przewijaniem,
+   a dlugie naglowki zawijaly sie i rozdmuchiwaly wiersz. */
+.kb-tresc > :not(table):not(pre) { max-width: 80ch; }
+.kb-wizualny > :not(table):not(pre), .kb-podglad > :not(table):not(pre) { max-width: none; }
 .kb-tresc h1, .kb-tresc h2, .kb-tresc h3 { text-transform: none; letter-spacing: 0; color: var(--text); margin: 22px 0 8px; }
 .kb-tresc h1 { font-size: 21px; } .kb-tresc h2 { font-size: 18px; } .kb-tresc h3 { font-size: 16px; }
 .kb-tresc > :first-child { margin-top: 0; }
@@ -1629,6 +1634,9 @@ a.kb-licznik:hover { text-decoration: none; background: var(--accent); color: va
 .kb-wizualny { min-height: 380px; max-width: none; padding: 14px 16px; border: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); background: var(--surface); overflow-x: auto; cursor: text; }
 .kb-wizualny:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .kb-wizualny td, .kb-wizualny th { min-width: 60px; }
+.kb-tabela-narzedzia { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; padding-left: 6px; border-left: 1px solid var(--border); }
+.kb-tabela-narzedzia[hidden] { display: none; }
+.kb-tabela-narzedzia .muted { font-size: 12px; }
 .kb-wizualny img { cursor: default; }
 .kb-wizualny img[data-kb-obraz] { outline: 2px dashed var(--accent); outline-offset: 2px; }
 .kb-wizualny .kb-panel-tytul:empty::before { content: "Tytuł panelu"; color: var(--muted); }
