@@ -73,7 +73,9 @@ class BladKanalu(RuntimeError):
 
 
 def _pobierz(adres: str, naglowki: dict | None = None) -> bytes:
-    dane, _ = _pobierz_kanal(adres, None)
+    # Naglowki trzeba przekazac dalej: MSRC bez "Accept: application/json"
+    # oddaje biuletyny w XML i odczyt konczy sie bledem JSON.
+    dane, _ = _pobierz_kanal(adres, None, naglowki)
     assert dane is not None             # bez walidatora nie ma odpowiedzi 304
     return dane
 
@@ -85,7 +87,8 @@ def _pobierz(adres: str, naglowki: dict | None = None) -> bytes:
 WERSJA_ODCZYTU = "v2"
 
 
-def _pobierz_kanal(adres: str, walidator: str | None) -> tuple[bytes | None, str | None]:
+def _pobierz_kanal(adres: str, walidator: str | None,
+                   dodatkowe: dict | None = None) -> tuple[bytes | None, str | None]:
     """Pobiera plik, o ile zmienil sie od ostatniego razu.
 
     Zwraca (dane, nowy walidator), a (None, walidator) gdy serwer odpowie
@@ -94,7 +97,7 @@ def _pobierz_kanal(adres: str, walidator: str | None) -> tuple[bytes | None, str
     kosztuje jedno krotkie zapytanie zamiast pobrania i przepisania
     setek tysiecy wpisow.
     """
-    naglowki = dict(NAGLOWKI)
+    naglowki = {**NAGLOWKI, **(dodatkowe or {})}
     wersja, _, reszta = (walidator or "").partition("|")
     if wersja == WERSJA_ODCZYTU:
         etag, _, zmieniony = reszta.partition("|")
