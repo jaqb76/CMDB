@@ -29,6 +29,11 @@ services:
         # Bez tego stopka powie "nieznana" - i to jest uczciwe, bo numer
         # wzięty z powietrza kazałby uznać poprawkę za wdrożoną.
         CMDB_WERSJA: ${CMDB_WERSJA:-nieznana}
+    # Nazwa serwera spoza DNS widocznego w kontenerze (np. SMTP znany tylko
+    # wewnetrznemu DNS). /etc/hosts hosta nie dziala - kontener go nie czyta.
+    # Wartosc w .env (CMDB_EXTRA_HOST); domyslna niczego nie zmienia.
+    extra_hosts:
+      - "${CMDB_EXTRA_HOST:-brak.invalid:127.0.0.1}"
     restart: unless-stopped
     depends_on:
       db:
