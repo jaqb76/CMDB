@@ -843,3 +843,29 @@ def test_telefon_nie_dostaje_zera_dla_nierozpoznanej_maszyny():
     assert wynik["count"] is None
     assert wynik["fixable_count"] is None
     assert wynik["entries"] == []
+
+
+def test_pobierz_przekazuje_naglowki(monkeypatch):
+    """MSRC bez "Accept: application/json" oddaje XML - naglowek musi dojsc."""
+    wyslane = {}
+
+    class Odpowiedz:
+        headers = {}
+
+        def read(self, _limit):
+            return b"{}"
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    def otworz(zadanie, timeout):
+        wyslane.update(zadanie.header_items())
+        return Odpowiedz()
+
+    monkeypatch.setattr(cve.urllib.request, "urlopen", otworz)
+    assert cve._pobierz("https://example.invalid/x", {"Accept": "application/json"}) == b"{}"
+    assert wyslane.get("Accept") == "application/json"
+    assert "User-agent" in wyslane
