@@ -508,6 +508,24 @@ def test_kosztowne_kolumny_liczone_tylko_gdy_zaznaczone(client, tenant_a, monkey
     assert len(wywolania) > 0, "podatnosci nie policzone mimo zaznaczonej kolumny"
 
 
+def test_raport_podatnosci_liczy_pakiety(client, tenant_a, monkeypatch):
+    from cmdb_server.services import cve
+
+    _maszyna(client, tenant_a, "SRV-PAK", "maszyna-pak-0001")
+    luki = [{"cve": f"CVE-{n}", "source_package": pakiet, "status": "resolved",
+             "compared_version": "1.0-1", "fixed_version": "1.0-2", "base_score": ocena}
+            for n, (pakiet, ocena) in enumerate([("linux", 9.8), ("linux", 5.0), ("gh", 6.5)])]
+    monkeypatch.setattr(cve, "dopasuj", lambda db, payload: cve._wynik(
+        cve.STATUS_OK, None, entries=luki,
+        packages_summary=cve._podsumowanie_pakietow(luki, False)))
+
+    with SessionLocal() as db:
+        dane = raporty.dane_podatnosci(db, tenant_a["id"])
+    assert (dane["do_zrobienia"], dane["powazne"], dane["luki"]) == (2, 1, 3)
+    assert {p["etykieta"]: p["wartosc"] for p in dane["wykres_wagi"]} == {
+        "krytyczne (9+)": 1, "średnie (4-7)": 1}
+
+
 def test_wysylka_uzywa_kolumn_z_definicji(client, tenant_a, monkeypatch):
     """To, co widac w panelu, ma byc tym, co dostana adresaci."""
     _maszyna(client, tenant_a, "SRV-WYS", "maszyna-wys-0001")

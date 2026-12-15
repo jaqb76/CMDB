@@ -188,6 +188,45 @@
     });
   });
 
+  // Szukanie w zwinietych grupach (lista CVE): zostaja grupy z trafieniem,
+  // otwarte na czas szukania. Trafienie w naglowek pokazuje cala grupe.
+  // Teksty czytamy raz, przy pierwszym uzyciu - wierszy bywaja tysiace.
+  document.querySelectorAll("[data-filter-grupy]").forEach(function (input) {
+    var pojemnik = document.getElementById(input.dataset.filterGrupy);
+    if (!pojemnik) { return; }
+    var grupy = null;
+    var szukano = false;
+    function wczytaj() {
+      return Array.prototype.map.call(pojemnik.querySelectorAll("details"), function (grupa) {
+        return {
+          element: grupa,
+          naglowek: grupa.querySelector("summary .strong").textContent.toLowerCase(),
+          wiersze: Array.prototype.map.call(grupa.querySelectorAll("tbody tr"), function (wiersz) {
+            return { element: wiersz, tekst: wiersz.textContent.toLowerCase() };
+          })
+        };
+      });
+    }
+    input.addEventListener("input", function () {
+      grupy = grupy || wczytaj();
+      var needle = input.value.trim().toLowerCase();
+      grupy.forEach(function (grupa) {
+        if (needle && !szukano) { grupa.bylaOtwarta = grupa.element.open; }
+        var cala = needle === "" || grupa.naglowek.indexOf(needle) !== -1;
+        var trafien = 0;
+        grupa.wiersze.forEach(function (wiersz) {
+          var pasuje = cala || wiersz.tekst.indexOf(needle) !== -1;
+          wiersz.element.hidden = !pasuje;
+          if (pasuje) { trafien += 1; }
+        });
+        grupa.element.hidden = trafien === 0;
+        if (needle) { grupa.element.open = trafien > 0; }
+        else if (szukano) { grupa.element.open = !!grupa.bylaOtwarta; }
+      });
+      szukano = needle !== "";
+    });
+  });
+
   // Sortowanie tabel "sortowalna": klik w naglowek sortuje rosnaco, drugi -
   // malejaco. Komorka z data-sort sortuje sie po tej wartosci (np. bajty
   // zamiast "10.0 TB" i "2.2 GB" jako tekstu); reszta jak tekst, z liczbami

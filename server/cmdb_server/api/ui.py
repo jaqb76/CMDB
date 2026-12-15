@@ -1099,6 +1099,7 @@ def asset_detail(
         asset=asset,
         snapshot=current,
         podatnosci=podatnosci,
+        grupy_luk=cve.grupy_luk(podatnosci) if podatnosci else [],
         dzisiaj=date.today(),
         history=history,
         owners=owners,

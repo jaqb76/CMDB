@@ -55,14 +55,14 @@
     <table cellpadding="0" cellspacing="8" border="0" width="100%"
            style="border-collapse:separate; margin:0 0 18px">
       <tr>
-        {{ kafelek(d.powazne, 'poważne (CVSS >= 7) z gotową poprawką', true) }}
-        {{ kafelek(d.do_zrobienia, 'wszystkie do zrobienia') }}
-        {{ kafelek(d.bez_poprawki, 'znane, bez dostępnej poprawki') }}
-    {% if d.do_podniesienia %}{{ kafelek(d.do_podniesienia, 'poprawka tylko w nowszym wydaniu systemu', true) }}{% endif %}
+        {{ kafelek(d.do_zrobienia, 'pakiety do aktualizacji (zamykane luki CVE: ' ~ d.luki ~ ')') }}
+        {{ kafelek(d.powazne, 'w tym z poważnymi lukami (CVSS >= 7)', true) }}
+        {{ kafelek(d.bez_poprawki, 'luki CVE bez dostępnej poprawki') }}
+    {% if d.do_podniesienia %}{{ kafelek(d.do_podniesienia, 'pakiety z poprawką tylko w nowszym wydaniu systemu', true) }}{% endif %}
       </tr>
     </table>
 
-    <h2 style="font-size:15px; margin:18px 0 8px">Podział według wagi</h2>
+    <h2 style="font-size:15px; margin:18px 0 8px">Pakiety według najpoważniejszej luki</h2>
     {{ paski(d.wykres_wagi) }}
 
     {% if d.najgorsze %}
@@ -71,18 +71,18 @@
            style="border-collapse:collapse; font-size:13px">
       <tr style="background:#f5f6f8">
         <th align="left" style="border-bottom:1px solid #dcdfe4">Maszyna</th>
-        <th align="right" style="border-bottom:1px solid #dcdfe4">Poważne</th>
-        <th align="right" style="border-bottom:1px solid #dcdfe4">Do zrobienia</th>
-        <th align="right" style="border-bottom:1px solid #dcdfe4">Bez poprawki</th>
+        <th align="right" style="border-bottom:1px solid #dcdfe4">Pakiety z poważnymi lukami</th>
+        <th align="right" style="border-bottom:1px solid #dcdfe4">Pakiety do aktualizacji</th>
+        <th align="right" style="border-bottom:1px solid #dcdfe4">Luki bez poprawki</th>
       </tr>
       {% for w in d.najgorsze %}
       <tr>
         <td style="border-bottom:1px solid #eef0f3">{{ w.maszyna.hostname }}</td>
         <td align="right" style="border-bottom:1px solid #eef0f3;
-            {% if w.wynik.critical_count %}color:#a52222; font-weight:700{% endif %}">
-          {{ w.wynik.critical_count }}
+            {% if w.wynik.packages_critical_count %}color:#a52222; font-weight:700{% endif %}">
+          {{ w.wynik.packages_critical_count }}
         </td>
-        <td align="right" style="border-bottom:1px solid #eef0f3">{{ w.wynik.fixable_count }}</td>
+        <td align="right" style="border-bottom:1px solid #eef0f3">{{ w.wynik.packages_count }}</td>
         <td align="right" style="border-bottom:1px solid #eef0f3">{{ w.wynik.open_count }}</td>
       </tr>
       {% endfor %}
@@ -361,8 +361,8 @@
        'Najbardziej zapełniony wolumen każdej maszyny - nie średnia, bo pełny dysk systemowy i pusty dysk danych to nie jest połowa problemu.') }}
     {{ dziesiatka(d.procesor, 'Największe obciążenie procesora',
        'Uwaga: obciążenie to tempo, a agent raportuje raz na kilka godzin. Na Linuksie jest to średnia z 15 minut, na Windows próbka z chwili raportu.') }}
-    {{ dziesiatka(d.podatnosci, 'Najwięcej podatności do zrobienia',
-       'Podatności z dostępną poprawką - czyli te, na które można zareagować.') }}
+    {{ dziesiatka(d.podatnosci, 'Najwięcej pakietów z lukami do aktualizacji',
+       'Pakiety, których aktualizacja zamyka znane luki - czyli te, na które można zareagować.') }}
     {{ dziesiatka(d.aktualizacje, 'Najwięcej brakujących aktualizacji',
        'Według menedżera pakietów albo usługi Windows Update.') }}
     {{ dziesiatka(d.restarty, 'Najdłużej bez ponownego uruchomienia',

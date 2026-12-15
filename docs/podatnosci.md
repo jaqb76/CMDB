@@ -155,8 +155,24 @@ aktualizacja jądra i restart. Dlatego nad listą jest zestawienie po pakiecie
 poważnych i od której wersji wszystkie są naprawione. Pakiety jądra są
 oznaczone osobno, z przypomnieniem, że nowe jądro działa dopiero po restarcie.
 
-Kafelek **„poważne (CVSS ≥ 7) z gotową poprawką”** to lista, od której zaczyna
-się pracę: rzeczy jednocześnie groźne i możliwe do naprawienia od ręki.
+Z tego samego powodu kafelki na karcie maszyny liczą **pakiety**, a nie CVE:
+**„pakiety do aktualizacji”** to liczba wierszy tego zestawienia, a **„w tym
+z poważnymi lukami (CVSS ≥ 7)”** — pakiety, od których zaczyna się pracę.
+Liczba zamykanych CVE jest w dopisku pod spodem. Na Windows jest to
+zawsze najwyżej jedna pozycja, bo aktualizacje są zbiorcze. Tak samo liczą pulpit
+i raporty: decyduje liczba pakietów z poważnymi lukami, a liczba CVE rozstrzyga
+tylko remisy. W raporcie łącznym ten sam pakiet na dziesięciu maszynach to
+dziesięć aktualizacji. Kolumny „Poważne CVE” i „CVE do zrobienia” w raporcie
+inwentaryzacji nadal liczą CVE; obok nich są kolumny z liczbą pakietów.
+
+### Lista luk CVE
+
+Pojedyncze CVE są pod spodem, zwinięte po pakiecie, którego aktualizacja je
+zamyka — każda grupa pokazuje, ile ma luk i ile z nich jest poważnych. Luki bez
+poprawki i uznane przez dystrybucję za drobne mają po jednej wspólnej grupie,
+a Windows ma jedną grupę na aktualizację zbiorczą. Pole szukania przeszukuje
+także zwinięte grupy, więc na pytanie „czy dotyczy nas CVE-X” wystarczy wpisać
+numer. Wektor CVSS i opis są w oknie szczegółów.
 
 ## Odświeżanie
 

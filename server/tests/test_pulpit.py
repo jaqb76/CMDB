@@ -62,6 +62,8 @@ def test_pulpit_pokazuje_najbardziej_podatne(client, tenant_a, make_user, kanal_
     assert "#podatnosci" in lista
     assert "deb-czysty" not in lista.split("</table>")[0]
     assert "Sprawdzono 2 maszyn" in lista
+    assert "Pakiety do aktualizacji" in lista
+    assert '<b title="Zamykane luki CVE: 1">1</b>' in lista
 
 
 def test_filtr_bez_agenta(client, tenant_a, make_user):

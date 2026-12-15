@@ -1109,15 +1109,91 @@ def _do_podniesienia(p: dict) -> bool:
     return p["status"] == "resolved" and not p.get("inactive_kernel") and bool(p.get("newer_release"))
 
 
+def _pakiety_do_podniesienia(pozycje: list[dict]) -> list[dict]:
+    """Pakiety, ktorych poprawka jest tylko w nowszym wydaniu systemu."""
+    oceny: dict[str, float | None] = {}
+    for p in pozycje:
+        if not _do_podniesienia(p):
+            continue
+        znane = [o for o in (oceny.get(p["source_package"]), p.get("base_score")) if o is not None]
+        oceny[p["source_package"]] = max(znane, default=None)
+    return [{"package": pakiet, "max_score": ocena} for pakiet, ocena in sorted(oceny.items())]
+
+
+def grupy_luk(wynik: dict) -> list[dict]:
+    """Lista CVE zwinieta do tego, co trzeba zrobic.
+
+    Dwa tysiace wierszy "zaktualizuj jadro" to jedna informacja. Luki
+    z poprawka grupujemy wiec po pakiecie, ktory je zamyka, a pozostale -
+    na ktore nie ma aktualizacji - zbiorczo wedlug stanu. Windows ma jedna
+    grupe: aktualizacja zbiorcza zamyka wszystko naraz.
+    """
+    windows = (wynik.get("source") or "").startswith(f"{cve_windows.ZRODLO}/")
+    grupy: dict[tuple, dict] = {}
+    for p in wynik["entries"]:
+        if _do_aktualizacji(p):
+            klucz = ("aktualizacja", "" if windows else p["source_package"])
+        elif _do_podniesienia(p):
+            klucz = ("podniesienie", p["source_package"])
+        else:
+            klucz = ("drobne" if p.get("no_fix_reason") else "bez_poprawki", "")
+        g = grupy.setdefault(klucz, {
+            "stan": klucz[0], "package": klucz[1], "entries": [], "critical": 0,
+            "packages": set(), "installed_version": p["compared_version"],
+            "newer_release": p.get("newer_release"),
+        })
+        g["entries"].append(p)
+        g["packages"].update(p.get("packages") or [])
+        if (p.get("base_score") or 0) >= 7.0:
+            g["critical"] += 1
+    for g in grupy.values():
+        g["packages"] = sorted(g["packages"])
+        g["count"] = len(g["entries"])
+    kolejnosc = ["aktualizacja", "podniesienie", "bez_poprawki", "drobne"]
+    return sorted(grupy.values(), key=lambda g: (
+        kolejnosc.index(g["stan"]), -g["critical"], -g["count"], g["package"]))
+
+
+def klucz_pilnosci(wynik: dict) -> tuple:
+    """Kolejnosc maszyn: od najwiekszego klucza (reverse=True).
+
+    Decyduje liczba pakietow, a nie CVE - inaczej jedno stare jadro
+    wypychaloby maszyne przed taka, ktora ma dziesiec dziurawych uslug.
+    CVE rozstrzygaja dopiero remisy.
+    """
+    return (
+        wynik["packages_critical_count"] + wynik["upgrade_packages_critical_count"],
+        wynik["packages_count"] + wynik["upgrade_packages_count"],
+        wynik["critical_count"] + wynik["upgrade_critical_count"],
+        wynik["fixable_count"] + wynik["upgrade_count"],
+        wynik["open_count"],
+    )
+
+
 def _wynik(status: str, detail: str | None, entries: list | None = None,
            source: str | None = None, feed_age_hours: float | None = None,
            feed_entries: int | None = None, stale_kernels: list | None = None,
            stale_kernel_count: int | None = None,
            packages_summary: list | None = None) -> dict:
     pozycje = entries or []
+    do_podniesienia = _pakiety_do_podniesienia(pozycje)
     return {
         # Pakiety do aktualizacji, od tych zamykajacych najwiecej powaznych luk.
         "packages_summary": packages_summary or [],
+        # Ile aktualizacji trzeba wykonac - to mierzy prace do zrobienia.
+        # Liczba CVE jej nie mierzy: jedno stare jadro to tysiace pozycji.
+        "packages_count": len(packages_summary or []) if status == STATUS_OK else None,
+        "packages_critical_count": (
+            sum(1 for g in packages_summary or [] if g["critical"])
+            if status == STATUS_OK else None
+        ),
+        # To samo dla poprawek, ktore sa tylko w nowszym wydaniu systemu.
+        "upgrade_packages": do_podniesienia,
+        "upgrade_packages_count": len(do_podniesienia) if status == STATUS_OK else None,
+        "upgrade_packages_critical_count": (
+            sum(1 for g in do_podniesienia if (g["max_score"] or 0) >= 7.0)
+            if status == STATUS_OK else None
+        ),
         "status": status,
         "detail": detail,
         "source": source,

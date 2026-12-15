@@ -112,10 +112,11 @@ _blokada = threading.Lock()
 
 
 def najbardziej_podatne(db: Session, tenant_id: str | None, odswiez: bool = False) -> dict:
-    """Maszyny z najwieksza liczba podatnosci do naprawienia.
+    """Maszyny z najwieksza liczba dziurawych pakietow do aktualizacji.
 
-    Kolejnosc: najpierw powazne (CVSS >= 7) z dostepna poprawka, potem
-    wszystkie do naprawienia, potem otwarte bez poprawki. Liczymy maszyny
+    Liczymy pakiety, nie CVE. Kolejnosc: najpierw pakiety z powaznymi lukami
+    (CVSS >= 7), potem wszystkie do aktualizacji - zob. cve.klucz_pilnosci.
+    Uwzgledniamy maszyny
     z agentem na Linuksie (kanaly dystrybucji) i Windows (biuletyny MSRC).
     tenant_id=None liczy cala instalacje - dla panelu administratora.
     """
@@ -152,18 +153,19 @@ def najbardziej_podatne(db: Session, tenant_id: str | None, odswiez: bool = Fals
             "hostname": maszyna.hostname,
             "os_family": maszyna.os_family,
             "os_name": maszyna.os_name,
-            "do_naprawy": wynik["fixable_count"],
-            "powazne": wynik["critical_count"],
+            "do_naprawy": wynik["packages_count"],
+            "powazne": wynik["packages_critical_count"],
+            "luki": wynik["fixable_count"],
+            "luki_powazne": wynik["critical_count"],
             "bez_poprawki": wynik["open_count"],
-            "do_podniesienia": wynik.get("upgrade_count") or 0,
-            "podniesienie_powazne": wynik.get("upgrade_critical_count") or 0,
+            "do_podniesienia": wynik["upgrade_packages_count"],
+            "podniesienie_powazne": wynik["upgrade_packages_critical_count"],
             "wydanie": wynik.get("upgrade_release"),
             "najwyzsza": max(oceny) if oceny else None,
+            "pilnosc": cve.klucz_pilnosci(wynik),
         })
 
-    pozycje.sort(key=lambda p: (p["powazne"] + p["podniesienie_powazne"],
-                                p["do_naprawy"] + p["do_podniesienia"], p["bez_poprawki"]),
-                 reverse=True)
+    pozycje.sort(key=lambda p: p["pilnosc"], reverse=True)
     # Dla panelu administratora: ile podatnych maszyn ma kazda firma.
     wedlug_firmy: dict[str, dict] = {}
     for p in pozycje:
