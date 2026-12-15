@@ -33,6 +33,7 @@
       <textarea id="kb-streszczenie" name="streszczenie" rows="2" maxlength="500" required>{{ pola.streszczenie or '' }}</textarea>
 
       <label for="kb-tresc" class="odstep-s">Treść <span class="wymagane">*</span></label>
+      <div class="kb-obszar" data-kb-obszar>
       <div class="kb-narzedzia" role="toolbar" aria-label="Formatowanie" data-kb-narzedzia hidden>
         <select data-kb-styl aria-label="Styl akapitu" title="Styl akapitu">
           <option value="p">Zwykły tekst</option>
@@ -75,6 +76,8 @@
           <button type="button" class="btn btn-small" data-kb-podglad-przycisk>Podgląd</button>
           <button type="button" class="btn btn-small" data-kb-tryb="wiz" aria-pressed="true">Edytor</button>
           <button type="button" class="btn btn-small" data-kb-tryb="md" aria-pressed="false" title="Treść w Markdown - dla znających składnię">Markdown</button>
+          <button type="button" class="btn btn-small" data-kb-pelny-ekran aria-pressed="false" title="Edycja na całym oknie (Esc - powrót)">⛶ Pełny ekran</button>
+          <button type="submit" class="btn btn-small btn-primary kb-zapisz-pelny">{% if art %}Zapisz zmiany{% else %}Opublikuj{% endif %}</button>
         </span>
       </div>
       <div class="kb-link-okno" data-kb-link hidden>
@@ -90,6 +93,7 @@
       <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden data-kb-wybor-obrazu aria-label="Wybierz obraz">
       <input type="file" multiple hidden data-kb-wybor-pliku aria-label="Wybierz plik">
       <div class="kb-komunikat" role="status" data-kb-komunikat hidden></div>
+      </div>
       <p class="muted small" data-kb-pomoc-md>
         Panele: <code>:::uwaga Tytuł</code> … <code>:::</code> (info, uwaga, stop, ok).
         Pola <code>{hostname}</code>, <code>{fqdn}</code>, <code>{ip}</code>, <code>{system}</code>,

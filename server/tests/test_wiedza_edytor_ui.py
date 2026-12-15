@@ -204,7 +204,7 @@ def test_plik_z_edytora_zapisuje_sie_jako_zalacznik_z_odnosnikiem(
     s.wait_for_selector('.kb-wizualny a[href="kb-obraz:0"]')
 
     with s.expect_navigation():
-        s.click("#kb-formularz button[type=submit]")
+        s.click(".kb-zapis button[type=submit]")
     formularz_ = WYSLANE[-1]
     assert b"Plan: [plan sieci.pdf](kb-obraz:0)" in formularz_
     assert b'name="obrazy"; filename="plan sieci.pdf"' in formularz_
@@ -229,8 +229,43 @@ def test_plik_z_edytora_zapisuje_sie_jako_zalacznik_z_odnosnikiem(
     assert _markdown(s).count(f"(/wiedza/zalacznik/{zal.id})") == 2
     s.check(f'input[name="usun_zalacznik"][value="{zal.id}"]')
     with s.expect_navigation():
-        s.click("#kb-formularz button[type=submit]")
+        s.click(".kb-zapis button[type=submit]")
     assert dialogi and "plan sieci.pdf" in dialogi[0]
     with SessionLocal() as db:
         assert db.execute(select(WiedzaZalacznik)).first() is None
+    assert not s.bledy, s.bledy
+
+
+def test_pelny_ekran(client, tenant_a, make_user, przegladarka):
+    s = przegladarka
+    zaloguj(client, tenant_a, make_user)
+    _pusty_edytor(s, "/wiedza/nowy")
+    obszar = s.locator("[data-kb-obszar]")
+    zapisz = s.locator(".kb-zapisz-pelny")
+    assert zapisz.is_hidden()
+    s.click("[data-kb-pelny-ekran]")
+    wymiary = s.evaluate("""(() => { const o = document.querySelector('[data-kb-obszar]').getBoundingClientRect(),
+        e = document.querySelector('.kb-wizualny').getBoundingClientRect();
+        return {szer: o.width, wys: o.height, edytor: e.height, okno: innerHeight}; })()""")
+    assert wymiary["szer"] == 1600 and wymiary["wys"] == wymiary["okno"], wymiary
+    assert wymiary["edytor"] > wymiary["okno"] - 200, wymiary
+    assert zapisz.is_visible()
+    # pisanie dalej trafia do edytora
+    s.keyboard.type("W pełnym ekranie")
+    assert "W pełnym ekranie" in _markdown(s)
+
+    # Esc w oknie odnosnika zamyka tylko to okno
+    s.click('button[data-wiz="link"]')
+    s.locator("[data-kb-adres-linku]").press("Escape")
+    assert "kb-pelny-ekran" in obszar.get_attribute("class")
+
+    # podglad i Markdown tez dzialaja na pelnym ekranie
+    s.click("[data-kb-podglad-przycisk]")
+    s.locator("[data-kb-podglad]").wait_for(state="visible")
+    assert s.locator("[data-kb-pelny-ekran]").is_enabled() and zapisz.is_enabled()
+    s.click("[data-kb-podglad-przycisk]")
+
+    s.keyboard.press("Escape")
+    assert "kb-pelny-ekran" not in (obszar.get_attribute("class") or "")
+    assert zapisz.is_hidden()
     assert not s.bledy, s.bledy

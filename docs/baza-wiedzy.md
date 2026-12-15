@@ -131,6 +131,10 @@ zostaje sam tekst.
 **Podgląd** działa w obu trybach: edytor wizualny zamienia treść na
 Markdown i pokazuje to, co wyrenderuje serwer — jak na stronie artykułu.
 
+**Pełny ekran** (przycisk na pasku) rozciąga pasek i treść na całe okno,
+w obu trybach i w podglądzie; na pasku pojawia się wtedy przycisk zapisu.
+Esc wraca do zwykłego widoku (w oknie odnośnika najpierw zamyka to okno).
+
 Tryb **Markdown** (przełącznik, zapamiętany w przeglądarce) to dawne pole
 z przyciskami i podglądem renderowanym przez serwer. Bez JavaScriptu
 formularz działa jak dotąd — zwykłe pole Markdown. Wszystko bez bibliotek

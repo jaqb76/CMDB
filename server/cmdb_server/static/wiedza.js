@@ -764,7 +764,7 @@
     formularz.querySelector("[data-kb-link-anuluj]").addEventListener("click", function () { oknoLinku.hidden = true; edytor.focus(); });
     adresLinku.addEventListener("keydown", function (e) {
       if (e.key === "Enter") { e.preventDefault(); wstawLink(); }
-      if (e.key === "Escape") { oknoLinku.hidden = true; edytor.focus(); }
+      if (e.key === "Escape") { e.preventDefault(); oknoLinku.hidden = true; edytor.focus(); }
     });
   }
 
@@ -809,6 +809,34 @@
     }
   });
 
+  // --- pelny ekran -----------------------------------------------------------------------------------
+
+  var obszar = formularz.querySelector("[data-kb-obszar]");
+  var przyciskEkranu = narzedzia ? narzedzia.querySelector("[data-kb-pelny-ekran]") : null;
+
+  function pelnyEkran(wlacz) {
+    if (!obszar || !przyciskEkranu) { return; }
+    obszar.classList.toggle("kb-pelny-ekran", wlacz);
+    document.body.classList.toggle("kb-bez-przewijania", wlacz);
+    przyciskEkranu.setAttribute("aria-pressed", String(wlacz));
+    przyciskEkranu.textContent = wlacz ? "⛶ Zamknij pełny ekran" : "⛶ Pełny ekran";
+    var cel = podglad && !podglad.hidden ? null : (trybMd || !edytor ? tresc : edytor);
+    if (cel) { cel.focus(); }
+  }
+
+  if (przyciskEkranu && obszar) {
+    przyciskEkranu.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    przyciskEkranu.addEventListener("click", function () {
+      pelnyEkran(!obszar.classList.contains("kb-pelny-ekran"));
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || e.defaultPrevented || !obszar.classList.contains("kb-pelny-ekran")) { return; }
+      // Esc w oknie odnosnika zamyka najpierw to okno.
+      if (oknoLinku && !oknoLinku.hidden) { return; }
+      pelnyEkran(false);
+    });
+  }
+
   // --- podglad (w obu trybach) ------------------------------------------------------------------
 
   function zamknijPodglad() {
@@ -824,7 +852,8 @@
   function zablokujPasek(blokuj) {
     if (!narzedzia) { return; }
     narzedzia.querySelectorAll("button, select").forEach(function (el) {
-      if (el === przyciskPodgladu || el.hasAttribute("data-kb-tryb")) { return; }
+      if (el === przyciskPodgladu || el.hasAttribute("data-kb-tryb") || el.hasAttribute("data-kb-pelny-ekran") ||
+          el.type === "submit") { return; }
       el.disabled = blokuj;
     });
     if (narzedziaTabeli && blokuj) { narzedziaTabeli.hidden = true; }
