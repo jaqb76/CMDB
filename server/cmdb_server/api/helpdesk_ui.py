@@ -1,4 +1,4 @@
-"""Panel helpdesku: zgloszenia, karta zgloszenia, poczta i raporty czasu.
+"""Panel helpdesku: zgloszenia, karta zgloszenia, poczta i raporty.
 
 Ten panel rozni sie od reszty CMDB jedna rzecza: nie pracuje w JEDNEJ firmie.
 Technik obsluguje kilka i ma widziec ich zgloszenia na jednej tablicy - inaczej
@@ -1201,3 +1201,28 @@ def _plik(raport: helpdesk_raporty.Raport, format_: str) -> Response:
         content=tresc, media_type=typ,
         headers={"Content-Disposition": f'attachment; filename="{nazwa}"'},
     )
+
+
+@router.post("/helpdesk/zgloszenie/{zgloszenie_id}/status/ajax")
+def zmien_status_ajax(
+    zgloszenie_id: str,
+    request: Request,
+    stan: str = Form(""),
+    csrf_token: str = Form(""),
+    user: PortalUser = Depends(require_user),
+    db: Session = Depends(get_db),
+) -> JSONResponse:
+    zgloszenie = _zgloszenie(db, user, zgloszenie_id, blokuj=True)
+    verify_csrf(request, user, csrf_token)
+
+    zamykamy = stan == STATUS_ZAMKNIETE and zgloszenie.status != STATUS_ZAMKNIETE
+    try:
+        helpdesk.zmien_status(db, zgloszenie, stan, autor=helpdesk.opis_osoby(user))
+    except helpdesk.BladHelpdesku as blad:
+        raise HTTPException(status_code=400, detail=str(blad)) from blad
+
+    if zamykamy and helpdesk_wysylka.zamkniecie_nalezne(db):
+        helpdesk_wysylka.wyslij_zamkniecie(db, zgloszenie, "")
+
+    db.commit()
+    return JSONResponse({"ok": True, "status": zgloszenie.status})
