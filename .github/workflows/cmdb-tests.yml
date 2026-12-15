@@ -85,6 +85,21 @@ jobs:
         run: |
           version=$(python agent/packaging/release_version.py --write)
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Postgres client tools matching the server (16)
+        # Obraz runnera ma nowsze pg_dump/pg_restore niz serwer z uslugi
+        # wyzej. pg_dump 17+ dopisuje do zrzutu "SET transaction_timeout",
+        # ktorego serwer 16 nie zna, i testy kopii padaly na pg_restore.
+        # Produkcja ma te sama zasade: deploy/Dockerfile instaluje klienta 16.
+        # Klient 16 bierzemy z repozytorium PGDG - nowsze Ubuntu nie maja go
+        # w swoich repozytoriach.
+        run: |
+          grep -h VERSION= /etc/os-release
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq --no-install-recommends postgresql-client-16
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
+          /usr/lib/postgresql/16/bin/pg_dump --version
       - run: pip install -r server/requirements-dev.txt
       - run: python -m pytest -v --durations=10 -o faulthandler_timeout=90
         working-directory: server
