@@ -75,9 +75,12 @@ class Settings(BaseSettings):
     # przez zespol, a nie przysylane przez klientow - i osobno je sie
     # przenosi oraz odtwarza z kopii.
     wiedza_dir: str = "./wiedza"
-    # Gorna granica jednego zalacznika artykulu. Odpowiednik w nginx:
-    # location dla /wiedza/a/.../zalaczniki w deploy/nginx.
+    # Gorna granica jednego zalacznika artykulu.
     wiedza_zalacznik_mb: int = 16
+    # Zapis artykulu (/wiedza/nowy, /wiedza/a/<id>) niesie tresc razem
+    # z plikami dodanymi w edytorze - kilka zalacznikow w jednym zadaniu.
+    # Odpowiednik w nginx: location dla tych adresow w deploy/nginx.
+    max_wiedza_bytes: int = 64 * 1024 * 1024
 
     # --- kopie zapasowe ---
     # Katalog archiwow. Ten sam dla nocnego zadania i dla panelu, zeby lista

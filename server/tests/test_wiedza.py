@@ -168,17 +168,25 @@ def test_kryterium_edycja_bez_zmian_nie_dodaje_wersji_a_jedno_pole_dodaje_jedna(
     assert list(wersje(artykul_id)[-1].zmiany) == ["tagi"]
 
 
+def _dodaj_plik(client, csrf, artykul_id, nazwa, dane, typ, **pola):
+    """Plik dodany w edytorze: odnosnik w tresci, plik w polu "obrazy"."""
+    formularz_ = {**pola_edycji(client, artykul_id), "csrf_token": csrf,
+                  "tresc": f"Schemat: [{nazwa}](kb-obraz:0)", **pola}
+    return client.post(f"/wiedza/a/{artykul_id}", data=formularz_, follow_redirects=False,
+                       files=[("obrazy", (nazwa, dane, typ))])
+
+
 def test_kryterium_usuniety_zalacznik_znika_z_dysku_i_metadanych(
         client, tenant_a, make_user, katalog_wiedzy):
     csrf = zaloguj(client, tenant_a, make_user)
     artykul_id = utworz(client, csrf)
-    odpowiedz = client.post(
-        f"/wiedza/a/{artykul_id}/zalaczniki", data={"csrf_token": csrf},
-        files=[("pliki", ("schemat.pdf", b"%PDF-1.4 udawany", "application/pdf"))],
-        follow_redirects=False)
-    assert odpowiedz.status_code == 303
+    odpowiedz = _dodaj_plik(client, csrf, artykul_id, "schemat.pdf", b"%PDF-1.4 udawany", "application/pdf")
+    assert odpowiedz.status_code == 303, odpowiedz.text
     with SessionLocal() as db:
         zal = db.execute(select(WiedzaZalacznik)).scalar_one()
+        art = db.get(WiedzaArtykul, artykul_id)
+    # W tresci zwykly odnosnik do zalacznika - widac go w Markdown.
+    assert art.tresc == f"Schemat: [schemat.pdf](/wiedza/zalacznik/{zal.id})"
     plik = katalog_wiedzy / "zalaczniki" / zal.sciezka
     assert plik.read_bytes() == b"%PDF-1.4 udawany"
     # Nazwa od uzytkownika nie trafia na dysk.
@@ -188,9 +196,10 @@ def test_kryterium_usuniety_zalacznik_znika_z_dysku_i_metadanych(
     assert pobrany.status_code == 200 and pobrany.content == b"%PDF-1.4 udawany"
     assert pobrany.headers["content-type"] == "application/octet-stream"
 
-    odpowiedz = client.post(f"/wiedza/a/{artykul_id}/zalaczniki/{zal.id}/usun",
-                            data={"csrf_token": csrf}, follow_redirects=False)
-    assert odpowiedz.status_code == 303
+    # Usuniecie: zaznaczenie w formularzu edycji, bez innych zmian.
+    dane = {**pola_edycji(client, artykul_id), "csrf_token": csrf, "usun_zalacznik": [zal.id]}
+    odpowiedz = client.post(f"/wiedza/a/{artykul_id}", data=dane, follow_redirects=False)
+    assert odpowiedz.status_code == 303, odpowiedz.text
     assert not plik.exists()
     with SessionLocal() as db:
         assert db.execute(select(WiedzaZalacznik)).first() is None
@@ -199,16 +208,62 @@ def test_kryterium_usuniety_zalacznik_znika_z_dysku_i_metadanych(
     assert "schemat.pdf" in ostatnia.opis_zmiany
 
 
+def test_dodanie_i_usuniecie_w_jednym_zapisie_to_jedna_wersja(client, tenant_a, make_user, katalog_wiedzy):
+    csrf = zaloguj(client, tenant_a, make_user)
+    artykul_id = utworz(client, csrf)
+    assert _dodaj_plik(client, csrf, artykul_id, "stary.txt", b"stary", "text/plain").status_code == 303
+    with SessionLocal() as db:
+        stary = db.execute(select(WiedzaZalacznik)).scalar_one()
+    przed = len(wersje(artykul_id))
+    odpowiedz = _dodaj_plik(client, csrf, artykul_id, "nowy.txt", b"nowy", "text/plain",
+                            usun_zalacznik=[stary.id, "obcy-identyfikator"])
+    assert odpowiedz.status_code == 303, odpowiedz.text
+    with SessionLocal() as db:
+        assert [z.nazwa for z in db.execute(select(WiedzaZalacznik)).scalars()] == ["nowy.txt"]
+    historia = wersje(artykul_id)
+    assert len(historia) == przed + 1
+    assert historia[-1].zmiany["zalaczniki"] == {"old": ["stary.txt"], "new": ["nowy.txt"]}
+    assert not (katalog_wiedzy / "zalaczniki" / stary.sciezka).exists()
+
+
+def test_strona_artykulu_tylko_listuje_zalaczniki(client, tenant_a, make_user):
+    csrf = zaloguj(client, tenant_a, make_user)
+    artykul_id = utworz(client, csrf)
+    assert _dodaj_plik(client, csrf, artykul_id, "schemat.pdf", b"%PDF", "application/pdf").status_code == 303
+    with SessionLocal() as db:
+        zal = db.execute(select(WiedzaZalacznik)).scalar_one()
+    strona = client.get(f"/wiedza/a/{artykul_id}").text
+    assert f'href="/wiedza/zalacznik/{zal.id}"' in strona
+    assert 'type="file"' not in strona and "/zalaczniki" not in strona
+    # Stare adresy dodawania i usuwania nie istnieja.
+    assert client.post(f"/wiedza/a/{artykul_id}/zalaczniki", data={"csrf_token": csrf}).status_code in (404, 405)
+    assert client.post(f"/wiedza/a/{artykul_id}/zalaczniki/{zal.id}/usun",
+                       data={"csrf_token": csrf}).status_code in (404, 405)
+    edycja = client.get(f"/wiedza/a/{artykul_id}/edycja").text
+    assert f'name="usun_zalacznik" value="{zal.id}"' in edycja
+    assert "data-kb-wstaw-zalacznik" in edycja and 'data-wiz="plik"' in edycja
+
+
+def test_zapis_artykulu_przyjmuje_plik_wiekszy_niz_limit_raportu(client, tenant_a, make_user):
+    """Ogolny limit zadania (8 MB) odrzucal zalaczniki ponizej 16 MB."""
+    csrf = zaloguj(client, tenant_a, make_user)
+    artykul_id = utworz(client, csrf)
+    duzy = b"x" * (10 * 1024 * 1024)
+    assert _dodaj_plik(client, csrf, artykul_id, "duzy.bin", duzy, "application/octet-stream").status_code == 303
+    with SessionLocal() as db:
+        assert db.execute(select(WiedzaZalacznik)).scalar_one().rozmiar == len(duzy)
+
+
 def test_za_duzy_zalacznik_jest_odrzucany(client, tenant_a, make_user, monkeypatch, katalog_wiedzy):
     monkeypatch.setattr(get_settings(), "wiedza_zalacznik_mb", 1)
     csrf = zaloguj(client, tenant_a, make_user)
     artykul_id = utworz(client, csrf)
-    odpowiedz = client.post(
-        f"/wiedza/a/{artykul_id}/zalaczniki", data={"csrf_token": csrf},
-        files=[("pliki", ("duzy.bin", b"x" * (1024 * 1024 + 1), "application/octet-stream"))],
-        follow_redirects=False)
-    assert "przekracza" in odpowiedz.headers["location"].replace("%20", " ") or \
-        "przekracza" in client.get(odpowiedz.headers["location"]).text
+    odpowiedz = _dodaj_plik(client, csrf, artykul_id, "duzy.bin", b"x" * (1024 * 1024 + 1),
+                            "application/octet-stream")
+    assert odpowiedz.status_code == 400
+    assert "przekracza" in odpowiedz.text
+    # Z odnosnika do niezapisanego pliku zostaje sam tekst.
+    assert "kb-obraz:" not in odpowiedz.text
     with SessionLocal() as db:
         assert db.execute(select(WiedzaZalacznik)).first() is None
     assert len(wersje(artykul_id)) == 1
@@ -246,7 +301,6 @@ def test_kryterium_bez_prawa_zapisu_dostaje_403(client, tenant_a, make_user):
         (f"/wiedza/a/{artykul_id}/przywroc", {"csrf_token": csrf}),
         (f"/wiedza/a/{artykul_id}/przejrzany", {"csrf_token": csrf}),
         (f"/wiedza/a/{artykul_id}/historia/1/przywroc", {"csrf_token": csrf}),
-        (f"/wiedza/a/{artykul_id}/zalaczniki", {"csrf_token": csrf}),
         ("/wiedza/przestrzenie", {"csrf_token": csrf, "nazwa": "Sieć"}),
         (f"/wiedza/p/{przestrzen_id}", {"csrf_token": csrf, "nazwa": "Inna"}),
         (f"/wiedza/p/{przestrzen_id}/usun", {"csrf_token": csrf}),
@@ -674,6 +728,12 @@ def test_plik_udajacy_obraz_jest_odrzucany_a_tresc_wraca_bez_znacznika(
         assert db.execute(select(WiedzaArtykul)).first() is None
         assert db.execute(select(WiedzaZalacznik)).first() is None
     assert not (katalog_wiedzy / "zalaczniki").exists() or not any((katalog_wiedzy / "zalaczniki").rglob("*.*"))
+
+
+def test_odnosnik_do_pliku_bez_pliku_zostawia_tekst():
+    from cmdb_server.services import wiedza
+    assert wiedza.wklejone_obrazy("Zobacz [plan.pdf](kb-obraz:2).", [])[0] == "Zobacz plan.pdf."
+    assert wiedza.bez_wklejonych_obrazow("[a.txt](kb-obraz:0) ![](kb-obraz:1)") == ("a.txt ", True)
 
 
 def test_znacznik_obrazu_bez_pliku_znika_z_tresci(client, tenant_a, make_user):

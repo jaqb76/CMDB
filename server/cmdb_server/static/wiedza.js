@@ -29,6 +29,7 @@
   var komunikat = formularz.querySelector("[data-kb-komunikat]");
   var poleObrazow = formularz.querySelector("[data-kb-obrazy]");
   var wyborObrazu = formularz.querySelector("[data-kb-wybor-obrazu]");
+  var wyborPliku = formularz.querySelector("[data-kb-wybor-pliku]");
   var oknoLinku = formularz.querySelector("[data-kb-link]");
   var adresLinku = formularz.querySelector("[data-kb-adres-linku]");
   var csrf = formularz.querySelector("input[name=csrf_token]").value;
@@ -161,16 +162,15 @@
       zmieniony = false;
       edytor.hidden = naMd;
       tresc.hidden = !naMd;
-      podglad.hidden = true;
+      zamknijPodglad();
       // Pole jest wymagane, ale w trybie wizualnym niewidoczne - przegladarka
       // nie pokazalaby komunikatu. Pusta tresc sprawdzamy sami przy zapisie.
       tresc.required = naMd;
       narzedzia.querySelectorAll("[data-kb-tryb]").forEach(function (b) {
         b.setAttribute("aria-pressed", String((b.dataset.kbTryb === "md") === naMd));
       });
-      if (przyciskPodgladu) { przyciskPodgladu.hidden = !naMd; przyciskPodgladu.textContent = "Podgląd"; }
       narzedzia.querySelectorAll("[data-wiz]:not([data-md]):not([data-md-linia])").forEach(function (b) {
-        if (b.dataset.wiz !== "obraz") { b.hidden = naMd; }
+        if (b.dataset.wiz !== "obraz" && b.dataset.wiz !== "plik") { b.hidden = naMd; }
       });
       var pomocMd = formularz.querySelector("[data-kb-pomoc-md]");
       var pomocWiz = formularz.querySelector("[data-kb-pomoc-wiz]");
@@ -367,6 +367,42 @@
       });
   }
 
+  // Dowolne pliki: w tresci odnosnik [nazwa](kb-obraz:N), plik idzie
+  // z formularzem i przy zapisie staje sie zalacznikiem artykulu.
+  function wstawPliki(pliki) {
+    var lista = Array.prototype.slice.call(pliki);
+    if (!lista.length) { return; }
+    zamknijPodglad();
+    var sel = trybMd ? null : wEdytorze();
+    var zakres = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    var bledy = [], numery = [];
+    lista.forEach(function (plik) {
+      if (!plik.size) { bledy.push("Plik „" + plik.name + "” jest pusty."); return; }
+      if (plik.size > limitObrazu) {
+        bledy.push("Plik „" + plik.name + "” jest większy niż " + (limitObrazu / 1048576) + " MB.");
+        return;
+      }
+      obrazy.push({ plik: plik, dane: null });
+      numery.push(obrazy.length - 1);
+    });
+    if (numery.length) {
+      if (trybMd) {
+        wstaw(numery.map(function (n) { return "[" + opisOdnosnika(obrazy[n].plik.name) + "](kb-obraz:" + n + ")"; }).join("\n"), "");
+      } else {
+        if (zakres) { var s = window.getSelection(); s.removeAllRanges(); s.addRange(zakres); }
+        document.execCommand("insertHTML", false, numery.map(function (n) {
+          return '<a href="kb-obraz:' + n + '">' + esc(opisOdnosnika(obrazy[n].plik.name)) + "</a>";
+        }).join(", ") + "\u00a0");
+        sprzatnij();
+        zmiana();
+      }
+    }
+    var tekst = numery.length ? (numery.length === 1 ? "Dodano plik" : "Dodano pliki: " + numery.length) +
+      " — zapisze się jako załącznik artykułu." : "";
+    if (bledy.length) { tekst += (tekst ? " " : "") + bledy[0]; }
+    pokaz(tekst, bledy.length > 0);
+  }
+
   // Obrazy zapisane w HTML ze schowka jako data: - na pliki, jak wklejony zrzut.
   function przejmijObrazyZHtml() {
     var nowe = edytor.querySelectorAll("img[data-kb-nowy]");
@@ -492,12 +528,19 @@
       var dt = e.dataTransfer;
       if (!dt) { return; }
       var html = dt.getData("text/html");
-      var pliki = tylkoObraz(dt, html);
-      if (!pliki && !html && !dt.getData("text/plain")) { return; }
+      var wszystkie = Array.prototype.slice.call(dt.files || []);
+      var inne = wszystkie.filter(function (p) { return !/^image\//.test(p.type); });
+      var pliki = inne.length ? null : tylkoObraz(dt, html);
+      if (!inne.length && !pliki && !html && !dt.getData("text/plain")) { return; }
       e.preventDefault();
       var r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
       if (r) { var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
-      if (pliki) { wstawObrazy(pliki); } else { wklejHtml(html, dt.getData("text/plain")); }
+      if (inne.length) {
+        // Przeciagniete pliki: obrazy w tresci, reszta jako odnosniki.
+        var obrazki = wszystkie.filter(function (p) { return /^image\//.test(p.type); });
+        if (obrazki.length) { wstawObrazy(obrazki); }
+        wstawPliki(inne);
+      } else if (pliki) { wstawObrazy(pliki); } else { wklejHtml(html, dt.getData("text/plain")); }
     });
   }
 
@@ -613,6 +656,7 @@
       b.addEventListener("mousedown", function (e) { if (edytor && !trybMd) { e.preventDefault(); } });
       b.addEventListener("click", function () {
         if (b.dataset.wiz === "obraz") { wyborObrazu.click(); return; }
+        if (b.dataset.wiz === "plik") { wyborPliku.click(); return; }
         if (edytor && !trybMd) { akcjaWizualna(b.dataset.wiz); return; }
         if (b.dataset.mdLinia) { naPoczatkuLinii(b.dataset.mdLinia); return; }
         if (b.dataset.md) { var czesci = b.dataset.md.split("|"); wstaw(czesci[0], czesci[1] || ""); }
@@ -671,6 +715,50 @@
       wyborObrazu.value = "";
     });
   }
+  if (wyborPliku) {
+    wyborPliku.addEventListener("change", function () {
+      if (wyborPliku.files.length) { wstawPliki(wyborPliku.files); }
+      wyborPliku.value = "";
+    });
+  }
+
+  // --- zalaczniki w bocznym panelu ----------------------------------------------------------------
+
+  var panelZalacznikow = formularz.querySelector("[data-kb-zalaczniki]");
+  if (panelZalacznikow) {
+    var dodajPlik = panelZalacznikow.querySelector("[data-kb-dodaj-plik]");
+    if (dodajPlik && wyborPliku) {
+      dodajPlik.hidden = false;
+      dodajPlik.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      dodajPlik.addEventListener("click", function () { wyborPliku.click(); });
+    }
+    panelZalacznikow.querySelectorAll("[data-kb-wstaw-zalacznik]").forEach(function (b) {
+      b.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      b.addEventListener("click", function () {
+        wstawZalacznik(b.dataset.nazwa || "plik", b.dataset.adres, !!b.dataset.obraz);
+      });
+    });
+  }
+
+  // Istniejacy zalacznik: odnosnik albo obraz z jego adresem, w miejscu kursora.
+  function wstawZalacznik(nazwa, adres, obraz) {
+    zamknijPodglad();
+    if (edytor && !trybMd) {
+      wEdytorze();
+      document.execCommand("insertHTML", false, obraz
+        ? '<img src="' + esc(adres) + '" alt="">'
+        : '<a href="' + esc(adres) + '">' + esc(nazwa) + "</a>\u00a0");
+      sprzatnij();
+      zmiana();
+    } else {
+      wstaw((obraz ? "![](" : "[" + opisOdnosnika(nazwa) + "](") + adres + ")", "");
+    }
+  }
+
+  // Tekst odnosnika w Markdown nie moze zawierac nawiasow kwadratowych.
+  function opisOdnosnika(nazwa) {
+    return String(nazwa).replace(/\[/g, "(").replace(/\]/g, ")").replace(/[\r\n]+/g, " ");
+  }
   if (oknoLinku) {
     formularz.querySelector("[data-kb-link-wstaw]").addEventListener("click", wstawLink);
     formularz.querySelector("[data-kb-link-anuluj]").addEventListener("click", function () { oknoLinku.hidden = true; edytor.focus(); });
@@ -687,6 +775,15 @@
   // te, ktore zostaly w tresci.
   formularz.addEventListener("submit", function (e) {
     if (edytor && !trybMd && zmieniony) { tresc.value = KbWklej.doMarkdown(edytor); }
+    var uzyte = Array.prototype.filter.call(formularz.querySelectorAll("[data-kb-usun-zalacznik]:checked"), function (c) {
+      return tresc.value.indexOf("/wiedza/zalacznik/" + c.dataset.id) >= 0;
+    });
+    if (uzyte.length && !window.confirm("Treść odwołuje się do usuwanych załączników: " +
+        uzyte.map(function (c) { return c.dataset.nazwa; }).join(", ") +
+        ". Po zapisie te odnośniki i obrazy przestaną działać. Zapisać mimo to?")) {
+      e.preventDefault();
+      return;
+    }
     if (!tresc.value.trim()) {
       e.preventDefault();
       pokaz("Treść artykułu jest pusta.", true);
@@ -712,28 +809,52 @@
     }
   });
 
-  // --- podglad (tryb Markdown) ---------------------------------------------------------------------
+  // --- podglad (w obu trybach) ------------------------------------------------------------------
+
+  function zamknijPodglad() {
+    if (!podglad || podglad.hidden) { return; }
+    podglad.hidden = true;
+    if (trybMd || !edytor) { tresc.hidden = false; } else { edytor.hidden = false; }
+    if (przyciskPodgladu) { przyciskPodgladu.textContent = "Podgląd"; }
+    zablokujPasek(false);
+  }
+
+  // W podgladzie formatowanie nie ma czego zmieniac - zostaja tylko
+  // przelaczniki trybu i powrot do edycji.
+  function zablokujPasek(blokuj) {
+    if (!narzedzia) { return; }
+    narzedzia.querySelectorAll("button, select").forEach(function (el) {
+      if (el === przyciskPodgladu || el.hasAttribute("data-kb-tryb")) { return; }
+      el.disabled = blokuj;
+    });
+    if (narzedziaTabeli && blokuj) { narzedziaTabeli.hidden = true; }
+  }
 
   if (przyciskPodgladu && podglad) {
     przyciskPodgladu.addEventListener("click", function () {
       if (!podglad.hidden) {
-        podglad.hidden = true;
-        tresc.hidden = false;
-        przyciskPodgladu.textContent = "Podgląd";
-        tresc.focus();
+        zamknijPodglad();
+        (trybMd || !edytor ? tresc : edytor).focus();
         return;
       }
+      var markdown = edytor && !trybMd ? KbWklej.doMarkdown(edytor) : tresc.value;
       przyciskPodgladu.disabled = true;
-      renderujNaSerwerze(tresc.value, false)
+      renderujNaSerwerze(markdown, false)
         .then(function (html) {
           podglad.innerHTML = html;
           podglad.querySelectorAll("img").forEach(function (img) {
             var m = /^kb-obraz:(\d+)$/.exec(img.getAttribute("src") || "");
-            if (m && obrazy[+m[1]]) { img.setAttribute("src", obrazy[+m[1]].dane); }
+            if (m && obrazy[+m[1]] && obrazy[+m[1]].dane) { img.setAttribute("src", obrazy[+m[1]].dane); }
+          });
+          // Plik jeszcze niezapisany nie ma adresu - odnosnik bez celu.
+          podglad.querySelectorAll('a[href^="kb-obraz:"]').forEach(function (a) {
+            a.removeAttribute("href");
+            a.title = "Plik zapisze się jako załącznik przy zapisie artykułu";
           });
           podglad.hidden = false;
-          tresc.hidden = true;
+          if (edytor && !trybMd) { edytor.hidden = true; } else { tresc.hidden = true; }
           przyciskPodgladu.textContent = "Wróć do edycji";
+          zablokujPasek(true);
         })
         .catch(function () {
           podglad.textContent = "Nie udało się pobrać podglądu. Treść jest bezpieczna w polu edycji.";

@@ -132,26 +132,13 @@
           <a href="/wiedza/zalacznik/{{ z.id }}">{{ z.nazwa }}</a>
           <span class="muted small">{{ z.rozmiar | bytes }}</span>
           {% if z.typ_mime and z.typ_mime.startswith('image/') %}<a class="small" href="/wiedza/zalacznik/{{ z.id }}/podglad">podgląd</a>{% endif %}
-          {% if ctx.can_write and not art.usuniety_o %}
-          <form method="post" action="/wiedza/a/{{ art.id }}/zalaczniki/{{ z.id }}/usun" class="inline-form"
-                data-confirm="Usunąć załącznik {{ z.nazwa }}? Plik zostanie skasowany z dysku.">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit" class="btn btn-link btn-small" aria-label="Usuń {{ z.nazwa }}">usuń</button>
-          </form>
-          {% endif %}
         </li>
         {% endfor %}
       </ul>
       {% else %}<p class="muted small">Brak załączników.</p>{% endif %}
       {% if art.notatki_zalacznikow %}<p class="small"><span class="muted">Opis:</span> {{ art.notatki_zalacznikow }}</p>{% endif %}
       {% if art.notatki_diagramu %}<p class="small"><span class="muted">Diagram:</span> {{ art.notatki_diagramu }}</p>{% endif %}
-      {% if ctx.can_write and not art.usuniety_o %}
-      <form method="post" action="/wiedza/a/{{ art.id }}/zalaczniki" enctype="multipart/form-data" class="stack odstep-s">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <input type="file" name="pliki" multiple aria-label="Pliki">
-        <div><button type="submit" class="btn btn-small">Dodaj pliki</button> <span class="muted small">do {{ limit_mb }} MB na plik</span></div>
-      </form>
-      {% endif %}
+      {% if ctx.can_write and not art.usuniety_o %}<p class="muted small">Pliki dodasz i usuniesz w <a href="/wiedza/a/{{ art.id }}/edycja">edycji artykułu</a>.</p>{% endif %}
     </section>
   </aside>
 </div>

@@ -638,10 +638,11 @@ class Plik:
     id: str | None = None
 
 
-# Obraz wklejony w edytorze, ktory jeszcze nie jest zalacznikiem: edytor
-# wysyla go razem z formularzem, a w tresci zostawia ![opis](kb-obraz:N),
-# gdzie N to numer pliku w polu "obrazy".
-_WKLEJONY_OBRAZ = re.compile(r"!\[([^\]\n]*)\]\(kb-obraz:(\d{1,3})\)")
+# Plik dodany w edytorze, ktory jeszcze nie jest zalacznikiem: edytor
+# wysyla go razem z formularzem (pole "obrazy"), a w tresci zostawia
+# ![opis](kb-obraz:N) dla obrazu albo [nazwa](kb-obraz:N) dla odnosnika do
+# pliku, gdzie N to numer pliku w tym polu.
+_WKLEJONY_OBRAZ = re.compile(r"(!?)\[([^\]\n]*)\]\(kb-obraz:(\d{1,3})\)")
 MAKS_OBRAZOW = 20
 
 
@@ -649,32 +650,40 @@ def adres_obrazu(zalacznik_id: str) -> str:
     return f"/wiedza/zalacznik/{zalacznik_id}/podglad"
 
 
+def adres_zalacznika(zalacznik_id: str) -> str:
+    return f"/wiedza/zalacznik/{zalacznik_id}"
+
+
 def wklejone_obrazy(tresc: str, pliki: list[Plik]) -> tuple[str, list[Plik]]:
     """Podmienia znaczniki ``kb-obraz:N`` na adresy przyszlych zalacznikow.
 
     Zwraca tresc i pliki do zapisania jako zalaczniki (z nadanym ``id``) -
-    tylko te, do ktorych tresc sie odwoluje. Znacznik bez pliku znika.
-    Plik musi byc obrazem, ktory portal umie pokazac (typ zgodny z poczatkiem
-    pliku) - inaczej w tresci bylby obrazek, ktorego nikt nie zobaczy.
+    tylko te, do ktorych tresc sie odwoluje. Znacznik bez pliku znika
+    (z odnosnika zostaje sam tekst). Plik wstawiony jako obraz musi byc
+    obrazem, ktory portal umie pokazac (typ zgodny z poczatkiem pliku) -
+    inaczej w tresci bylby obrazek, ktorego nikt nie zobaczy. Odnosnik moze
+    wskazywac dowolny plik: pobiera sie go zawsze jako plik.
     """
     uzyte: dict[int, Plik] = {}
 
     def zamien(dopasowanie_: re.Match) -> str:
-        numer = int(dopasowanie_.group(2))
+        obraz, opis, numer = dopasowanie_.group(1), dopasowanie_.group(2), int(dopasowanie_.group(3))
         if numer >= len(pliki) or not pliki[numer].dane:
-            return ""
+            return "" if obraz else opis
         plik = uzyte.get(numer)
         if plik is None:
             plik = pliki[numer]
-            if do_podgladu(plik.typ_mime, plik.dane[:16]) is None:
-                raise ValueError(f"wklejony plik „{plik.nazwa[:60]}” nie jest obrazem PNG, JPEG, GIF ani WebP")
             plik.id = new_id()
             uzyte[numer] = plik
-        return f"![{dopasowanie_.group(1)}]({adres_obrazu(plik.id)})"
+        if obraz:
+            if do_podgladu(plik.typ_mime, plik.dane[:16]) is None:
+                raise ValueError(f"wklejony plik „{plik.nazwa[:60]}” nie jest obrazem PNG, JPEG, GIF ani WebP")
+            return f"![{opis}]({adres_obrazu(plik.id)})"
+        return f"[{opis}]({adres_zalacznika(plik.id)})"
 
     tresc = _WKLEJONY_OBRAZ.sub(zamien, tresc or "")
     if len(uzyte) > MAKS_OBRAZOW:
-        raise ValueError(f"najwyżej {MAKS_OBRAZOW} wklejonych obrazów przy jednym zapisie")
+        raise ValueError(f"najwyżej {MAKS_OBRAZOW} nowych plików przy jednym zapisie")
     return tresc, list(uzyte.values())
 
 
@@ -682,9 +691,9 @@ def bez_wklejonych_obrazow(tresc: str) -> tuple[str, bool]:
     """Tresc bez znacznikow ``kb-obraz:N`` i informacja, czy jakis byl.
 
     Formularz pokazany ponownie po bledzie nie ma juz plikow - znacznik
-    wskazywalby na nic.
+    wskazywalby na nic. Z odnosnika do pliku zostaje jego tekst.
     """
-    wynik, ile = _WKLEJONY_OBRAZ.subn("", tresc or "")
+    wynik, ile = _WKLEJONY_OBRAZ.subn(lambda m: "" if m.group(1) else m.group(2), tresc or "")
     return wynik, bool(ile)
 
 
@@ -727,24 +736,41 @@ def dodaj_zalaczniki(db: Session, ctx: TenantContext, art: WiedzaArtykul,
                           "Dodano: " + ", ".join(p.nazwa for p in pliki)[:280])
 
 
-def usun_zalacznik(db: Session, ctx: TenantContext, art: WiedzaArtykul,
-                   zal: WiedzaZalacznik) -> Path | None:
-    """Usuwa zalacznik z bazy i dopisuje wersje. Zwraca plik do skasowania.
+def usun_zalaczniki(db: Session, ctx: TenantContext, art: WiedzaArtykul, identyfikatory,
+                    wersja: WiedzaWersja | None = None) -> tuple[list[Path], WiedzaWersja | None]:
+    """Usuwa wskazane zalaczniki artykulu z bazy. Zwraca pliki do skasowania
+    i wersje, ktora to opisuje.
 
-    Plik kasuje wywolujacy DOPIERO po zatwierdzeniu transakcji: skasowany
+    ``wersja`` - wersja powstala przy tym samym zapisie formularza: zmiane
+    dopisujemy do niej, zamiast tworzyc kolejna. Identyfikatory spoza
+    artykulu sa pomijane.
+
+    Pliki kasuje wywolujacy DOPIERO po zatwierdzeniu transakcji: skasowany
     przed commitem, ktory sie nie powiodl, zostawilby wiersz bez pliku.
     Odwrotna kolejnosc zostawia w najgorszym razie sierote na dysku.
     """
-    przed = [z.nazwa for z in zalaczniki(db, art)]
-    plik = plik_zalacznika(zal)
-    db.delete(zal)
+    wybrane = set(identyfikatory or ())
+    obecne = zalaczniki(db, art)
+    do_usuniecia = [z for z in obecne if z.id in wybrane]
+    if not do_usuniecia:
+        return [], wersja
+    przed = [z.nazwa for z in obecne]
+    pliki = [p for p in (plik_zalacznika(z) for z in do_usuniecia) if p is not None]
+    for zal in do_usuniecia:
+        db.delete(zal)
     db.flush()
     po = [z.nazwa for z in zalaczniki(db, art)]
+    if wersja is not None:
+        # Gdy ten sam zapis dodal tez pliki, "old" ma zostac stanem sprzed
+        # calego zapisu. Nowy slownik - patrz dodaj_zalaczniki.
+        stare = ((wersja.zmiany or {}).get("zalaczniki") or {}).get("old", przed)
+        wersja.zmiany = {**(wersja.zmiany or {}), "zalaczniki": {"old": stare, "new": po}}
+        return pliki, wersja
     art.wersja += 1
     art.zmieniono, art.zmienil = utcnow(), ctx.actor
-    _dopisz_wersje(db, ctx, art, "zmiana", {"zalaczniki": {"old": przed, "new": po}},
-                   f"Usunięto: {zal.nazwa}"[:300])
-    return plik
+    wersja = _dopisz_wersje(db, ctx, art, "zmiana", {"zalaczniki": {"old": przed, "new": po}},
+                            ("Usunięto: " + ", ".join(z.nazwa for z in do_usuniecia))[:300])
+    return pliki, wersja
 
 
 # --- wyszukiwanie i lista --------------------------------------------------------------
