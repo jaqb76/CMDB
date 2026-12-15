@@ -73,7 +73,7 @@
 
 {% macro karta(z) %}
   <a class="hd-karta hd-pas-{{ z.status }}{{ ' hd-karta-czeka' if z.id in czekaja }}"
-     href="/helpdesk/zgloszenie/{{ z.id }}">
+     href="/helpdesk/zgloszenie/{{ z.id }}" draggable="true" data-hd-zgloszenie="{{ z.id }}">
     <div class="hd-karta-glowa">
       <span class="nr">{{ z.numer_pelny }}</span>
       {% if z.id in czekaja %}<span class="znacznik-czeka" title="Ostatnie słowo należy do klienta">czeka</span>{% endif %}
@@ -89,22 +89,111 @@
 {% endmacro %}
 
 {% if widok == 'tablica' %}
+<input type="hidden" id="hd-csrf" value="{{ csrf_token }}">
 <div class="hd-tablica">
   {% for klucz, etykieta in statusy.items() %}
-  <section class="hd-kolumna">
+  <section class="hd-kolumna" data-hd-status="{{ klucz }}">
     <div class="hd-kolumna-glowa">
       <span class="hd-kropka hd-kropka-{{ klucz }}"></span>
       <span class="hd-kolumna-tytul">{{ etykieta }}</span>
-      <span class="lp muted">{{ kolumny[klucz] | length + ukryte[klucz] }}</span>
+      <span class="lp muted" data-hd-hidden="{{ ukryte[klucz] }}">{{ kolumny[klucz] | length + ukryte[klucz] }}</span>
     </div>
     <div class="hd-kolumna-lista">
       {% for z in kolumny[klucz] %}{{ karta(z) }}{% endfor %}
-      {% if ukryte[klucz] %}<p class="muted small">+ {{ ukryte[klucz] }} starszych</p>{% endif %}
-      {% if not kolumny[klucz] %}<p class="muted small">—</p>{% endif %}
+      {% if ukryte[klucz] %}<p class="muted small hd-starsze">+ {{ ukryte[klucz] }} starszych</p>{% endif %}
+      {% if not kolumny[klucz] %}<p class="muted small hd-pusta">—</p>{% endif %}
     </div>
   </section>
   {% endfor %}
 </div>
+<script>
+(() => {
+  const csrf = document.getElementById('hd-csrf')?.value || '';
+  let przeciagana = null;
+
+  function aktualizujKolumny() {
+    document.querySelectorAll('.hd-kolumna').forEach((kolumna) => {
+      const lista = kolumna.querySelector('.hd-kolumna-lista');
+      const licznik = kolumna.querySelector('.hd-kolumna-glowa .lp');
+      const widoczne = lista.querySelectorAll('[data-hd-zgloszenie]').length;
+      const ukryte = Number(licznik.dataset.hdHidden || 0);
+      licznik.textContent = String(widoczne + ukryte);
+
+      let pusta = lista.querySelector('.hd-pusta');
+      if (widoczne === 0) {
+        if (!pusta) {
+          pusta = document.createElement('p');
+          pusta.className = 'muted small hd-pusta';
+          pusta.textContent = '—';
+          lista.appendChild(pusta);
+        }
+      } else if (pusta) pusta.remove();
+    });
+  }
+
+  document.querySelectorAll('[data-hd-zgloszenie]').forEach((karta) => {
+    karta.addEventListener('dragstart', (event) => {
+      przeciagana = karta;
+      karta.classList.add('hd-karta-przeciagnieta');
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', karta.dataset.hdZgloszenie);
+    });
+    karta.addEventListener('dragend', () => {
+      karta.classList.remove('hd-karta-przeciagnieta');
+      document.querySelectorAll('.hd-kolumna').forEach((k) => k.classList.remove('hd-kolumna-over'));
+      przeciagana = null;
+    });
+  });
+
+  document.querySelectorAll('.hd-kolumna').forEach((kolumna) => {
+    kolumna.addEventListener('dragover', (event) => {
+      if (!przeciagana) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      kolumna.classList.add('hd-kolumna-over');
+    });
+    kolumna.addEventListener('dragleave', (event) => {
+      if (!kolumna.contains(event.relatedTarget)) kolumna.classList.remove('hd-kolumna-over');
+    });
+    kolumna.addEventListener('drop', async (event) => {
+      event.preventDefault();
+      kolumna.classList.remove('hd-kolumna-over');
+      if (!przeciagana) return;
+
+      const karta = przeciagana;
+      const staraKolumna = karta.closest('.hd-kolumna');
+      const nowyStatus = kolumna.dataset.hdStatus;
+      if (staraKolumna === kolumna) return;
+
+      const lista = kolumna.querySelector('.hd-kolumna-lista');
+      lista.insertBefore(karta, lista.firstChild);
+      karta.className = karta.className.replace(/hd-pas-[^\s]+/, `hd-pas-${nowyStatus}`);
+      aktualizujKolumny();
+
+      const dane = new URLSearchParams();
+      dane.set('stan', nowyStatus);
+      dane.set('csrf_token', csrf);
+
+      try {
+        const odpowiedz = await fetch(`/helpdesk/zgloszenie/${karta.dataset.hdZgloszenie}/status`, {
+          method: 'POST',
+          body: dane,
+          headers: {'X-Requested-With': 'XMLHttpRequest'},
+          redirect: 'follow'
+        });
+        if (!odpowiedz.ok) throw new Error('Zmiana statusu nie powiodła się');
+      } catch (_) {
+        staraKolumna.querySelector('.hd-kolumna-lista').appendChild(karta);
+        karta.className = karta.className.replace(/hd-pas-[^\s]+/, `hd-pas-${staraKolumna.dataset.hdStatus}`);
+        aktualizujKolumny();
+        alert('Nie udało się zmienić statusu zgłoszenia.');
+      }
+    });
+  });
+
+  aktualizujKolumny();
+})();
+</script>
 {% else %}
 <section class="panel tabela-przewijana">
   <table class="table">
