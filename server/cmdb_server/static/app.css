@@ -1638,12 +1638,10 @@ a.kb-licznik:hover { text-decoration: none; background: var(--accent); color: va
 .kb-wizualny { min-height: 380px; max-width: none; padding: 14px 16px; border: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); background: var(--surface); overflow-x: auto; cursor: text; }
 .kb-wizualny:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 /* Pelny ekran: pasek u gory, tresc wypelnia reszte okna i przewija sie sama. */
-.kb-zapisz-pelny { display: none; }
 .kb-obszar.kb-pelny-ekran {
   position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column;
   background: var(--bg); padding: 10px clamp(10px, 3vw, 40px);
 }
-.kb-pelny-ekran .kb-zapisz-pelny { display: inline-flex; }
 .kb-pelny-ekran > .kb-wizualny, .kb-pelny-ekran > .kb-pole-tresci, .kb-pelny-ekran > .kb-podglad {
   flex: 1 1 auto; min-height: 0; overflow: auto; resize: none; margin: 0;
 }
@@ -1672,7 +1670,7 @@ body.kb-bez-przewijania { overflow: hidden; }
 .kb-warunek select, .kb-warunek input { min-width: 0; }
 .kb-warunki-edycja { margin-bottom: 8px; }
 .kb-podglad-trafien { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 8px; }
-.kb-zapis .pasek-akcji { margin-top: 10px; }
+.kb-zapis { margin-top: 10px; }
 
 .kb-historia { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .kb-szczegoly-wersji summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 4px; }

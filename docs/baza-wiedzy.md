@@ -132,8 +132,15 @@ zostaje sam tekst.
 Markdown i pokazuje to, co wyrenderuje serwer — jak na stronie artykułu.
 
 **Pełny ekran** (przycisk na pasku) rozciąga pasek i treść na całe okno,
-w obu trybach i w podglądzie; na pasku pojawia się wtedy przycisk zapisu.
-Esc wraca do zwykłego widoku (w oknie odnośnika najpierw zamyka to okno).
+w obu trybach i w podglądzie. Esc wraca do zwykłego widoku (w oknie
+odnośnika czy zapisu najpierw zamyka to okno).
+
+**Zapis** — przycisk na pasku obok podglądu (widoczny zawsze, także na
+pełnym ekranie) i drugi pod treścią. Oba otwierają okno z polem „Opis
+zmiany” (trafia do historii, nieobowiązkowe); dopiero przycisk w oknie
+wysyła formularz. Enter w polu tytułu też otwiera to okno. Gdy brakuje
+wymaganego pola, okno się nie otwiera, tylko przeglądarka wskazuje pole.
+Bez obsługi `<dialog>` przyciski zapisują od razu, bez opisu zmiany.
 
 Tryb **Markdown** (przełącznik, zapamiętany w przeglądarce) to dawne pole
 z przyciskami i podglądem renderowanym przez serwer. Bez JavaScriptu

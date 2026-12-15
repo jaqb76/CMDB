@@ -77,7 +77,7 @@
           <button type="button" class="btn btn-small" data-kb-tryb="wiz" aria-pressed="true">Edytor</button>
           <button type="button" class="btn btn-small" data-kb-tryb="md" aria-pressed="false" title="Treść w Markdown - dla znających składnię">Markdown</button>
           <button type="button" class="btn btn-small" data-kb-pelny-ekran aria-pressed="false" title="Edycja na całym oknie (Esc - powrót)">⛶ Pełny ekran</button>
-          <button type="submit" class="btn btn-small btn-primary kb-zapisz-pelny">{% if art %}Zapisz zmiany{% else %}Opublikuj{% endif %}</button>
+          <button type="button" class="btn btn-small btn-primary" data-kb-zapisz>{% if art %}Zapisz zmiany{% else %}Opublikuj{% endif %}…</button>
         </span>
       </div>
       <div class="kb-link-okno" data-kb-link hidden>
@@ -105,14 +105,23 @@
       </p>
     </div>
 
-    <div class="panel kb-zapis">
-      <label for="kb-opis-zmiany">Opis zmiany <span class="muted">— trafi do historii</span></label>
-      <input id="kb-opis-zmiany" name="opis_zmiany" maxlength="300" placeholder="{% if art %}np. dopisany krok 4{% else %}np. pierwsza wersja{% endif %}">
-      <div class="pasek-akcji">
-        <button type="submit" class="btn btn-primary">{% if art %}Zapisz zmiany{% else %}Opublikuj{% endif %}</button>
-        <a class="btn" href="{% if art %}/wiedza/a/{{ art.id }}{% else %}/wiedza{% endif %}">Anuluj</a>
-      </div>
+    <div class="pasek-akcji kb-zapis">
+      <button type="button" class="btn btn-primary" data-kb-zapisz>{% if art %}Zapisz zmiany{% else %}Opublikuj{% endif %}…</button>
+      <a class="btn" href="{% if art %}/wiedza/a/{{ art.id }}{% else %}/wiedza{% endif %}">Anuluj</a>
     </div>
+
+    {# Zapis zawsze przez to okno: najpierw opis zmiany do historii, potem
+       wlasciwe wyslanie formularza. Okno lezy w formularzu, wiec pole
+       opis_zmiany jedzie razem z trescia. #}
+    <dialog class="okno" data-kb-okno-zapisu aria-labelledby="kb-okno-zapisu-tytul">
+      <h2 id="kb-okno-zapisu-tytul">{% if art %}Zapisz zmiany{% else %}Opublikuj{% endif %}</h2>
+      <label for="kb-opis-zmiany">Opis zmiany <span class="muted">— trafi do historii, nieobowiązkowy</span></label>
+      <input id="kb-opis-zmiany" name="opis_zmiany" maxlength="300" placeholder="{% if art %}np. dopisany krok 4{% else %}np. pierwsza wersja{% endif %}">
+      <div class="okno-akcje">
+        <button type="button" class="btn" data-kb-okno-zapisu-anuluj>Wróć do edycji</button>
+        <button type="submit" class="btn btn-primary" data-kb-zapisz-potwierdz>{% if art %}Zapisz zmiany{% else %}Opublikuj{% endif %}</button>
+      </div>
+    </dialog>
   </div>
 
   <div class="kb-edytor-bok">

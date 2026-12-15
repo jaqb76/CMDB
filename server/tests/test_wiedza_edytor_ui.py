@@ -203,9 +203,14 @@ def test_plik_z_edytora_zapisuje_sie_jako_zalacznik_z_odnosnikiem(
     s.click('[data-kb-tryb="wiz"]')
     s.wait_for_selector('.kb-wizualny a[href="kb-obraz:0"]')
 
+    s.click(".kb-narzedzia [data-kb-zapisz]")
+    okno = s.locator("[data-kb-okno-zapisu]")
+    okno.wait_for(state="visible")
+    s.locator("#kb-opis-zmiany").fill("dodany plan")
     with s.expect_navigation():
-        s.click(".kb-zapis button[type=submit]")
+        s.click("[data-kb-zapisz-potwierdz]")
     formularz_ = WYSLANE[-1]
+    assert b"dodany plan" in formularz_
     assert b"Plan: [plan sieci.pdf](kb-obraz:0)" in formularz_
     assert b'name="obrazy"; filename="plan sieci.pdf"' in formularz_
 
@@ -228,8 +233,9 @@ def test_plik_z_edytora_zapisuje_sie_jako_zalacznik_z_odnosnikiem(
     s.click("[data-kb-wstaw-zalacznik]:not([data-obraz])")
     assert _markdown(s).count(f"(/wiedza/zalacznik/{zal.id})") == 2
     s.check(f'input[name="usun_zalacznik"][value="{zal.id}"]')
+    s.click(".kb-zapis [data-kb-zapisz]")
     with s.expect_navigation():
-        s.click(".kb-zapis button[type=submit]")
+        s.locator("#kb-opis-zmiany").press("Enter")
     assert dialogi and "plan sieci.pdf" in dialogi[0]
     with SessionLocal() as db:
         assert db.execute(select(WiedzaZalacznik)).first() is None
@@ -241,8 +247,8 @@ def test_pelny_ekran(client, tenant_a, make_user, przegladarka):
     zaloguj(client, tenant_a, make_user)
     _pusty_edytor(s, "/wiedza/nowy")
     obszar = s.locator("[data-kb-obszar]")
-    zapisz = s.locator(".kb-zapisz-pelny")
-    assert zapisz.is_hidden()
+    zapisz = s.locator(".kb-narzedzia [data-kb-zapisz]")
+    assert zapisz.is_visible()
     s.click("[data-kb-pelny-ekran]")
     wymiary = s.evaluate("""(() => { const o = document.querySelector('[data-kb-obszar]').getBoundingClientRect(),
         e = document.querySelector('.kb-wizualny').getBoundingClientRect();
@@ -265,7 +271,18 @@ def test_pelny_ekran(client, tenant_a, make_user, przegladarka):
     assert s.locator("[data-kb-pelny-ekran]").is_enabled() and zapisz.is_enabled()
     s.click("[data-kb-podglad-przycisk]")
 
+    # okno zapisu na pelnym ekranie: Esc zamyka tylko okno
+    s.locator("#kb-tytul").evaluate("e => e.value = 'Tytuł'")
+    s.locator("#kb-streszczenie").evaluate("e => e.value = 'Streszczenie'")
+    s.select_option("#kb-kategoria", index=1)
+    zapisz.click()
+    okno = s.locator("[data-kb-okno-zapisu]")
+    okno.wait_for(state="visible")
+    s.keyboard.press("Escape")
+    okno.wait_for(state="hidden")
+    assert "kb-pelny-ekran" in obszar.get_attribute("class")
+
     s.keyboard.press("Escape")
     assert "kb-pelny-ekran" not in (obszar.get_attribute("class") or "")
-    assert zapisz.is_hidden()
+    assert zapisz.is_visible()
     assert not s.bledy, s.bledy

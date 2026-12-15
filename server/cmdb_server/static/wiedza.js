@@ -773,7 +773,47 @@
   // Tresc do wyslania: z edytora (jesli go zmieniono) albo z pola Markdown.
   // Obrazy dostaja kolejne numery w kolejnosci wystapienia; wysylamy tylko
   // te, ktore zostaly w tresci.
+  var oknoZapisu = formularz.querySelector("[data-kb-okno-zapisu]");
+
+  function otworzOknoZapisu() {
+    if (!oknoZapisu || typeof oknoZapisu.showModal !== "function") { formularz.requestSubmit(); return; }
+    // Brakujacy tytul czy kategoria: pokazac pole, zanim okno zaslonie formularz.
+    if (!formularz.checkValidity()) {
+      if (obszar && obszar.classList.contains("kb-pelny-ekran")) { pelnyEkran(false); }
+      formularz.reportValidity();
+      return;
+    }
+    if (!oknoZapisu.open) { oknoZapisu.showModal(); }
+    oknoZapisu.querySelector("[name=opis_zmiany]").focus();
+  }
+
+  if (oknoZapisu && typeof oknoZapisu.showModal === "function") {
+    formularz.querySelectorAll("[data-kb-zapisz]").forEach(function (b) {
+      b.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      b.addEventListener("click", otworzOknoZapisu);
+    });
+    oknoZapisu.querySelector("[data-kb-okno-zapisu-anuluj]").addEventListener("click", function () { oknoZapisu.close(); });
+    oknoZapisu.addEventListener("close", function () {
+      var cel = podglad && !podglad.hidden ? null : (trybMd || !edytor ? tresc : edytor);
+      if (cel) { cel.focus(); }
+    });
+  } else {
+    // bez <dialog>: przyciski wysylaja od razu, opis zmiany zostaje pusty
+    formularz.querySelectorAll("[data-kb-zapisz]").forEach(function (b) { b.type = "submit"; });
+  }
+
   formularz.addEventListener("submit", function (e) {
+    // Enter w polu tytulu i kazdy inny zapis z pominieciem okna - najpierw okno.
+    if (oknoZapisu && typeof oknoZapisu.showModal === "function" && !oknoZapisu.open) {
+      e.preventDefault();
+      otworzOknoZapisu();
+      return;
+    }
+    wyslij(e);
+    if (e.defaultPrevented && oknoZapisu && oknoZapisu.open) { oknoZapisu.close(); }
+  });
+
+  function wyslij(e) {
     if (edytor && !trybMd && zmieniony) { tresc.value = KbWklej.doMarkdown(edytor); }
     var uzyte = Array.prototype.filter.call(formularz.querySelectorAll("[data-kb-usun-zalacznik]:checked"), function (c) {
       return tresc.value.indexOf("/wiedza/zalacznik/" + c.dataset.id) >= 0;
@@ -807,7 +847,7 @@
         pokaz("Ta przeglądarka nie umie wysłać wklejonych obrazów. Usuń je z treści i dodaj jako załączniki po zapisaniu.", true);
       }
     }
-  });
+  }
 
   // --- pelny ekran -----------------------------------------------------------------------------------
 
@@ -833,6 +873,7 @@
       if (e.key !== "Escape" || e.defaultPrevented || !obszar.classList.contains("kb-pelny-ekran")) { return; }
       // Esc w oknie odnosnika zamyka najpierw to okno.
       if (oknoLinku && !oknoLinku.hidden) { return; }
+      if (oknoZapisu && oknoZapisu.open) { return; }
       pelnyEkran(false);
     });
   }
@@ -853,7 +894,7 @@
     if (!narzedzia) { return; }
     narzedzia.querySelectorAll("button, select").forEach(function (el) {
       if (el === przyciskPodgladu || el.hasAttribute("data-kb-tryb") || el.hasAttribute("data-kb-pelny-ekran") ||
-          el.type === "submit") { return; }
+          el.hasAttribute("data-kb-zapisz")) { return; }
       el.disabled = blokuj;
     });
     if (narzedziaTabeli && blokuj) { narzedziaTabeli.hidden = true; }
