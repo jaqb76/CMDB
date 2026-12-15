@@ -282,6 +282,7 @@ def _formularz(request: Request, user: PortalUser, ctx: TenantContext, db: Sessi
         systemy=wiedza.podpowiedzi(db, ctx, SLOWNIK_WIEDZY_SYSTEM, limit=500),
         pola_maszyny=tresc.POLA_MASZYNY, panele=tresc.PANELE,
         tresc_html=tresc.renderuj(pola.get("tresc") or "", edycja=True),
+        zalaczniki=wiedza.zalaczniki(db, art) if art else [],
         limit_mb=wiedza.limit_zalacznika() // (1024 * 1024),
     )
     odpowiedz.status_code = status_code
@@ -368,14 +369,26 @@ def _bez_obrazow(pola: dict, blad: str) -> str:
 
 
 def _zapisz_z_obrazami(db: Session, ctx: TenantContext, pola: dict, obrazy: list[UploadFile],
-                       art: WiedzaArtykul | None, opis_zmiany: str):
-    """Zapis artykulu razem z wklejonymi obrazami - jedna wersja na calosc."""
+                       art: WiedzaArtykul | None, opis_zmiany: str, usun: list[str] | None = None):
+    """Zapis artykulu razem z plikami dodanymi w edytorze i zalacznikami
+    zaznaczonymi do usuniecia - jedna wersja na calosc.
+
+    Zwraca (artykul, wersja albo None, nowe pliki, pliki do skasowania
+    z dysku po zatwierdzeniu transakcji).
+    """
     tresc_z_adresami, pliki = wiedza.wklejone_obrazy(pola["tresc"], _wklejone(obrazy))
     dane = wiedza.sprawdz_dane({**pola, "tresc": tresc_z_adresami})
     art, nowa = wiedza.zapisz(db, ctx, dane, art, opis_zmiany)
     if pliki and nowa is not None:
         wiedza.dodaj_zalaczniki(db, ctx, art, pliki, wersja=nowa)
-    return art, nowa, pliki
+    do_skasowania, nowa = wiedza.usun_zalaczniki(db, ctx, art, usun or [], wersja=nowa)
+    return art, nowa, pliki, do_skasowania
+
+
+def _skasuj(pliki) -> None:
+    """Pliki usunietych zalacznikow - dopiero po zatwierdzeniu zapisu."""
+    for plik in pliki:
+        plik.unlink(missing_ok=True)
 
 
 @router.post("/wiedza/nowy")
@@ -411,7 +424,7 @@ def utworz(
         pola["przestrzen_id"] = wiedza.zapewnij_przestrzen(db, ctx).id
     _rodzaje_na_klucze(db, ctx, pola)
     try:
-        art, _, pliki = _zapisz_z_obrazami(db, ctx, pola, obrazy, None, opis_zmiany)
+        art, _, pliki, _ = _zapisz_z_obrazami(db, ctx, pola, obrazy, None, opis_zmiany)
     except ValueError as blad:
         db.rollback()
         return _formularz(request, user, ctx, db, art=None, pola=pola,
@@ -458,6 +471,7 @@ def zapisz(
     opis_zmiany: str = Form("", max_length=300),
     wersja: int = Form(0),
     obrazy: list[UploadFile] = File(default=[]),
+    usun_zalacznik: list[str] = Form([]),
     csrf_token: str = Form(""),
     user: PortalUser = Depends(require_user),
     ctx: TenantContext = Depends(resolve_tenant),
@@ -469,6 +483,7 @@ def zapisz(
                             systemy, warunek_pole, warunek_wartosc, notatki_zalacznikow,
                             notatki_diagramu, wlasciciel, przeglad_co_mies, na_dyzur)
     pola["wersja"] = wersja
+    pola["usun_zalacznik"] = usun_zalacznik[:200]
     _rodzaje_na_klucze(db, ctx, pola)
     if wersja and wersja != art.wersja:
         # Ktos zapisal artykul, kiedy ten formularz byl otwarty. Nadpisanie
@@ -480,7 +495,8 @@ def zapisz(
             blad=_bez_obrazow(pola, f"W międzyczasie {art.zmienil or 'ktoś'} zapisał wersję {art.wersja}. "
                                     "Twoja treść jest poniżej - sprawdź historię i zapisz ponownie."))
     try:
-        _, nowa, pliki = _zapisz_z_obrazami(db, ctx, pola, obrazy, art, opis_zmiany)
+        _, nowa, pliki, do_skasowania = _zapisz_z_obrazami(db, ctx, pola, obrazy, art, opis_zmiany,
+                                                           pola["usun_zalacznik"])
     except ValueError as blad:
         db.rollback()
         return _formularz(request, user, ctx, db, art=art, pola=pola,
@@ -490,8 +506,11 @@ def zapisz(
         return _wroc(f"/wiedza/a/{art.id}", "Bez zmian - nowa wersja nie powstała")
     audit(db, ctx, "wiedza.artykul.zmieniony", art.tytul,
           {"id": art.id, "wersja": art.wersja, "pola": sorted(nowa.zmiany),
-           **({"obrazy": [p.nazwa for p in pliki]} if pliki else {})}, ip=client_ip(request))
+           **({"obrazy": [p.nazwa for p in pliki]} if pliki else {}),
+           **({"usuniete_zalaczniki": len(do_skasowania)} if do_skasowania else {})},
+          ip=client_ip(request))
     db.commit()
+    _skasuj(do_skasowania)
     return _wroc(f"/wiedza/a/{art.id}", f"Zapisano wersję {art.wersja}")
 
 
@@ -534,7 +553,6 @@ def artykul(
         dzieci=[a for a in lista_przestrzeni if a.rodzic_id == art.id],
         objete=objete, kontekst_maszyna=kontekst_maszyna,
         zalaczniki=wiedza.zalaczniki(db, art),
-        limit_mb=wiedza.limit_zalacznika() // (1024 * 1024),
         ostatnia_wersja=next(iter(wiedza.wersje(db, art)), None),
         komunikat=komunikat,
     )
@@ -661,64 +679,6 @@ def przywroc_wersje(
 
 
 # --- zalaczniki --------------------------------------------------------------------------------
-
-@router.post("/wiedza/a/{artykul_id}/zalaczniki")
-async def dodaj_zalaczniki(
-    artykul_id: str,
-    request: Request,
-    pliki: list[UploadFile] = File(default=[]),
-    csrf_token: str = Form(""),
-    user: PortalUser = Depends(require_user),
-    ctx: TenantContext = Depends(resolve_tenant),
-    db: Session = Depends(get_db),
-) -> Response:
-    _zapis(request, user, ctx, csrf_token)
-    art = _artykul(db, ctx, artykul_id, blokuj=True)
-    limit = wiedza.limit_zalacznika()
-    wczytane: list[wiedza.Plik] = []
-    for plik in pliki[:20]:
-        # Czytamy o bajt wiecej niz limit - wiecej nie trzeba, zeby wiedziec,
-        # ze plik jest za duzy, a caly moglby zajac pamiec serwera.
-        dane = await plik.read(limit + 1)
-        wczytane.append(wiedza.Plik(plik.filename or "", plik.content_type, dane))
-    try:
-        wersja = wiedza.dodaj_zalaczniki(db, ctx, art, wczytane)
-    except ValueError as blad:
-        db.rollback()
-        return _wroc(f"/wiedza/a/{art.id}#zalaczniki", f"Nie dodano: {blad}")
-    if wersja is None:
-        return _wroc(f"/wiedza/a/{art.id}#zalaczniki", "Nie wybrano pliku")
-    audit(db, ctx, "wiedza.zalacznik.dodany", art.tytul,
-          {"id": art.id, "pliki": [p.nazwa for p in wczytane]}, ip=client_ip(request))
-    db.commit()
-    return _wroc(f"/wiedza/a/{art.id}#zalaczniki", "Dodano załączniki")
-
-
-@router.post("/wiedza/a/{artykul_id}/zalaczniki/{zalacznik_id}/usun")
-def usun_zalacznik(
-    artykul_id: str,
-    zalacznik_id: str,
-    request: Request,
-    csrf_token: str = Form(""),
-    user: PortalUser = Depends(require_user),
-    ctx: TenantContext = Depends(resolve_tenant),
-    db: Session = Depends(get_db),
-) -> Response:
-    _zapis(request, user, ctx, csrf_token)
-    art = _artykul(db, ctx, artykul_id, blokuj=True)
-    zal = wiedza.zalacznik(db, ctx, zalacznik_id)
-    if zal is None or zal.artykul_id != art.id:
-        raise HTTPException(status_code=404, detail="nie znaleziono załącznika")
-    nazwa = zal.nazwa
-    plik = wiedza.usun_zalacznik(db, ctx, art, zal)
-    audit(db, ctx, "wiedza.zalacznik.usuniety", art.tytul, {"id": art.id, "plik": nazwa},
-          ip=client_ip(request))
-    db.commit()
-    # Plik kasujemy dopiero po zatwierdzeniu zapisu - patrz usun_zalacznik.
-    if plik is not None:
-        plik.unlink(missing_ok=True)
-    return _wroc(f"/wiedza/a/{art.id}#zalaczniki", f"Usunięto załącznik {nazwa}")
-
 
 def _plik(db: Session, ctx: TenantContext, zalacznik_id: str):
     zal = wiedza.zalacznik(db, ctx, zalacznik_id)

@@ -245,6 +245,10 @@ def create_app() -> FastAPI:
                 # agenta - wersja debug ma kilkadziesiat MB, a limit raportu
                 # (8 MB) odrzucal ja kodem 413.
                 limit = settings.max_release_bytes
+            elif sciezka == "/wiedza/nowy" or (
+                    sciezka.startswith("/wiedza/a/") and sciezka.count("/") == 3):
+                # Zapis artykulu z plikami dodanymi w edytorze.
+                limit = settings.max_wiedza_bytes
             elif sciezka == "/admin/kopie/przywroc":
                 # Archiwum kopii to zrzut calej bazy razem z zalacznikami -
                 # bywa wielokrotnie wieksze od pliku agenta.

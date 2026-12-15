@@ -50,7 +50,18 @@
         <button type="button" class="btn btn-small" data-wiz="insertOrderedList" data-md-linia="1. " title="Kroki">1. Kroki</button>
         <button type="button" class="btn btn-small" data-wiz="blok-kodu" data-md="&#10;```&#10;|&#10;```&#10;" title="Blok kodu">Blok kodu</button>
         <button type="button" class="btn btn-small" data-wiz="tabela" data-md="&#10;| Kolumna | Kolumna |&#10;|---|---|&#10;| | |&#10;|" title="Tabela">Tabela</button>
+        <span class="kb-tabela-narzedzia" role="group" aria-label="Tabela" data-kb-tabela-narzedzia hidden>
+          <span class="muted">Tabela:</span>
+          <button type="button" class="btn btn-small" data-kb-tab="wiersz-nad" title="Wstaw wiersz powyżej">+ wiersz ↑</button>
+          <button type="button" class="btn btn-small" data-kb-tab="wiersz-pod" title="Wstaw wiersz poniżej (Tab w ostatniej komórce też dodaje wiersz)">+ wiersz ↓</button>
+          <button type="button" class="btn btn-small" data-kb-tab="kolumna-lewo" title="Wstaw kolumnę z lewej">+ kolumna ←</button>
+          <button type="button" class="btn btn-small" data-kb-tab="kolumna-prawo" title="Wstaw kolumnę z prawej">+ kolumna →</button>
+          <button type="button" class="btn btn-small" data-kb-tab="usun-wiersz" title="Usuń wiersz z kursorem">− wiersz</button>
+          <button type="button" class="btn btn-small" data-kb-tab="usun-kolumne" title="Usuń kolumnę z kursorem">− kolumna</button>
+          <button type="button" class="btn btn-small" data-kb-tab="usun-tabele" title="Usuń całą tabelę">Usuń tabelę</button>
+        </span>
         <button type="button" class="btn btn-small" data-wiz="obraz" title="Obraz z pliku - zapisze się jako załącznik">Obraz</button>
+        <button type="button" class="btn btn-small" data-wiz="plik" title="Dowolny plik - zapisze się jako załącznik, w treści zostanie odnośnik">Plik</button>
         <select data-kb-panel aria-label="Wstaw panel">
           <option value="">Panel…</option>
           {% for kod, nazwa in panele.items() %}<option value="{{ kod }}">{{ nazwa }}</option>{% endfor %}
@@ -61,7 +72,7 @@
         </select>
         <button type="button" class="btn btn-small" data-wiz="removeFormat" title="Usuń formatowanie zaznaczenia">T&#x338;</button>
         <span class="kb-tryb do-prawej" role="group" aria-label="Tryb edycji">
-          <button type="button" class="btn btn-small" data-kb-podglad-przycisk hidden>Podgląd</button>
+          <button type="button" class="btn btn-small" data-kb-podglad-przycisk>Podgląd</button>
           <button type="button" class="btn btn-small" data-kb-tryb="wiz" aria-pressed="true">Edytor</button>
           <button type="button" class="btn btn-small" data-kb-tryb="md" aria-pressed="false" title="Treść w Markdown - dla znających składnię">Markdown</button>
         </span>
@@ -77,6 +88,7 @@
       <div class="kb-tresc kb-podglad" data-kb-podglad hidden></div>
       <input type="file" name="obrazy" multiple accept="image/png,image/jpeg,image/gif,image/webp" hidden data-kb-obrazy>
       <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden data-kb-wybor-obrazu aria-label="Wybierz obraz">
+      <input type="file" multiple hidden data-kb-wybor-pliku aria-label="Wybierz plik">
       <div class="kb-komunikat" role="status" data-kb-komunikat hidden></div>
       <p class="muted small" data-kb-pomoc-md>
         Panele: <code>:::uwaga Tytuł</code> … <code>:::</code> (info, uwaga, stop, ok).
@@ -84,7 +96,7 @@
         <code>{lokalizacja}</code> wypełniają się, gdy artykuł otworzysz z karty maszyny.
       </p>
       <p class="muted small" data-kb-pomoc-wiz hidden>
-        Tab w tabeli przechodzi do następnej komórki, w ostatniej dodaje wiersz. Ctrl+Shift+V wkleja sam tekst.
+        W tabeli pasek pokazuje przyciski wierszy i kolumn; Tab przechodzi do następnej komórki, w ostatniej dodaje wiersz. Ctrl+Shift+V wkleja sam tekst.
         Pola maszyny, np. <code>{hostname}</code>, wypełniają się, gdy artykuł otworzysz z karty maszyny.
       </p>
     </div>
@@ -100,6 +112,29 @@
   </div>
 
   <div class="kb-edytor-bok">
+    <section class="panel" id="zalaczniki" data-kb-zalaczniki>
+      <h2>Załączniki</h2>
+      {% if zalaczniki %}
+      <ul class="kb-zalaczniki">
+        {% for z in zalaczniki %}
+        <li>
+          <a href="/wiedza/zalacznik/{{ z.id }}">{{ z.nazwa }}</a>
+          <span class="muted small">{{ z.rozmiar | bytes }}</span>
+          <span class="kb-zalacznik-akcje">
+            <button type="button" class="btn btn-link btn-small" data-kb-wstaw-zalacznik data-adres="/wiedza/zalacznik/{{ z.id }}" data-nazwa="{{ z.nazwa }}" title="Wstaw w miejscu kursora odnośnik do pliku">wstaw link</button>
+            {% if z.typ_mime and z.typ_mime.startswith('image/') %}<button type="button" class="btn btn-link btn-small" data-kb-wstaw-zalacznik data-obraz="1" data-adres="/wiedza/zalacznik/{{ z.id }}/podglad" data-nazwa="{{ z.nazwa }}" title="Wstaw obraz w miejscu kursora">wstaw obraz</button>{% endif %}
+            <label class="kb-usun-zalacznik small"><input type="checkbox" name="usun_zalacznik" value="{{ z.id }}" {% if z.id in (pola.usun_zalacznik or []) %}checked{% endif %} data-kb-usun-zalacznik data-id="{{ z.id }}" data-nazwa="{{ z.nazwa }}"> usuń</label>
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="muted small">Zaznaczone do usunięcia znikną z dysku przy zapisie artykułu.</p>
+      {% else %}<p class="muted small">Brak załączników.</p>{% endif %}
+      <div class="odstep-s"><button type="button" class="btn btn-small" data-kb-dodaj-plik hidden>Dodaj plik…</button> <span class="muted small">do {{ limit_mb }} MB na plik — odnośnik trafi do treści w miejscu kursora</span></div>
+      <label for="kb-notatki-zal" class="odstep-s">Opis załączników</label>
+      <textarea id="kb-notatki-zal" name="notatki_zalacznikow" rows="2" maxlength="5000">{{ pola.notatki_zalacznikow or '' }}</textarea>
+    </section>
+
     <div class="panel">
       <h2>Dotyczy</h2>
       <p class="muted small">Maszyna pasuje, gdy spełnia <b>co najmniej jeden</b> warunek albo nazywa się tak jak jeden z systemów. Pusty warunek nie jest brany pod uwagę.</p>
@@ -170,14 +205,9 @@
         </div>
         <label class="kb-opcja"><input type="checkbox" name="na_dyzur" value="1" {% if pola.na_dyzur %}checked{% endif %}> przypnij na dyżur — artykuł trafi na stronę startową bazy wiedzy</label>
         <div>
-          <label for="kb-notatki-zal">Opis załączników</label>
-          <textarea id="kb-notatki-zal" name="notatki_zalacznikow" rows="2" maxlength="5000">{{ pola.notatki_zalacznikow or '' }}</textarea>
-        </div>
-        <div>
           <label for="kb-notatki-diag">Diagram — opis lub źródło</label>
           <textarea id="kb-notatki-diag" name="notatki_diagramu" rows="2" maxlength="5000">{{ pola.notatki_diagramu or '' }}</textarea>
         </div>
-        {% if not art %}<p class="muted small">Obrazy możesz wkleić prosto do treści. Inne pliki dodasz na stronie artykułu po opublikowaniu.</p>{% endif %}
       </div>
     </div>
   </div>

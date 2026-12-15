@@ -86,6 +86,14 @@ z bazy bez zmian, więc otwarcie i zapis bez edycji nie tworzą wersji ani nie
 przeformatowują starych artykułów. HTML do edycji renderuje serwer
 (`renderuj(..., edycja=True)` — pola `{hostname}` zostają tekstem).
 
+Gdy kursor stoi w tabeli, pasek pokazuje przyciski wierszy i kolumn: wstaw
+wiersz nad/pod, kolumnę z lewej/prawej, usuń wiersz, kolumnę albo całą
+tabelę. Pierwszy wiersz to nagłówek tabeli Markdown — nowy wiersz „nad” nim
+trafia pod nagłówek, a samego nagłówka usunąć się nie da. Tab przechodzi do
+następnej komórki, w ostatniej dodaje wiersz. Szerokości kolumn nie da się
+ustawić ręcznie (tabela Markdown jej nie zapisuje) — na stronie artykułu
+tabela zajmuje całą szerokość kolumny treści, a tekst zostaje w 80 znakach.
+
 Wklejanie (`oczysc`) przyjmuje `text/html` ze schowka i przepisuje go na
 białą listę znaczników:
 
@@ -111,6 +119,17 @@ znaczniki są usuwane z treści z komunikatem „wklej je ponownie”. Obrazów
 osadzonych w dokumencie Worda (`file:///…`) strona nie może odczytać —
 edytor je liczy i mówi autorowi, a obrazy z obcych serwerów zamienia na
 odnośniki (CSP panelu nie pokazuje obrazków spoza portalu).
+
+Inne pliki: przycisk *Plik* na pasku albo *Dodaj plik…* w panelu
+„Załączniki”, a także plik przeciągnięty do edytora. W treści zostaje
+odnośnik `[nazwa](kb-obraz:N)`, plik jedzie w tym samym polu `obrazy`,
+a serwer podmienia znacznik na `/wiedza/zalacznik/<id>` — w Markdown widać
+więc zwykły link do załącznika. Typu pliku serwer tu nie sprawdza, bo
+załącznik pobiera się zawsze jako plik. Po błędzie formularza z odnośnika
+zostaje sam tekst.
+
+**Podgląd** działa w obu trybach: edytor wizualny zamienia treść na
+Markdown i pokazuje to, co wyrenderuje serwer — jak na stronie artykułu.
 
 Tryb **Markdown** (przełącznik, zapamiętany w przeglądarce) to dawne pole
 z przyciskami i podglądem renderowanym przez serwer. Bez JavaScriptu
@@ -180,7 +199,6 @@ Każdy zapis wymaga tokenu CSRF i trafia do audytu (`wiedza.*`).
 | GET/POST | `/wiedza/a/{id}/edycja`, `/wiedza/a/{id}` | edycja i zapis |
 | POST | `/wiedza/a/{id}/usun`, `…/przywroc`, `…/przejrzany` | kosz, przywrócenie, potwierdzenie przeglądu |
 | GET/POST | `/wiedza/a/{id}/historia`, `…/historia/{n}/przywroc` | historia, porównanie, przywrócenie treści |
-| POST | `/wiedza/a/{id}/zalaczniki`, `…/zalaczniki/{z}/usun` | załączniki |
 | GET | `/wiedza/zalacznik/{z}`, `…/podglad` | pobranie (zawsze jako plik) i podgląd obrazka |
 | GET | `/wiedza/kosz` | usunięte artykuły |
 | GET | `/wiedza/podpowiedzi?rodzaj=tag\|system&q=` | podpowiedzi (max 15, alfabetycznie) |
@@ -206,8 +224,17 @@ bazy bez względu na liczbę nazw; nazwy wracają w postaci, w jakiej je podano.
 
 ## Załączniki
 
-Limit jednego pliku: `CMDB_WIEDZA_ZALACZNIK_MB` (domyślnie 16 MB). nginx
-przepuszcza 20 MB wyłącznie pod adresem wysyłki załączników
+Załączniki dodaje się i usuwa **wyłącznie w edycji artykułu** — strona
+artykułu pokazuje tylko ich listę. Panel „Załączniki” formularza edycji ma
+przy każdym pliku *wstaw link* (i *wstaw obraz* dla obrazków) oraz pole
+*usuń*: zaznaczone załączniki znikają przy zapisie, w tej samej wersji co
+zmiana treści (`usun_zalaczniki`). Gdy treść nadal odwołuje się do
+usuwanego pliku, edytor pyta przed zapisem.
+
+Limit jednego pliku: `CMDB_WIEDZA_ZALACZNIK_MB` (domyślnie 16 MB). Zapis
+artykułu niesie treść razem z nowymi plikami, więc ma osobny limit całego
+żądania: `CMDB_MAX_WIEDZA_BYTES` (64 MB) w aplikacji i `client_max_body_size
+64m` w nginx — wyłącznie pod `/wiedza/nowy` i `/wiedza/a/<id>`
 (`deploy/nginx/*.conf`). Pobranie idzie zawsze jako plik
 (`application/octet-stream`), a podgląd tylko dla obrazków, których początek
 pliku zgadza się z typem.
@@ -225,6 +252,7 @@ kopii zapasowej obok zrzutu bazy, tak jak załączniki helpdesku.
 |---|---|---|
 | `CMDB_WIEDZA_DIR` | `./wiedza` | katalog załączników artykułów (w Dockerze `/app/wiedza`, wolumen `wiedza`) |
 | `CMDB_WIEDZA_ZALACZNIK_MB` | `16` | największy dopuszczalny załącznik |
+| `CMDB_MAX_WIEDZA_BYTES` | `67108864` | największy zapis artykułu razem z nowymi plikami (64 MB) |
 
 ## Kryteria akceptacji z hubzso
 
