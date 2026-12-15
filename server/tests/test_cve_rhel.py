@@ -694,6 +694,7 @@ def test_luka_z_poprawka_tylko_w_nowszym_wydaniu_liczona_osobno(kanal_linii):
     assert wynik["fixable_count"] == 0, "zwykla aktualizacja niczego nie zamknie"
     assert wynik["upgrade_count"] == 1 and wynik["upgrade_release"] == "9.8"
     assert wynik["packages_summary"] == [], "nie trafia do 'Co zaktualizowac'"
+    assert wynik["packages_count"] == 0 and wynik["upgrade_packages_count"] == 1
 
 
 def test_poprawka_we_wlasnym_wydaniu_dalej_do_zrobienia(kanal_linii):

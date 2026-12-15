@@ -126,6 +126,13 @@ KOLUMNY: list[dict] = [
      "zrodlo": "asset", "wartosc": lambda k: k["maszyna"].support_contract},
 
     # --- podatnosci (najdrozsze) ---
+    {"klucz": "pakiety_z_lukami", "etykieta": "Pakiety z lukami do aktualizacji",
+     "grupa": "Podatności", "zrodlo": "cve",
+     "wartosc": lambda k: (k["cve"] or {}).get("packages_count"), "typ": "liczba"},
+    {"klucz": "pakiety_powazne", "etykieta": "Pakiety z poważnymi lukami",
+     "grupa": "Podatności", "zrodlo": "cve",
+     "wartosc": lambda k: (k["cve"] or {}).get("packages_critical_count"),
+     "typ": "liczba", "alarm": True},
     {"klucz": "cve_powazne", "etykieta": "Poważne CVE", "grupa": "Podatności", "zrodlo": "cve",
      "wartosc": lambda k: (k["cve"] or {}).get("critical_count"),
      "typ": "liczba", "alarm": True},

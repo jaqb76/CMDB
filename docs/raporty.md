@@ -19,7 +19,7 @@ jest zbudowany wokół tego, że firmy się nie widzą.
 ### Wykorzystanie zasobów
 
 Siedem zestawień, każde po najwyżej dziesięć pozycji: zajęcie pamięci,
-najpełniejsze dyski, obciążenie procesora, podatności do zrobienia, brakujące
+najpełniejsze dyski, obciążenie procesora, pakiety z lukami do aktualizacji, brakujące
 aktualizacje, najdłużej bez restartu i najwięcej kont administratorów. Osobno
 maszyny bez kontaktu — dla nich dane są nieaktualne, więc pozostałe zestawienia
 ich nie opisują.
@@ -89,7 +89,7 @@ Pod nagłówkiem jest wybór kolumn tabeli, pogrupowany tematycznie:
 | System | system, wersja, jądro, architektura, wersja agenta, ostatni kontakt |
 | Sprzęt | producent, model, numer seryjny, procesor, rdzenie, pamięć, dysk, wirtualizacja |
 | Zakup | dostawca, data zakupu, gwarancja, cena, faktura, umowa wsparcia |
-| Podatności | poważne CVE, CVE do zrobienia, CVE bez poprawki, brakujące aktualizacje |
+| Podatności | pakiety z lukami do aktualizacji, pakiety z poważnymi lukami, poważne CVE, CVE do zrobienia, CVE bez poprawki, brakujące aktualizacje |
 
 Wybór zapisuje się **przy definicji raportu**, więc to, co widzisz w panelu,
 jest tym, co dostaną adresaci.

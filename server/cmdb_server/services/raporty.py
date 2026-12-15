@@ -224,14 +224,15 @@ def dane_podatnosci(db: Session, tenant_id: str) -> dict:
             wiersze.append({"maszyna": maszyna, "nieznane": wynik["detail"], "wynik": None})
             continue
 
-        laczne["do_zrobienia"] += wynik["fixable_count"]
+        # Pakiety, nie CVE: jedno stare jadro to tysiace CVE i jedna aktualizacja.
+        laczne["do_zrobienia"] += wynik["packages_count"]
+        laczne["luki"] += wynik["fixable_count"]
         laczne["bez_poprawki"] += wynik["open_count"]
-        laczne["do_podniesienia"] += wynik.get("upgrade_count") or 0
-        laczne["powazne"] += wynik["critical_count"]
-        for pozycja in wynik["entries"]:
-            if pozycja["status"] != "resolved":
-                continue
-            ocena = pozycja.get("base_score")
+        laczne["do_podniesienia"] += wynik["upgrade_packages_count"]
+        laczne["powazne"] += wynik["packages_critical_count"]
+        # Pakiet wazy tyle, ile jego najgrozniejsza luka.
+        for pakiet in wynik["packages_summary"] + wynik["upgrade_packages"]:
+            ocena = pakiet["max_score"]
             if ocena is None:
                 wagi["bez oceny"] += 1
             elif ocena >= 9.0:
@@ -261,13 +262,13 @@ def dane_podatnosci(db: Session, tenant_id: str) -> dict:
     # Maszyny z najwieksza liczba rzeczy do zrobienia - od nich zaczyna sie prace.
     najgorsze = sorted(
         (w for w in wiersze if w["wynik"]),
-        key=lambda w: (-w["wynik"]["critical_count"] - (w["wynik"].get("upgrade_critical_count") or 0),
-                       -w["wynik"]["fixable_count"] - (w["wynik"].get("upgrade_count") or 0)),
+        key=lambda w: cve.klucz_pilnosci(w["wynik"]), reverse=True,
     )[:15]
 
     return {
         "liczba_maszyn": len(wiersze),
         "do_zrobienia": laczne["do_zrobienia"],
+        "luki": laczne["luki"],
         "bez_poprawki": laczne["bez_poprawki"],
         "do_podniesienia": laczne["do_podniesienia"],
         "powazne": laczne["powazne"],
@@ -543,16 +544,16 @@ def wersja_tekstowa(raport: dict) -> str:
     ]
     if raport["rodzaj"] == "podatnosci":
         linie += [
-            f"Poważne (CVSS >= 7) z gotową poprawką: {d['powazne']}",
-            f"Wszystkie do zrobienia: {d['do_zrobienia']}",
-            f"Znane, bez dostępnej poprawki: {d['bez_poprawki']}",
-            f"Poprawka tylko w nowszym wydaniu systemu: {d.get('do_podniesienia', 0)}",
+            f"Pakiety do aktualizacji: {d['do_zrobienia']} (zamykane luki CVE: {d['luki']})",
+            f"W tym z poważnymi lukami (CVSS >= 7): {d['powazne']}",
+            f"Pakiety z poprawką tylko w nowszym wydaniu systemu: {d['do_podniesienia']}",
+            f"Luki CVE bez dostępnej poprawki: {d['bez_poprawki']}",
             "",
             "Maszyny wymagające uwagi:",
         ]
         linie += [
-            f"  {w['maszyna'].hostname}: {w['wynik']['critical_count']} poważnych, "
-            f"{w['wynik']['fixable_count']} do zrobienia"
+            f"  {w['maszyna'].hostname}: pakiety do aktualizacji: {w['wynik']['packages_count']}, "
+            f"w tym z poważnymi lukami: {w['wynik']['packages_critical_count']}"
             for w in d["najgorsze"]
         ] or ["  brak"]
     elif raport["rodzaj"] == "sprzet":
@@ -584,7 +585,7 @@ def wersja_tekstowa(raport: dict) -> str:
             ("pamiec", "Największe zajęcie pamięci"),
             ("dyski", "Najpełniejsze dyski"),
             ("procesor", "Największe obciążenie procesora"),
-            ("podatnosci", "Najwięcej podatności do zrobienia"),
+            ("podatnosci", "Najwięcej pakietów z lukami do aktualizacji"),
             ("aktualizacje", "Najwięcej brakujących aktualizacji"),
             ("restarty", "Najdłużej bez ponownego uruchomienia"),
             ("administratorzy", "Najwięcej kont administratorów"),

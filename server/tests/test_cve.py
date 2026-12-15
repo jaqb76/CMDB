@@ -703,6 +703,63 @@ def test_podsumowanie_liczy_luki_na_pakiet(kanal_debian):
     assert wynik["packages_summary"][0]["kernel"] is False
 
 
+def test_liczba_pakietow_nie_zalezy_od_liczby_cve():
+    """Jadro z dwiema lukami i gh z jedna to dwie aktualizacje, nie trzy."""
+    def luka(numer, pakiet, ocena):
+        return {"cve": numer, "source_package": pakiet, "status": "resolved",
+                "compared_version": "1.0-1", "fixed_version": "1.0-2", "base_score": ocena}
+
+    luki = [luka("CVE-1", "linux", 9.8), luka("CVE-2", "linux", 7.5), luka("CVE-3", "gh", 6.5)]
+    wynik = cve._wynik(cve.STATUS_OK, None, entries=luki,
+                       packages_summary=cve._podsumowanie_pakietow(luki, False))
+    assert (wynik["fixable_count"], wynik["critical_count"]) == (3, 2)
+    assert (wynik["packages_count"], wynik["packages_critical_count"]) == (2, 1)
+
+
+def test_liczba_pakietow_decyduje_o_kolejnosci_maszyn():
+    """Jedno jadro ze stu lukami jest za dwiema dziurawymi uslugami."""
+    def maszyna(*pakiety):
+        luki = [{"cve": f"CVE-{p}-{n}", "source_package": p, "status": "resolved",
+                 "compared_version": "1.0-1", "fixed_version": "1.0-2", "base_score": 8.0}
+                for p, ile in pakiety for n in range(ile)]
+        return cve._wynik(cve.STATUS_OK, None, entries=luki,
+                          packages_summary=cve._podsumowanie_pakietow(luki, False))
+
+    jadro, uslugi = maszyna(("linux", 100)), maszyna(("openssl", 1), ("nginx", 1))
+    assert cve.klucz_pilnosci(uslugi) > cve.klucz_pilnosci(jadro)
+    # Przy tej samej liczbie pakietow rozstrzyga liczba CVE.
+    assert cve.klucz_pilnosci(jadro) > cve.klucz_pilnosci(maszyna(("linux", 5)))
+
+
+def test_lista_cve_zwinieta_po_aktualizacji():
+    def luka(numer, pakiet, ocena, **pola):
+        return {"cve": numer, "source_package": pakiet, "status": "resolved",
+                "compared_version": "1.0-1", "fixed_version": "1.0-2", "base_score": ocena,
+                "packages": [pakiet], **pola}
+
+    luki = [luka("CVE-1", "gh", 6.5), luka("CVE-2", "linux", 9.8), luka("CVE-3", "linux", 5.0),
+            luka("CVE-4", "kernel", 8.0, newer_release="9.8"),
+            luka("CVE-5", "a", 5.0, status="open"), luka("CVE-6", "b", None, status="open"),
+            luka("CVE-7", "c", 3.0, status="open", no_fix_reason="Minor issue")]
+
+    def skrot(zrodlo):
+        grupy = cve.grupy_luk(cve._wynik(cve.STATUS_OK, None, entries=luki, source=zrodlo))
+        assert sum(g["count"] for g in grupy) == len(luki), "zadna luka nie ginie"
+        return [(g["stan"], g["package"], g["count"], g["critical"]) for g in grupy]
+
+    reszta = [("podniesienie", "kernel", 1, 1), ("bez_poprawki", "", 2, 0), ("drobne", "", 1, 0)]
+    assert skrot("ubuntu/noble") == [
+        ("aktualizacja", "linux", 2, 1), ("aktualizacja", "gh", 1, 0)] + reszta
+    # Windows: jedna aktualizacja zbiorcza zamyka wszystko.
+    assert skrot("msrc/26100") == [("aktualizacja", "", 3, 1)] + reszta
+
+
+def test_liczba_pakietow_nieznana_to_nie_zero():
+    wynik = cve._wynik(cve.STATUS_NIEZNANY, "brak danych")
+    assert wynik["packages_count"] is None
+    assert wynik["packages_critical_count"] is None
+
+
 def test_karta_maszyny_pokazuje_co_zaktualizowac(client, tenant_a, make_user, kanal_debian):
     from .factories import build_report
     from .test_agent_api import enroll
@@ -719,6 +776,8 @@ def test_karta_maszyny_pokazuje_co_zaktualizowac(client, tenant_a, make_user, ka
                             json=raport)
     strona = client.get(f"/assets/{odpowiedz.json()['asset_id']}").text
     assert "Co zaktualizować" in strona
+    assert "pakiety do aktualizacji" in strona
+    assert "zamykane luki CVE: 1" in strona
     # Opis i odnosniki sa w oknie szczegolow - na liscie zostaje przycisk.
     assert "co to jest" not in strona
     assert "/podatnosci/cve/CVE-2025-10148?zrodlo=debian/bookworm" in strona

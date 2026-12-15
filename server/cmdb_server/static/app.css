@@ -1309,6 +1309,19 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
   .funkcje-odbior { text-align: left; }
 }
 
+/* Lista CVE zwinieta po aktualizacji, ktora je zamyka. Rozwinieta grupa
+   przewija sie w srodku - jadro to tysiace wierszy. */
+.cve-grupa { border: 1px solid var(--border); border-radius: 6px; margin: 0 0 8px; }
+.cve-grupa > summary {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 10px 14px; cursor: pointer; list-style: none;
+}
+.cve-grupa > summary::-webkit-details-marker { display: none; }
+.cve-grupa > summary::before { content: "▸"; color: var(--muted); font-size: 12px; width: 12px; flex: none; }
+.cve-grupa[open] > summary::before { content: "▾"; }
+.cve-grupa > summary:hover { background: var(--bg); }
+.cve-grupa-tresc { max-height: 480px; overflow: auto; padding: 0 14px 10px; border-top: 1px solid var(--border); }
+
 /* Widok Wirtualizacja: klaster -> hosty -> VM na natywnych <details>,
    domyslnie zwiniete; dziala bez JavaScriptu. Strzalka rysowana sama jak
    w historii zmian (.raport), bo domyslny znacznik rozni sie w przegladarkach. */

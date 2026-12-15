@@ -146,11 +146,13 @@ def zbierz(db: Session, maszyny: list, ostatni_raport) -> dict:
 
         if raport:
             wynik = cve.dopasuj(db, raport)
-            if wynik["status"] == cve.STATUS_OK and wynik["fixable_count"]:
-                podatnosci.append(_wpis(
-                    maszyna, wynik["fixable_count"],
-                    f"w tym {wynik['critical_count']} poważnych (CVSS >= 7)", "szt.",
-                ))
+            if wynik["status"] == cve.STATUS_OK and wynik["packages_count"]:
+                # Pakiety, nie CVE - jedno stare jadro to tysiace CVE.
+                podatnosci.append((cve.klucz_pilnosci(wynik), _wpis(
+                    maszyna, wynik["packages_count"],
+                    f"z poważnymi lukami (CVSS >= 7): {wynik['packages_critical_count']}; "
+                    f"zamykane luki CVE: {wynik['fixable_count']}", "szt.",
+                )))
 
         # Wpis reczny nie ma agenta - cisza jest tu stanem normalnym.
         ostatni = as_utc(maszyna.last_seen)
@@ -162,6 +164,9 @@ def zbierz(db: Session, maszyny: list, ostatni_raport) -> dict:
                 maszyna, dni_ciszy if dni_ciszy is not None else "—",
                 "od ostatniego raportu", "dni",
             ))
+
+    # Pakietow bywa po rowno - przy remisie wyzej jest maszyna pilniejsza.
+    podatnosci = [w for _, w in sorted(podatnosci, key=lambda p: p[0], reverse=True)]
 
     def dziesiec(pozycje):
         liczbowe = [p for p in pozycje if isinstance(p["wartosc"], (int, float))]
