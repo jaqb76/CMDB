@@ -1064,6 +1064,7 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 .liczba-duza { font-size: 24px; }
 .liczba-srednia { font-size: 18px; }
 .tekst-drobny { font-size: 11px; }
+
 .tekst-blad { color: var(--danger-fg); }
 .tekst-uwaga { color: var(--warn-fg); }
 
@@ -1801,7 +1802,8 @@ label.check input { width: auto; margin-top: 3px; }
 .pulpit-wykres { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
 .pulpit-pierscien { width: 136px; height: 136px; flex: none; }
 .pierscien-tlo { stroke: var(--border); }
-.pierscien-suma { text-anchor: middle; font-size: 26px; font-weight: 700; fill: var(--text); }
+.pierscien-suma { text-anchor: middle; font-size: 26px; font-weight: 700; fill: var(--text);
+}
 .pierscien-podpis { text-anchor: middle; font-size: 12px; fill: var(--muted); }
 .pulpit-legenda { list-style: none; margin: 0; padding: 0; flex: 1 1 200px; min-width: 0; }
 .pulpit-legenda li > a, .pulpit-legenda li > span {
@@ -1862,7 +1864,7 @@ label.check input { width: auto; margin-top: 3px; }
 .pulpit-filtr-wszystkie { display: inline-block; margin-top: 12px; }
 
 .pulpit-zmiany { list-style: none; margin: 0 0 8px; padding: 0; }
-.pulpit-zmiany li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.pulpit-zmiany li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom:  1px solid var(--border); font-size: 14px; }
 .pulpit-zmiany li a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (max-width: 1600px) { .kafel { gap: 10px; padding: 14px 12px; } .kafel-ikona { width: 36px; height: 36px; font-size: 18px; } }
@@ -1927,7 +1929,7 @@ label.check input { width: auto; margin-top: 3px; }
 .tabele-bazy li { grid-template-columns: 130px minmax(0, 1fr) 64px; }
 .tabele-bazy .wersja-etykieta { text-align: left; }
 
-/* Przeniesienie zgloszenia: te same pola i podsumowanie na telefonie i desktopie. */
+/* --- przeniesienie zgloszenia: te same pola i podsumowanie na telefonie i desktopie --- */
 .hd-transfer { max-width: 760px; margin: 0 auto; }
 .hd-transfer h1 { font-size: 1.5rem; }
 .hd-transfer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
