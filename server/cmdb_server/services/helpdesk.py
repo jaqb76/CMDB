@@ -52,6 +52,22 @@ class BladHelpdesku(RuntimeError):
 WZORZEC_NUMERU = re.compile(r"\[([A-Za-z]{2,8})-(\d{1,9})\]")
 
 
+class FirmaBezHelpdesku(BladHelpdesku):
+    """Firma istnieje, ale nie ma skrotu, z ktorego powstaje numer zgloszenia.
+
+    Komunikat trafia wprost do czlowieka, wiec mowi tez, kto i gdzie ma to
+    naprawic - technik sam firmy nie wlaczy.
+    """
+
+    def __init__(self, nazwa: str) -> None:
+        super().__init__(
+            f"Zgłoszenie nie powstało: firma {nazwa} nie jest jeszcze włączona do "
+            "helpdesku, więc nie ma skrótu potrzebnego do numeru zgłoszenia. "
+            "Superadmin włącza ją w menu „Firmy i dostępy” przyciskiem "
+            "„Włącz do helpdesku” — potem zapisz zgłoszenie ponownie."
+        )
+
+
 # --- domeny -----------------------------------------------------------------
 
 def normalizuj_domene(domena: str) -> str:
@@ -197,7 +213,8 @@ def nadaj_numer(db: Session, tenant_id: str) -> tuple[int, str]:
         .returning(HelpdeskFirma.skrot, HelpdeskFirma.licznik)
     ).one_or_none()
     if wiersz is None:
-        raise BladHelpdesku("firma nie jest włączona do helpdesku")
+        firma = db.get(Tenant, tenant_id)
+        raise FirmaBezHelpdesku(firma.name if firma else tenant_id)
     skrot, numer = wiersz
     return numer, numer_pelny(skrot, numer)
 
