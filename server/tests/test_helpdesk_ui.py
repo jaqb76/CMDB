@@ -1075,3 +1075,61 @@ def test_zapis_skrzynki_bez_wypelnionych_wyborow_nie_wywala_zapisu(client, tenan
         ustawienia = db.get(HelpdeskUstawienia, "helpdesk")
         assert ustawienia.imap_folder == "INBOX"
         assert ustawienia.imap_szyfrowanie == "ssl"
+
+
+# --- firma niewlaczona do helpdesku -----------------------------------------
+
+def test_firma_bez_helpdesku_mowi_co_zrobic(client, tenant_a, make_user):
+    """Zamiast bledu 500: powod, instrukcja i wpisane dane nadal w formularzu."""
+    make_user(None, "operator@mojadomena.pl", HASLO)
+    _login(client, "operator@mojadomena.pl", HASLO)
+
+    odpowiedz = _zaloz(client, {"tenant_id": tenant_a["id"]})
+
+    assert odpowiedz.status_code == 200
+    assert "nie jest jeszcze włączona do helpdesku" in odpowiedz.text
+    assert "Włącz do helpdesku" in odpowiedz.text
+    assert 'Przejdź do „Firmy i dostępy”' in odpowiedz.text
+    assert "Dzwonil, ze drukarka miga na czerwono." in odpowiedz.text
+    with SessionLocal() as db:
+        assert db.execute(select(Zgloszenie)).first() is None
+
+
+def test_technik_bez_linku_do_ustawien_superadmina(client, tenant_a):
+    _technik("technik@mojadomena.pl", [tenant_a["id"]])
+    _login(client, "technik@mojadomena.pl", HASLO)
+
+    odpowiedz = _zaloz(client, {"tenant_id": tenant_a["id"]})
+
+    assert odpowiedz.status_code == 200
+    assert "Superadmin włącza ją" in odpowiedz.text
+    assert 'Przejdź do „Firmy i dostępy”' not in odpowiedz.text
+
+
+def test_tablica_laduje_tylko_wlasne_skrypty(client, tenant_a):
+    _firma(tenant_a["id"])
+    _technik("technik@mojadomena.pl", [tenant_a["id"]])
+    _login(client, "technik@mojadomena.pl", HASLO)
+
+    strona = client.get("/helpdesk?widok=tablica").text
+
+    assert "/static/helpdesk_drag.js" in strona
+    assert '<script src="http' not in strona
+
+
+def test_przeciagniecie_zapisuje_status(client, tenant_a):
+    _firma(tenant_a["id"])
+    zgloszenie_id = _zgloszenie(tenant_a["id"])
+    _technik("technik@mojadomena.pl", [tenant_a["id"]])
+    _login(client, "technik@mojadomena.pl", HASLO)
+
+    # Token z pola, ktore czyta helpdesk_drag.js.
+    strona = client.get("/helpdesk?widok=tablica").text
+    token = strona.split('id="hd-csrf" value="')[1].split('"')[0]
+    odpowiedz = client.post(f"/helpdesk/zgloszenie/{zgloszenie_id}/status/ajax", data={
+        "csrf_token": token, "stan": STATUS_W_TRAKCIE,
+    })
+
+    assert odpowiedz.status_code == 200
+    with SessionLocal() as db:
+        assert db.get(Zgloszenie, zgloszenie_id).status == STATUS_W_TRAKCIE

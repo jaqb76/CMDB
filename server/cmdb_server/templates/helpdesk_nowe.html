@@ -16,7 +16,7 @@
   </div>
 </div>
 
-{% if blad %}<div class="alert alert-error">{{ blad }}</div>{% endif %}
+{% if blad %}<div class="alert alert-error" role="alert">{{ blad }}{% if do_firm %} <a href="/helpdesk/firmy">Przejdź do „Firmy i dostępy”</a>{% endif %}</div>{% endif %}
 
 <form method="post" action="/helpdesk/nowe" class="stack formularz-waski">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

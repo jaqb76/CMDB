@@ -707,14 +707,17 @@ def zaloz(
     zalaczniki = _zalaczniki_z_plikow(pliki)
 
     autor = helpdesk.opis_osoby(user)
-    zgloszenie = helpdesk.utworz_zgloszenie(
-        db, tenant_id=body.tenant_id, temat=body.subject.strip(), tresc=body.content.strip(),
-        zglaszajacy_email=adres, zglaszajacy_nazwa=body.requester_name.strip() or None,
-        typ=body.type if body.type in TYPY_ZGLOSZENIA else None,
-        technik_id=user.id if body.assign_to_me else None,
-        zrodlo=ZRODLA_RECZNE.get(body.source, ZRODLA_RECZNE["inne"]).lower(),
-        autor=autor,
-    )
+    try:
+        zgloszenie = helpdesk.utworz_zgloszenie(
+            db, tenant_id=body.tenant_id, temat=body.subject.strip(), tresc=body.content.strip(),
+            zglaszajacy_email=adres, zglaszajacy_nazwa=body.requester_name.strip() or None,
+            typ=body.type if body.type in TYPY_ZGLOSZENIA else None,
+            technik_id=user.id if body.assign_to_me else None,
+            zrodlo=ZRODLA_RECZNE.get(body.source, ZRODLA_RECZNE["inne"]).lower(),
+            autor=autor,
+        )
+    except helpdesk.FirmaBezHelpdesku as blad:
+        raise HTTPException(400, str(blad)) from blad
     if zalaczniki:
         pierwszy = helpdesk.pierwszy_wpis(db, zgloszenie.id)
         if pierwszy is not None:

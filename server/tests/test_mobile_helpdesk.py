@@ -510,3 +510,21 @@ def test_konto_bez_firmy_i_bez_helpdesku_dostaje_jasna_odmowe(client, tenant_a):
     assert firmy.json() == []
     assert pulpit.status_code == 403
     assert "nie jest przypisane" in pulpit.json()["detail"]
+
+
+def test_firma_bez_helpdesku_mowi_co_zrobic(client, tenant_a):
+    """Aplikacja ma dostac powod i instrukcje, a nie blad 500."""
+    _technik("technik@mojadomena.pl", [tenant_a["id"]])
+
+    odpowiedz = client.post(
+        "/api/v1/mobile/helpdesk/tickets",
+        headers=_naglowki(client, "technik@mojadomena.pl"),
+        data=_dane(
+            tenant_id=tenant_a["id"], requester_email="jan@bongo.pl",
+            requester_name="Jan Kowalski", subject="Brak dostepu do VPN",
+            content="Nie moze polaczyc sie z siecia.", source="telefon",
+        ),
+    )
+
+    assert odpowiedz.status_code == 400, odpowiedz.text
+    assert "Włącz do helpdesku" in odpowiedz.json()["detail"]

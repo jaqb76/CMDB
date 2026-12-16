@@ -227,7 +227,7 @@ def licznik_czekajacych(
 
 def _formularz_nowego(
     request: Request, user: PortalUser, ctx: TenantContext, db: Session,
-    dane: dict, blad: str = "",
+    dane: dict, blad: str = "", do_firm: bool = False,
 ) -> Response:
     """Formularz zakladania - ten sam przy wejsciu i po odrzuceniu danych.
 
@@ -244,7 +244,7 @@ def _formularz_nowego(
         wybrana_firma=wybrana if wybrana in firmy else (firmy[0] if len(firmy) == 1 else ""),
         typy=TYPY_ZGLOSZENIA, zrodla=ZRODLA_RECZNE,
         skrzynka=helpdesk_wysylka.ustawienia(db),
-        blad=blad,
+        blad=blad, do_firm=do_firm,
     )
 
 
@@ -297,8 +297,8 @@ def zaloz_zgloszenie(
         "przypisz_do_mnie": przypisz_do_mnie, "powiadom_klienta": powiadom_klienta,
     }
 
-    def odrzuc(powod: str) -> Response:
-        return _formularz_nowego(request, user, ctx, db, dane, powod)
+    def odrzuc(powod: str, do_firm: bool = False) -> Response:
+        return _formularz_nowego(request, user, ctx, db, dane, powod, do_firm)
 
     if tenant_id not in firmy:
         return odrzuc("Wskaż firmę, którą obsługujesz.")
@@ -317,14 +317,17 @@ def zaloz_zgloszenie(
             "wybierz tę firmę albo popraw adres."
         )
 
-    zgloszenie = helpdesk.utworz_zgloszenie(
-        db, tenant_id=tenant_id, temat=temat.strip(), tresc=tresc.strip(),
-        zglaszajacy_email=adres, zglaszajacy_nazwa=zglaszajacy_nazwa.strip() or None,
-        typ=typ if typ in TYPY_ZGLOSZENIA else None,
-        technik_id=user.id if przypisz_do_mnie else None,
-        zrodlo=ZRODLA_RECZNE.get(zrodlo, ZRODLA_RECZNE["inne"]).lower(),
-        autor=helpdesk.opis_osoby(user),
-    )
+    try:
+        zgloszenie = helpdesk.utworz_zgloszenie(
+            db, tenant_id=tenant_id, temat=temat.strip(), tresc=tresc.strip(),
+            zglaszajacy_email=adres, zglaszajacy_nazwa=zglaszajacy_nazwa.strip() or None,
+            typ=typ if typ in TYPY_ZGLOSZENIA else None,
+            technik_id=user.id if przypisz_do_mnie else None,
+            zrodlo=ZRODLA_RECZNE.get(zrodlo, ZRODLA_RECZNE["inne"]).lower(),
+            autor=helpdesk.opis_osoby(user),
+        )
+    except helpdesk.FirmaBezHelpdesku as blad:
+        return odrzuc(str(blad), do_firm=helpdesk.prowadzi_helpdesk(user))
     if przypisz_do_mnie:
         # Technik wlasnie rozmawia z klientem, wiec sprawa jest w toku, a nie
         # czeka w pierwszej kolumnie na kogos, kto ja przeczyta.
