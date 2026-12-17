@@ -29,7 +29,9 @@ from ..models import (
     KATEGORIE_WIEDZY,
     SLOWNIK_WIEDZY_SYSTEM,
     SLOWNIK_WIEDZY_TAG,
+    HelpdeskFirma,
     PortalUser,
+    Tenant,
     WiedzaArtykul,
     WiedzaArtykulSlownik,
     WiedzaPrzestrzen,
@@ -41,6 +43,7 @@ from ..models import (
 )
 from . import wiedza_dopasowanie as dopasowanie
 from . import wiedza_tresc as tresc_mod
+from .helpdesk import proponuj_skrot
 from .helpdesk_poczta import do_podgladu
 from .scoping import TenantContext
 
@@ -195,10 +198,42 @@ def przestrzenie(db: Session, ctx: TenantContext) -> list[WiedzaPrzestrzen]:
     ).scalars())
 
 
+def przestrzenie_firm(db: Session, firmy: list[Tenant]) -> list[tuple[Tenant, list[WiedzaPrzestrzen]]]:
+    """Przestrzenie podanych firm, w ich kolejnosci; firma bez przestrzeni odpada.
+
+    Liste firm wyznacza wywolujacy (auth.firmy_konta) - tu nie ma juz
+    sprawdzania, czy konto wolno do nich wpuscic.
+    """
+    wg_firmy: dict[str, list[WiedzaPrzestrzen]] = {}
+    for p in db.execute(
+        select(WiedzaPrzestrzen).where(WiedzaPrzestrzen.tenant_id.in_([f.id for f in firmy]))
+        .order_by(WiedzaPrzestrzen.kolejnosc, WiedzaPrzestrzen.nazwa)
+    ).scalars():
+        wg_firmy.setdefault(p.tenant_id, []).append(p)
+    return [(f, wg_firmy[f.id]) for f in firmy if f.id in wg_firmy]
+
+
 def przestrzen(db: Session, ctx: TenantContext, przestrzen_id: str) -> WiedzaPrzestrzen | None:
     return db.execute(select(WiedzaPrzestrzen).where(
         WiedzaPrzestrzen.id == przestrzen_id, WiedzaPrzestrzen.tenant_id == ctx.tenant_id,
     )).scalar_one_or_none()
+
+
+MAKS_SKROTU = 8
+# Domyslna przestrzen sprzed nazywania jej firma (db._nazwij_domyslne_przestrzenie).
+STARA_DOMYSLNA = ("Ogólna", "Artykuły bez własnej przestrzeni")
+
+
+def firma_przestrzeni(db: Session, tenant: Tenant) -> tuple[str, str]:
+    """Nazwa i skrot domyslnej przestrzeni - te same, ktorymi posluguje sie firma.
+
+    Skrot to prefiks numerow zgloszen, a bez helpdesku - identyfikator firmy.
+    """
+    helpdesk = db.get(HelpdeskFirma, tenant.id)
+    identyfikator = re.sub(r"[^A-Z0-9]", "", tenant.slug.upper())
+    skrot = helpdesk.skrot if helpdesk else (
+        identyfikator if 2 <= len(identyfikator) <= MAKS_SKROTU else proponuj_skrot(tenant.name))
+    return " ".join(tenant.name.split())[:120].strip(), skrot
 
 
 def _skrot(nazwa: str) -> str:
@@ -221,7 +256,7 @@ def zapisz_przestrzen(db: Session, ctx: TenantContext, nazwa: str, opis: str = "
     cel = istniejaca or WiedzaPrzestrzen(tenant_id=ctx.tenant_id, utworzyl=ctx.actor)
     cel.nazwa, cel.klucz = nazwa, klucz(nazwa)
     cel.opis = (opis or "").strip()[:300] or None
-    cel.skrot = ("".join((skrot or "").split())[:4] or _skrot(nazwa)).upper()
+    cel.skrot = ("".join((skrot or "").split())[:MAKS_SKROTU] or _skrot(nazwa)).upper()
     if istniejaca is None:
         db.add(cel)
     db.flush()
@@ -240,7 +275,31 @@ def usun_przestrzen(db: Session, ctx: TenantContext, cel: WiedzaPrzestrzen) -> N
 def zapewnij_przestrzen(db: Session, ctx: TenantContext) -> WiedzaPrzestrzen:
     """Pierwsza przestrzen firmy - zeby pierwszy artykul nie wymagal konfiguracji."""
     istniejace = przestrzenie(db, ctx)
-    return istniejace[0] if istniejace else zapisz_przestrzen(db, ctx, "Ogólna", "Artykuły bez własnej przestrzeni")
+    if istniejace:
+        return istniejace[0]
+    nazwa, skrot = firma_przestrzeni(db, db.get(Tenant, ctx.tenant_id))
+    return zapisz_przestrzen(db, ctx, nazwa, "", skrot)
+
+
+def nazwij_domyslne(db: Session) -> int:
+    """Nadaje nazwe i skrot firmy dawnej przestrzeni "Ogólna".
+
+    Tylko nietknietej: wlasna nazwa albo opis znacza, ze ktos jej uzywa
+    swiadomie. Gdy firma ma juz przestrzen o swojej nazwie, nic nie robimy.
+    """
+    nazwa, opis = STARA_DOMYSLNA
+    zmienione = 0
+    for cel, tenant in db.execute(
+        select(WiedzaPrzestrzen, Tenant).join(Tenant, Tenant.id == WiedzaPrzestrzen.tenant_id)
+        .where(WiedzaPrzestrzen.klucz == klucz(nazwa), WiedzaPrzestrzen.opis == opis)
+    ).all():
+        nowa, skrot = firma_przestrzeni(db, tenant)
+        if db.execute(select(WiedzaPrzestrzen.id).where(
+                WiedzaPrzestrzen.tenant_id == tenant.id, WiedzaPrzestrzen.klucz == klucz(nowa))).first():
+            continue
+        cel.nazwa, cel.klucz, cel.skrot, cel.opis = nowa, klucz(nowa), skrot, None
+        zmienione += 1
+    return zmienione
 
 
 # --- odczyt artykulow ------------------------------------------------------------
@@ -817,6 +876,21 @@ def szukaj(db: Session, ctx: TenantContext, filtr: Filtr, limit: int = 300) -> l
         zapytanie = zapytanie.where(WiedzaArtykul.id.in_(
             [t.artykul_id for t in dopasowanie.trafienia(db, ctx.tenant_id, asset_ids=[filtr.asset_id])]))
     return list(db.execute(zapytanie.limit(limit)).scalars())
+
+
+def szukaj_w_firmach(db: Session, konteksty: list[TenantContext], filtr: Filtr,
+                     limit: int = 300) -> list[WiedzaArtykul]:
+    """Ta sama lista dla kilku firm: jawna petla, kazda firma z wlasnym filtrem.
+
+    Przy szukaniu tekstu wyniki ida firmami (trafnosc liczy sie w obrebie
+    firmy), bez tekstu - wspolnie po tytule.
+    """
+    wynik: list[WiedzaArtykul] = []
+    for ctx in konteksty:
+        wynik += szukaj(db, ctx, filtr, limit)
+    if not filtr.q:
+        wynik.sort(key=lambda a: a.tytul.lower())
+    return wynik[:limit]
 
 
 def _z_wpisem(rodzaj: str, nazwa: str):

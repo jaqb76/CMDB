@@ -149,6 +149,7 @@ def _dodaj_brakujace_kolumny() -> None:
     _przenies_osoby_do_slownika()
     _popraw_unikalnosc_schematow()
     _uzupelnij_nazwy_lokalizacji()
+    _nazwij_domyslne_przestrzenie()
     _usun_pomiary_monitorow()
     _przenies_polaczenia_wirtualizacji()
     _poszerz_wektory_cvss()
@@ -478,6 +479,26 @@ def _uzupelnij_nazwy_lokalizacji() -> None:
                 {"id": wiersz["id"], "definicja": json.dumps(definicja, ensure_ascii=False)})
     if wiersze:
         log.info("uzupelniono pola nazwy lokalizacji w %d firmach", len(wiersze))
+
+
+def _nazwij_domyslne_przestrzenie() -> None:
+    """Domyslna przestrzen bazy wiedzy nosi nazwe i skrot firmy, a nie "Ogólna"."""
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(engine)
+    if "wiedza_przestrzenie" not in set(inspector.get_table_names()):
+        return
+    for opis in inspector.get_columns("wiedza_przestrzenie"):
+        if opis["name"] == "skrot" and (getattr(opis["type"], "length", None) or 0) < 8:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE wiedza_przestrzenie ALTER COLUMN skrot TYPE VARCHAR(8)"))
+
+    from .services import wiedza
+
+    with session_scope() as db:
+        ile = wiedza.nazwij_domyslne(db)
+    if ile:
+        log.info("domyslne przestrzenie bazy wiedzy nazwane od firmy: %d", ile)
 
 
 def _usun_pomiary_monitorow() -> None:

@@ -2102,7 +2102,8 @@ class WiedzaPrzestrzen(Base):
     # Klucz unikalnosci z nazwy znormalizowanej: "Sieć" i "sieć " to ta sama
     # przestrzen.
     klucz: Mapped[str] = mapped_column(String(120), nullable=False)
-    skrot: Mapped[str] = mapped_column(String(4), nullable=False, default="")
+    # Tyle znakow co skrot firmy w helpdesku - domyslna przestrzen go przejmuje.
+    skrot: Mapped[str] = mapped_column(String(8), nullable=False, default="")
     opis: Mapped[str | None] = mapped_column(String(300))
     kolejnosc: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     utworzono: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

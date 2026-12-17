@@ -187,7 +187,7 @@
         <div>
           <label for="kb-przestrzen">Przestrzeń</label>
           <select id="kb-przestrzen" name="przestrzen_id">
-            {% if not przestrzenie %}<option value="">Ogólna (zostanie założona)</option>{% endif %}
+            {% if not przestrzenie %}<option value="">Przestrzeń z nazwą firmy (zostanie założona)</option>{% endif %}
             {% for p in przestrzenie %}<option value="{{ p.id }}" {% if pola.przestrzen_id == p.id %}selected{% endif %}>{{ p.nazwa }}</option>{% endfor %}
           </select>
         </div>
