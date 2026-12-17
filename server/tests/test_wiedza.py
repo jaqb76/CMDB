@@ -9,13 +9,15 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from sqlalchemy import event, select
+from sqlalchemy import event, select, text
 
 from cmdb_server.config import get_settings
 from cmdb_server.db import SessionLocal, engine
 from cmdb_server.models import (
     Asset,
     AssetCurrentReport,
+    PortalUser,
+    Tenant,
     WiedzaArtykul,
     WiedzaPrzestrzen,
     WiedzaSlownik,
@@ -27,6 +29,8 @@ from cmdb_server.models import (
 from cmdb_server.security import issue_csrf_token
 from cmdb_server.services import wiedza_dopasowanie as dopasowanie
 from cmdb_server.services import wiedza_tresc as tresc
+
+from .test_tenant_isolation import _login
 
 HASLO = "haslo-do-bazy-wiedzy-123"
 
@@ -142,7 +146,10 @@ def test_kryterium_utworzony_artykul_ma_wszystkie_pola(client, tenant_a, make_us
         assert a.na_dyzur is True
         assert a.wlasciciel == "wiedza@example.local"
         # Pierwszy artykul zaklada przestrzen - nie wymaga konfiguracji.
-        assert db.get(WiedzaPrzestrzen, a.przestrzen_id).nazwa == "Ogólna"
+        firma = db.get(Tenant, tenant_a["id"])
+        domyslna = db.get(WiedzaPrzestrzen, a.przestrzen_id)
+        assert domyslna.nazwa == firma.name
+        assert domyslna.skrot == firma.slug.replace("-", "").upper()
     assert [w.operacja for w in wersje(artykul_id)] == ["utworzenie"]
 
 
@@ -757,3 +764,88 @@ def test_html_dla_edytora_zostawia_pola_maszyny_jako_tekst(client, tenant_a, mak
     strona = client.get(f"/wiedza/a/{artykul_id}/edycja").text
     assert "<template data-kb-tresc-html>" in strona and 'name="obrazy"' in strona
     assert 'enctype="multipart/form-data"' in strona
+
+
+def test_dawna_przestrzen_ogolna_dostaje_nazwe_i_skrot_firmy(tenant_a, tenant_b):
+    """Nietknieta "Ogólna" przejmuje nazwe firmy; swiadomie opisana zostaje."""
+    from cmdb_server.db import _nazwij_domyslne_przestrzenie
+    from cmdb_server.models import HelpdeskFirma
+
+    with SessionLocal() as db:
+        db.add(HelpdeskFirma(tenant_id=tenant_a["id"], skrot="ALFA2026"))
+        for firma, opis in ((tenant_a, "Artykuły bez własnej przestrzeni"), (tenant_b, "nasz opis")):
+            db.add(WiedzaPrzestrzen(tenant_id=firma["id"], nazwa="Ogólna", klucz="ogólna",
+                                    skrot="OGÓ", opis=opis))
+        db.commit()
+        db.execute(text("ALTER TABLE wiedza_przestrzenie ALTER COLUMN skrot TYPE VARCHAR(4)"))
+        db.commit()
+
+    _nazwij_domyslne_przestrzenie()
+    _nazwij_domyslne_przestrzenie()
+
+    with SessionLocal() as db:
+        po = {p.tenant_id: p for p in db.execute(select(WiedzaPrzestrzen)).scalars()}
+        a, b = po[tenant_a["id"]], po[tenant_b["id"]]
+        assert (a.nazwa, a.skrot, a.opis) == (db.get(Tenant, tenant_a["id"]).name, "ALFA2026", None)
+        assert a.klucz == a.nazwa.lower()
+        assert (b.nazwa, b.opis) == ("Ogólna", "nasz opis")
+
+
+def _artykul_w_firmie(firma, tytul: str) -> tuple[str, str]:
+    with SessionLocal() as db:
+        p = WiedzaPrzestrzen(tenant_id=firma["id"], nazwa=f"P {tytul}", klucz=f"p {tytul}".lower(), skrot="PP")
+        db.add(p)
+        db.flush()
+        a = WiedzaArtykul(tenant_id=firma["id"], przestrzen_id=p.id, tytul=tytul, streszczenie="s",
+                          tresc="t", kategoria="troubleshooting")
+        db.add(a)
+        db.commit()
+        return p.id, a.id
+
+
+def test_superadmin_widzi_i_filtruje_przestrzenie_wszystkich_firm(client, tenant_a, tenant_b, make_user):
+    pa, aa = _artykul_w_firmie(tenant_a, "Alfa")
+    pb, ab = _artykul_w_firmie(tenant_b, "Beta")
+    make_user(None, "root@example.local", HASLO)  # bez firmy = superadmin
+    _login(client, "root@example.local", HASLO)
+    client.get(f"/switch-tenant?slug={tenant_a['slug']}")
+
+    start = client.get("/wiedza").text
+    assert "P Alfa" in start and "P Beta" in start
+    lista = client.get("/wiedza/artykuly").text
+    assert f"/wiedza/a/{aa}" in lista and ab in lista
+
+    tylko_b = client.get(f"/wiedza/artykuly?przestrzen={pb}").text
+    assert ab in tylko_b and aa not in tylko_b
+
+    # Artykul z innej firmy otwiera sie po przelaczeniu na nia.
+    otwarty = client.get("/switch-tenant", params={"slug": tenant_b["slug"], "dalej": f"/wiedza/a/{ab}"})
+    assert otwarty.status_code == 200 and "Beta" in otwarty.text
+    assert str(otwarty.url).endswith(f"/wiedza/a/{ab}")
+
+
+def test_zwykle_konto_nie_widzi_cudzych_przestrzeni(client, tenant_a, tenant_b, make_user):
+    _pa, aa = _artykul_w_firmie(tenant_a, "Alfa")
+    pb, ab = _artykul_w_firmie(tenant_b, "Beta")
+    make_user(tenant_a["id"], "ktos@example.local", HASLO)
+    _login(client, "ktos@example.local", HASLO)
+    for adres in ("/wiedza", "/wiedza/artykuly", f"/wiedza/artykuly?przestrzen={pb}", "/wiedza/artykuly?q=beta"):
+        tekst = client.get(adres).text
+        assert "P Beta" not in tekst and ab not in tekst, adres
+    assert aa in client.get("/wiedza/artykuly").text
+
+
+def test_technik_widzi_tylko_przestrzenie_swoich_firm(client, tenant_a, tenant_b, make_user):
+    from cmdb_server.models import HelpdeskDostep
+
+    _pa, aa = _artykul_w_firmie(tenant_a, "Alfa")
+    _pb, ab = _artykul_w_firmie(tenant_b, "Beta")
+    make_user(None, "technik@example.local", HASLO)
+    with SessionLocal() as db:
+        konto = db.execute(select(PortalUser).where(PortalUser.email == "technik@example.local")).scalar_one()
+        konto.is_superadmin = False
+        db.add(HelpdeskDostep(user_id=konto.id, tenant_id=tenant_b["id"]))
+        db.commit()
+    _login(client, "technik@example.local", HASLO)
+    lista = client.get("/wiedza/artykuly").text
+    assert ab in lista and aa not in lista

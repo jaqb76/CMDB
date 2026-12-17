@@ -27,7 +27,7 @@
 <section class="kafelki">
   <a class="kafelek" href="/wiedza/artykuly">
     <div class="kafelek-wartosc">{{ razem }}</div>
-    <div class="kafelek-opis">artykułów w {{ przestrzenie | length }} przestrzeniach</div>
+    <div class="kafelek-opis">artykułów w {{ grupy | map(attribute=1) | map('length') | sum }} przestrzeniach</div>
   </a>
   <a class="kafelek" href="/assets">
     <div class="kafelek-wartosc">{{ maszyny_objete }} / {{ maszyny_aktywne }}</div>
@@ -47,19 +47,22 @@
       <a class="btn btn-small" href="/wiedza/przestrzenie">Zarządzaj przestrzeniami</a>
     </span>
   </div>
-  {% if przestrzenie %}
+  {% if kilka_firm %}<p class="muted small">Wszystkie przestrzenie firm, do których masz dostęp. Artykuły z wybranej przestrzeni pokaże też filtr na <a href="/wiedza/artykuly">liście artykułów</a>.</p>{% endif %}
+  {% for firma, lista in grupy %}
+  {% if kilka_firm %}<h3>{{ firma.name }}</h3>{% endif %}
   <div class="kb-przestrzenie">
-    {% for p in przestrzenie %}
-    <a class="kb-przestrzen-karta" href="/wiedza/p/{{ p.id }}">
+    {% for p in lista %}
+    <a class="kb-przestrzen-karta" href="{{ kb.adres('/wiedza/p/' ~ p.id, firma, ctx.tenant_id) }}">
       <span class="kb-skrot">{{ p.skrot }}</span>
       <span><b>{{ p.nazwa }}</b><span class="muted small">{{ liczby.get(p.id, 0) }} art.{% if p.opis %} · {{ p.opis }}{% endif %}</span></span>
     </a>
     {% endfor %}
   </div>
-  {% else %}
+  {% endfor %}
+  {% if not grupy or grupy[0][0].id != ctx.tenant_id %}
   <p class="muted">
-    Firma nie ma jeszcze przestrzeni. {% if ctx.can_write %}Pierwszy artykuł założy
-    przestrzeń „Ogólna” — albo <a href="/wiedza/przestrzenie">załóż własne</a>
+    {{ 'Bieżąca firma' if kilka_firm else 'Firma' }} nie ma jeszcze przestrzeni. {% if ctx.can_write %}Pierwszy artykuł założy
+    przestrzeń z nazwą firmy — albo <a href="/wiedza/przestrzenie">załóż własne</a>
     (np. Infrastruktura, Windows, Sieć).{% endif %}
   </p>
   {% endif %}

@@ -1,5 +1,11 @@
 {# Wspolne klocki bazy wiedzy. #}
 
+{# Strona bazy wiedzy z innej firmy otwiera sie po przelaczeniu na te firme -
+   inaczej byloby 404, bo kazda trasa widzi tylko firme biezaca. #}
+{% macro adres(sciezka, firma, biezaca_id) -%}
+{% if not firma or firma.id == biezaca_id %}{{ sciezka }}{% else %}/switch-tenant?slug={{ firma.slug | urlencode }}&amp;dalej={{ sciezka | urlencode }}{% endif %}
+{%- endmacro %}
+
 {% macro kategoria(a) -%}
 <span class="kb-kategoria kb-kat-{{ a.kategoria }}" title="{{ a.etykieta_kategorii }}">{{ a.krotka_kategoria }}</span>
 {%- endmacro %}

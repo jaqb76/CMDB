@@ -539,3 +539,72 @@ def test_okno_podgladu_ma_nieprzezroczyste_tlo():
     assert "var(--surface)" in fragment
     for zmienna in ("--panel", "--line", "--soft"):
         assert f"var({zmienna})" not in styl, f"{zmienna} nie jest zdefiniowana w app.css"
+
+
+# --- nazwa lokalizacji -------------------------------------------------------
+
+@pytest.mark.parametrize("pola,etykieta", [
+    ({"nazwa": "Serwerownia NASK", "skrot": "DC2", "miasto": "Warszawa"}, "DC2"),
+    ({"nazwa": "Serwerownia NASK", "miasto": "Warszawa"}, "Serwerownia NASK"),
+    ({"ulica": "Prosta 12", "miasto": "Warszawa"}, "Prosta 12 · Warszawa"),
+])
+def test_lokalizacja_przedstawia_sie_skrotem_albo_nazwa(client, tenant_a, make_user, pola, etykieta):
+    """Samo miasto nie mowi, o ktora serwerownie chodzi."""
+    _admin(client, tenant_a, make_user)
+    wpis_id = _wpis(client, "lokalizacja")
+    csrf = _extract_csrf(client.get(f"/slowniki/wpis/{wpis_id}").text)
+    zapis = client.post(f"/slowniki/wpis/{wpis_id}", follow_redirects=False, data={
+        "csrf_token": csrf, "pole_typ_miejsca": "serwerownia",
+        **{f"pole_{k}": v for k, v in pola.items()}})
+    assert zapis.status_code == 303 and "blad=" not in zapis.headers["location"]
+    with SessionLocal() as db:
+        assert db.get(WpisSlownika, wpis_id).wartosc == etykieta
+
+
+def test_maszyne_dalej_znajduje_sie_po_miescie(client, tenant_a, make_user):
+    """Etykieta to teraz sam skrot, ale szuka sie nadal takze po adresie."""
+    from .test_sprzet_slowniki_konta import _dodaj_sprzet, _dodaj_wpis
+
+    _admin(client, tenant_a, make_user)
+    miejsce = _dodaj_wpis(client, "lokalizacja", "Warszawa", {"pole_skrot": "DC2"})
+    _dodaj_sprzet(client, nazwa="SW-DC2", lokalizacja_id=miejsce)
+    for fraza in ("DC2", "warszawa"):
+        assert "SW-DC2" in client.get(f"/assets?q={fraza}").text
+        strona = client.get(f"/szukaj?q={fraza}").text
+        assert "SW-DC2" in strona
+
+
+def test_dzialajaca_firma_dostaje_pola_nazwy_tylko_raz(client, tenant_a, make_user):
+    """Schemat firmy jest kopia, wiec poprawka wzorca sama do niej nie trafi.
+    Pole usuniete potem swiadomie nie moze jednak wracac przy kazdym starcie."""
+    from cmdb_server.db import _uzupelnij_nazwy_lokalizacji
+
+    stare = [p for p in wzorzec.wzorcowy("lokalizacja").model_dump()["pola"]
+             if p["klucz"] != "nazwa"]
+    for p in stare:
+        if p["klucz"] == "skrot":
+            p.update(w_etykiecie=False, etykieta="Nasz skrót")
+    with SessionLocal() as db:
+        db.add(SchematSlownika(tenant_id=tenant_a["id"], kategoria="lokalizacja", definicja={
+            "kategoria": "lokalizacja", "wersja": 3, "pola": stare}))
+        db.commit()
+        db.query(SchematSlownika).update({"wersja_wzorca": None})
+        db.commit()
+
+    def definicja():
+        with SessionLocal() as db:
+            return definicje.Schemat.model_validate(db.execute(select(SchematSlownika.definicja).where(
+                SchematSlownika.kategoria == "lokalizacja")).scalar_one())
+
+    _uzupelnij_nazwy_lokalizacji()
+    po = definicja()
+    assert po.pole("nazwa").w_etykiecie
+    assert po.pole("skrot").w_etykiecie and po.pole("skrot").etykieta == "Nasz skrót"
+    assert len(po.pola) == len(stare) + 1 and po.wersja == 3
+
+    with SessionLocal() as db:
+        wiersz = db.execute(select(SchematSlownika)).scalar_one()
+        wiersz.definicja = {**wiersz.definicja, "pola": stare}
+        db.commit()
+    _uzupelnij_nazwy_lokalizacji()
+    assert definicja().pole("nazwa") is None

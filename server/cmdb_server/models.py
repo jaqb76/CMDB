@@ -370,6 +370,9 @@ class SchematSlownika(Base):
     definicja: Mapped[dict] = mapped_column(JSONType, nullable=False)
     zmieniony: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     zmienil: Mapped[str | None] = mapped_column(String(255))
+    # Ktore uzupelnienie wzorca schemat juz dostal; NULL = sprzed pierwszego.
+    # Dzieki temu pole usuniete potem przez firme nie wraca przy restarcie.
+    wersja_wzorca: Mapped[int | None] = mapped_column(Integer, default=1)
 
     tenant: Mapped[Tenant] = relationship()
 
@@ -2099,7 +2102,8 @@ class WiedzaPrzestrzen(Base):
     # Klucz unikalnosci z nazwy znormalizowanej: "Sieć" i "sieć " to ta sama
     # przestrzen.
     klucz: Mapped[str] = mapped_column(String(120), nullable=False)
-    skrot: Mapped[str] = mapped_column(String(4), nullable=False, default="")
+    # Tyle znakow co skrot firmy w helpdesku - domyslna przestrzen go przejmuje.
+    skrot: Mapped[str] = mapped_column(String(8), nullable=False, default="")
     opis: Mapped[str | None] = mapped_column(String(300))
     kolejnosc: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     utworzono: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

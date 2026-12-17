@@ -148,6 +148,8 @@ def _dodaj_brakujace_kolumny() -> None:
     _usun_stare_pola_slownikow()
     _przenies_osoby_do_slownika()
     _popraw_unikalnosc_schematow()
+    _uzupelnij_nazwy_lokalizacji()
+    _nazwij_domyslne_przestrzenie()
     _usun_pomiary_monitorow()
     _przenies_polaczenia_wirtualizacji()
     _poszerz_wektory_cvss()
@@ -434,6 +436,69 @@ def _popraw_unikalnosc_schematow() -> None:
                           "ADD CONSTRAINT uq_schemat_kategoria_rodzaj "
                           "UNIQUE (tenant_id, kategoria, rodzaj)"))
     log.info("schematy rozrozniane takze rodzajem sprzetu")
+
+
+def _uzupelnij_nazwy_lokalizacji() -> None:
+    """Doklada pola "Nazwa" i "Skrot" do lokalizacji firm juz dzialajacych.
+
+    Schemat jest kopia nalezaca do firmy, wiec poprawka wzorca do niej nie
+    wraca. Tu robimy wyjatek: bez tych pol etykieta lokalizacji to samo miasto
+    i dwoch serwerowni w jednym miescie nie da sie nawet zapisac. Dokladamy
+    raz (wersja_wzorca) i niczego nie usuwamy; istniejace wpisy zachowuja
+    etykiete, dopoki ktos nie wypelni im nazwy albo skrotu.
+    """
+    from sqlalchemy import inspect, text
+
+    from .services.schemat import MAKS_POL
+    from .services.wzorzec import POLA_NAZWY_LOKALIZACJI
+
+    if "schematy_slownikow" not in set(inspect(engine).get_table_names()):
+        return
+    with engine.begin() as conn:
+        wiersze = conn.execute(text(
+            "SELECT id, tenant_id, definicja FROM schematy_slownikow"
+            " WHERE kategoria = 'lokalizacja' AND wersja_wzorca IS NULL FOR UPDATE"
+        )).mappings().all()
+        for wiersz in wiersze:
+            definicja = dict(wiersz["definicja"] or {})
+            pola = [dict(p) for p in definicja.get("pola") or []]
+            obecne = {p["klucz"]: p for p in pola}
+            nowe = [dict(p) for p in POLA_NAZWY_LOKALIZACJI if p["klucz"] not in obecne]
+            if len(pola) + len(nowe) > MAKS_POL:
+                log.warning("firma %s: brak miejsca na pola nazwy i skrotu lokalizacji", wiersz["tenant_id"])
+                nowe = []
+            # Firma mogla dolozyc takie pole sama, ale bez udzialu w etykiecie.
+            for wzor in POLA_NAZWY_LOKALIZACJI:
+                if wzor["klucz"] in obecne:
+                    obecne[wzor["klucz"]]["w_etykiecie"] = True
+            definicja["pola"] = nowe + pola
+            conn.execute(
+                text("UPDATE schematy_slownikow SET definicja = CAST(:definicja AS jsonb),"
+                     " wersja_wzorca = 1, zmieniony = now(), zmienil = 'nazwa i skrót lokalizacji'"
+                     " WHERE id = :id"),
+                {"id": wiersz["id"], "definicja": json.dumps(definicja, ensure_ascii=False)})
+    if wiersze:
+        log.info("uzupelniono pola nazwy lokalizacji w %d firmach", len(wiersze))
+
+
+def _nazwij_domyslne_przestrzenie() -> None:
+    """Domyslna przestrzen bazy wiedzy nosi nazwe i skrot firmy, a nie "Ogólna"."""
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(engine)
+    if "wiedza_przestrzenie" not in set(inspector.get_table_names()):
+        return
+    for opis in inspector.get_columns("wiedza_przestrzenie"):
+        if opis["name"] == "skrot" and (getattr(opis["type"], "length", None) or 0) < 8:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE wiedza_przestrzenie ALTER COLUMN skrot TYPE VARCHAR(8)"))
+
+    from .services import wiedza
+
+    with session_scope() as db:
+        ile = wiedza.nazwij_domyslne(db)
+    if ile:
+        log.info("domyslne przestrzenie bazy wiedzy nazwane od firmy: %d", ile)
 
 
 def _usun_pomiary_monitorow() -> None:

@@ -26,7 +26,7 @@
         <td colspan="2">
           <form method="post" action="/wiedza/p/{{ p.id }}" class="kb-przestrzen-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <input name="skrot" value="{{ p.skrot }}" maxlength="4" class="kb-pole-skrot" aria-label="Skrót">
+            <input name="skrot" value="{{ p.skrot }}" maxlength="8" class="kb-pole-skrot" aria-label="Skrót">
             <input name="nazwa" value="{{ p.nazwa }}" maxlength="120" required aria-label="Nazwa">
             <input name="opis" value="{{ p.opis or '' }}" maxlength="300" placeholder="opis (opcjonalnie)" aria-label="Opis">
             <button type="submit" class="btn btn-small">Zapisz</button>
@@ -60,7 +60,7 @@
   <h2>Nowa przestrzeń</h2>
   <form method="post" action="/wiedza/przestrzenie" class="kb-przestrzen-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <input name="skrot" maxlength="4" placeholder="INF" class="kb-pole-skrot" aria-label="Skrót">
+    <input name="skrot" maxlength="8" placeholder="INF" class="kb-pole-skrot" aria-label="Skrót">
     <input name="nazwa" maxlength="120" required placeholder="np. Infrastruktura" aria-label="Nazwa">
     <input name="opis" maxlength="300" placeholder="np. serwerownia, zasilanie, kopie" aria-label="Opis">
     <button type="submit" class="btn btn-primary">Dodaj</button>

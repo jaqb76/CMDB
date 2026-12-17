@@ -31,7 +31,7 @@ from ..models import (
     WpisSlownika,
     Zgloszenie,
 )
-from . import helpdesk
+from . import helpdesk, slowniki
 from .scoping import TenantContext
 
 MIN_DLUGOSC = 2
@@ -59,6 +59,13 @@ def _ktores(kolumna, wzorce: list[str]):
     return or_(*[kolumna.ilike(w) for w in wzorce])
 
 
+def _opis_miejsca(wpis: WpisSlownika | None) -> str | None:
+    if wpis is None:
+        return None
+    dane = wpis.atrybuty or {}
+    return " ".join(str(x) for x in (wpis.wartosc, dane.get("nazwa"), dane.get("miasto"), dane.get("ulica")) if x)
+
+
 def _dlaczego(a: Asset, q: str) -> str:
     """Ktore pole pasuje - zeby z listy bylo widac, czemu zasob sie pojawil."""
     m = q.lower().replace("-", ":")
@@ -66,7 +73,7 @@ def _dlaczego(a: Asset, q: str) -> str:
                               ("numer seryjny", a.serial_number), ("rola", a.role_label),
                               ("opiekun", a.owner.wartosc if a.owner else None),
                               ("użytkownik", a.uzytkownik.wartosc if a.uzytkownik else None),
-                              ("lokalizacja", a.lokalizacja.wartosc if a.lokalizacja else None)):
+                              ("lokalizacja", _opis_miejsca(a.lokalizacja))):
         if wartosc and (q.lower() in wartosc.lower() or m in wartosc.lower().replace("-", ":")):
             return etykieta
     return "adres lub dane z raportu / wirtualizacji"
@@ -87,12 +94,14 @@ def zasoby(db: Session, ctx: TenantContext, q: str, limit: int = 50) -> list[dic
         NutanixObiekt.tenant_id == t, NutanixObiekt.zniknal_o.is_(None), NutanixObiekt.asset_id.is_not(None),
         or_(_ktores(cast(NutanixObiekt.dane, String), wzorce), _ktores(NutanixObiekt.ext_id, wzorce)))
     slownik = select(WpisSlownika.id).where(_ktores(WpisSlownika.wartosc, wzorce))
+    miejsca = select(WpisSlownika.id).where(
+        WpisSlownika.kategoria == "lokalizacja", or_(*[slowniki.pasuje_do_lokalizacji(w) for w in wzorce]))
     q_lower = q.strip().lower()
     stmt = (select(Asset).where(
         Asset.tenant_id == t,
         or_(_ktores(Asset.hostname, wzorce), _ktores(Asset.fqdn, wzorce), _ktores(Asset.serial_number, wzorce),
             _ktores(Asset.primary_ip, wzorce), _ktores(Asset.role_label, wzorce),
-            Asset.owner_id.in_(slownik), Asset.uzytkownik_id.in_(slownik), Asset.lokalizacja_id.in_(slownik),
+            Asset.owner_id.in_(slownik), Asset.uzytkownik_id.in_(slownik), Asset.lokalizacja_id.in_(miejsca),
             Asset.id.in_(z_raportu), Asset.id.in_(z_wirtualizacji)))
         # Dokladne trafienie nazwy/IP najpierw, potem aktywne przed wycofanymi.
         .order_by(case((func.lower(Asset.hostname) == q_lower, 0), (Asset.primary_ip == q.strip(), 0), else_=1),

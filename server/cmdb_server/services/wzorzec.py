@@ -14,6 +14,15 @@ from __future__ import annotations
 
 from .schemat import Schemat
 
+# Osobno, bo te same pola dostaja firmy zalozone, zanim trafily do wzorca
+# (db._uzupelnij_nazwy_lokalizacji).
+POLA_NAZWY_LOKALIZACJI: list[dict] = [
+    {"klucz": "nazwa", "etykieta": "Nazwa", "typ": "tekst", "w_etykiecie": True,
+     "grupa": "Tożsamość", "podpowiedz": "np. Serwerownia NASK"},
+    {"klucz": "skrot", "etykieta": "Skrót", "typ": "tekst", "w_etykiecie": True,
+     "grupa": "Tożsamość", "podpowiedz": "np. DC2 - widoczny na listach zamiast nazwy"},
+]
+
 WZORCE: dict[str, list[dict]] = {
     "rodzaj": [
         {"klucz": "nazwa", "etykieta": "Nazwa rodzaju", "typ": "tekst",
@@ -54,7 +63,11 @@ WZORCE: dict[str, list[dict]] = {
         {"klucz": "centrum_kosztow", "etykieta": "Centrum kosztów", "typ": "tekst",
          "grupa": "Rozliczenia"},
     ],
+    # Skrot albo nazwa wystarcza za cala etykiete (slowniki.zbuduj_etykiete).
+    # Adres sklada sie na nia dopiero, gdy obu brakuje - samo miasto nie
+    # odroznia dwoch serwerowni w Warszawie.
     "lokalizacja": [
+        *POLA_NAZWY_LOKALIZACJI,
         {"klucz": "typ_miejsca", "etykieta": "Typ", "typ": "wybor", "wymagane": True,
          "opcje": ["biuro", "serwerownia", "magazyn", "praca zdalna", "inne"],
          "grupa": "Tożsamość"},

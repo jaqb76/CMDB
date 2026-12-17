@@ -20,11 +20,26 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import KATEGORIE_WIEDZY, SLOWNIK_WIEDZY_SYSTEM, SLOWNIK_WIEDZY_TAG, Asset, PortalUser, WiedzaArtykul
+from ..models import (
+    KATEGORIE_WIEDZY,
+    SLOWNIK_WIEDZY_SYSTEM,
+    SLOWNIK_WIEDZY_TAG,
+    Asset,
+    PortalUser,
+    Tenant,
+    WiedzaArtykul,
+)
 from ..services import rodzaje, scoping, slowniki, wiedza
 from ..services import wiedza_dopasowanie as dopasowanie
 from ..services import wiedza_tresc as tresc
-from ..services.auth import client_ip, require_user, verify_csrf
+from ..services.auth import (
+    client_ip,
+    firmy_helpdesku,
+    firmy_konta,
+    require_user,
+    tenant_context_for,
+    verify_csrf,
+)
 from ..services.helpdesk_poczta import do_podgladu
 from ..services.scoping import TenantContext, audit
 from .ui import render, resolve_tenant, templates
@@ -51,6 +66,15 @@ def _wroc(adres: str, komunikat: str = "") -> RedirectResponse:
     if komunikat:
         adres += ("&" if "?" in adres else "?") + "komunikat=" + urllib.parse.quote(komunikat)
     return RedirectResponse(adres, status_code=status.HTTP_303_SEE_OTHER)
+
+
+def _dostepne_firmy(db: Session, user: PortalUser, ctx: TenantContext) -> list[Tenant]:
+    """Firmy, ktorych przestrzenie widzi to konto; biezaca na poczatku.
+
+    Ta sama lista co w wyborze firmy na belce, bez firm wylaczonych.
+    """
+    firmy = [f for f in firmy_konta(db, user) if f.is_active or f.id == ctx.tenant_id]
+    return sorted(firmy, key=lambda f: f.id != ctx.tenant_id)
 
 
 def _artykul(db: Session, ctx: TenantContext, artykul_id: str, **opcje) -> WiedzaArtykul:
@@ -81,9 +105,10 @@ def start(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
+    firmy = _dostepne_firmy(db, user, ctx)
     liczby = dict(db.execute(
         select(WiedzaArtykul.przestrzen_id, func.count(WiedzaArtykul.id))
-        .where(WiedzaArtykul.tenant_id == ctx.tenant_id, WiedzaArtykul.usuniety_o.is_(None))
+        .where(WiedzaArtykul.tenant_id.in_([f.id for f in firmy]), WiedzaArtykul.usuniety_o.is_(None))
         .group_by(WiedzaArtykul.przestrzen_id)
     ).all())
     objete = dopasowanie.liczniki(db, ctx.tenant_id)
@@ -94,7 +119,8 @@ def start(
         Asset.id.in_(list(objete) or [""]))).scalar_one()
     return render(
         request, "wiedza_start.html", user, ctx, db,
-        przestrzenie=wiedza.przestrzenie(db, ctx),
+        grupy=wiedza.przestrzenie_firm(db, firmy),
+        kilka_firm=len(firmy) > 1,
         liczby=liczby,
         razem=sum(liczby.values()),
         na_dyzur=wiedza.artykuly(db, ctx, na_dyzur=True),
@@ -125,18 +151,36 @@ def lista(
 ) -> Response:
     filtr = wiedza.Filtr(q=q.strip(), kategoria=kategoria, tag=tag.strip(), system=system.strip(),
                          przestrzen_id=przestrzen, asset_id=maszyna)
-    wyniki = wiedza.szukaj(db, ctx, filtr)
+    # Maszyna nalezy do biezacej firmy, wiec jej artykuly tez sa tylko stad.
+    firmy = _dostepne_firmy(db, user, ctx)
+    if maszyna:
+        firmy = [f for f in firmy if f.id == ctx.tenant_id]
+    grupy = wiedza.przestrzenie_firm(db, firmy)
+    wybrana = next(((f, p) for f, lista_p in grupy for p in lista_p if p.id == przestrzen), None)
+    obsluga = firmy_helpdesku(db, user)
+    konteksty = [ctx if f.id == ctx.tenant_id else tenant_context_for(user, f, helpdesk=f.id in obsluga)
+                 for f in ([wybrana[0]] if wybrana else firmy)]
+    wyniki = wiedza.szukaj_w_firmach(db, konteksty, filtr)
     wybrana_maszyna = scoping.get_asset(db, ctx, maszyna) if maszyna else None
+
+    def nazwy(rodzaj: str) -> list[str]:
+        return sorted({n for k in konteksty for n in wiedza.podpowiedzi(db, k, rodzaj, limit=500)}, key=str.lower)
+
     return render(
         request, "wiedza_lista.html", user, ctx, db,
         wyniki=wyniki,
         fragmenty={a.id: tresc.fragment(a.tresc, filtr.q) for a in wyniki} if filtr.q else {},
         filtr=filtr,
         wybrana_maszyna=wybrana_maszyna,
-        przestrzenie=wiedza.przestrzenie(db, ctx),
+        grupy=grupy,
+        firmy={f.id: f for f in firmy},
+        kilka_firm=len(firmy) > 1,
+        # Nowy artykul powstaje w firmie wybranej przestrzeni, a bez wyboru w biezacej.
+        firma_wyboru=wybrana[0] if wybrana else None,
+        moze_pisac=konteksty[0].can_write if wybrana else ctx.can_write,
         kategorie=KATEGORIE_WIEDZY,
-        tagi=wiedza.podpowiedzi(db, ctx, SLOWNIK_WIEDZY_TAG, limit=500),
-        systemy=wiedza.podpowiedzi(db, ctx, SLOWNIK_WIEDZY_SYSTEM, limit=500),
+        tagi=nazwy(SLOWNIK_WIEDZY_TAG),
+        systemy=nazwy(SLOWNIK_WIEDZY_SYSTEM),
     )
 
 
