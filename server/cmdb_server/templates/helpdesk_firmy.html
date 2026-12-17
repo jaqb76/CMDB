@@ -80,7 +80,8 @@
   <table class="table">
     <thead><tr><th>Konto</th><th>Rola</th><th>Firmy</th><th>Nadaj firmę</th></tr></thead>
     <tbody>
-      {% for k in konta %}
+      {% for pozycja in konta %}
+      {% set k = pozycja.konto %}
       <tr>
         <td>{{ k.full_name or k.email }}<div class="muted small">{{ k.email }}</div></td>
         <td>
@@ -89,34 +90,40 @@
         </td>
         <td>
           {% if k.is_superadmin %}<span class="badge">wszystkie firmy</span>{% endif %}
-          {% for d in dostepy if d.user_id == k.id %}
+          {% for f in pozycja.przydzielone_firmy %}
           <form method="post" action="/helpdesk/dostepy" class="inline-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="user_id" value="{{ k.id }}">
-            <input type="hidden" name="tenant_id" value="{{ d.tenant_id }}">
+            <input type="hidden" name="tenant_id" value="{{ f.tenant.id }}">
             <input type="hidden" name="akcja" value="odbierz">
             <span class="chip">
-              {% for f in firmy if f.tenant.id == d.tenant_id %}{{ f.tenant.name }}{% endfor %}
+              {{ f.tenant.name }}
               <button type="submit" class="btn-link" title="Odbierz dostęp">×</button>
             </span>
           </form>
+          {% else %}
+          {% if not k.is_superadmin %}<span class="muted small">— brak firm —</span>{% endif %}
           {% endfor %}
         </td>
         <td>
           {% if not k.is_superadmin %}
+          {% if pozycja.brakujace_firmy %}
           <form method="post" action="/helpdesk/dostepy" class="row-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="user_id" value="{{ k.id }}">
             <input type="hidden" name="akcja" value="nadaj">
             <div>
               <select name="tenant_id" aria-label="Firma do nadania">
-                {% for f in firmy if f.wpis %}
+                {% for f in pozycja.brakujace_firmy %}
                   <option value="{{ f.tenant.id }}">{{ f.tenant.name }}</option>
                 {% endfor %}
               </select>
             </div>
             <div><button type="submit" class="btn btn-small">Nadaj</button></div>
           </form>
+          {% else %}
+          <span class="muted small">wszystkie firmy już mają dostęp</span>
+          {% endif %}
           {% endif %}
         </td>
       </tr>

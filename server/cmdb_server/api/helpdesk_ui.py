@@ -841,22 +841,53 @@ def firmy_helpdesku(
     db: Session = Depends(get_db),
 ) -> Response:
     _superadmin(user)
-    wszystkie = list(db.execute(select(Tenant).order_by(Tenant.name)).scalars())
+    wszystkie = sorted(
+        db.execute(select(Tenant)).scalars(),
+        key=lambda tenant: (tenant.name or "").casefold(),
+    )
     wpisy = {w.tenant_id: w for w in db.execute(select(HelpdeskFirma)).scalars()}
+    firmy = [{
+        "tenant": tenant,
+        "wpis": wpisy.get(tenant.id),
+        "domeny": helpdesk.domeny_firmy(db, tenant.id),
+        "propozycja": helpdesk.proponuj_skrot(tenant.name),
+    } for tenant in wszystkie]
+
+    dostepy = list(db.execute(select(HelpdeskDostep)).scalars())
+    dostepy_po_koncie: dict[str, set[str]] = {}
+    for dostep in dostepy:
+        dostepy_po_koncie.setdefault(dostep.user_id, set()).add(dostep.tenant_id)
+
+    konta = sorted(
+        db.execute(select(PortalUser).where(PortalUser.is_active.is_(True))).scalars(),
+        key=lambda konto: (
+            (konto.full_name or konto.email or "").casefold(),
+            (konto.email or "").casefold(),
+        ),
+    )
+    konta_ui = []
+    for konto in konta:
+        przydzielone = dostepy_po_koncie.get(konto.id, set())
+        przydzielone_firmy = sorted(
+            (pozycja for pozycja in firmy
+             if pozycja["wpis"] is not None and pozycja["tenant"].id in przydzielone),
+            key=lambda pozycja: (pozycja["tenant"].name or "").casefold(),
+        )
+        brakujace_firmy = sorted(
+            (pozycja for pozycja in firmy
+             if pozycja["wpis"] is not None and pozycja["tenant"].id not in przydzielone),
+            key=lambda pozycja: (pozycja["tenant"].name or "").casefold(),
+        )
+        konta_ui.append({
+            "konto": konto,
+            "przydzielone_firmy": przydzielone_firmy,
+            "brakujace_firmy": brakujace_firmy,
+        })
 
     return render(
         request, "helpdesk_firmy.html", user, ctx, db,
-        firmy=[{
-            "tenant": tenant,
-            "wpis": wpisy.get(tenant.id),
-            "domeny": helpdesk.domeny_firmy(db, tenant.id),
-            "propozycja": helpdesk.proponuj_skrot(tenant.name),
-        } for tenant in wszystkie],
-        konta=list(db.execute(
-            select(PortalUser).where(PortalUser.is_active.is_(True))
-            .order_by(PortalUser.email)
-        ).scalars()),
-        dostepy=list(db.execute(select(HelpdeskDostep)).scalars()),
+        firmy=firmy,
+        konta=konta_ui,
         komunikat=komunikat,
     )
 
