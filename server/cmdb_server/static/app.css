@@ -466,7 +466,6 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
 .pasek {
   display: inline-block; width: 140px; height: 8px; border-radius: 4px;
   background: var(--border); margin-right: 10px; vertical-align: middle;
-  overflow: hidden;
 }
 .pasek-wypelnienie {
   display: block; height: 100%; background: var(--accent); border-radius: 4px;
@@ -1381,7 +1380,7 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
   --mapa-klaster: #a993ee; --mapa-host: #6ea6f7; --mapa-vm: #4fc3a8; --mapa-app: #f0925a;
   --mapa-krawedz: #3c4452;
 }
-.mapa-pasek { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.mapa-pasek { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
 .mapa-kierunek { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .mapa-kierunek button {
   font: inherit; font-size: 13px; padding: 6px 12px; border: 0; background: var(--surface);
@@ -1516,11 +1515,17 @@ svg[data-lod="daleko"] .mg-bad .mg-ramka { fill: var(--mg-bad); stroke: none; }
 .kb-szukajka { display: flex; gap: 6px; }
 .kb-szukajka input { min-width: 220px; }
 
-.kb-przestrzenie { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.kb-przestrzen-karta { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 12px; color: var(--text); }
+.kb-przestrzenie { display: flex; flex-wrap: nowrap; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.kb-przestrzen-karta {
+  flex: 0 0 220px;
+  display: flex; gap: 10px; align-items: flex-start;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 11px 12px; color: var(--text);
+}
 .kb-przestrzen-karta:hover { border-color: var(--accent); text-decoration: none; }
 .kb-przestrzen-karta b { display: block; }
 .kb-przestrzen-karta .muted { display: block; }
+
 .kb-skrot {
   display: inline-grid; place-items: center; min-width: 30px; height: 28px; padding: 0 5px; flex: none;
   border-radius: 7px; background: var(--accent); color: var(--accent-contrast);
@@ -1864,7 +1869,7 @@ label.check input { width: auto; margin-top: 3px; }
 .pulpit-filtr-wszystkie { display: inline-block; margin-top: 12px; }
 
 .pulpit-zmiany { list-style: none; margin: 0 0 8px; padding: 0; }
-.pulpit-zmiany li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom:  1px solid var(--border); font-size: 14px; }
+.pulpit-zmiany li { display: flex; justify-content: space-between; gap: 10px; padding:  5px 0; border-bottom:  1px solid var(--border); font-size: 14px; }
 .pulpit-zmiany li a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (max-width: 1600px) { .kafel { gap: 10px; padding: 14px 12px; } .kafel-ikona { width: 36px; height: 36px; font-size: 18px; } }
