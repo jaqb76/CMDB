@@ -24,6 +24,13 @@ pozostalymi znakami.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
+
+# Te same pary wersji wracaja tysiace razy: kilkadziesiat pakietow jednego
+# jadra razy tysiace jego CVE dawalo prawie milion porownan na maszyne, a roznych
+# par jest okolo dwoch tysiecy. Wynik zalezy wylacznie od obu napisow, wiec
+# zapamietany nigdy sie nie starzeje; granica chroni tylko pamiec procesu.
+_zapamietaj = lru_cache(maxsize=65536)
 
 # Wersja Debiana: opcjonalna epoka, wersja gorna, opcjonalna rewizja.
 _WZORZEC = re.compile(r"^(?:(\d+):)?([^:]*?)(?:-([^:-]*))?$")
@@ -94,6 +101,7 @@ def porownaj(a: str, b: str) -> int:
     return _porownaj_czesc(rewizja_a, rewizja_b)
 
 
+@_zapamietaj
 def starsza_niz(zainstalowana: str, naprawiona: str) -> bool:
     """Czy zainstalowana wersja jest starsza niz ta z poprawka.
 
@@ -130,6 +138,7 @@ def abi_jadra(wydanie: str | None) -> str | None:
     return dopasowanie.group(1) if dopasowanie else None
 
 
+@_zapamietaj
 def dzialajace_jadro_starsze(uruchomione: str | None, naprawione: str | None) -> bool | None:
     """Czy DZIALAJACE jadro jest starsze niz to z poprawka.
 
@@ -250,6 +259,7 @@ def porownaj_rpm(a: str, b: str, *, pomin_epoke: bool = False) -> int:
     return _segmenty_rpm(wydanie_a, wydanie_b)
 
 
+@_zapamietaj
 def starsza_niz_rpm(zainstalowana: str, naprawiona: str) -> bool:
     """Czy zainstalowany pakiet RPM jest starszy niz ten z poprawka.
 
@@ -270,6 +280,7 @@ def starsza_niz_rpm(zainstalowana: str, naprawiona: str) -> bool:
 _ARCH_JADRA_RPM = re.compile(r"\.(x86_64|aarch64|ppc64le|s390x|i686|noarch)$")
 
 
+@_zapamietaj
 def dzialajace_jadro_starsze_rpm(uruchomione: str | None, naprawione: str | None) -> bool | None:
     """Odpowiednik dzialajace_jadro_starsze() dla RHEL.
 
