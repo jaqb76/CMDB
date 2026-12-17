@@ -673,7 +673,7 @@ def asset_list(
                 Asset.serial_number.ilike(pattern),
                 Asset.primary_ip.ilike(pattern),
                 Asset.role_label.ilike(pattern),
-                Asset.lokalizacja.has(WpisSlownika.wartosc.ilike(pattern)),
+                Asset.lokalizacja.has(slowniki.pasuje_do_lokalizacji(pattern)),
             )
         )
     if os_family:

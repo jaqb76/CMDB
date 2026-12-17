@@ -248,6 +248,12 @@ def _wartosc_odwolania(db: Session, ctx: TenantContext, pole, identyfikator: str
 
 def zbuduj_etykiete(db: Session, ctx: TenantContext, opis: definicje.Schemat,
                     dane: dict) -> str:
+    if opis.kategoria == "lokalizacja":
+        # Miejsce ma wlasna nazwe: skrot, a bez niego nazwa, zastepuje adres.
+        w_etykiecie = {pole.klucz for pole in opis.pola_etykiety()}
+        for klucz in ("skrot", "nazwa"):
+            if klucz in w_etykiecie and dane.get(klucz):
+                return str(dane[klucz])[:MAKS_DLUGOSC]
     czesci: list[str] = []
     for pole in opis.pola_etykiety():
         wartosc = dane.get(pole.klucz)
@@ -258,6 +264,17 @@ def zbuduj_etykiete(db: Session, ctx: TenantContext, opis: definicje.Schemat,
         if tekst and tekst not in czesci:
             czesci.append(tekst)
     return " · ".join(czesci)[:MAKS_DLUGOSC]
+
+
+def pasuje_do_lokalizacji(wzorzec_like: str):
+    """Warunek na wpis lokalizacji: etykieta albo adres.
+
+    Etykieta bywa samym skrotem ("DC2"), a ludzie dalej szukaja po miescie.
+    """
+    return or_(WpisSlownika.wartosc.ilike(wzorzec_like),
+               WpisSlownika.atrybuty["nazwa"].astext.ilike(wzorzec_like),
+               WpisSlownika.atrybuty["miasto"].astext.ilike(wzorzec_like),
+               WpisSlownika.atrybuty["ulica"].astext.ilike(wzorzec_like))
 
 
 def szczegoly(db: Session, ctx: TenantContext, pozycja: WpisSlownika | None,

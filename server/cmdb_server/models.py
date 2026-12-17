@@ -370,6 +370,9 @@ class SchematSlownika(Base):
     definicja: Mapped[dict] = mapped_column(JSONType, nullable=False)
     zmieniony: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     zmienil: Mapped[str | None] = mapped_column(String(255))
+    # Ktore uzupelnienie wzorca schemat juz dostal; NULL = sprzed pierwszego.
+    # Dzieki temu pole usuniete potem przez firme nie wraca przy restarcie.
+    wersja_wzorca: Mapped[int | None] = mapped_column(Integer, default=1)
 
     tenant: Mapped[Tenant] = relationship()
 

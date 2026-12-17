@@ -668,7 +668,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] {
    Wysokosc jak pola formularza, zeby przelaczenie nie skakalo ukladem. */
 .pole-etykieta { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px; font-weight: 600; }
 .pole-odczyt { min-height: 34px; display: flex; align-items: center; gap: 6px; }
-.pole-odczyt .pole-wartosc { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pole-odczyt .pole-wartosc { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .przyciski-edycji { display: flex; gap: 8px; }
 
 

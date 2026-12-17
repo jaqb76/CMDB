@@ -107,7 +107,10 @@ _DOPASOWANIE_WARUNKU = f"""
  OR (w.pole = 'rodzaj' AND lower(s.typ) = w.wzorzec)
  OR (w.pole = 'lokalizacja' AND EXISTS (
         SELECT 1 FROM slowniki l
-        WHERE l.id = s.lokalizacja_id AND lower(l.wartosc) LIKE w.wzorzec ESCAPE '\\'))
+        WHERE l.id = s.lokalizacja_id
+          AND (lower(l.wartosc) LIKE w.wzorzec ESCAPE '\\'
+               OR lower(l.atrybuty ->> 'nazwa') LIKE w.wzorzec ESCAPE '\\'
+               OR lower(l.atrybuty ->> 'miasto') LIKE w.wzorzec ESCAPE '\\')))
  OR (w.pole = 'etykieta' AND EXISTS (
         SELECT 1 FROM jsonb_array_elements_text({_tablica('s.tags')}) e
         WHERE lower(e) LIKE w.wzorzec ESCAPE '\\'))
