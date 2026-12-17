@@ -1054,6 +1054,22 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 
 .kolumna-tekstu { max-width: 82ch; }
 .formularz-waski { max-width: 760px; }
+
+/* --- helpdesk: kto obsluguje ktora firme --- */
+.tabela-dostepow td { padding-block: 12px; }
+.dostepy-firm { display: flex; flex-wrap: wrap; gap: 6px; max-width: 520px; }
+.dostep-firmy {
+  display: inline-flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px;
+  border-radius: 999px; font-size: 13px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+.dostep-firmy button {
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--muted); font: inherit; font-size: 16px; line-height: 1; cursor: pointer;
+}
+.dostep-firmy button:hover, .dostep-firmy button:focus-visible { background: var(--danger-bg); color: var(--danger-fg); }
+.nadaj-firme { display: flex; align-items: center; gap: 8px; min-width: 270px; max-width: 340px; }
+.nadaj-firme select { flex: 1; min-width: 0; }
 .pole-waskie { min-width: 90px; }
 .pole-srednie { max-width: 280px; }
 .kol-200 { width: 200px; }
@@ -1515,9 +1531,8 @@ svg[data-lod="daleko"] .mg-bad .mg-ramka { fill: var(--mg-bad); stroke: none; }
 .kb-szukajka { display: flex; gap: 6px; }
 .kb-szukajka input { min-width: 220px; }
 
-.kb-przestrzenie { display: flex; flex-wrap: nowrap; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.kb-przestrzenie { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .kb-przestrzen-karta {
-  flex: 0 0 220px;
   display: flex; gap: 10px; align-items: flex-start;
   border: 1px solid var(--border); border-radius: var(--radius);
   padding: 11px 12px; color: var(--text);

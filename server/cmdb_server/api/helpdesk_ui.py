@@ -858,10 +858,11 @@ def firmy_helpdesku(
     konta = sorted(
         db.execute(select(PortalUser).where(PortalUser.is_active.is_(True))).scalars(),
         key=lambda konto: (
-            (konto.full_name or konto.email or "").casefold(),
-            (konto.email or "").casefold(),
+            klucz_nazwy(konto.full_name or konto.email),
+            klucz_nazwy(konto.email),
         ),
     )
+    nazwy = {tenant.id: tenant.name for tenant in wszystkie}
     konta_ui = []
     for konto in konta:
         przydzielone = dostepy_po_koncie.get(konto.id, set())
@@ -875,8 +876,21 @@ def firmy_helpdesku(
              if pozycja["wpis"] is not None and pozycja["tenant"].id not in przydzielone),
             key=lambda pozycja: klucz_nazwy(pozycja["tenant"].name),
         )
+        # Firmy nadaje sie tylko technikom - pozostalym kontom nadaj_dostep
+        # odmawia, wiec nie proponujemy im wyboru, ktory skonczy sie bledem.
+        if konto.is_superadmin:
+            rodzaj = "superadmin"
+        elif konto.is_global_viewer:
+            rodzaj = "audytor globalny"
+        elif konto.tenant_id:
+            rodzaj = "konto firmy"
+        else:
+            rodzaj = "technik helpdesku"
         konta_ui.append({
             "konto": konto,
+            "rodzaj": rodzaj,
+            "technik": rodzaj == "technik helpdesku",
+            "firma_konta": nazwy.get(konto.tenant_id),
             "przydzielone_firmy": przydzielone_firmy,
             "brakujace_firmy": brakujace_firmy,
         })

@@ -1133,3 +1133,32 @@ def test_przeciagniecie_zapisuje_status(client, tenant_a):
     assert odpowiedz.status_code == 200
     with SessionLocal() as db:
         assert db.get(Zgloszenie, zgloszenie_id).status == STATUS_W_TRAKCIE
+
+
+def test_ekran_dostepow_proponuje_tylko_to_co_da_sie_nadac(client, tenant_a, tenant_b, make_user):
+    """Technik widzi brakujace firmy; konto firmy nie dostaje formularza, ktory odmowi."""
+    _firma(tenant_a["id"], "AAA", ())
+    _firma(tenant_b["id"], "BBB", ())
+    technik = _technik("dostepy@msp.pl", [tenant_a["id"]])
+    make_user(tenant_a["id"], "firmowe@example.com", "haslo-firmowe-2026")
+    make_user(None, "szef@msp.pl", HASLO)
+    _login(client, "szef@msp.pl", HASLO)
+
+    strona = client.get("/helpdesk/firmy").text
+    assert "Ma dostęp" in strona and "Można jeszcze nadać" in strona
+
+    wiersze = strona.split("tabela-dostepow")[1].split("<tr>")
+    wiersz = next(w for w in wiersze if "dostepy@msp.pl" in w)
+    assert "technik helpdesku" in wiersz
+    lista = wiersz.split("<select")[1].split("</select>")[0]
+    assert tenant_b["id"] in lista and tenant_a["id"] not in lista
+
+    firmowe = next(w for w in wiersze if "firmowe@example.com" in w)
+    assert "konto firmy" in firmowe and "<select" not in firmowe
+
+    with SessionLocal() as db:
+        helpdesk.nadaj_dostep(db, technik, tenant_b["id"])
+        db.commit()
+    strona = client.get("/helpdesk/firmy").text
+    wiersz = next(w for w in strona.split("<tr>") if "dostepy@msp.pl" in w)
+    assert "Ma już dostęp do wszystkich firm" in wiersz and "<select" not in wiersz

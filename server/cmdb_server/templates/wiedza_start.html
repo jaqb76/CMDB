@@ -48,17 +48,18 @@
     </span>
   </div>
   {% if kilka_firm %}<p class="muted small">Wszystkie przestrzenie firm, do których masz dostęp. Artykuły z wybranej przestrzeni pokaże też filtr na <a href="/wiedza/artykuly">liście artykułów</a>.</p>{% endif %}
-  {% for firma, lista in grupy %}
-  {% if kilka_firm %}<h3>{{ firma.name }}</h3>{% endif %}
+  {# Jedna siatka dla wszystkich firm: osobna dla kazdej ustawiala karty jedna
+     pod druga, bo firma ma zwykle jedna przestrzen. #}
   <div class="kb-przestrzenie">
+    {% for firma, lista in grupy %}
     {% for p in lista %}
     <a class="kb-przestrzen-karta" href="{{ kb.adres('/wiedza/p/' ~ p.id, firma, ctx.tenant_id) }}">
       <span class="kb-skrot">{{ p.skrot }}</span>
-      <span><b>{{ p.nazwa }}</b><span class="muted small">{{ liczby.get(p.id, 0) }} art.{% if p.opis %} · {{ p.opis }}{% endif %}</span></span>
+      <span><b>{{ p.nazwa }}</b>{% if kilka_firm and p.nazwa != firma.name %}<span class="muted small">{{ firma.name }}</span>{% endif %}<span class="muted small">{{ liczby.get(p.id, 0) }} art.{% if p.opis %} · {{ p.opis }}{% endif %}</span></span>
     </a>
     {% endfor %}
+    {% endfor %}
   </div>
-  {% endfor %}
   {% if not grupy or grupy[0][0].id != ctx.tenant_id %}
   <p class="muted">
     {{ 'Bieżąca firma' if kilka_firm else 'Firma' }} nie ma jeszcze przestrzeni. {% if ctx.can_write %}Pierwszy artykuł założy
