@@ -7,6 +7,8 @@ od tego, skad bierze sie jego uprawnienie.
 """
 from __future__ import annotations
 
+import re
+
 from sqlalchemy import select
 
 from cmdb_server.db import SessionLocal
@@ -415,3 +417,39 @@ def test_pola_niepasujace_do_rodzaju_nie_zaslaniaja_formularza(client, tenant_a,
     # Tylko konto firmy potrzebuje obu pol - reszta rodzajow zadnego.
     assert 'data-pola="firma rola"' in strona
     assert 'data-pola=""' in strona
+
+
+def _firma(nazwa: str, slug: str) -> str:
+    with SessionLocal() as db:
+        firma = Tenant(name=nazwa, slug=slug)
+        db.add(firma)
+        db.commit()
+        return firma.id
+
+
+def test_do_nadania_sa_tylko_brakujace_firmy_alfabetycznie(client, make_user):
+    """Lista przy techniku pomija firmy, ktore juz ma, i nie patrzy na wielkosc liter."""
+    ma = _firma("Bongo", "bongo")
+    brakujace = [
+        _firma(nazwa, f"f{i}") for i, nazwa in enumerate(
+            ["alfa", "eKlepsydra", "GLOB", "Lublin", "Łódź", "MAGJED", "Zieleń"])
+    ]
+    _superadmin(client, make_user)
+    _technik("lista@msp.pl", [ma])
+
+    strona = client.get("/admin/konta").text
+    lista = strona.split('aria-label="Dodaj firmę technikowi lista@msp.pl"')[1].split("</select>")[0]
+    assert re.findall(r'<option value="([^"]+)"', lista) == brakujace
+
+    # Przelacznik w gornym pasku pokazuje wszystkie firmy, w tej samej kolejnosci.
+    pasek = client.get("/helpdesk").text.split('class="tenant-select"')[1].split("</select>")[0]
+    assert re.findall(r">([^<>]+)</option>", pasek) == [
+        "alfa", "Bongo", "eKlepsydra", "GLOB", "Lublin", "Łódź", "MAGJED", "Zieleń"]
+
+
+def test_technik_z_kompletem_firm_nie_ma_listy_do_nadania(client, tenant_a, make_user):
+    _superadmin(client, make_user)
+    _technik("komplet@msp.pl", [tenant_a["id"]])
+    strona = client.get("/admin/konta").text
+    assert "Dodaj firmę technikowi komplet@msp.pl" not in strona
+    assert "ma już wszystkie firmy" in strona

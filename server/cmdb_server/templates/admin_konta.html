@@ -116,16 +116,20 @@
               <span class="chip">{{ nazwa }}<button type="submit" class="btn-link" title="Odbierz firmę">×</button></span>
             </form>
             {% endfor %}
+            {% if w.firmy_do_nadania %}
             <form method="post" action="/admin/users/{{ k.id }}/helpdesk" class="row-form odstep-xs">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <input type="hidden" name="akcja" value="nadaj">
               <div>
                 <select name="tenant_id" aria-label="Dodaj firmę technikowi {{ k.email }}">
-                  {% for f in firmy %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}
+                  {% for f in w.firmy_do_nadania %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}
                 </select>
               </div>
               <div><button type="submit" class="btn btn-small">Nadaj</button></div>
             </form>
+            {% else %}
+            <div class="muted small">ma już wszystkie firmy</div>
+            {% endif %}
           {% endif %}
         </td>
         <td>

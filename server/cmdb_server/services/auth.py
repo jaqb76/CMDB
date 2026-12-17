@@ -20,6 +20,7 @@ from ..security import (
     verify_password,
     verify_token,
 )
+from .kolejnosc import firmy_alfabetycznie
 from .scoping import TenantContext
 
 # --- prosty throttle nieudanych prob (per IP) -------------------------------
@@ -260,7 +261,7 @@ def firmy_konta(db: Session, user: PortalUser) -> list[Tenant]:
     to samo pytanie predzej czy pozniej rozjechalyby sie o jedna firme.
     """
     if widzi_wszystkie_firmy(user):
-        return list(db.execute(select(Tenant).order_by(Tenant.name)).scalars())
+        return firmy_alfabetycznie(db.execute(select(Tenant)).scalars())
 
     identyfikatory: set[str] = set()
     if user.tenant_id:
@@ -271,10 +272,9 @@ def firmy_konta(db: Session, user: PortalUser) -> list[Tenant]:
     if not identyfikatory:
         return []
 
-    return list(db.execute(
+    return firmy_alfabetycznie(db.execute(
         select(Tenant)
         .where(Tenant.id.in_(identyfikatory), Tenant.is_active.is_(True))
-        .order_by(Tenant.name)
     ).scalars())
 
 

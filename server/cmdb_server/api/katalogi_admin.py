@@ -28,6 +28,7 @@ from ..services import katalog as ldap
 from ..services import sekrety, tozsamosc
 from ..services.auth import client_ip, require_superadmin
 from ..services.katalog import BladKatalogu, normalizuj_domene
+from ..services.kolejnosc import firmy_alfabetycznie
 from ..services.scoping import audit
 from .admin import render_admin, sprawdz_csrf
 
@@ -71,7 +72,7 @@ def lista(request: Request, komunikat: str = "", blad: str = "",
         .group_by(PortalUser.katalog_id)
     ).all())
     zajete = {k.tenant_id for k in katalogi}
-    firmy = db.execute(select(Tenant).order_by(Tenant.name)).scalars().all()
+    firmy = firmy_alfabetycznie(db.execute(select(Tenant)).scalars())
     return render_admin(
         request, "admin_katalogi.html", user, "katalogi",
         katalogi=katalogi, konta=konta, komunikat=komunikat, blad=blad,
@@ -194,7 +195,7 @@ def szczegoly(
     konta = db.execute(
         select(PortalUser).where(PortalUser.katalog_id == kat.id).order_by(PortalUser.email)
     ).scalars().all()
-    firmy = db.execute(select(Tenant).order_by(Tenant.name)).scalars().all()
+    firmy = firmy_alfabetycznie(db.execute(select(Tenant)).scalars())
     role = ROLE_KATALOGU_OPERATORA if kat.operatora else ROLE_KATALOGU_FIRMY
     return render_admin(
         request, "admin_katalog.html", user, "katalogi",

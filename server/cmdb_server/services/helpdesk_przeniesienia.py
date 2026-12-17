@@ -25,6 +25,7 @@ from ..models import (
 )
 from ..config import get_settings
 from . import helpdesk
+from .kolejnosc import firmy_alfabetycznie
 from .scoping import audit
 
 
@@ -48,12 +49,11 @@ def uprawniona_rola(user: PortalUser) -> bool:
 def firmy_docelowe(db: Session, user: PortalUser, zgloszenie: Zgloszenie) -> list[Tenant]:
     if not uprawniona_rola(user) or not helpdesk.ma_dostep(db, user, zgloszenie.tenant_id):
         return []
-    return list(db.execute(
+    return firmy_alfabetycznie(db.execute(
         select(Tenant).join(HelpdeskFirma, HelpdeskFirma.tenant_id == Tenant.id)
         .where(Tenant.id.in_(helpdesk.firmy_technika(db, user)),
                Tenant.id != zgloszenie.tenant_id, Tenant.is_active.is_(True),
                HelpdeskFirma.aktywna.is_(True))
-        .order_by(Tenant.name)
     ).scalars())
 
 

@@ -67,6 +67,7 @@ from ..security import (
 from ..services.auth import client_ip, require_superadmin
 from ..services import architektura, cve, mobilna, pakiet, ustawienia
 from ..services import upgrades
+from ..services.kolejnosc import firmy_alfabetycznie
 from ..services.scoping import audit
 from .ui import MIN_DLUGOSC_HASLA, motyw_z_ciasteczka, templates
 
@@ -284,7 +285,7 @@ def przeglad(
         if wydanie is not None:
             cele.setdefault(cel.tenant_id, {})[cel.os_family] = wydanie
 
-    firmy = db.execute(select(Tenant).order_by(Tenant.name)).scalars().all()
+    firmy = firmy_alfabetycznie(db.execute(select(Tenant)).scalars())
     zasoby = dict(db.execute(
         select(Asset.tenant_id, func.count(Asset.id))
         .where(Asset.lifecycle == LIFECYCLE_AKTYWNY).group_by(Asset.tenant_id)).all())
@@ -515,7 +516,7 @@ def widok_firm(
         select(PortalUser).where(PortalUser.tenant_id.is_(None)).order_by(PortalUser.email)
     ).scalars().all()
 
-    firmy = db.execute(select(Tenant).order_by(Tenant.name)).scalars().all()
+    firmy = firmy_alfabetycznie(db.execute(select(Tenant)).scalars())
     return render_admin(
         request, "admin_firmy.html", user, "firmy",
         firmy=firmy,
@@ -974,7 +975,7 @@ def widok_wersji(
             cele.setdefault(cel.tenant_id, {})[cel.os_family] = wydanie
 
     rozklad, _, _ = _statystyki_agentow(db)
-    firmy = db.execute(select(Tenant).order_by(Tenant.name)).scalars().all()
+    firmy = firmy_alfabetycznie(db.execute(select(Tenant)).scalars())
 
     # Systemy faktycznie obecne u kazdej firmy - nie ma sensu proponowac celu
     # dla Linuksa firmie, ktora ma same maszyny z Windows.
@@ -1607,7 +1608,8 @@ def _strona_kont(request: Request, user: PortalUser, db: Session, komunikat: str
     ).all():
         dostepy.setdefault(user_id, []).append(tenant_id)
 
-    nazwy_firm = dict(db.execute(select(Tenant.id, Tenant.name)).all())
+    firmy = firmy_alfabetycznie(db.execute(select(Tenant)).scalars())
+    nazwy_firm = {f.id: f.name for f in firmy}
     czasy = dict(db.execute(
         select(CzasPracy.technik_id, func.count(CzasPracy.id)).group_by(CzasPracy.technik_id)
     ).all())
@@ -1636,9 +1638,9 @@ def _strona_kont(request: Request, user: PortalUser, db: Session, komunikat: str
             "konto": konto,
             "zakres": _zakres_konta(konto, set(firmy_konta)),
             "firma": nazwy_firm.get(konto.tenant_id),
-            "firmy_helpdesku": sorted(
-                (nazwy_firm.get(t, t), t) for t in firmy_konta
-            ),
+            "firmy_helpdesku": [(f.name, f.id) for f in firmy if f.id in firmy_konta],
+            # Do nadania proponujemy tylko firmy, ktorych technik jeszcze nie ma.
+            "firmy_do_nadania": [f for f in firmy if f.id not in firmy_konta],
             # Konto z zapisanym czasem pracy da sie wylaczyc, ale nie usunac -
             # pokazujemy to od razu, zeby nie proponowac czegos, co odmowi.
             "wpisow_czasu": czasy.get(konto.id, 0),
@@ -1653,7 +1655,7 @@ def _strona_kont(request: Request, user: PortalUser, db: Session, komunikat: str
     return render_admin(
         request, "admin_konta.html", user, "konta",
         konta=konta,
-        firmy=db.execute(select(Tenant).order_by(Tenant.name)).scalars().all(),
+        firmy=firmy,
         zakresy=ZAKRESY,
         pola_zakresu=POLA_ZAKRESU,
         opisy_zakresu=OPISY_ZAKRESU,
@@ -1978,7 +1980,7 @@ def widok_audytu(
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
-    firmy = list(db.execute(select(Tenant).order_by(Tenant.name)).scalars())
+    firmy = firmy_alfabetycznie(db.execute(select(Tenant)).scalars())
     zapytanie = select(AuditLog)
     wybrana = None
     if firma == AUDYT_SYSTEMOWE:

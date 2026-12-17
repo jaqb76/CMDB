@@ -63,6 +63,7 @@ from ..services import (
 from ..services import helpdesk_poczta as poczta
 from ..services import helpdesk_przeniesienia as transfer
 from ..services.auth import client_ip, require_user, tenant_context_for, verify_csrf
+from ..services.kolejnosc import firmy_alfabetycznie, klucz_nazwy
 from ..services.scoping import TenantContext, audit
 from .ui import render, resolve_tenant
 
@@ -117,9 +118,9 @@ def _wroc(sciezka: str, komunikat: str = "") -> RedirectResponse:
 
 def _nazwy_firm(db: Session, firmy: list[str]) -> dict[str, str]:
     return {
-        identyfikator: nazwa for identyfikator, nazwa in db.execute(
-            select(Tenant.id, Tenant.name).where(Tenant.id.in_(firmy))
-        ).all()
+        firma.id: firma.name for firma in firmy_alfabetycznie(db.execute(
+            select(Tenant).where(Tenant.id.in_(firmy))
+        ).scalars())
     }
 
 
@@ -721,9 +722,8 @@ def nierozpoznane(
     return render(
         request, "helpdesk_nierozpoznane.html", user, ctx, db,
         wiadomosci=wiadomosci, stan=stan,
-        firmy=list(db.execute(
+        firmy=firmy_alfabetycznie(db.execute(
             select(Tenant).join(HelpdeskFirma, HelpdeskFirma.tenant_id == Tenant.id)
-            .order_by(Tenant.name)
         ).scalars()),
         reguly=list(db.execute(
             select(IgnorowanaDomena).order_by(IgnorowanaDomena.przechwycone.desc())
@@ -841,10 +841,7 @@ def firmy_helpdesku(
     db: Session = Depends(get_db),
 ) -> Response:
     _superadmin(user)
-    wszystkie = sorted(
-        db.execute(select(Tenant)).scalars(),
-        key=lambda tenant: (tenant.name or "").casefold(),
-    )
+    wszystkie = firmy_alfabetycznie(db.execute(select(Tenant)).scalars())
     wpisy = {w.tenant_id: w for w in db.execute(select(HelpdeskFirma)).scalars()}
     firmy = [{
         "tenant": tenant,
@@ -871,12 +868,12 @@ def firmy_helpdesku(
         przydzielone_firmy = sorted(
             (pozycja for pozycja in firmy
              if pozycja["wpis"] is not None and pozycja["tenant"].id in przydzielone),
-            key=lambda pozycja: (pozycja["tenant"].name or "").casefold(),
+            key=lambda pozycja: klucz_nazwy(pozycja["tenant"].name),
         )
         brakujace_firmy = sorted(
             (pozycja for pozycja in firmy
              if pozycja["wpis"] is not None and pozycja["tenant"].id not in przydzielone),
-            key=lambda pozycja: (pozycja["tenant"].name or "").casefold(),
+            key=lambda pozycja: klucz_nazwy(pozycja["tenant"].name),
         )
         konta_ui.append({
             "konto": konto,
@@ -1137,9 +1134,9 @@ def raport_firmy(
     return render(
         request, "helpdesk_raport.html", user, ctx, db,
         raport=raport, rodzaj="firma",
-        wybor=[(t.id, t.name) for t in db.execute(
-            select(Tenant).where(Tenant.id.in_(firmy)).order_by(Tenant.name)
-        ).scalars()],
+        wybor=[(t.id, t.name) for t in firmy_alfabetycznie(db.execute(
+            select(Tenant).where(Tenant.id.in_(firmy))
+        ).scalars())],
         wybrany=wybrana, okres=okres or helpdesk_raporty.ostatnie_miesiace(1)[0][0],
         miesiace=helpdesk_raporty.ostatnie_miesiace(),
         naglowek_grupy="Technik",
