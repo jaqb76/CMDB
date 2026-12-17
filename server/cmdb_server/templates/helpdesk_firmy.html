@@ -1,14 +1,15 @@
-{% extends "base.html" %}
-{% block title %}Firmy i dostępy helpdesku - Nexassert{% endblock %}
+{% extends "base_admin.html" %}
+{% block title %}Firmy i domeny helpdesku - Nexassert{% endblock %}
 {% block content %}
 
 <div class="page-head">
   <div>
-    <h1>Firmy i dostępy</h1>
+    <h1>Firmy i domeny helpdesku</h1>
     <p class="muted">
       Domena decyduje, czyje zgłoszenie powstaje z maila, a skrót firmy jest prefiksem
       numeru. <b>Domena należy tylko do jednej firmy</b>; odwrotnie wolno — firma może
       mieć ich kilka, np. po konsolidacji.
+      Kto obsługuje którą firmę, ustawiasz w <a href="/admin/konta">Konta i role</a>.
     </p>
   </div>
 </div>
@@ -66,71 +67,5 @@
   <p class="muted small odstep-s">
     Usunięcie domeny nie rusza starych zgłoszeń — zamyka drogę nowym.
   </p>
-</section>
-
-<section class="panel tabela-przewijana">
-  <h2>Kto obsługuje którą firmę</h2>
-  <p class="muted small kolumna-tekstu">
-    Dostęp nadaje <b>wyłącznie superadmin</b>. Wybór zawiera tylko firmy, do których dane
-    konto jeszcze nie ma uprawnienia. Nadanie firmy otwiera technikowi także jej kartotekę
-    w CMDB — z prawami operatora tej firmy, łącznie z wdrażaniem wersji agenta. Odebranie
-    dostępu nie kasuje historii: zgłoszenia i czas pracy zostają. Konta zakładasz
-    w <a href="/admin/konta">administracji → Konta i role</a>.
-  </p>
-  <table class="table tabela-dostepow">
-    <thead><tr><th>Konto</th><th>Rola</th><th>Ma dostęp</th><th>Można jeszcze nadać</th></tr></thead>
-    <tbody>
-      {% for pozycja in konta %}
-      {% set k = pozycja.konto %}
-      <tr>
-        <td><b>{{ k.full_name or k.email }}</b>{% if k.full_name %}<div class="muted small">{{ k.email }}</div>{% endif %}</td>
-        <td><span class="badge{{ ' badge-akcent' if k.is_superadmin }}">{{ pozycja.rodzaj }}</span></td>
-        <td>
-          {% if k.is_superadmin or k.is_global_viewer %}
-          <span class="muted small">wszystkie firmy</span>
-          {% elif pozycja.firma_konta %}
-          <span class="muted small">tylko własna firma: {{ pozycja.firma_konta }}</span>
-          {% endif %}
-          {% if pozycja.przydzielone_firmy %}
-          <div class="dostepy-firm">
-            {% for f in pozycja.przydzielone_firmy %}
-            <form method="post" action="/helpdesk/dostepy">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-              <input type="hidden" name="user_id" value="{{ k.id }}">
-              <input type="hidden" name="tenant_id" value="{{ f.tenant.id }}">
-              <input type="hidden" name="akcja" value="odbierz">
-              <span class="dostep-firmy">{{ f.tenant.name }}
-                <button type="submit" title="Odbierz dostęp"
-                        aria-label="Odbierz dostęp do {{ f.tenant.name }}">×</button></span>
-            </form>
-            {% endfor %}
-          </div>
-          {% elif pozycja.technik %}
-          <span class="muted small">— brak firm —</span>
-          {% endif %}
-        </td>
-        <td>
-          {% if not pozycja.technik %}
-          <span class="muted small">nie dotyczy</span>
-          {% elif pozycja.brakujace_firmy %}
-          <form method="post" action="/helpdesk/dostepy" class="nadaj-firme">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <input type="hidden" name="user_id" value="{{ k.id }}">
-            <input type="hidden" name="akcja" value="nadaj">
-            <select name="tenant_id" aria-label="Firma do nadania: {{ k.full_name or k.email }}">
-              {% for f in pozycja.brakujace_firmy %}
-                <option value="{{ f.tenant.id }}">{{ f.tenant.name }}</option>
-              {% endfor %}
-            </select>
-            <button type="submit" class="btn btn-primary">Nadaj</button>
-          </form>
-          {% else %}
-          <span class="muted small">Ma już dostęp do wszystkich firm</span>
-          {% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
 </section>
 {% endblock %}

@@ -26,11 +26,11 @@
 
 <section class="panel tabela-przewijana">
   <h2>Konta ({{ konta | length }})</h2>
-  <table class="table">
+  <table class="table tabela-dostepow">
     <thead>
       <tr>
-        <th>Konto</th><th>Rodzaj i rola</th><th>Firmy helpdesku</th>
-        <th>Stan</th><th>Ostatnie logowanie</th><th>Akcje</th>
+        <th>Konto</th><th>Rola</th><th>Ma dostęp</th><th>Można jeszcze nadać</th>
+        <th>Stan</th><th>Akcje</th>
       </tr>
     </thead>
     <tbody>
@@ -42,7 +42,7 @@
           {% if k.z_katalogu %}<span class="badge badge-nowy" title="Konto z Active Directory">AD</span>{% else %}<span class="badge">lokalne</span>{% endif %}
           {% if k.totp_wlaczone %}<span class="badge badge-ok" title="Weryfikacja dwuetapowa włączona">2FA</span>{% endif %}
           {% for d in w.zewnetrzne %}<span class="badge" title="Loguje się także kontem {{ d }}">{{ d }}</span>{% endfor %}
-          <div class="muted small">{{ k.email }}</div>
+          {% if k.full_name %}<div class="muted small">{{ k.email }}</div>{% endif %}
           {% if w.wpisow_czasu %}
             <div class="muted small">{{ w.wpisow_czasu }} wpisów czasu pracy</div>
           {% endif %}
@@ -56,6 +56,10 @@
           <p class="muted small">Uprawnienia wynikają z grup w AD{% if k.uprawnienia_z %}: {{ k.uprawnienia_z | join(', ') }}{% endif %}.
             Zmienia się je w AD albo w <a href="/admin/katalogi/{{ k.katalog_id }}">mapowaniu grup</a>.</p>
           {% else %}
+          <span class="badge{{ ' badge-akcent' if k.is_superadmin }}">{{ 'technik helpdesku' if w.technik else zakresy[w.zakres] }}</span>
+          {% if k.tenant_id %}<div class="muted small">{{ 'zapisuje' if k.role == 'admin' else 'tylko odczyt' }}</div>{% endif %}
+          <details class="zmiana-rodzaju">
+          <summary class="small">Zmień rodzaj</summary>
           <form method="post" action="/admin/users/{{ k.id }}/zakres" class="stack" data-konto-form>
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <label for="zakres-{{ k.id }}">Rodzaj konta</label>
@@ -88,6 +92,7 @@
 
             <button type="submit" class="btn btn-small">Zapisz rodzaj</button>
           </form>
+          </details>
           {% endif %}
           {% if w.niespojne %}
           <p class="small tekst-uwaga odstep-xs">
@@ -98,46 +103,49 @@
           {% endif %}
         </td>
         <td>
-          {% if k.is_superadmin %}
-            <span class="badge">wszystkie firmy</span>
-            <div class="muted small">superadmin obsługuje wszystkie bez przydzielania</div>
-          {% elif k.is_global_viewer %}
-            <span class="muted small">audytor ogląda wszystkie firmy i nic w nich nie zmienia —
-              firmy helpdesku nic by mu nie dały</span>
+          {% if k.is_superadmin or k.is_global_viewer %}
+          <span class="muted small">wszystkie firmy{{ ' — tylko podgląd' if k.is_global_viewer }}</span>
           {% elif k.tenant_id %}
-            <span class="muted small">konto firmy pracuje w swojej jednej firmie;
-              żeby obsługiwało zgłoszenia, zmień jego rodzaj na technika</span>
-          {% else %}
+          <span class="muted small">tylko własna firma: {{ w.firma }}</span>
+          {% elif not w.firmy_helpdesku %}
+          <span class="muted small">— brak firm —</span>
+          {% endif %}
+          {% if w.firmy_helpdesku %}
+          <div class="dostepy-firm">
             {% for nazwa, id in w.firmy_helpdesku %}
-            <form method="post" action="/admin/users/{{ k.id }}/helpdesk" class="inline-form">
+            <form method="post" action="/admin/users/{{ k.id }}/helpdesk">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <input type="hidden" name="tenant_id" value="{{ id }}">
               <input type="hidden" name="akcja" value="odbierz">
-              <span class="chip">{{ nazwa }}<button type="submit" class="btn-link" title="Odbierz firmę">×</button></span>
+              <span class="dostep-firmy">{{ nazwa }}
+                <button type="submit" title="Odbierz firmę" aria-label="Odbierz firmę {{ nazwa }}">×</button></span>
             </form>
             {% endfor %}
-            {% if w.firmy_do_nadania %}
-            <form method="post" action="/admin/users/{{ k.id }}/helpdesk" class="row-form odstep-xs">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-              <input type="hidden" name="akcja" value="nadaj">
-              <div>
-                <select name="tenant_id" aria-label="Dodaj firmę technikowi {{ k.email }}">
-                  {% for f in w.firmy_do_nadania %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}
-                </select>
-              </div>
-              <div><button type="submit" class="btn btn-small">Nadaj</button></div>
-            </form>
-            {% else %}
-            <div class="muted small">ma już wszystkie firmy</div>
-            {% endif %}
+          </div>
+          {% endif %}
+        </td>
+        <td>
+          {% if not w.technik %}
+          <span class="muted small">{% if k.is_superadmin %}nie trzeba — ma wszystkie{% else %}żeby obsługiwało zgłoszenia,
+            zmień jego rodzaj na technika{% endif %}</span>
+          {% elif w.firmy_do_nadania %}
+          <form method="post" action="/admin/users/{{ k.id }}/helpdesk" class="nadaj-firme">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="akcja" value="nadaj">
+            <select name="tenant_id" aria-label="Dodaj firmę technikowi {{ k.email }}">
+              {% for f in w.firmy_do_nadania %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary">Nadaj</button>
+          </form>
+          {% else %}
+          <span class="muted small">Ma już dostęp do wszystkich firm</span>
           {% endif %}
         </td>
         <td>
           {% if k.is_active %}<span class="badge badge-ok">czynne</span>
           {% else %}<span class="badge badge-warn">wyłączone</span>{% endif %}
-          {% if w.zakres == 'firma' and w.firma %}<div class="muted small">{{ w.firma }}</div>{% endif %}
+          <div class="muted small" title="Ostatnie logowanie">logowanie: {{ k.last_login_at | ago }}</div>
         </td>
-        <td class="small">{{ k.last_login_at | ago }}</td>
         <td>
           <div class="konto-akcje">
             {% if not k.z_katalogu %}

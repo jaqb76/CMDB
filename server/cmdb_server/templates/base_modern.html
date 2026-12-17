@@ -56,11 +56,11 @@
 
       {% if helpdesk_widoczny %}
       {% call grupa('helpdesk', 'Helpdesk') %}
-      <a class="app-nav-link{{ akt('/helpdesk') }}" href="/helpdesk" title="Zgłoszenia klientów"><span class="nav-icon" aria-hidden="true">✉</span><span class="nav-label">Zgłoszenia</span></a>
+      {# Pozostale pozycje grupy leza pod /helpdesk/..., wiec sam poczatek adresu
+         zaznaczalby "Zgloszenia" razem z nimi. #}
+      <a class="app-nav-link{% if not sciezka.startswith(('/helpdesk/nierozpoznane', '/helpdesk/raporty')) %}{{ akt('/helpdesk') }}{% endif %}" href="/helpdesk" title="Zgłoszenia klientów" data-nav-exact><span class="nav-icon" aria-hidden="true">✉</span><span class="nav-label">Zgłoszenia</span></a>
       {% if user.is_superadmin %}
       <a class="app-nav-link{{ akt('/helpdesk/nierozpoznane') }}" href="/helpdesk/nierozpoznane" title="Nierozpoznane wiadomości"><span class="nav-icon" aria-hidden="true">◐</span><span class="nav-label">Nierozpoznane</span></a>
-      <a class="app-nav-link{{ akt('/helpdesk/firmy') }}" href="/helpdesk/firmy" title="Firmy, domeny i dostępy"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-label">Firmy i dostępy</span></a>
-      <a class="app-nav-link{{ akt('/helpdesk/skrzynka') }}" href="/helpdesk/skrzynka" title="Skrzynka helpdesku"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-label">Skrzynka</span></a>
       {% endif %}
       <a class="app-nav-link{{ akt('/helpdesk/raporty') }}" href="/helpdesk/raporty/podsumowanie" title="Czas pracy"><span class="nav-icon" aria-hidden="true">◔</span><span class="nav-label">Czas pracy</span></a>
       {% endcall %}

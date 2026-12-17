@@ -63,8 +63,9 @@ from ..services import (
 from ..services import helpdesk_poczta as poczta
 from ..services import helpdesk_przeniesienia as transfer
 from ..services.auth import client_ip, require_user, tenant_context_for, verify_csrf
-from ..services.kolejnosc import firmy_alfabetycznie, klucz_nazwy
+from ..services.kolejnosc import firmy_alfabetycznie
 from ..services.scoping import TenantContext, audit
+from .admin import render_admin
 from .ui import render, resolve_tenant
 
 log = logging.getLogger(__name__)
@@ -830,14 +831,15 @@ def przywroc_domene(
     )
 
 
-# --- firmy, domeny i dostepy (superadmin) -----------------------------------
+# --- firmy i domeny (superadmin) --------------------------------------------
+# Ekran stoi w panelu administratora. Firmy technikom nadaje sie wylacznie
+# w "Konta i role" (admin.zmien_firmy_technika), obok rodzaju konta.
 
 @router.get("/helpdesk/firmy", response_class=HTMLResponse)
 def firmy_helpdesku(
     request: Request,
     komunikat: str = Query("", max_length=500),
     user: PortalUser = Depends(require_user),
-    ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
     _superadmin(user)
@@ -850,56 +852,9 @@ def firmy_helpdesku(
         "propozycja": helpdesk.proponuj_skrot(tenant.name),
     } for tenant in wszystkie]
 
-    dostepy = list(db.execute(select(HelpdeskDostep)).scalars())
-    dostepy_po_koncie: dict[str, set[str]] = {}
-    for dostep in dostepy:
-        dostepy_po_koncie.setdefault(dostep.user_id, set()).add(dostep.tenant_id)
-
-    konta = sorted(
-        db.execute(select(PortalUser).where(PortalUser.is_active.is_(True))).scalars(),
-        key=lambda konto: (
-            klucz_nazwy(konto.full_name or konto.email),
-            klucz_nazwy(konto.email),
-        ),
-    )
-    nazwy = {tenant.id: tenant.name for tenant in wszystkie}
-    konta_ui = []
-    for konto in konta:
-        przydzielone = dostepy_po_koncie.get(konto.id, set())
-        przydzielone_firmy = sorted(
-            (pozycja for pozycja in firmy
-             if pozycja["wpis"] is not None and pozycja["tenant"].id in przydzielone),
-            key=lambda pozycja: klucz_nazwy(pozycja["tenant"].name),
-        )
-        brakujace_firmy = sorted(
-            (pozycja for pozycja in firmy
-             if pozycja["wpis"] is not None and pozycja["tenant"].id not in przydzielone),
-            key=lambda pozycja: klucz_nazwy(pozycja["tenant"].name),
-        )
-        # Firmy nadaje sie tylko technikom - pozostalym kontom nadaj_dostep
-        # odmawia, wiec nie proponujemy im wyboru, ktory skonczy sie bledem.
-        if konto.is_superadmin:
-            rodzaj = "superadmin"
-        elif konto.is_global_viewer:
-            rodzaj = "audytor globalny"
-        elif konto.tenant_id:
-            rodzaj = "konto firmy"
-        else:
-            rodzaj = "technik helpdesku"
-        konta_ui.append({
-            "konto": konto,
-            "rodzaj": rodzaj,
-            "technik": rodzaj == "technik helpdesku",
-            "firma_konta": nazwy.get(konto.tenant_id),
-            "przydzielone_firmy": przydzielone_firmy,
-            "brakujace_firmy": brakujace_firmy,
-        })
-
-    return render(
-        request, "helpdesk_firmy.html", user, ctx, db,
-        firmy=firmy,
-        konta=konta_ui,
-        komunikat=komunikat,
+    return render_admin(
+        request, "helpdesk_firmy.html", user, "helpdesk-firmy",
+        firmy=firmy, komunikat=komunikat,
     )
 
 
@@ -975,50 +930,6 @@ def usun_domene(
     )
 
 
-@router.post("/helpdesk/dostepy")
-def zmien_dostep(
-    request: Request,
-    user_id: str = Form(""),
-    tenant_id: str = Form(""),
-    akcja: str = Form("nadaj"),
-    csrf_token: str = Form(""),
-    user: PortalUser = Depends(require_user),
-    db: Session = Depends(get_db),
-) -> Response:
-    """Nadaje albo odbiera technikowi firme. Wylacznie superadmin.
-
-    Nadanie firmy otwiera technikowi takze jej kartoteke w CMDB z prawami
-    operatora - wiec robi to konto, ktore samo ma prawo przekraczac granice
-    firm, i tylko ono.
-    """
-    _superadmin(user)
-    verify_csrf(request, user, csrf_token)
-
-    konto = db.get(PortalUser, user_id)
-    tenant = db.get(Tenant, tenant_id)
-    if konto is None or tenant is None:
-        raise HTTPException(status_code=400, detail="wskaż konto i firmę")
-
-    if akcja == "odbierz":
-        helpdesk.odbierz_dostep(db, konto.id, tenant.id)
-        komunikat = (
-            f"{konto.email} nie widzi już firmy {tenant.name}. "
-            "Jego zgłoszenia i czas pracy zostają."
-        )
-    else:
-        try:
-            helpdesk.nadaj_dostep(db, konto.id, tenant.id, nadal=user.email)
-        except helpdesk.BladHelpdesku as blad:
-            raise HTTPException(status_code=400, detail=str(blad)) from blad
-        komunikat = f"{konto.email} obsługuje firmę {tenant.name} — ze zgłoszeniami i CMDB."
-
-    audit(db, None, action="helpdesk.dostep", target=konto.email,
-          detail={"firma": tenant.slug, "akcja": akcja},
-          ip=client_ip(request), actor=user.email)
-    db.commit()
-    return _wroc("/helpdesk/firmy", komunikat)
-
-
 # --- skrzynka (superadmin) --------------------------------------------------
 
 @router.get("/helpdesk/skrzynka", response_class=HTMLResponse)
@@ -1026,12 +937,11 @@ def skrzynka(
     request: Request,
     komunikat: str = Query("", max_length=500),
     user: PortalUser = Depends(require_user),
-    ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
     _superadmin(user)
-    return render(
-        request, "helpdesk_skrzynka.html", user, ctx, db,
+    return render_admin(
+        request, "helpdesk_skrzynka.html", user, "helpdesk-skrzynka",
         ustawienia=db.get(HelpdeskUstawienia, "helpdesk"),
         domyslne_potwierdzenie=helpdesk_wysylka.DOMYSLNE_POTWIERDZENIE,
         domyslne_zamkniecie=helpdesk_wysylka.DOMYSLNE_ZAMKNIECIE,

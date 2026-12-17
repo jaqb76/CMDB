@@ -63,7 +63,7 @@ class FirmaBezHelpdesku(BladHelpdesku):
         super().__init__(
             f"Zgłoszenie nie powstało: firma {nazwa} nie jest jeszcze włączona do "
             "helpdesku, więc nie ma skrótu potrzebnego do numeru zgłoszenia. "
-            "Superadmin włącza ją w menu „Firmy i dostępy” przyciskiem "
+            "Superadmin włącza ją w administracji, w „Firmy i domeny”, przyciskiem "
             "„Włącz do helpdesku” — potem zapisz zgłoszenie ponownie."
         )
 

@@ -1057,6 +1057,7 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 
 /* --- helpdesk: kto obsluguje ktora firme --- */
 .tabela-dostepow td { padding-block: 12px; }
+.tabela-dostepow .badge { white-space: nowrap; }
 .dostepy-firm { display: flex; flex-wrap: wrap; gap: 6px; max-width: 520px; }
 .dostep-firmy {
   display: inline-flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px;
@@ -1070,6 +1071,9 @@ button.nav-group-label:focus-visible { outline: 2px solid var(--accent); outline
 .dostep-firmy button:hover, .dostep-firmy button:focus-visible { background: var(--danger-bg); color: var(--danger-fg); }
 .nadaj-firme { display: flex; align-items: center; gap: 8px; min-width: 270px; max-width: 340px; }
 .nadaj-firme select { flex: 1; min-width: 0; }
+.zmiana-rodzaju { margin-top: 6px; }
+.zmiana-rodzaju summary { cursor: pointer; color: var(--accent); }
+.zmiana-rodzaju[open] { min-width: 260px; max-width: 340px; }
 .pole-waskie { min-width: 90px; }
 .pole-srednie { max-width: 280px; }
 .kol-200 { width: 200px; }

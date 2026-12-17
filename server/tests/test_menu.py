@@ -99,3 +99,22 @@ def test_panel_administratora_ma_menu_konta(client, tenant_a, make_user):
     strona = client.get("/admin").text
     assert "data-konto-menu" in strona
     assert 'data-nav-group="admin-nadzor"' in strona
+
+
+def test_ustawienia_helpdesku_sa_w_panelu_administratora(client, tenant_a, make_user):
+    _superadmin(client, make_user)
+    portal = client.get("/").text
+    assert 'href="/helpdesk/firmy"' not in portal and 'href="/helpdesk/skrzynka"' not in portal
+    for adres in ("/helpdesk/firmy", "/helpdesk/skrzynka"):
+        strona = client.get(adres).text
+        assert "admin-scope" in strona and f'is-active" href="{adres}"' in strona
+    assert 'name="tenant_id"' not in client.get("/helpdesk/firmy").text
+    # Firmy nadaje sie w jednym miejscu.
+    assert client.post("/helpdesk/dostepy").status_code in (404, 405)
+
+
+def test_zgloszenia_nie_swieca_razem_z_sasiednia_pozycja(client, tenant_a, make_user):
+    _superadmin(client, make_user)
+    for adres, zaznaczone in (("/helpdesk", True), ("/helpdesk/nierozpoznane", False)):
+        strona = client.get(adres).text
+        assert ('is-active" href="/helpdesk" ' in strona) is zaznaczone, adres

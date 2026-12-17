@@ -67,7 +67,7 @@ from ..security import (
 from ..services.auth import client_ip, require_superadmin
 from ..services import architektura, cve, mobilna, pakiet, ustawienia
 from ..services import upgrades
-from ..services.kolejnosc import firmy_alfabetycznie
+from ..services.kolejnosc import firmy_alfabetycznie, klucz_nazwy
 from ..services.scoping import audit
 from .ui import MIN_DLUGOSC_HASLA, motyw_z_ciasteczka, templates
 
@@ -1630,14 +1630,17 @@ def _strona_kont(request: Request, user: PortalUser, db: Session, komunikat: str
     ).all())
 
     konta = []
-    for konto in db.execute(
-        select(PortalUser).order_by(PortalUser.email)
-    ).scalars():
+    for konto in sorted(
+        db.execute(select(PortalUser)).scalars(),
+        key=lambda k: (klucz_nazwy(k.full_name or k.email), klucz_nazwy(k.email)),
+    ):
         firmy_konta = dostepy.get(konto.id, [])
         konta.append({
             "konto": konto,
             "zakres": _zakres_konta(konto, set(firmy_konta)),
             "firma": nazwy_firm.get(konto.tenant_id),
+            # Technik bez firm tez jest technikiem - i wlasnie jemu trzeba je nadac.
+            "technik": not (konto.is_superadmin or konto.is_global_viewer or konto.tenant_id),
             "firmy_helpdesku": [(f.name, f.id) for f in firmy if f.id in firmy_konta],
             # Do nadania proponujemy tylko firmy, ktorych technik jeszcze nie ma.
             "firmy_do_nadania": [f for f in firmy if f.id not in firmy_konta],

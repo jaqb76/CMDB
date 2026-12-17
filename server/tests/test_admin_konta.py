@@ -452,4 +452,15 @@ def test_technik_z_kompletem_firm_nie_ma_listy_do_nadania(client, tenant_a, make
     _technik("komplet@msp.pl", [tenant_a["id"]])
     strona = client.get("/admin/konta").text
     assert "Dodaj firmę technikowi komplet@msp.pl" not in strona
-    assert "ma już wszystkie firmy" in strona
+    assert "Ma już dostęp do wszystkich firm" in strona
+
+
+def test_konto_firmy_nie_dostaje_formularza_nadania(client, tenant_a, make_user):
+    """Serwer i tak odmowi - wiec ekran tego nie proponuje. Technik bez firm: tak."""
+    make_user(tenant_a["id"], "firmowe@example.com", HASLO)
+    _technik("nowy@msp.pl", [])
+    _superadmin(client, make_user)
+    strona = client.get("/admin/konta").text
+    assert "Ma dostęp" in strona and "Można jeszcze nadać" in strona
+    assert "Dodaj firmę technikowi firmowe@example.com" not in strona
+    assert "Dodaj firmę technikowi nowy@msp.pl" in strona

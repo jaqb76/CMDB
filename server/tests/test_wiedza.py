@@ -849,3 +849,27 @@ def test_technik_widzi_tylko_przestrzenie_swoich_firm(client, tenant_a, tenant_b
     _login(client, "technik@example.local", HASLO)
     lista = client.get("/wiedza/artykuly").text
     assert ab in lista and aa not in lista
+
+
+def test_link_do_innej_firmy_przelacza_na_nia(client, tenant_a, tenant_b, make_user):
+    """Zakladka albo odswiezenie po zmianie firmy w drugiej karcie nie koncza sie 404."""
+    _pa, _aa = _artykul_w_firmie(tenant_a, "Alfa")
+    pb, ab = _artykul_w_firmie(tenant_b, "Beta")
+    make_user(None, "root@example.local", HASLO)
+    _login(client, "root@example.local", HASLO)
+    for adres in (f"/wiedza/p/{pb}", f"/wiedza/a/{ab}", f"/wiedza/a/{ab}/edycja",
+                  f"/wiedza/a/{ab}/historia?od=0&do=0", f"/wiedza/p/{pb}?tenant={tenant_a['slug']}"):
+        client.get(f"/switch-tenant?slug={tenant_a['slug']}")
+        strona = client.get(adres)
+        assert strona.status_code == 200 and "Beta" in strona.text, adres
+        assert client.cookies.get("cmdb_tenant") == tenant_b["slug"]
+    assert client.get("/wiedza/p/nie-ma-takiej").status_code == 404
+
+
+def test_link_do_firmy_bez_dostepu_to_nadal_404(client, tenant_a, tenant_b, make_user):
+    pb, ab = _artykul_w_firmie(tenant_b, "Beta")
+    make_user(tenant_a["id"], "ktos@example.local", HASLO)
+    _login(client, "ktos@example.local", HASLO)
+    for adres in (f"/wiedza/p/{pb}", f"/wiedza/a/{ab}", f"/wiedza/a/{ab}/edycja", f"/wiedza/a/{ab}/historia"):
+        odpowiedz = client.get(adres, follow_redirects=False)
+        assert odpowiedz.status_code == 404 and "Beta" not in odpowiedz.text, adres

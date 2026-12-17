@@ -50,6 +50,11 @@
       <a class="app-nav-link{% if strona == 'podatnosci' %} is-active{% endif %}" href="/admin/podatnosci" title="Podatności"><span class="nav-icon" aria-hidden="true">!</span><span class="nav-label">Podatności</span></a>
       {% endcall %}
 
+      {% call grupa('admin-helpdesk', 'Helpdesk') %}
+      <a class="app-nav-link{% if strona == 'helpdesk-firmy' %} is-active{% endif %}" href="/helpdesk/firmy" title="Firmy i domeny helpdesku"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-label">Firmy i domeny</span></a>
+      <a class="app-nav-link{% if strona == 'helpdesk-skrzynka' %} is-active{% endif %}" href="/helpdesk/skrzynka" title="Skrzynka helpdesku"><span class="nav-icon" aria-hidden="true">✉</span><span class="nav-label">Skrzynka</span></a>
+      {% endcall %}
+
       {% call grupa('admin-nadzor', 'Nadzór') %}
       <a class="app-nav-link{% if strona == 'portal' %} is-active{% endif %}" href="/admin/portal" title="Stan portalu"><span class="nav-icon" aria-hidden="true">◉</span><span class="nav-label">Stan portalu</span></a>
       <a class="app-nav-link{% if strona == 'audyt' %} is-active{% endif %}" href="/admin/audyt" title="Audyt operacji"><span class="nav-icon" aria-hidden="true">◷</span><span class="nav-label">Audyt operacji</span></a>

@@ -710,9 +710,9 @@ def test_superadmin_wlacza_firme_i_nadaje_dostep(client, tenant_a, make_user):
     client.post(f"/helpdesk/firmy/{tenant_a['id']}/domena", data={
         "csrf_token": _csrf(client, "/helpdesk/firmy"), "domena": "Bongo.PL",
     }, follow_redirects=False)
-    client.post("/helpdesk/dostepy", data={
+    client.post(f"/admin/users/{technik_id}/helpdesk", data={
         "csrf_token": _csrf(client, "/helpdesk/firmy"),
-        "user_id": technik_id, "tenant_id": tenant_a["id"], "akcja": "nadaj",
+        "tenant_id": tenant_a["id"], "akcja": "nadaj",
     }, follow_redirects=False)
 
     with SessionLocal() as db:
@@ -1089,7 +1089,7 @@ def test_firma_bez_helpdesku_mowi_co_zrobic(client, tenant_a, make_user):
     assert odpowiedz.status_code == 200
     assert "nie jest jeszcze włączona do helpdesku" in odpowiedz.text
     assert "Włącz do helpdesku" in odpowiedz.text
-    assert 'Przejdź do „Firmy i dostępy”' in odpowiedz.text
+    assert 'Przejdź do „Firmy i domeny”' in odpowiedz.text
     assert "Dzwonil, ze drukarka miga na czerwono." in odpowiedz.text
     with SessionLocal() as db:
         assert db.execute(select(Zgloszenie)).first() is None
@@ -1103,7 +1103,7 @@ def test_technik_bez_linku_do_ustawien_superadmina(client, tenant_a):
 
     assert odpowiedz.status_code == 200
     assert "Superadmin włącza ją" in odpowiedz.text
-    assert 'Przejdź do „Firmy i dostępy”' not in odpowiedz.text
+    assert 'Przejdź do „Firmy i domeny”' not in odpowiedz.text
 
 
 def test_tablica_laduje_tylko_wlasne_skrypty(client, tenant_a):
@@ -1133,32 +1133,3 @@ def test_przeciagniecie_zapisuje_status(client, tenant_a):
     assert odpowiedz.status_code == 200
     with SessionLocal() as db:
         assert db.get(Zgloszenie, zgloszenie_id).status == STATUS_W_TRAKCIE
-
-
-def test_ekran_dostepow_proponuje_tylko_to_co_da_sie_nadac(client, tenant_a, tenant_b, make_user):
-    """Technik widzi brakujace firmy; konto firmy nie dostaje formularza, ktory odmowi."""
-    _firma(tenant_a["id"], "AAA", ())
-    _firma(tenant_b["id"], "BBB", ())
-    technik = _technik("dostepy@msp.pl", [tenant_a["id"]])
-    make_user(tenant_a["id"], "firmowe@example.com", "haslo-firmowe-2026")
-    make_user(None, "szef@msp.pl", HASLO)
-    _login(client, "szef@msp.pl", HASLO)
-
-    strona = client.get("/helpdesk/firmy").text
-    assert "Ma dostęp" in strona and "Można jeszcze nadać" in strona
-
-    wiersze = strona.split("tabela-dostepow")[1].split("<tr>")
-    wiersz = next(w for w in wiersze if "dostepy@msp.pl" in w)
-    assert "technik helpdesku" in wiersz
-    lista = wiersz.split("<select")[1].split("</select>")[0]
-    assert tenant_b["id"] in lista and tenant_a["id"] not in lista
-
-    firmowe = next(w for w in wiersze if "firmowe@example.com" in w)
-    assert "konto firmy" in firmowe and "<select" not in firmowe
-
-    with SessionLocal() as db:
-        helpdesk.nadaj_dostep(db, technik, tenant_b["id"])
-        db.commit()
-    strona = client.get("/helpdesk/firmy").text
-    wiersz = next(w for w in strona.split("<tr>") if "dostepy@msp.pl" in w)
-    assert "Ma już dostęp do wszystkich firm" in wiersz and "<select" not in wiersz

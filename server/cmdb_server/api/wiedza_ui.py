@@ -28,6 +28,7 @@ from ..models import (
     PortalUser,
     Tenant,
     WiedzaArtykul,
+    WiedzaPrzestrzen,
 )
 from ..services import rodzaje, scoping, slowniki, wiedza
 from ..services import wiedza_dopasowanie as dopasowanie
@@ -82,6 +83,30 @@ def _artykul(db: Session, ctx: TenantContext, artykul_id: str, **opcje) -> Wiedz
     if art is None:
         raise HTTPException(status_code=404, detail="nie znaleziono artykułu")
     return art
+
+
+def _z_innej_firmy(
+    request: Request, db: Session, user: PortalUser, ctx: TenantContext, model, id_: str, brak: str,
+) -> Response:
+    """Strona nalezy do innej firmy tego konta: przelacz na nia i otworz ponownie.
+
+    Biezaca firma siedzi w ciasteczku, wspolnym dla wszystkich kart. Zakladka,
+    wklejony link albo odswiezenie po zmianie firmy w drugiej karcie dawaly
+    wiec 404, mimo ze konto ma do tej strony dostep. Bez dostepu zostaje 404 -
+    takie samo jak dla strony, ktorej nie ma.
+    """
+    tenant_id = db.execute(select(model.tenant_id).where(model.id == id_)).scalar_one_or_none()
+    firma = next((f for f in firmy_konta(db, user)
+                  if f.id == tenant_id and f.id != ctx.tenant_id), None)
+    if firma is None:
+        raise HTTPException(status_code=404, detail=brak)
+    # ?tenant= wygrywa z ciasteczkiem, wiec zostawiony zapetlilby przekierowanie.
+    reszta = urllib.parse.urlencode(
+        [(k, w) for k, w in request.query_params.multi_items() if k != "tenant"])
+    odpowiedz = RedirectResponse(
+        request.url.path + (f"?{reszta}" if reszta else ""), status_code=status.HTTP_303_SEE_OTHER)
+    odpowiedz.set_cookie("cmdb_tenant", firma.slug, httponly=True, samesite="lax", path="/")
+    return odpowiedz
 
 
 def _maszyny(db: Session, ctx: TenantContext, ids: list[str]) -> dict[str, Asset]:
@@ -247,7 +272,8 @@ def przestrzen(
 ) -> Response:
     cel = wiedza.przestrzen(db, ctx, przestrzen_id)
     if cel is None:
-        raise HTTPException(status_code=404, detail="nie znaleziono przestrzeni")
+        return _z_innej_firmy(request, db, user, ctx, WiedzaPrzestrzen, przestrzen_id,
+                              "nie znaleziono przestrzeni")
     lista_art = wiedza.artykuly(db, ctx, przestrzen_id=cel.id)
     return render(request, "wiedza_przestrzen.html", user, ctx, db,
                   przestrzen=cel, drzewo=wiedza.drzewo(lista_art), liczba=len(lista_art),
@@ -489,7 +515,9 @@ def edycja(
 ) -> Response:
     if not ctx.can_write:
         raise HTTPException(status_code=403, detail="konto ma uprawnienia tylko do odczytu")
-    art = _artykul(db, ctx, artykul_id)
+    art = wiedza.artykul(db, ctx, artykul_id)
+    if art is None:
+        return _z_innej_firmy(request, db, user, ctx, WiedzaArtykul, artykul_id, "nie znaleziono artykułu")
     return _formularz(request, user, ctx, db, art=art, pola=_pola_z_artykulu(art))
 
 
@@ -570,7 +598,9 @@ def artykul(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    art = _artykul(db, ctx, artykul_id, takze_usuniety=True)
+    art = wiedza.artykul(db, ctx, artykul_id, takze_usuniety=True)
+    if art is None:
+        return _z_innej_firmy(request, db, user, ctx, WiedzaArtykul, artykul_id, "nie znaleziono artykułu")
     trafienia = dopasowanie.trafienia(db, ctx.tenant_id, artykul_id=art.id)
     maszyny = _maszyny(db, ctx, [t.asset_id for t in trafienia])
     objete = sorted(
@@ -685,7 +715,9 @@ def historia(
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
-    art = _artykul(db, ctx, artykul_id, takze_usuniety=True)
+    art = wiedza.artykul(db, ctx, artykul_id, takze_usuniety=True)
+    if art is None:
+        return _z_innej_firmy(request, db, user, ctx, WiedzaArtykul, artykul_id, "nie znaleziono artykułu")
     lista_wersji = wiedza.wersje(db, art)
     do = do if 0 < do <= art.wersja else art.wersja
     od = od if 0 < od < do else max(1, do - 1)
