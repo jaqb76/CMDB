@@ -55,6 +55,8 @@ ADRES_UBUNTU = "https://usn.ubuntu.com/usn-db/database.json.bz2"
 # OVAL v2 Red Hata - jeden plik na glowne wydanie RHEL. Wariant bez
 # "including-unpatched", czyli wylacznie wydane poprawki (RHSA).
 ADRES_RHEL = "https://security.access.redhat.com/data/oval/v2/RHEL{wydanie}/rhel-{wydanie}.oval.xml.bz2"
+# OVAL Oracle Linux - ten sam uklad pliku, ale wlasne numery wersji (ELSA).
+ADRES_ORACLE = "https://linux.oracle.com/security/oval/com.oracle.elsa-ol{wydanie}.xml.bz2"
 
 NAGLOWKI = {"User-Agent": "CMDB/0.5 (inwentaryzacja)"}
 LIMIT_POBIERANIA = 256 * 1024 * 1024
@@ -247,7 +249,52 @@ def _nazwa(element: ET.Element) -> str:
     return element.tag.rsplit("}", 1)[-1]
 
 
-def wpisy_rhel(surowe: bytes, wydanie: str) -> list[dict]:
+def wpisy_oracle(surowe: bytes, wydanie: str) -> list[dict]:
+    """Wpisy z OVAL Oracle Linux dla jednego wydania glownego.
+
+    Uklad pliku jest jak u Red Hata, roznia sie dwie rzeczy:
+
+    * biuletyn jadra UEK wymienia naraz kilka wydan systemu - bierzemy tylko
+      wersje tego, o ktore pytamy;
+    * pod jedna nazwa pakietu wychodza rownolegle odmiany (linie jadra UEK,
+      ksplice, FIPS) - kazda dostaje wlasny klucz, zob. _odmiana_oracle.
+    """
+    return wpisy_rhel(surowe, wydanie, oracle=True)
+
+
+# Wydanie systemu w wersji pakietu: ".el9_9", ".el9uek", ".module+el9.9.0".
+_WYDANIE_EL = re.compile(r"[.+]el(\d+)")
+# Odmiana pakietu Oracle w kluczu: "openssl-libs#ksplice", "kernel-uek#5.15.0".
+_SEP_ODMIANY = "#"
+
+
+# Dodatki jadra UEK: zawsze instalowane z "-core" (albo samym "kernel-uek")
+# w tej samej wersji, wiec niczego nie wnosza, a sa wiekszoscia wpisow kanalu.
+_DODATKI_UEK = re.compile(r"^kernel-uek\S*-(modules|devel|doc)(-|$)")
+
+
+def _odmiana_oracle(wersja: str | None) -> str:
+    """Rownolegla odmiana pakietu Oracle Linux; "" dla zwyklego pakietu.
+
+    Wersji z roznych odmian nie wolno porownywac:
+
+    * jadro UEK 7 (5.15.0) i UEK 8 (6.12.0) to "kernel-uek" w tym samym
+      wydaniu systemu - poprawka z 6.12 robilaby z kazdej maszyny na 5.15
+      podatna, choc jej linia ma wlasna poprawke;
+    * pakiety ksplice i FIPS maja podniesiona epoke ("2:...ksplice1",
+      "10:..._fips"), wiec zwykly pakiet zawsze wygladalby na starszy.
+    """
+    tekst = wersja or ""
+    if "ksplice" in tekst:
+        return "ksplice"
+    if "_fips" in tekst:
+        return "fips"
+    if "uek" in tekst:
+        return wersje_pakietow.rozbierz_rpm(tekst)[1]
+    return ""
+
+
+def wpisy_rhel(surowe: bytes, wydanie: str, *, oracle: bool = False) -> list[dict]:
     """Wpisy z OVAL v2 Red Hata dla jednego wydania RHEL.
 
     Trzy roznice wobec Debiana i Ubuntu, wszystkie wynikaja z danych:
@@ -273,14 +320,15 @@ def wpisy_rhel(surowe: bytes, wydanie: str) -> list[dict]:
                 continue
             glebokosc -= 1
             if _nazwa(element) == "definition":
-                _definicja_rhel(element, wydanie, najlepsze)
+                _definicja_rhel(element, wydanie, najlepsze, oracle)
                 element.clear()
             elif glebokosc == 2:
                 # Testy, obiekty i stany nie sa nam potrzebne - zwalniamy je
                 # od razu, inaczej caly dokument zostalby w pamieci.
                 element.clear()
     except (ET.ParseError, OSError, EOFError, ValueError) as exc:
-        raise BladKanalu(f"nie mogę odczytać kanału RHEL {wydanie}: {exc}") from exc
+        dostawca = "Oracle Linux" if oracle else "RHEL"
+        raise BladKanalu(f"nie mogę odczytać kanału {dostawca} {wydanie}: {exc}") from exc
     return list(najlepsze.values())
 
 
@@ -316,13 +364,14 @@ def _cvss_rhel(atrybut: str | None) -> tuple[float | None, str | None]:
         return None, None
     ocena, _, wektor = atrybut.partition("/")
     try:
-        return float(ocena), (wektor or None)
+        # Oracle wpisuje 0.0, gdy oceny jeszcze nie ma - to nie "nieszkodliwa".
+        return (float(ocena), wektor or None) if float(ocena) else (None, None)
     except ValueError:
         return None, None
 
 
 def _definicja_rhel(definicja: ET.Element, wydanie: str,
-                    najlepsze: dict[tuple[str, str], dict]) -> None:
+                    najlepsze: dict[tuple[str, str], dict], oracle: bool = False) -> None:
     if definicja.get("class") != "patch":
         return
     tytul = ""
@@ -357,6 +406,13 @@ def _definicja_rhel(definicja: ET.Element, wydanie: str,
         # Poprawka z modulu dotyczy jednego strumienia - klucz niesie strumien,
         # zeby php:8.2 i php:8.3 byly osobnymi wpisami, a nie nadpisywaly sie.
         klucz_pakietu = f"{pakiet}@{modul}" if modul else pakiet
+        if oracle:
+            trafienie = _WYDANIE_EL.search(wersja)
+            if trafienie and trafienie.group(1) != wydanie or _DODATKI_UEK.match(pakiet):
+                continue
+            odmiana = _odmiana_oracle(wersja)
+            if odmiana and not modul:
+                klucz_pakietu += _SEP_ODMIANY + odmiana
         for cve, dane in cves.items():
             klucz = (klucz_pakietu, cve)
             nowy = {
@@ -518,8 +574,8 @@ def _bez_zmian(db: Session, source: str, wydania: set[str], walidator: str | Non
 def odswiez(db: Session, wydania: dict[str, set[str]]) -> dict:
     """Pobiera kanaly dla wskazanych wydan. Blad jednego nie psuje pozostalych.
 
-    Debian i Ubuntu publikuja jeden plik na wszystkie wydania, Red Hat - osobny
-    plik na kazde glowne wydanie RHEL.
+    Debian i Ubuntu publikuja jeden plik na wszystkie wydania, Red Hat i Oracle -
+    osobny plik na kazde wydanie glowne.
     """
     podsumowanie: dict[str, str] = {}
 
@@ -550,24 +606,28 @@ def odswiez(db: Session, wydania: dict[str, set[str]]) -> dict:
                          [w for w in wszystkie if w["release"] == wydanie], walidator)
         podsumowanie[source] = f"{len(wszystkie)} wpisów"
 
-    for wydanie in sorted(wydania.get("rhel") or set()):
-        klucz = f"rhel/{wydanie}"
-        try:
-            surowe, walidator = _pobierz_kanal(ADRES_RHEL.format(wydanie=wydanie),
-                                               _walidator_wspolny(db, "rhel", {wydanie}))
-            if surowe is None:
-                _bez_zmian(db, "rhel", {wydanie}, walidator)
-                podsumowanie[klucz] = "bez zmian"
+    for source, adres, czytnik in (
+        ("rhel", ADRES_RHEL, wpisy_rhel),
+        ("oracle", ADRES_ORACLE, wpisy_oracle),
+    ):
+        for wydanie in sorted(wydania.get(source) or set()):
+            klucz = f"{source}/{wydanie}"
+            try:
+                surowe, walidator = _pobierz_kanal(adres.format(wydanie=wydanie),
+                                                   _walidator_wspolny(db, source, {wydanie}))
+                if surowe is None:
+                    _bez_zmian(db, source, {wydanie}, walidator)
+                    podsumowanie[klucz] = "bez zmian"
+                    continue
+                wpisy = czytnik(surowe, wydanie)
+            except BladKanalu as exc:
+                log.warning("kanal %s: %s", klucz, exc)
+                _zapisz_stan(db, source, wydanie, "blad", str(exc)[:500])
+                db.commit()
+                podsumowanie[klucz] = f"błąd: {exc}"
                 continue
-            wpisy = wpisy_rhel(surowe, wydanie)
-        except BladKanalu as exc:
-            log.warning("kanal %s: %s", klucz, exc)
-            _zapisz_stan(db, "rhel", wydanie, "blad", str(exc)[:500])
-            db.commit()
-            podsumowanie[klucz] = f"błąd: {exc}"
-            continue
-        zapisz_kanal(db, "rhel", wydanie, wpisy, walidator)
-        podsumowanie[klucz] = f"{len(wpisy)} wpisów"
+            zapisz_kanal(db, source, wydanie, wpisy, walidator)
+            podsumowanie[klucz] = f"{len(wpisy)} wpisów"
 
     # Windows: jeden zestaw biuletynow MSRC na wszystkie wydania.
     if wydania.get(cve_windows.ZRODLO):
@@ -618,7 +678,7 @@ _GLOWNA_WERSJA = re.compile(r"^(\d+)")
 # przebudowuja pakiety RHEL z tych samych zrodel i z tymi samymi numerami
 # wersji, wiec poprawka "3.0.7-27.el9_4" oznacza u nich to samo. Swiadomie
 # NIE ma tu Oracle Linux ani Fedory: pierwszy wydaje wlasne poprawki z innymi
-# numerami, druga to zupelnie inne wydania.
+# numerami i ma wlasny kanal (zrodlo "oracle"), druga to zupelnie inne wydania.
 RODZINA_RHEL = {"rhel", "centos", "rocky", "almalinux"}
 
 
@@ -646,6 +706,9 @@ def wydanie_maszyny(payload: dict) -> tuple[str, str] | None:
         if dopasowanie:
             return "rhel", dopasowanie.group(1)
         return None
+    if identyfikator == "ol" or "oracle linux" in niska:
+        dopasowanie = _GLOWNA_WERSJA.match((system.get("version") or "").strip())
+        return ("oracle", dopasowanie.group(1)) if dopasowanie else None
 
     if "debian" in niska:
         dopasowanie = _NAWIAS.search(niska)
@@ -675,13 +738,34 @@ def _to_jadro(pakiet_zrodlowy: str) -> bool:
 # "kernel-tools" czy "kernel-headers" pochodza z tego samego zrodla, ale sa
 # zwyklymi pakietami w jednej wersji - do nich regula nie ma zastosowania.
 _JADRO_RPM = re.compile(
-    r"^kernel(-rt|-64k)?(-debug)?(-core|-modules(-core|-extra|-internal)?"
+    r"^kernel(-rt|-64k|-uek)?(-debug)?(-core|-modules(-core|-extra|-internal)?"
     r"|-devel(-matched)?|-uki-virt)?$"
 )
 
 
 def _to_jadro_rpm(nazwa: str, pakiet_zrodlowy: str) -> bool:
     return bool(_JADRO_RPM.match((nazwa or "").lower()))
+
+
+_ZRODLA_JADRA_ORACLE = {"kernel", "kernel-uek"}
+
+
+def _luka_niedzialajacego_jadra_oracle(nazwa: str, dzialajace: str,
+                                       naprawiona: str | None) -> bool:
+    """Czy luka z tej poprawki NIE dotyczy dzialajacego jadra Oracle Linux.
+
+    Na jednej maszynie leza obok siebie jadra UEK 7, UEK 8 i zgodne z Red
+    Hatem. Dziala jedno - poprawka z innej linii niz dzialajaca opisuje
+    pakiet, ktory tylko zajmuje miejsce na dysku. Dotyczy to tez narzedzi
+    zbudowanych z tych samych zrodel (kernel-headers, kernel-tools): niosa one
+    numer jadra zgodnego z Red Hatem takze na maszynie z dzialajacym UEK.
+    """
+    if not dzialajace:
+        return False
+    if _odmiana_oracle(dzialajace) != _odmiana_oracle(naprawiona):
+        return True
+    return (_to_jadro_rpm(nazwa, "")
+            and wersje_pakietow.dzialajace_jadro_starsze_rpm(dzialajace, naprawiona) is False)
 
 
 def _klucz_pakietu(pakiet: dict, rpm: bool) -> str:
@@ -779,7 +863,7 @@ def dopasuj(db: Session, payload: dict) -> dict:
         return _wynik(
             STATUS_NIEZNANY,
             "nie rozpoznaję dystrybucji tej maszyny - obsługiwane są Debian, "
-            "Ubuntu oraz RHEL z pochodnymi (Rocky, Alma, CentOS); agent musi "
+            "Ubuntu, RHEL z pochodnymi (Rocky, Alma, CentOS) i Oracle Linux; agent musi "
             "podać ID i wersję z /etc/os-release (od wersji 0.5.4)",
         )
     source, release = wydanie
@@ -794,7 +878,8 @@ def dopasuj(db: Session, payload: dict) -> dict:
     if not pakiety:
         return _wynik(STATUS_NIEZNANY, "raport nie zawiera listy pakietów")
 
-    rpm = source == "rhel"
+    oracle = source == "oracle"
+    rpm = source == "rhel" or oracle
     resolved_repo_cves = repo_meta.repo_resolved_cves(payload) if rpm else set()
     zalatane = _zalatane_wedlug_changelogu(pakiety) if rpm else {}
 
@@ -802,10 +887,13 @@ def dopasuj(db: Session, payload: dict) -> dict:
     klucze = {_klucz_pakietu(p, rpm) for p in pakiety} - {""}
     warunek = CveEntry.package.in_(klucze)
     if rpm:
-        # Wpisy z modulow maja klucz "php@php:8.3" - szukamy po nazwie przed "@".
-        from sqlalchemy import func, or_
-        warunek = or_(warunek, func.split_part(CveEntry.package, "@", 1).in_(klucze),
-                      func.split_part(CveEntry.package, _SEP_LINII, 1).in_(klucze))
+        # Klucz niesie po nazwie modul, linie albo odmiane ("php@php:8.3",
+        # "kernel-core~el9_7", "openssl-libs#ksplice") - szukamy po samej nazwie.
+        # Jedno wyrazenie, bo kilka warunkow OR bylo dziesiec razy wolniejsze.
+        from sqlalchemy import func
+        nazwa_w_kluczu = func.split_part(
+            func.translate(CveEntry.package, _SEP_LINII + _SEP_ODMIANY, "@@"), "@", 1)
+        warunek = nazwa_w_kluczu.in_(klucze)
     wiersze = db.execute(
         select(*(getattr(CveEntry, pole) for pole in _Wpis._fields)).where(
             CveEntry.source == source,
@@ -825,6 +913,7 @@ def dopasuj(db: Session, payload: dict) -> dict:
             if numer is not None:
                 linie.setdefault((nazwa, wpis.cve), {})[numer] = wpis.fixed_version
             continue
+        # Dla Oracle klucz zachowuje odmiane - pakiet trafi tylko na swoja.
         wedlug_pakietu.setdefault(wpis.package.split("@", 1)[0], []).append(wpis)
     # Linia maszyny z wersji systemu ("9.7"), nie z pakietow - te, ktorych
     # Red Hat nie przebudowal, nosza starsze oznaczenia albo samo "el9".
@@ -866,20 +955,32 @@ def dopasuj(db: Session, payload: dict) -> dict:
             continue
 
         zalatane_tu = zalatane.get((zrodlo, wersja_porownywana), ())
-        for wpis in wedlug_pakietu.get(_klucz_pakietu(pakiet, rpm), []):
+        klucz_wpisow = _klucz_pakietu(pakiet, rpm)
+        if oracle and (odmiana := _odmiana_oracle(wersja_porownywana)):
+            klucz_wpisow += _SEP_ODMIANY + odmiana
+        for wpis in wedlug_pakietu.get(klucz_wpisow, []):
             if wpis.cve in resolved_repo_cves or wpis.cve in zalatane_tu:
                 continue
             nieaktywne_jadro = False
             naprawiona = wpis.fixed_version
             nowsze_wydanie = None
             if rpm and "@" not in wpis.package:
+                linie_luki = linie.get((wpis.package, wpis.cve), {})
+                # Pakiet ze starszej linii ("1.6-19.el9_8.2" na maszynie 9.9)
+                # bywa wlasnie ta poprawka - linia 9.9 dostala potem swoja.
+                linia_pakietu = _linia_rhel(wersja_porownywana) if oracle else None
+                if linia_pakietu is not None and linie_luki and not wersje_pakietow.starsza_niz_rpm(
+                        wersja_porownywana,
+                        _poprawka_dla_linii(naprawiona, linie_luki, linia_pakietu)):
+                    continue
                 naprawiona = _poprawka_dla_linii(
-                    naprawiona, linie.get((wpis.package, wpis.cve), {}), linia_maszyny)
+                    naprawiona, linie_luki, linia_maszyny)
                 # Poprawka tylko z nowszej linii (9.8 przy maszynie na 9.7):
                 # luka jest prawdziwa, ale zwykla aktualizacja jej nie zamknie -
-                # repozytoria 9.7 tego pakietu nie maja.
+                # repozytoria 9.7 tego pakietu nie maja. Oracle ma jedno
+                # repozytorium na wydanie glowne, wiec tam zwykla wystarczy.
                 linia_poprawki = _linia_rhel(naprawiona)
-                if linia_maszyny is not None and linia_poprawki is not None \
+                if not oracle and linia_maszyny is not None and linia_poprawki is not None \
                         and linia_poprawki > linia_maszyny:
                     nowsze_wydanie = f"{release}.{linia_poprawki}"
             if wpis.status == "resolved":
@@ -894,7 +995,10 @@ def dopasuj(db: Session, payload: dict) -> dict:
                         continue
                 elif not wersje_pakietow.starsza_niz(wersja_porownywana, naprawiona):
                     continue
-                if rpm and _to_jadro_rpm(nazwa, zrodlo):
+                if oracle and zrodlo in _ZRODLA_JADRA_ORACLE:
+                    nieaktywne_jadro = _luka_niedzialajacego_jadra_oracle(
+                        nazwa, dzialajace_jadro, naprawiona)
+                elif rpm and _to_jadro_rpm(nazwa, zrodlo):
                     starsze = wersje_pakietow.dzialajace_jadro_starsze_rpm(
                         dzialajace_jadro, naprawiona
                     )
@@ -1015,7 +1119,7 @@ def _dopasuj_windows(db: Session, payload: dict, wydanie: str) -> dict:
 
 
 # Kto wystawil ocene albo priorytet, gdy pochodzi z kanalu, a nie z NVD.
-DOSTAWCY = {"rhel": "Red Hat", "msrc": "Microsoft"}
+DOSTAWCY = {"rhel": "Red Hat", "oracle": "Oracle", "msrc": "Microsoft"}
 
 
 def _dolacz_oceny(db: Session, source: str, release: str, znalezione: list[dict],
@@ -1324,6 +1428,7 @@ ODNOSNIKI = {
     "debian": "https://security-tracker.debian.org/tracker/{cve}",
     "ubuntu": "https://ubuntu.com/security/{cve}",
     "rhel": "https://access.redhat.com/security/cve/{cve}",
+    "oracle": "https://linux.oracle.com/cve/{cve}.html",
     "msrc": "https://msrc.microsoft.com/update-guide/vulnerability/{cve}",
 }
 ODNOSNIK_NVD = "https://nvd.nist.gov/vuln/detail/{cve}"
@@ -1836,7 +1941,7 @@ def szczegoly_cve(db: Session, numer: str, zrodlo: str | None = None) -> dict | 
         waga = _waga_cvss(ocena)
 
     priorytet = None
-    if dystrybucja in ("rhel", "msrc") and wpis and wpis.severity:
+    if dystrybucja in ("rhel", "oracle", "msrc") and wpis and wpis.severity:
         priorytet = (DOSTAWCY[dystrybucja], wpis.severity)
     elif ubuntu and ubuntu.priority:
         priorytet = ("Ubuntu", ubuntu.priority.capitalize())
@@ -1870,12 +1975,12 @@ def szczegoly_cve(db: Session, numer: str, zrodlo: str | None = None) -> dict | 
         "base_score": ocena, "severity": waga, "vector": wektor, "score_source": zrodlo_oceny,
         "priority": priorytet,
         "description": opis,
-        "advisory": wpis.description if (wpis and dystrybucja == "rhel") else None,
+        "advisory": wpis.description if (wpis and dystrybucja in ("rhel", "oracle")) else None,
         "fixed_version": wpis.fixed_version if wpis else None,
         "weaknesses": slabosci,
         "link": odnosnik(zrodlo, numer) if dystrybucja else None,
         "distro": {"debian": "Debian", "ubuntu": "Ubuntu", "rhel": "Red Hat",
-                   "msrc": "Microsoft"}.get(dystrybucja),
+                   "oracle": "Oracle", "msrc": "Microsoft"}.get(dystrybucja),
         "nvd_link": ODNOSNIK_NVD.format(cve=numer),
     }
 

@@ -211,7 +211,7 @@ def test_uszkodzony_oval_to_blad_kanalu():
         ({"distro_id": "almalinux", "version": "9.3"}, ("rhel", "9")),
         ({"distro_id": "centos", "version": "7"}, ("rhel", "7")),
         ({"name": "Red Hat Enterprise Linux 9.4 (Plow)", "version": "9.4"}, ("rhel", "9")),
-        ({"distro_id": "ol", "version": "9.4"}, None),
+        ({"distro_id": "ol", "version": "9.4"}, ("oracle", "9")),
         ({"distro_id": "fedora", "version": "40"}, None),
         ({"distro_id": "rhel", "version": ""}, None),
     ],

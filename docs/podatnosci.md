@@ -2,7 +2,7 @@
 
 Karta maszyny ma zakładkę **Podatności**, a administrator serwera —
 stronę **Podatności** ze stanem kanałów danych. Obsługiwane są Debian,
-Ubuntu oraz RHEL z pochodnymi (Rocky, Alma, CentOS).
+Ubuntu, RHEL z pochodnymi (Rocky, Alma, CentOS) i Oracle Linux.
 
 ## Skąd dane
 
@@ -11,6 +11,7 @@ Ubuntu oraz RHEL z pochodnymi (Rocky, Alma, CentOS).
 | Debian | Debian Security Tracker (JSON, ~86 MB) | pakiet źródłowy + wersja źródłowa |
 | Ubuntu | baza biuletynów USN (JSON, ~44 MB) | pakiet źródłowy + wersja źródłowa |
 | RHEL, Rocky, Alma, CentOS | OVAL v2 Red Hata, osobny plik na wydanie główne (`rhel-9.oval.xml.bz2`) | pakiet **binarny** + wersja z epoką |
+| Oracle Linux | OVAL Oracle, osobny plik na wydanie główne (`com.oracle.elsa-ol9.xml.bz2`) | jak RHEL, z podziałem na odmiany |
 
 **Niezależnie od `apt update` na maszynach.** Zestawienie porównuje wersje
 *zainstalowanych* pakietów (z raportu agenta) z danymi pobieranymi przez
@@ -58,8 +59,8 @@ w żadnym raporcie.
 * **Wydanie** to główny numer wersji z `/etc/os-release` (`9.4` → `9`):
   Red Hat publikuje jeden plik OVAL na całe wydanie główne.
 * **Rocky, Alma i CentOS** korzystają z danych RHEL — przebudowują te same
-  pakiety z tymi samymi numerami wersji. Oracle Linux i Fedora świadomie
-  nie są dopasowywane (inne poprawki, inne numery).
+  pakiety z tymi samymi numerami wersji. Oracle Linux ma
+  własne numery i własny kanał (niżej), a Fedora nie jest dopasowywana.
 * **Porównanie według reguł RPM**, nie dpkg (`rpmvercmp`: separatory są
   równoważne, `^` po końcu wersji, segment liczbowy nowszy od literowego).
 * **Epoka.** Red Hat podaje `1:3.0.7-27.el9`. Agent przysyła ją w polu `evr`.
@@ -78,6 +79,24 @@ w żadnym raporcie.
 * **Tylko wydane poprawki.** Używamy pliku bez `including-unpatched`, więc
   kategoria „bez poprawki” dla RHEL jest pusta — to nie znaczy, że takich
   luk nie ma.
+
+## Oracle Linux
+
+Reguły są te same co dla RHEL, z trzema różnicami:
+
+* **Odmiany pakietów.** Pod jedną nazwą wychodzą równolegle jądra UEK 7 (5.15)
+  i UEK 8 (6.12) oraz pakiety ksplice i FIPS z podniesioną epoką. Porównujemy
+  tylko w obrębie jednej odmiany — klucz wpisu niesie ją po znaku `#`
+  (`kernel-uek-core#5.15.0`, `openssl-libs#ksplice`).
+* **Jądro.** Liczy się tylko linia działającego jądra. Jądro zgodne z Red
+  Hatem leżące obok działającego UEK (i odwrotnie) nie jest podatnością,
+  tylko zalegającym pakietem. Dodatki UEK (`-modules`, `-devel`, `-doc`)
+  pomijamy, bo mają zawsze wersję `-core`.
+* **Jedno repozytorium na wydanie główne**, więc poprawka z nowszego wydania
+  pomniejszego jest zwykłą aktualizacją, a nie przejściem na nowsze wydanie.
+
+Luki zamknięte przez Ksplice w pamięci działającego jądra nadal są pokazywane:
+agent widzi wersję z `uname -r`, która się wtedy nie zmienia.
 
 ## Pakiet źródłowy, nie binarny
 
