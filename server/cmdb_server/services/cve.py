@@ -37,6 +37,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import timedelta
+from typing import NamedTuple
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -749,6 +750,25 @@ def _zalatane_wedlug_changelogu(pakiety: list[dict]) -> dict[tuple[str, str], se
     return wynik
 
 
+class _Wpis(NamedTuple):
+    """Wiersz CveEntry w zakresie potrzebnym do dopasowania.
+
+    Dla RHEL wierszy jest kilkadziesiat tysiecy - budowanie z nich obiektow ORM
+    trwalo dluzej niz zapytanie. Wiersz SQLAlchemy tez sie nie nadaje: odczyt
+    pola jest w nim wolny, a petla po pakietach jadra robi ich setki tysiecy.
+    """
+
+    package: str
+    cve: str
+    fixed_version: str | None
+    status: str
+    severity: str | None
+    no_fix_reason: str | None
+    description: str | None
+    cvss_score: float | None
+    cvss_vector: str | None
+
+
 def dopasuj(db: Session, payload: dict) -> dict:
     """Podatnosci maszyny na podstawie jej ostatniego raportu."""
     wydanie_windows = cve_windows.wydanie_maszyny(payload)
@@ -786,15 +806,16 @@ def dopasuj(db: Session, payload: dict) -> dict:
         from sqlalchemy import func, or_
         warunek = or_(warunek, func.split_part(CveEntry.package, "@", 1).in_(klucze),
                       func.split_part(CveEntry.package, _SEP_LINII, 1).in_(klucze))
-    wpisy = db.execute(
-        select(CveEntry).where(
+    wiersze = db.execute(
+        select(*(getattr(CveEntry, pole) for pole in _Wpis._fields)).where(
             CveEntry.source == source,
             CveEntry.release == release,
             warunek,
         )
-    ).scalars().all()
+    )
+    wpisy = [_Wpis._make(wiersz) for wiersz in wiersze]
 
-    wedlug_pakietu: dict[str, list[CveEntry]] = {}
+    wedlug_pakietu: dict[str, list[_Wpis]] = {}
     # (pakiet, cve) -> {linia: wersja z poprawka}; tylko RHEL.
     linie: dict[tuple[str, str], dict[int, str]] = {}
     for wpis in wpisy:
