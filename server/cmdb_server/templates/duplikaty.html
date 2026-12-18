@@ -9,6 +9,31 @@
   </div>
 </div>
 
+{% if ostrzezenia_machine_id %}
+<section class="panel">
+  <h2>Ten sam machine-id, inna nazwa</h2>
+  <p class="muted small">
+    Agent z inną nazwą maszyny zarejestrował się z identyfikatorem już zapisanej
+    maszyny i przejął jej rekord. Najczęściej to klon VM bez nowego
+    <code>/etc/machine-id</code>. Ostrzeżenie zamyka się na karcie maszyny.
+  </p>
+  <table class="table">
+    <thead><tr><th>Kiedy</th><th>Było</th><th>Jest</th><th>Machine-id</th><th></th></tr></thead>
+    <tbody>
+    {% for o in ostrzezenia_machine_id %}{% set d = o.wpis.detail %}
+      <tr>
+        <td class="small">{{ o.wpis.created_at | dt }}</td>
+        <td class="small">{{ d.poprzednia_nazwa }}{% if d.poprzedni_ip %}<div class="muted">{{ d.poprzedni_ip }}</div>{% endif %}</td>
+        <td class="small">{{ d.nowa_nazwa }}{% if d.nowy_ip %}<div class="muted">{{ d.nowy_ip }}</div>{% endif %}</td>
+        <td class="small"><code>{{ d.machine_id }}</code></td>
+        <td><a class="btn btn-small" href="/assets/{{ o.asset.id }}">Otwórz</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
 {% if grupy %}
 <div class="alert alert-warn">
   Dwie typowe przyczyny. <b>Sklonowana maszyna wirtualna</b> — kopia dziedziczy
@@ -69,7 +94,7 @@
   {% endif %}
 </section>
 {% endfor %}
-{% else %}
+{% elif not ostrzezenia_machine_id %}
 <section class="panel">
   <p class="muted">
     Nie znaleziono zasobów o wspólnym numerze seryjnym ani adresie sprzętowym.

@@ -731,6 +731,7 @@ def asset_list(
         ctx,
         db,
         assets=assets,
+        duplikaty_machine_id=duplicates.otwarte(db, ctx.tenant_id, [a.id for a in assets]),
         owners=owners,
         families=families,
         typy=rodzaje.etykiety(db, ctx),
@@ -1100,6 +1101,7 @@ def asset_detail(
         ctx,
         db,
         asset=asset,
+        duplikat_machine_id=duplicates.otwarte(db, ctx.tenant_id, [asset.id]).get(asset.id),
         snapshot=current,
         podatnosci=podatnosci,
         grupy_luk=cve.grupy_luk(podatnosci) if podatnosci else [],
@@ -1456,6 +1458,40 @@ def scal_duplikaty(
     return RedirectResponse(f"/assets/{docelowy.id}", status_code=status.HTTP_303_SEE_OTHER)
 
 
+def _ostrzezenia_machine_id(db: Session, ctx: TenantContext) -> list[dict]:
+    otwarte = duplicates.otwarte(db, ctx.tenant_id)
+    if not otwarte:
+        return []
+    maszyny = {a.id: a for a in db.execute(select(Asset).where(
+        Asset.tenant_id == ctx.tenant_id, Asset.id.in_(list(otwarte)))).scalars()}
+    return [{"asset": maszyny[asset_id], "wpis": wpis}
+            for asset_id, wpis in sorted(otwarte.items(), key=lambda p: p[1].created_at, reverse=True)
+            if asset_id in maszyny]
+
+
+@router.post("/assets/{asset_id}/duplikat-sprawdzony")
+def potwierdz_duplikat_machine_id(
+    asset_id: str,
+    request: Request,
+    csrf_token: str = Form(""),
+    user: PortalUser = Depends(require_user),
+    ctx: TenantContext = Depends(resolve_tenant),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Zamyka ostrzezenie o wspolnym machine-id - wpis w audycie mowi, kto to zrobil."""
+    verify_csrf(request, user, csrf_token)
+    _require_write(ctx)
+    asset = scoping.get_asset(db, ctx, asset_id)
+    if asset is None:
+        raise HTTPException(status_code=404, detail="nie znaleziono maszyny")
+    if asset.id in duplicates.otwarte(db, ctx.tenant_id, [asset.id]):
+        audit(db, ctx, action=duplicates.AKCJA_SPRAWDZONY, target=asset.hostname,
+              detail={"asset_id": asset.id, "machine_id": asset.machine_id},
+              ip=client_ip(request))
+        db.commit()
+    return RedirectResponse(f"/assets/{asset.id}", status_code=status.HTTP_303_SEE_OTHER)
+
+
 @router.get("/duplikaty", response_class=HTMLResponse)
 def widok_duplikatow(
     request: Request,
@@ -1467,6 +1503,7 @@ def widok_duplikatow(
     return render(
         request, "duplikaty.html", user, ctx, db,
         grupy=duplicates.znajdz_duplikaty(db, ctx.tenant_id),
+        ostrzezenia_machine_id=_ostrzezenia_machine_id(db, ctx),
         zrodlo_reczne=ZRODLO_RECZNE,
         zrodlo_agent=ZRODLO_AGENT,
     )
