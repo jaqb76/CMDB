@@ -10,6 +10,7 @@ czy doba monitorowania co minute to 96 wierszy, czy 1440.
 from __future__ import annotations
 
 import datetime
+import os
 import socket
 import ssl
 import threading
@@ -879,3 +880,40 @@ def test_etykieta_mowi_o_sondach_a_nie_o_dlugosci_listy(tmp_path):
     monitor.stany["c2"].zapisz(monitoring.Wynik(dostepna=True, czas_ms=6), 2, monitoring._teraz())
     stan = monitor.status(); stan["stan"] = "dziala"
     assert status_mod.monitoring_label(stan).endswith("sprawdza 2 usł.")
+
+
+def test_ponowna_rejestracja_podmienia_token_bez_restartu(tmp_path):
+    """Enroll uniewaznia stary token na serwerze. Monitor trzymajacy token
+    z chwili startu dostawalby 401 az do restartu uslugi."""
+    from cmdb_agent.state import AgentState, save_state
+
+    plik = tmp_path / "state.json"
+    save_state(plik, AgentState(agent_token="stary", asset_id="a1", tenant_slug="firma"))
+    stan = StanZaslepka()
+    stan.agent_token, stan.asset_id = "stary", "a1"
+    monitor = monitoring.Monitor(KlientZaslepka(polityka()), stan,
+                                 sciezka_poswiadczenia=plik)
+    # Bez zmiany pliku nic sie nie dzieje.
+    assert monitor.przeladuj_poswiadczenie() is False
+
+    save_state(plik, AgentState(agent_token="nowy", asset_id="a2", tenant_slug="firma"))
+    # Dwa zapisy w tej samej chwili moga miec identyczny mtime i rozmiar -
+    # przesuwamy mtime, zeby test nie zalezal od rozdzielczosci zegara.
+    st = plik.stat()
+    os.utime(plik, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
+    assert monitor.przeladuj_poswiadczenie() is True
+    assert stan.agent_token == "nowy" and stan.asset_id == "a2"
+    # Polityka pobierana od razu, a nie po zwyklym odstepie.
+    assert monitor.nastepna_polityka == 0.0
+
+
+def test_nieczytelny_plik_stanu_nie_kasuje_tokenu(tmp_path):
+    plik = tmp_path / "state.json"
+    plik.write_text("{}", encoding="utf-8")
+    stan = StanZaslepka()
+    stan.agent_token = "dzialajacy"
+    monitor = monitoring.Monitor(KlientZaslepka(polityka()), stan,
+                                 sciezka_poswiadczenia=plik)
+    plik.write_text("{zepsuty json", encoding="utf-8")
+    assert monitor.przeladuj_poswiadczenie() is False
+    assert stan.agent_token == "dzialajacy"

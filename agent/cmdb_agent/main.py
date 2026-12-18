@@ -105,6 +105,15 @@ def do_enroll(config: AgentConfig, state: AgentState, client: CmdbClient) -> Age
     state.last_discovery_at = ""
     save_state(config.state_path, state)
     forget_enrollment_token(config)
+    # Serwer wlasnie uniewaznil poprzednie poswiadczenie. Monitorowanie chodzi
+    # osobno i wczytuje token z pliku sam, ale restart od razu podnosi je na
+    # nowym zasobie zamiast przy nastepnym obrocie petli.
+    from . import uslugi
+
+    try:
+        uslugi.zrestartuj_monitor()
+    except Exception as exc:  # rejestracja juz sie udala - to tylko przyspieszenie
+        log.warning("nie udalo sie zrestartowac monitorowania po rejestracji: %s", exc)
 
     status.publish(config, state)
     log.info(
@@ -248,6 +257,7 @@ def do_monitor(config: AgentConfig, state: AgentState, client: CmdbClient) -> in
         client, state,
         sciezka_stanu=config.data_dir / "monitoring-state.json",
         sciezka_statusu=status.monitoring_path(config),
+        sciezka_poswiadczenia=config.state_path,
     )
 
     def zatrzymaj(_sygnal, _ramka):
