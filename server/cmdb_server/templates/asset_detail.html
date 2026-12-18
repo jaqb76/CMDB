@@ -38,6 +38,26 @@
   </div>
 </div>
 
+{% if duplikat_machine_id %}{% set d = duplikat_machine_id.detail %}
+<div class="alert alert-warn">
+  <b>Możliwy klon maszyny — ten sam machine-id.</b>
+  {{ duplikat_machine_id.created_at | dt }} agent z maszyny <b>{{ d.nowa_nazwa }}</b>
+  ({{ d.nowy_ip or 'IP nieznany' }}) zarejestrował się z tym samym identyfikatorem
+  co <b>{{ d.poprzednia_nazwa }}</b>{% if d.poprzedni_ip %} ({{ d.poprzedni_ip }}){% endif %}
+  i przejął ten rekord: zmienił mu nazwę, a agent poprzedniej maszyny stracił
+  poświadczenie i przestał raportować.
+  Jeśli to dwie różne maszyny, na jednej z nich wygeneruj nowy identyfikator
+  (<code>rm /etc/machine-id &amp;&amp; systemd-machine-id-setup</code>) i zarejestruj agenta ponownie.
+  Jeśli to tylko zmiana nazwy hosta, zamknij ostrzeżenie.
+  {% if ctx.can_write %}
+  <form method="post" action="/assets/{{ asset.id }}/duplikat-sprawdzony" class="odstep-m">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="btn btn-small">Sprawdzone — zamknij ostrzeżenie</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
 {% if not snapshot %}
   {% if asset.zrodlo in platformy and asset.typ == 'magazyn' %}
     <div class="alert">

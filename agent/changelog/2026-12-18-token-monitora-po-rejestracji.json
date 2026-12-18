@@ -1,0 +1,4 @@
+{
+  "category": "fixed",
+  "text": "Monitorowanie usług przejmuje nowe poświadczenie od razu po ponownej rejestracji agenta. Wcześniej, aż do restartu usługi, wysyłało stare, unieważnione i dostawało „HTTP 401: poświadczenie agenta wycofane”."
+}

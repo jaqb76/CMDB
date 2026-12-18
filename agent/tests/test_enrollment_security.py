@@ -37,3 +37,28 @@ def test_bootstrap_removed_but_other_configuration_preserved(tmp_path):
     assert saved["server_url"] == "https://cmdb.example"
     assert saved["collect_processes"] is False
     assert config.enrollment_token == ""
+
+
+@pytest.mark.parametrize("restart", [None, RuntimeError("brak systemd")])
+def test_rejestracja_restartuje_monitorowanie(tmp_path, monkeypatch, restart):
+    """Serwer uniewaznia stary token przy rejestracji - monitor musi dostac nowy.
+    Nieudany restart nie moze jednak cofnac udanej rejestracji."""
+    from cmdb_agent import uslugi
+    from cmdb_agent.state import load_state
+
+    config = AgentConfig(server_url="https://cmdb.example", enrollment_token="bootstrap", data_dir=tmp_path)
+    collector = Mock()
+    collector.machine_id.return_value = "machine"
+    collector.identity.return_value = {"hostname": "mx2"}
+    monkeypatch.setattr(main, "get_collector", lambda c: collector)
+    monkeypatch.setattr(main, "forget_enrollment_token", lambda c: None)
+    monkeypatch.setattr(main.status, "publish", lambda *a: None)
+    zrestartuj = Mock(side_effect=restart)
+    monkeypatch.setattr(uslugi, "zrestartuj_monitor", zrestartuj)
+    client = Mock()
+    client.post.return_value = {"agent_token": "nowy", "asset_id": "asset", "tenant_slug": "firma"}
+
+    main.do_enroll(config, AgentState(), client)
+
+    zrestartuj.assert_called_once()
+    assert load_state(config.state_path).agent_token == "nowy"

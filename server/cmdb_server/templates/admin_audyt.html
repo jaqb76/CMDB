@@ -4,7 +4,7 @@
 <div class="page-head">
   <div>
     <h1>Audyt{% if wybrana %} — {{ wybrana.name }}{% endif %}</h1>
-    <p class="muted">Ostatnie 300 zdarzeń{% if wybrana %} firmy {{ wybrana.name }}{% elif firma == systemowe %} bez przypisanej firmy (logowania administratora, operacje globalne){% elif firma %} — nie ma firmy „{{ firma }}”{% else %} ze wszystkich firm{% endif %}.</p>
+    <p class="muted">Ostatnie 300 zdarzeń{% if wybrana %} firmy {{ wybrana.name }}{% elif firma == systemowe %} bez przypisanej firmy (logowania administratora, operacje globalne){% elif firma %} — nie ma firmy „{{ firma }}”{% else %} ze wszystkich firm{% endif %}{% if q %}, pasujących do „{{ q }}” (<a href="/admin/audyt{% if firma %}?firma={{ firma | urlencode }}{% endif %}">wyczyść</a>){% endif %}.</p>
   </div>
   <form method="get" action="/admin/audyt" class="inline-form filtr-audytu">
     <label for="audyt-firma" class="small muted">Firma</label>
@@ -13,7 +13,10 @@
       <option value="{{ systemowe }}"{% if firma == systemowe %} selected{% endif %}>Bez firmy (systemowe)</option>
       {% for f in firmy %}<option value="{{ f.slug }}"{% if wybrana and f.id == wybrana.id %} selected{% endif %}>{{ f.name }}</option>{% endfor %}
     </select>
-    <button type="submit" class="btn btn-small" data-zapasowy>Pokaż</button>
+    <label for="audyt-q" class="small muted">Szukaj</label>
+    <input id="audyt-q" type="search" name="q" value="{{ q }}" maxlength="200"
+           placeholder="nazwa, osoba, akcja, IP…">
+    <button type="submit" class="btn btn-small">Szukaj</button>
   </form>
 </div>
 

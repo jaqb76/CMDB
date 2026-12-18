@@ -34,6 +34,7 @@ import hashlib
 import ipaddress
 import json
 import logging
+import os
 import secrets
 import socket
 import ssl
@@ -496,9 +497,16 @@ class Monitor:
     jej przebiegami, bo inaczej nie ma mowy o sondzie co minute.
     """
 
-    def __init__(self, client, state, sciezka_stanu=None, sciezka_statusu=None):
+    def __init__(self, client, state, sciezka_stanu=None, sciezka_statusu=None,
+                 sciezka_poswiadczenia=None):
         self.client = client
         self.state = state
+        # Plik stanu agenta z poswiadczeniem. Ponowna rejestracja (cmdb-agent
+        # enroll) zapisuje tam nowy token, a serwer w tej samej chwili
+        # uniewaznia stary - proces, ktory trzymalby token z chwili startu,
+        # dostawalby 401 az do restartu uslugi.
+        self.sciezka_poswiadczenia = sciezka_poswiadczenia
+        self._znacznik_poswiadczenia = self._znacznik_pliku_poswiadczenia()
         self.sciezka_stanu = sciezka_stanu
         # Plik czytany przez "cmdb-agent status" i ikone w zasobniku. Osobny od
         # status.json, bo monitorowanie to inny proces niz inwentaryzacja -
@@ -711,8 +719,44 @@ class Monitor:
 
     # --- petla ---
 
+    def _znacznik_pliku_poswiadczenia(self):
+        if self.sciezka_poswiadczenia is None:
+            return None
+        try:
+            st = os.stat(self.sciezka_poswiadczenia)
+        except OSError:
+            return None
+        return (st.st_mtime_ns, st.st_size)
+
+    def przeladuj_poswiadczenie(self) -> bool:
+        """Bierze token z pliku stanu, jesli plik zmienil sie od ostatniego razu.
+
+        Sprawdzenie to jedno stat() na obrot. Podmieniamy pola w tym samym
+        obiekcie stanu, bo dziela go czytniki platform (Nutanix, vCenter...),
+        ktore tez wysylaja raporty tym tokenem.
+        """
+        znacznik = self._znacznik_pliku_poswiadczenia()
+        if znacznik is None or znacznik == self._znacznik_poswiadczenia:
+            return False
+        self._znacznik_poswiadczenia = znacznik
+        from .state import load_state
+
+        nowy = load_state(self.sciezka_poswiadczenia)
+        # Pusty token to nieudany odczyt (np. plik w trakcie podmiany) -
+        # lepiej zostac przy starym niz zgubic poswiadczenie.
+        if not nowy.agent_token or nowy.agent_token == self.state.agent_token:
+            return False
+        self.state.agent_token = nowy.agent_token
+        self.state.asset_id = nowy.asset_id or self.state.asset_id
+        self.state.tenant_slug = nowy.tenant_slug or self.state.tenant_slug
+        log.info("monitorowanie: wczytano nowe poswiadczenie agenta (ponowna rejestracja)")
+        # Nowe poswiadczenie moze oznaczac inny zasob - polityka od razu.
+        self.nastepna_polityka = 0.0
+        return True
+
     def krok(self) -> None:
         """Jeden obrot petli. Wydzielony, zeby dalo sie go przetestowac."""
+        self.przeladuj_poswiadczenie()
         teraz = time.monotonic()
         if teraz >= self.nastepna_polityka:
             self.odswiez_polityke()

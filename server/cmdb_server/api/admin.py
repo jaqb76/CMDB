@@ -32,7 +32,7 @@ from fastapi import (
     status,
 )
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
-from sqlalchemy import false, func, select
+from sqlalchemy import Text, cast, false, func, or_, select
 from sqlalchemy.orm import Session
 
 from .. import wersja
@@ -1980,11 +1980,23 @@ def widok_audytu(
     # (logowania superadmina, operacje globalne), inaczej slug firmy.
     # Portal firmowy kieruje tu z filtrem ustawionym na biezaca firme.
     firma: str = Query("", max_length=100),
+    # Fraza szukana w kto/akcja/obiekt/IP i w szczegolach (JSON jako tekst) -
+    # w szczegolach siedza m.in. identyfikatory maszyn i poprzednie nazwy.
+    q: str = Query("", max_length=200),
     user: PortalUser = Depends(require_superadmin),
     db: Session = Depends(get_db),
 ) -> Response:
     firmy = firmy_alfabetycznie(db.execute(select(Tenant)).scalars())
     zapytanie = select(AuditLog)
+    q = q.strip()
+    if q:
+        zapytanie = zapytanie.where(or_(
+            AuditLog.actor.icontains(q, autoescape=True),
+            AuditLog.action.icontains(q, autoescape=True),
+            AuditLog.target.icontains(q, autoescape=True),
+            AuditLog.ip.icontains(q, autoescape=True),
+            cast(AuditLog.detail, Text).icontains(q, autoescape=True),
+        ))
     wybrana = None
     if firma == AUDYT_SYSTEMOWE:
         zapytanie = zapytanie.where(AuditLog.tenant_id.is_(None))
@@ -2002,7 +2014,7 @@ def widok_audytu(
     return render_admin(
         request, "admin_audyt.html", user, "audyt", wpisy=wpisy,
         nazwy_firm={f.id: f.name for f in firmy}, firmy=firmy, firma=firma,
-        wybrana=wybrana, systemowe=AUDYT_SYSTEMOWE,
+        wybrana=wybrana, systemowe=AUDYT_SYSTEMOWE, q=q,
     )
 
 

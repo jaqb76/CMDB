@@ -17,7 +17,7 @@ from collections import defaultdict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import LIFECYCLE_AKTYWNY, Asset
+from ..models import LIFECYCLE_AKTYWNY, Asset, AuditLog
 
 
 def znajdz_duplikaty(db: Session, tenant_id: str) -> list[dict]:
@@ -58,3 +58,62 @@ def znajdz_duplikaty(db: Session, tenant_id: str) -> list[dict]:
 
     grupy.sort(key=lambda g: (g["rodzaj"], g["wartosc"]))
     return grupy
+
+
+# --- ten sam machine-id, inna maszyna ----------------------------------------
+#
+# Ostrzezenie o dwoch maszynach z tym samym machine-id.
+#
+# Agent identyfikuje maszyne po machine-id (/etc/machine-id, UUID plyty).
+# Klon maszyny wirtualnej zrobiony bez jego wyczyszczenia ma ten sam
+# identyfikator co oryginal - jego rejestracja przejmuje wtedy rekord
+# oryginalu: zmienia mu nazwe i uniewaznia poswiadczenie, przez co oryginal
+# przestaje raportowac. Z zewnatrz wyglada to jak "ktos usunal serwer".
+#
+# Odroznienie klonu od ponownej instalacji agenta na tej samej maszynie nie
+# jest pewne, wiec rejestracji nie blokujemy. Sygnalem jest inna nazwa
+# maszyny przy tym samym machine-id - wtedy zapisujemy ostrzezenie w audycie
+# i pokazujemy je przy maszynie, dopoki ktos nie potwierdzi, ze to sprawdzil.
+# Zmiana nazwy hosta tez je wywola; to swiadomie wybrany falszywy alarm,
+# tanszy niz przegapiony klon.
+#
+# Stan ostrzezenia trzymamy w dzienniku audytu (zgloszenie i potwierdzenie
+# to dwa zdarzenia) - nie potrzeba nowej kolumny, a slad, kto i kiedy
+# uznal sprawe za wyjasniona, zostaje z definicji.
+
+AKCJA_DUPLIKAT = "agent.duplikat_machine_id"
+AKCJA_SPRAWDZONY = "agent.duplikat_machine_id_sprawdzony"
+
+
+def _krotka_nazwa(nazwa: str | None) -> str:
+    # Porownujemy sama nazwe hosta: "mx2" i "mx2.firma.pl" to ta sama maszyna,
+    # a wielkosc liter zalezy od systemu (Windows podaje wielkimi).
+    return (nazwa or "").strip().lower().split(".")[0]
+
+
+def inna_nazwa(asset: Asset, nowa_nazwa: str | None) -> bool:
+    """Czy rejestracja z ta nazwa wskazuje na inna maszyne niz zapisana."""
+    stara, nowa = _krotka_nazwa(asset.hostname), _krotka_nazwa(nowa_nazwa)
+    return bool(stara) and bool(nowa) and stara != nowa
+
+
+def otwarte(db: Session, tenant_id: str, asset_ids: list[str] | None = None) -> dict[str, AuditLog]:
+    """asset_id -> najnowsze ostrzezenie, ktorego nikt pozniej nie potwierdzil."""
+    zapytanie = select(AuditLog).where(
+        AuditLog.tenant_id == tenant_id,
+        AuditLog.action.in_((AKCJA_DUPLIKAT, AKCJA_SPRAWDZONY)),
+    )
+    if asset_ids is not None:
+        if not asset_ids:
+            return {}
+        zapytanie = zapytanie.where(AuditLog.detail["asset_id"].astext.in_(asset_ids))
+    wynik: dict[str, AuditLog] = {}
+    for wpis in db.execute(zapytanie.order_by(AuditLog.created_at)).scalars():
+        asset_id = (wpis.detail or {}).get("asset_id")
+        if not asset_id:
+            continue
+        if wpis.action == AKCJA_DUPLIKAT:
+            wynik[asset_id] = wpis
+        else:
+            wynik.pop(asset_id, None)
+    return wynik

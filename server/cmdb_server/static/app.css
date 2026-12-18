@@ -201,6 +201,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px;
 [hidden] { display: none !important; }
 .filtr-audytu { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .filtr-audytu select { width: auto; min-width: 200px; max-width: 100%; }
+.filtr-audytu input[type="search"] { width: auto; min-width: 240px; max-width: 100%; }
 .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
 .filters input, .filters select { width: auto; min-width: 160px; }
 /* Pasek filtrow z podpisami pol - .filters jest bez podpisow i przy czterech

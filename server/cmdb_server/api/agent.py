@@ -34,7 +34,7 @@ from ..schemas import (
 )
 from ..security import generate_token
 from ..services.auth import client_ip, require_agent, require_enrollment_token
-from ..services import architektura, funkcje_agenta, upgrades, ustawienia
+from ..services import architektura, duplicates, funkcje_agenta, upgrades, ustawienia
 from ..services.inventory import store_report
 from ..services.scoping import TenantContext, audit
 
@@ -97,6 +97,23 @@ def enroll(
         db.add(asset)
         db.flush()
     else:
+        if duplicates.inna_nazwa(asset, payload.identity.hostname):
+            # Ten sam machine-id, a inna nazwa: najczesciej klon VM bez
+            # nowego machine-id. Rejestracja przejmie rekord - zostawiamy slad,
+            # bo inaczej oryginal "znika" bez zadnego wpisu.
+            audit(db, ctx, action=duplicates.AKCJA_DUPLIKAT, target=payload.identity.hostname,
+                  detail={
+                      "asset_id": asset.id,
+                      "machine_id": payload.machine_id,
+                      "poprzednia_nazwa": asset.hostname,
+                      "nowa_nazwa": payload.identity.hostname,
+                      "poprzedni_ip": asset.primary_ip,
+                      "nowy_ip": ip,
+                      "poprzedni_kontakt": asset.last_seen.isoformat() if asset.last_seen else None,
+                  },
+                  ip=ip)
+            log.warning("duplikat machine-id tenant=%s asset=%s: %s -> %s (ip %s)",
+                        tenant.slug, asset.id, asset.hostname, payload.identity.hostname, ip)
         asset.hostname = payload.identity.hostname
         asset.agent_version = payload.agent_version
         asset.is_active = True
