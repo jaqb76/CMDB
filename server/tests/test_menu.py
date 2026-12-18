@@ -53,6 +53,33 @@ def test_audyt_w_panelu_filtruje_po_firmie(client, tenant_a, tenant_b, make_user
     assert "zdarzenie-a" not in nieznana and "zdarzenie-b" not in nieznana
 
 
+def test_audyt_w_panelu_szuka_frazy(client, tenant_a, tenant_b, make_user):
+    _superadmin(client, make_user)
+    with SessionLocal() as db:
+        db.add_all([
+            AuditLog(tenant_id=tenant_a["id"], actor="jan@firma.pl", action="asset.usuniety",
+                     target="mx2.przyklad.pl"),
+            AuditLog(tenant_id=tenant_a["id"], actor="enroll:abc", action="agent.enroll",
+                     target="mx1.przyklad.pl", detail={"asset_id": "id-maszyny-77"}),
+            AuditLog(tenant_id=tenant_b["id"], actor="ola@firma.pl", action="asset.usuniety",
+                     target="mx2.inna.pl", ip="10.9.8.7"),
+        ])
+        db.commit()
+
+    # Po obiekcie, wielkosc liter bez znaczenia.
+    strona = client.get("/admin/audyt?q=MX2.przyklad").text
+    assert "mx2.przyklad.pl" in strona and "mx1.przyklad.pl" not in strona
+    # Po szczegolach (JSON), osobie i adresie IP.
+    assert "mx1.przyklad.pl" in client.get("/admin/audyt?q=id-maszyny-77").text
+    assert "mx2.inna.pl" in client.get("/admin/audyt?q=ola@").text
+    assert "mx2.inna.pl" in client.get("/admin/audyt?q=10.9.8").text
+    # Fraza laczy sie z filtrem firmy.
+    firma_a = client.get(f"/admin/audyt?firma={tenant_a['slug']}&q=mx2").text
+    assert "mx2.przyklad.pl" in firma_a and "mx2.inna.pl" not in firma_a
+    # Znak % to zwykly znak, nie symbol wieloznaczny.
+    assert "mx2.przyklad.pl" not in client.get("/admin/audyt?q=%25").text
+
+
 def test_konto_firmy_nie_ma_audytu(client, tenant_a, make_user):
     make_user(tenant_a["id"], "firma-menu@firma.pl", HASLO)
     _login(client, "firma-menu@firma.pl", HASLO)
