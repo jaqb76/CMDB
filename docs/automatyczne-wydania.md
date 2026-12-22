@@ -157,9 +157,7 @@ Rotacja: dodaj nowy klucz publiczny, zmień klucz CI, zachowaj poprzedni publicz
 tak długo, jak dopuszczasz dystrybucję starych wydań. Samo wyłączenie importera
 zatrzymuje pobieranie nowości, a nie już zatwierdzone aktualizacje.
 
-Manifest Ed25519 **nie jest podpisem Authenticode**. Standardowy setup/EXE
-nadal nie mają podpisu wydawcy Windows. Jeśli dodasz firmowe podpisywanie,
-wykonuj je przed końcowymi testami, wyliczeniem skrótów i podpisaniem manifestu.
+Manifest Ed25519 **nie jest podpisem Authenticode**. Dla nowych wydań Windows [skonfiguruj osobny podpis Authenticode](windows-signing.md) przed scaleniem. CI sprawdza oba EXE przed testami i tworzeniem manifestu.
 
 ## GUI użytkownika
 
