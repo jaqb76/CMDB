@@ -1589,15 +1589,17 @@ a.kb-licznik:hover { text-decoration: none; background: var(--accent); color: va
 .kb-uklad { display: grid; grid-template-columns: 230px minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
 .kb-drzewo { font-size: 13px; min-width: 0; }
 .kb-uklad > .kb-drzewo { position: sticky; top: 72px; max-height: calc(100vh - 90px); overflow-y: auto; }
-.kb-drzewo ul { list-style: none; margin: 0; padding: 0 0 0 12px; }
-.kb-drzewo > ul { padding-left: 0; }
-.kb-drzewo li { margin: 1px 0; }
-.kb-drzewo a { display: block; padding: 3px 7px; border-radius: 5px; color: var(--text); overflow-wrap: anywhere; }
-.kb-drzewo a:hover { background: var(--bg); text-decoration: none; }
-.kb-drzewo a.is-active { background: var(--accent); color: var(--accent-contrast); font-weight: 600; }
-.kb-drzewo .kb-folder > a::before { content: "▾ "; color: var(--muted); font-size: 10px; }
-.kb-drzewo .kb-folder > a.is-active::before { color: inherit; }
-.kb-drzewo-duze { font-size: 14.5px; }
+.kb-drzewo .kb-galaz-linie { margin-left: 8px; }
+.kb-drzewo .kb-wiersz { min-height: 26px; padding: 1px 4px 1px 2px; gap: 4px; }
+.kb-drzewo { --kb-srodek: 14px; }
+.kb-drzewo .kb-wiersz { align-items: flex-start; }
+.kb-drzewo .kb-strzalka, .kb-drzewo .kb-lisc { line-height: 24px; }
+.kb-drzewo-duze .kb-strzalka, .kb-drzewo-duze .kb-lisc { line-height: 28px; }
+.kb-drzewo .kb-wiersz-tytul { color: var(--text); padding: 2px 6px; border-radius: 5px; flex: 1 1 auto; }
+.kb-drzewo .kb-wiersz-tytul:hover { text-decoration: none; }
+.kb-drzewo .kb-wiersz-tytul.is-active { background: var(--accent); color: var(--accent-contrast); font-weight: 600; }
+.kb-drzewo-duze { font-size: 14.5px; --kb-srodek: 16px; }
+.kb-drzewo-duze .kb-wiersz { min-height: 30px; }
 
 /* Lista artykulow jako katalogi: firma > przestrzen > strony, z liniami drzewa.
    Kazdy <li> rysuje swoj "lokiec" (::before) od pionowej linii rodzica do
@@ -1606,20 +1608,21 @@ a.kb-licznik:hover { text-decoration: none; background: var(--accent); color: va
 .kb-lista-naglowek { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .kb-widok { display: inline-flex; gap: 4px; }
 .kb-widok .btn.is-active { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
-.kb-katalog { font-size: 14px; --kb-linia: color-mix(in srgb, var(--muted) 55%, transparent); --kb-srodek: 17px; }
+.kb-katalog { font-size: 14px; --kb-srodek: 17px; }
+.kb-katalog, .kb-drzewo { --kb-linia: color-mix(in srgb, var(--muted) 55%, transparent); }
 .kb-galaz { list-style: none; margin: 0; padding: 0; }
 .kb-galaz .kb-galaz { margin-left: 15px; }
-.kb-galaz .kb-galaz > li { position: relative; padding-left: 22px; }
-.kb-galaz .kb-galaz > li::before {
+.kb-galaz .kb-galaz > li, .kb-galaz-linie > li { position: relative; padding-left: 22px; }
+.kb-galaz .kb-galaz > li::before, .kb-galaz-linie > li::before {
   content: ""; position: absolute; left: 0; top: 0; width: 18px; height: var(--kb-srodek);
   border-left: 1.5px solid var(--kb-linia); border-bottom: 1.5px solid var(--kb-linia); border-bottom-left-radius: 5px;
 }
-.kb-galaz .kb-galaz > li:not(:last-child)::after {
+.kb-galaz .kb-galaz > li:not(:last-child)::after, .kb-galaz-linie > li:not(:last-child)::after {
   content: ""; position: absolute; left: 0; top: var(--kb-srodek); bottom: 0; border-left: 1.5px solid var(--kb-linia);
 }
 .kb-wiersz { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 2px 8px 2px 4px; border-radius: 6px; }
-.kb-katalog summary { cursor: pointer; list-style: none; }
-.kb-katalog summary::-webkit-details-marker { display: none; }
+.kb-galaz summary { cursor: pointer; list-style: none; }
+.kb-galaz summary::-webkit-details-marker { display: none; }
 .kb-wiersz:hover { background: var(--bg); }
 .kb-strzalka, .kb-lisc { flex: none; width: 14px; text-align: center; color: var(--muted); font-size: 11px; }
 .kb-strzalka::before { content: "▸"; display: inline-block; transition: transform .12s; }

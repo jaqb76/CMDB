@@ -21,11 +21,18 @@
   drzewie, a glebokosc jest ograniczona tym, jak ludzie ukladaja strony.
 #}
 {% macro drzewo(wezly, aktywny='') -%}
-<ul>
-  {% for w in wezly %}
-  <li{% if w.dzieci %} class="kb-folder"{% endif %}>
-    <a href="/wiedza/a/{{ w.artykul.id }}"{% if w.artykul.id == aktywny %} class="is-active" aria-current="page"{% endif %}>{{ w.artykul.tytul }}</a>
-    {% if w.dzieci %}{{ drzewo(w.dzieci, aktywny) }}{% endif %}
+<ul class="kb-galaz kb-galaz-linie">
+  {% for w in wezly %}{% set a = w.artykul %}
+  {% set link %}<a class="kb-wiersz-tytul{% if a.id == aktywny %} is-active{% endif %}" href="/wiedza/a/{{ a.id }}"{% if a.id == aktywny %} aria-current="page"{% endif %}>{{ a.tytul }}</a>{% endset %}
+  <li>
+    {% if w.dzieci %}
+    <details open>
+      <summary class="kb-wiersz"><span class="kb-strzalka" aria-hidden="true"></span>{{ link }}</summary>
+      {{ drzewo(w.dzieci, aktywny) }}
+    </details>
+    {% else %}
+    <div class="kb-wiersz"><span class="kb-lisc" aria-hidden="true"></span>{{ link }}</div>
+    {% endif %}
   </li>
   {% endfor %}
 </ul>
@@ -36,8 +43,8 @@
   Galaz z dziecmi zwija sie przez <details>, bez skryptu. `firma` sluzy do
   linku z przelaczeniem firmy.
 #}
-{% macro wezly_wynikow(wezly, firma, biezaca_id, fragmenty) -%}
-<ul class="kb-galaz">
+{% macro wezly_wynikow(wezly, firma, biezaca_id, fragmenty, owiniete=true) -%}
+{% if owiniete %}<ul class="kb-galaz">{% endif %}
   {% for w in wezly %}{% set a = w.artykul %}
   {% set wiersz -%}
     <a class="strong kb-wiersz-tytul" href="{{ adres('/wiedza/a/' ~ a.id, firma, biezaca_id) }}">{{ a.tytul }}</a>
@@ -59,7 +66,7 @@
     {% endif %}
   </li>
   {% endfor %}
-</ul>
+{% if owiniete %}</ul>{% endif %}
 {%- endmacro %}
 
 {% macro etykiety(lista, filtr) -%}

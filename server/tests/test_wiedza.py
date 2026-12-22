@@ -900,3 +900,26 @@ def test_lista_artykulow_jako_drzewo_firma_przestrzen_strony(client, tenant_a, t
     # Przelacznik widoku zachowuje filtry.
     assert "widok=lista" in client.get("/wiedza/artykuly?q=alfa").text
     assert "q=alfa" in client.get("/wiedza/artykuly?q=alfa").text
+
+
+def test_drzewo_przestrzen_o_nazwie_firmy_nie_powiela_poziomu(client, tenant_a, tenant_b, make_user):
+    with SessionLocal() as db:
+        p = WiedzaPrzestrzen(tenant_id=tenant_a["id"], nazwa="Firma A", klucz="firma a", skrot="FA")
+        db.add(p)
+        db.flush()
+        a = WiedzaArtykul(tenant_id=tenant_a["id"], przestrzen_id=p.id, tytul="Strona glowna", streszczenie="s",
+                          tresc="t", kategoria="troubleshooting")
+        db.add(a)
+        db.commit()
+        artykul_id = a.id
+    _artykul_w_firmie(tenant_b, "Beta")
+    make_user(None, "root@example.local", HASLO)
+    _login(client, "root@example.local", HASLO)
+    client.get(f"/switch-tenant?slug={tenant_a['slug']}")
+
+    drzewo = client.get("/wiedza/artykuly").text
+    # Firma A i jej przestrzen "Firma A" to jeden wiersz ze skrotem, strona lezy wprost pod nim.
+    assert drzewo.count("kb-wezel-przestrzen") == 1  # tylko "P Beta"
+    assert drzewo.index("Firma A") < drzewo.index(">FA<") < drzewo.index(f"/wiedza/a/{artykul_id}")
+    # Panel artykulu i strona przestrzeni rysuja drzewo z liniami.
+    assert "kb-galaz-linie" in client.get(f"/wiedza/a/{artykul_id}").text

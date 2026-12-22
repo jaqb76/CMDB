@@ -63,10 +63,17 @@
     {% for g in drzewo %}
     {% if kilka_firm %}
     <li class="kb-wezel-firma"><details open>
-      <summary class="kb-wiersz"><span class="kb-strzalka" aria-hidden="true"></span><span class="kb-ikona-firmy" aria-hidden="true">🏢</span><span class="kb-wiersz-tytul">{{ g.firma.name }}</span><span class="kb-licznik" title="Artykuły">{{ g.liczba }}</span></summary>
+      <summary class="kb-wiersz">
+        <span class="kb-strzalka" aria-hidden="true"></span>
+        {% if g.glowna %}<span class="kb-skrot">{{ g.glowna.przestrzen.skrot }}</span>{% else %}<span class="kb-ikona-firmy" aria-hidden="true">🏢</span>{% endif %}
+        <span class="kb-wiersz-tytul">{{ g.firma.name }}</span>
+        <span class="kb-licznik" title="Artykuły">{{ g.liczba }}</span>
+        {% if g.glowna %}<a class="small kb-wiersz-koniec" href="{{ kb.adres('/wiedza/p/' ~ g.glowna.przestrzen.id, g.firma, ctx.tenant_id) }}" title="Otwórz przestrzeń">przestrzeń ›</a>{% endif %}
+      </summary>
       <ul class="kb-galaz">
     {% endif %}
-      {% for gp in g.przestrzenie %}
+      {% set przestrzenie_galezi = g.przestrzenie if kilka_firm else ([g.glowna] if g.glowna else []) + g.przestrzenie %}
+      {% for gp in przestrzenie_galezi %}
       <li class="kb-wezel-przestrzen"><details open>
         <summary class="kb-wiersz">
           <span class="kb-strzalka" aria-hidden="true"></span>
@@ -79,6 +86,7 @@
       </details></li>
       {% endfor %}
     {% if kilka_firm %}
+      {% if g.glowna %}{{ kb.wezly_wynikow(g.glowna.wezly, g.firma, ctx.tenant_id, fragmenty, false) }}{% endif %}
       </ul>
     </details></li>
     {% endif %}

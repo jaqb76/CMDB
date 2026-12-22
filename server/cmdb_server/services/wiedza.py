@@ -384,12 +384,16 @@ class GalazFirmy:
     firma: Tenant
     przestrzenie: list[GalazPrzestrzeni]
     liczba: int
+    # Przestrzen o nazwie firmy (domyslna, firma_przestrzeni) - w drzewie to
+    # ten sam katalog co firma, wiec jej strony leza wprost pod firma.
+    glowna: GalazPrzestrzeni | None = None
 
 
 def drzewo_firm(wyniki: list[WiedzaArtykul],
                 grupy: list[tuple[Tenant, list[WiedzaPrzestrzen]]]) -> list[GalazFirmy]:
     """Wyniki listy jako katalogi: firma > przestrzen > strony wg rodzica.
 
+    Przestrzen nazwana jak firma nie jest osobnym poziomem (`glowna`).
     Kolejnosc firm i przestrzeni bierze sie z `grupy` (przestrzenie_firm),
     strony w galezi ida jak w drzewie przestrzeni. Pokazuje tylko to, co
     przeszlo przez filtry: strona, ktorej rodzic nie pasuje, staje sie
@@ -404,8 +408,11 @@ def drzewo_firm(wyniki: list[WiedzaArtykul],
     for firma, przestrzenie_f in grupy:
         galezie = [GalazPrzestrzeni(p, drzewo(wg_przestrzeni[p.id]), len(wg_przestrzeni[p.id]))
                    for p in przestrzenie_f if p.id in wg_przestrzeni]
-        if galezie:
-            wynik.append(GalazFirmy(firma, galezie, sum(g.liczba for g in galezie)))
+        if not galezie:
+            continue
+        glowna = next((g for g in galezie if g.przestrzen.klucz == klucz(firma.name)), None)
+        wynik.append(GalazFirmy(firma, [g for g in galezie if g is not glowna],
+                                sum(g.liczba for g in galezie), glowna))
     return wynik
 
 
