@@ -5,7 +5,9 @@ import asyncio
 import hashlib
 import json
 import logging
+import os
 from pathlib import Path
+import re
 import tempfile
 import time
 from urllib.error import HTTPError, URLError
@@ -17,7 +19,8 @@ from sqlalchemy import select, text
 
 from ..config import get_settings
 from ..db import SessionLocal, engine
-from ..models import AgentRelease, ReleaseProvenance, ReleaseImportStatus, as_utc, utcnow
+from ..models import (AgentRelease, Asset, GlobalAgentTarget, ReleaseImportStatus, ReleaseProvenance,
+                      TenantAgentTarget, as_utc, utcnow)
 from ..release_manifest import verify, ManifestError, MAX_MANIFEST
 from . import architektura, pakiet
 from .scoping import audit
@@ -208,7 +211,17 @@ def import_release(db, release, github, settings):
     if "cmdb-release.json" not in by_name:
         return 0  # unrelated/legacy release, never a trusted worker
     envelope = json.loads(github.asset(by_name["cmdb-release.json"]["id"], MAX_MANIFEST))
-    manifest = verify(envelope, settings.release_public_keys, settings.release_repository, settings.release_ref)
+    try:
+        manifest = verify(envelope, settings.release_public_keys, settings.release_repository, settings.release_ref)
+    except ManifestError:
+        if existing:
+            # Wydanie jest juz w katalogu, a jego manifest pochodzi ze starszej
+            # wersji protokolu. Naprawiac nie ma czego na podstawie czegos, czego
+            # nie umiemy sprawdzic - a zglaszanie tego co cykl jako bledu
+            # zaslanialo prawdziwe problemy. O dystrybucji i tak decyduje
+            # release_trust, niezaleznie od tego miejsca.
+            return 0
+        raise
     if manifest["tag"] != tag:
         raise ImportFailure("Tag nie odpowiada podpisanemu manifestowi")
     if existing:
@@ -267,6 +280,67 @@ def import_release(db, release, github, settings):
         raise
 
 
+def _klucz_wersji(wersja: str | None) -> tuple:
+    return tuple(int(czesc) for czesc in re.findall(r"\d+", wersja or ""))
+
+
+def katalog_bez_zapisu(settings) -> str | None:
+    """Powod, dla ktorego import nie zapisze plikow - albo None.
+
+    Sprawdzamy przed pobieraniem: bez tego kazde wydanie konczylo sie ogolnym
+    "bledem zapisu", a przyczyna (wolumen z wlascicielem root po przeniesieniu
+    serwera) lezala niezauwazona tygodniami.
+    """
+    katalog = Path(settings.release_dir)
+    try:
+        katalog.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        return f"Nie da się utworzyć katalogu wydań {katalog}: {exc.strerror}"
+    if not os.access(katalog, os.W_OK | os.X_OK):
+        return (f"Brak prawa zapisu do katalogu wydań {katalog} — nowe wersje agenta nie są pobierane. "
+                f"Właścicielem katalogu musi być użytkownik serwera (uid {os.getuid()}), np.: "
+                f"docker exec -u 0 <kontener serwera> chown {os.getuid()}:{os.getgid()} {katalog}")
+    return None
+
+
+def przytnij_katalog(db, settings) -> list[str]:
+    """Zostawia najnowsze wydania kazdego systemu, starsze usuwa.
+
+    Nigdy nie usuwa wersji, ktora jest gdzies docelowa - oficjalnej, firmowej
+    ani przypietej do maszyny: agent, ktory jej oczekuje, nie mialby czego
+    pobrac. Usuniete wydanie zostawia slad w ReleaseProvenance, wiec import go
+    nie przywroci.
+    """
+    zostaw = settings.release_keep_per_system
+    if not zostaw:
+        return []
+    uzywane = set(db.scalars(select(GlobalAgentTarget.release_id)))
+    uzywane |= set(db.scalars(select(TenantAgentTarget.release_id)))
+    uzywane |= set(db.scalars(select(Asset.target_release_id).where(Asset.target_release_id.is_not(None))))
+    root = Path(settings.release_dir)
+    wedlug_systemu: dict[str, list[AgentRelease]] = {}
+    for wydanie in db.scalars(select(AgentRelease)):
+        wedlug_systemu.setdefault(wydanie.os_family, []).append(wydanie)
+    usuniete = []
+    for system, lista in sorted(wedlug_systemu.items()):
+        lista.sort(key=lambda w: (_klucz_wersji(w.version), as_utc(w.created_at)), reverse=True)
+        for wydanie in lista[zostaw:]:
+            if wydanie.id in uzywane:
+                continue
+            pliki = [wydanie.storage_name]
+            if wydanie.provenance and wydanie.provenance.setup_storage_name:
+                pliki.append(wydanie.provenance.setup_storage_name)
+            for nazwa in pliki:
+                (root / nazwa).unlink(missing_ok=True)
+            db.delete(wydanie)
+            usuniete.append(f"{wydanie.version} ({system})")
+    if usuniete:
+        audit(db, None, action="release.pruned", target=f"{len(usuniete)} wydań",
+              detail={"zostaw_na_system": zostaw, "usuniete": usuniete}, actor="release-import")
+        db.commit()
+    return usuniete
+
+
 def sync_once():
     settings = get_settings()
     if not settings.release_import_enabled:
@@ -288,6 +362,11 @@ def sync_once():
                 state.last_attempt, state.state, state.detail = now, "running", None
                 db.commit()
                 github, count, errors = Github(settings), 0, []
+                problem = katalog_bez_zapisu(settings)
+                if problem:
+                    state.state, state.detail = "error", problem
+                    db.commit()
+                    return {"imported": 0, "errors": [problem]}
                 # Always inspect new releases first. Continue historical backfill
                 # over later cycles so a long outage doesn't silently lose builds.
                 for page in (1, max(2, state.next_page)):
@@ -295,6 +374,7 @@ def sync_once():
                         releases = github.releases(page)
                         complete = True
                         for release in releases:
+                            tag = str(release.get("tag_name", "?"))[:40] if isinstance(release, dict) else "?"
                             if time.monotonic() >= github.deadline:
                                 complete = False
                                 errors.append("Limit czasu; pozostałe wydania w następnym cyklu")
@@ -302,10 +382,17 @@ def sync_once():
                             try:
                                 count += import_release(db, release, github, settings)
                             except (ImportFailure, ManifestError, pakiet.BrakZrodel) as exc:
-                                errors.append(str(exc)[:180])
-                            except Exception:
+                                errors.append(f"{tag}: {str(exc)[:180]}")
+                            except OSError as exc:
                                 db.rollback()
-                                errors.append("Niepoprawne dane wydania lub błąd zapisu; sprawdź konfigurację")
+                                log.exception("import wydania %s: blad pliku", tag)
+                                errors.append(f"{tag}: błąd zapisu pliku w {settings.release_dir} "
+                                              f"({exc.strerror or type(exc).__name__})")
+                            except Exception as exc:
+                                db.rollback()
+                                log.exception("import wydania %s przerwany", tag)
+                                errors.append(f"{tag}: nieoczekiwany błąd ({type(exc).__name__}); "
+                                              "szczegóły w logu serwera")
                         if page > 1 and complete:
                             state.next_page = 2 if len(releases) < 100 else page + 1
                         if page == 1 and len(releases) < 100:
@@ -314,8 +401,23 @@ def sync_once():
                     except Exception as exc:
                         errors.append(str(exc)[:180] if isinstance(exc, ImportFailure) else "Błąd pobierania listy wydań")
                         break
+                try:
+                    usuniete = przytnij_katalog(db, settings)
+                except Exception as exc:
+                    db.rollback()
+                    log.exception("porzadkowanie katalogu wydan")
+                    usuniete = []
+                    errors.append(f"Porządkowanie starych wydań: {type(exc).__name__}; szczegóły w logu serwera")
+                state = db.get(ReleaseImportStatus, 1)
                 state.state = "error" if errors else "ok"
-                state.detail = "; ".join(errors[:3]) if errors else f"Dodano wydań: {count}. Przypisania maszyn bez zmian."
+                if errors:
+                    reszta = f" (i jeszcze {len(errors) - 3})" if len(errors) > 3 else ""
+                    state.detail = "; ".join(errors[:3]) + reszta
+                else:
+                    state.detail = f"Dodano plików wydań: {count}. Przypisania maszyn bez zmian."
+                    if usuniete:
+                        state.detail += (f" Usunięto starsze wydania ({len(usuniete)}) — zostaje "
+                                         f"{settings.release_keep_per_system} najnowszych na system.")
                 if not errors:
                     state.last_success = utcnow()
                 db.commit()
@@ -336,5 +438,5 @@ async def loop():
         except asyncio.CancelledError:
             raise
         except Exception:
-            log.error("Import wydań przerwany; ponowienie w następnym cyklu")
+            log.exception("Import wydań przerwany; ponowienie w następnym cyklu")
         await asyncio.sleep(get_settings().release_import_interval)

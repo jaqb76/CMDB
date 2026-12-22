@@ -128,6 +128,9 @@ class Settings(BaseSettings):
     release_public_keys: dict[str, str] = Field(default_factory=dict)
     release_github_token: SecretStr = SecretStr("")
     release_import_interval: int = Field(default=300, ge=60, le=86400)
+    # Ile najnowszych wydan kazdego systemu trzyma katalog; starsze import
+    # usuwa sam (poza ustawionymi jako docelowe). 0 wylacza porzadkowanie.
+    release_keep_per_system: int = Field(default=15, ge=0, le=1000)
 
     @field_validator("release_public_keys", mode="before")
     @classmethod

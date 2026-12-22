@@ -190,6 +190,14 @@ def _klucz_wersji(wersja: str | None) -> tuple:
     return tuple(int(czesc) for czesc in re.findall(r"\d+", wersja or ""))
 
 
+def _blad_importu_wydan(db: Session) -> str | None:
+    """Opis bledu automatycznego importu wydan - do alarmu na przegladzie."""
+    if not get_settings().release_import_enabled:
+        return None
+    stan = db.get(ReleaseImportStatus, 1)
+    return stan.detail if stan is not None and stan.state == "error" else None
+
+
 def _wydania(db: Session):
     """Wszystkie wydania, mapa po identyfikatorze i podzial na systemy."""
     # System rosnaco, w obrebie systemu najnowsze wersje na gorze.
@@ -319,6 +327,7 @@ def przeglad(
     return render_admin(
         request, "admin_przeglad.html", user, "przeglad",
         wiersze=wiersze,
+        blad_importu=_blad_importu_wydan(db),
         podsumowanie={
             "firmy": len(firmy),
             "firmy_aktywne": sum(1 for f in firmy if f.is_active),
@@ -989,6 +998,7 @@ def widok_wersji(
         release_problems=release_problems,
         import_enabled=get_settings().release_import_enabled,
         import_status=db.get(ReleaseImportStatus, 1),
+        import_keep=get_settings().release_keep_per_system,
         import_repository=get_settings().release_repository,
         etykiety_arch=architektura.ETYKIETY,
         wydania=wszystkie,

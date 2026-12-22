@@ -18,6 +18,13 @@
   </div>
 </header>
 
+{% if blad_importu %}
+<div class="alert alert-error" role="alert">
+  <b>Nowe wersje agenta nie są pobierane z GitHuba.</b> {{ blad_importu }}
+  <a href="/admin/wersje">Wydania agentów</a>
+</div>
+{% endif %}
+
 <section class="cards dashboard-cards pulpit-kafle">
   <a class="card kafel kafel-niebieski" href="/admin/firmy">
     <span class="kafel-ikona">{{ ikona('serwer') }}</span>

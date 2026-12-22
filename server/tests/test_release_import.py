@@ -253,3 +253,55 @@ def test_windows_wystepuje_tylko_w_parze(signed_release, brakujacy):
 
     with pytest.raises(ManifestError):
         validate(okrojony, payload["repository"], payload["ref"])
+
+
+
+def _wydanie(db, wersja, system, root, kto="GitHub CI"):
+    nazwa = f"{wersja}-{system}.bin"
+    (Path(root) / nazwa).write_bytes(b"x")
+    row = AgentRelease(version=wersja, os_family=system, arch="x86_64" if system == "windows" else "zrodla",
+                       filename="cmdb-agent.exe", storage_name=nazwa, sha256="0" * 64, size_bytes=1,
+                       created_by=kto)
+    db.add(row)
+    db.flush()
+    return row
+
+
+def test_katalog_trzyma_najnowsze_wydania_kazdego_systemu(tmp_path, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "release_dir", str(tmp_path))
+    monkeypatch.setattr(settings, "release_keep_per_system", 3)
+    with SessionLocal() as db:
+        # Kolejnosc liczbowa, nie tekstowa: 0.6.100 jest nowsze niz 0.6.99.
+        okna = [_wydanie(db, f"0.6.{n}+1", "windows", tmp_path) for n in (98, 99, 100, 101, 102)]
+        linux = [_wydanie(db, f"0.6.{n}+1", "linux", tmp_path) for n in (1, 2)]
+        db.add(GlobalAgentTarget(os_family="windows", release_id=okna[0].id, updated_by="test"))
+        db.commit()
+        usuniete = release_import.przytnij_katalog(db, settings)
+        assert usuniete == ["0.6.99+1 (windows)"]
+        zostaly = {r.version for r in db.scalars(select(AgentRelease).where(AgentRelease.os_family == "windows"))}
+        # Najstarsza zostaje, bo jest wersja oficjalna.
+        assert zostaly == {"0.6.98+1", "0.6.100+1", "0.6.101+1", "0.6.102+1"}
+        assert not (tmp_path / "0.6.99+1-windows.bin").exists()
+        assert len(linux) == db.scalar(select(func.count(AgentRelease.id)).where(AgentRelease.os_family == "linux"))
+
+
+def test_brak_zapisu_w_katalogu_jest_nazwany_wprost(client, signed_release, make_user, monkeypatch):
+    settings, row, github, _, _, _ = signed_release
+    monkeypatch.setattr(settings, "release_import_enabled", True)
+    monkeypatch.setattr(release_import, "Github", lambda _: github)
+    monkeypatch.setattr(release_import.os, "access", lambda *a: False)
+    wynik = release_import.sync_once()
+    assert wynik["imported"] == 0 and "Brak prawa zapisu do katalogu wydań" in wynik["errors"][0]
+    _superadmin(client, make_user)
+    for adres in ("/admin", "/admin/wersje"):
+        strona = client.get(adres).text
+        assert "Nowe wersje agenta nie są pobierane" in strona and "Brak prawa zapisu" in strona, adres
+
+
+def test_stary_manifest_juz_zaimportowanego_wydania_nie_jest_bledem(signed_release, monkeypatch):
+    settings, row, github, _, _, _ = signed_release
+    with SessionLocal() as db:
+        assert release_import.import_release(db, row, github, settings) == 2
+        monkeypatch.setattr(release_import, "verify", lambda *a: (_ for _ in ()).throw(ManifestError("stary")))
+        assert release_import.import_release(db, row, github, settings) == 0

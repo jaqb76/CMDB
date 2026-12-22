@@ -23,11 +23,17 @@
 <section class="panel">
   <h2>Automatyczny katalog wydań</h2>
   <p>Źródło: <code>{{ import_repository }}</code>. Podpisane wydania są pobierane automatycznie.
-  Import nie ustawia wersji oficjalnej ani nie zmienia przypisań maszyn i firm.</p>
+  Import nie ustawia wersji oficjalnej ani nie zmienia przypisań maszyn i firm.
+  Katalog trzyma {{ import_keep }} najnowszych wersji każdego systemu — starsze usuwa sam,
+  poza tymi, które są gdzieś ustawione jako docelowe.</p>
   {% if import_status %}
     <p>Stan: <b>{{ import_status.state }}</b> · Ostatnia próba: {{ import_status.last_attempt | dt }}
     · Ostatni poprawny import/sprawdzenie: {{ import_status.last_success | dt }}</p>
+    {% if import_status.state == 'error' %}
+    <div class="alert alert-error" role="alert"><b>Nowe wersje agenta nie są pobierane.</b> {{ import_status.detail }}</div>
+    {% else %}
     <p>{{ import_status.detail or 'Sprawdzanie katalogu…' }}</p>
+    {% endif %}
   {% else %}<p>Oczekiwanie na pierwsze sprawdzenie katalogu.</p>{% endif %}
   <p class="muted">Wybierz poniżej wersję dla pojedynczych maszyn, firmy lub całej floty.
   Ręczny upload jest wyłączony.</p>
