@@ -137,6 +137,7 @@ jobs:
     needs: release-plan
     if: needs.release-plan.outputs.windows_changed == 'true'
     runs-on: windows-latest
+    environment: ${{ github.repository == 'jaqb76/CMDB' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'windows-signing' || 'windows-test' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -170,9 +171,14 @@ jobs:
             [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$parseErrors)
             if ($parseErrors) { throw ($parseErrors | Out-String) }
           }
-      - name: Build unified agent and optional installer
+      - name: Build and verify Windows Authenticode signatures
         shell: pwsh
-        run: ./agent/packaging/build-agent.ps1 -OutputDir ./agent/dist/unified -Installer
+        env:
+          RELEASE_BUILD: ${{ github.repository == 'jaqb76/CMDB' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          SIGNING_PFX: ${{ secrets.NEXASSERT_PFX }}
+          SIGNING_PASSWORD: ${{ secrets.NEXASSERT_PASSWORD }}
+          SIGNING_PIN: ${{ vars.NEXASSERT_SHA256 }}
+        run: ./agent/packaging/ci-sign.ps1 -Version '${{ steps.version.outputs.version }}'
       - name: Verify single EXE and silent startup, CLI and hot replacement
         shell: pwsh
         run: |
