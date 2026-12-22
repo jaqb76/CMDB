@@ -429,6 +429,31 @@ def test_brak_zapisu_pliku_nie_wysyla_odpowiedzi(client, tenant_a, smtp, katalog
             WpisZgloszenia.rodzaj == WPIS_DO_KLIENTA)).first()
 
 
+def test_odpowiedz_przy_awarii_poczty_czeka_w_kolejce(client, tenant_a, monkeypatch):
+    """Technik widzi odpowiedz w watku z oznaczeniem, ze czeka na wysylke."""
+    import smtplib
+
+    from .test_helpdesk_skrzynka import AtrapaSMTP as Atrapa
+    monkeypatch.setattr(helpdesk_wysylka, "_polaczenie",
+                        lambda konfiguracja: Atrapa(blad=smtplib.SMTPException("timed out")))
+    _firma(tenant_a["id"])
+    _skrzynka()
+    zgloszenie_id = _zgloszenie(tenant_a["id"])
+    _technik("technik@mojadomena.pl", [tenant_a["id"]])
+    _login(client, "technik@mojadomena.pl", HASLO)
+
+    sciezka = f"/helpdesk/zgloszenie/{zgloszenie_id}"
+    odp = client.post(f"{sciezka}/wiadomosc", data={
+        "csrf_token": _csrf(client, sciezka), "rodzaj": WPIS_DO_KLIENTA,
+        "tresc": "Prosze zrestartowac drukarke.",
+    }, follow_redirects=False)
+
+    strona = client.get(odp.headers["location"]).text
+    assert "czeka w kolejce" in strona
+    assert "w kolejce do wysyłki" in strona
+    assert "Prosze zrestartowac drukarke." in strona
+
+
 def test_odpowiedz_informacyjna_zostaje_w_trakcie(client, tenant_a, smtp):
     """"Pracujemy nad tym" to nie jest pytanie - nie ma na co czekac."""
     _firma(tenant_a["id"])
@@ -585,7 +610,7 @@ def test_awaria_smtp_zostawia_tresc_w_watku(client, tenant_a, monkeypatch):
 
     strona = client.get(sciezka).text
     assert "Prosze zrestartowac." in strona
-    assert "nie wysłano" in strona
+    assert "w kolejce do wysyłki" in strona
 
 
 def test_przypisanie_status_i_czas_pracy(client, tenant_a, smtp):

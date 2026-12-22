@@ -542,6 +542,37 @@ def test_nieudana_wysylka_zostawia_tresc_w_watku(client, tenant_a, monkeypatch):
         assert "serwer nie odpowiada" in niewyslane[0].blad_wysylki
 
 
+def test_kolejka_wysyla_zalegle_odpowiedzi_gdy_poczta_wraca(client, tenant_a, monkeypatch):
+    """Odpowiedz zapisana podczas awarii SMTP wychodzi sama w kolejnym obiegu."""
+    import smtplib
+
+    awaria = AtrapaSMTP(blad=smtplib.SMTPException("serwer nie odpowiada"))
+    monkeypatch.setattr(helpdesk_wysylka, "_polaczenie", lambda konfiguracja: awaria)
+    with SessionLocal() as db:
+        _skrzynka(db)
+        _firma(db, tenant_a["id"])
+        wladek = _technik(db, tenant_a["id"])
+        poczta.przyjmij(db, poczta.przeczytaj(_mail()))
+        db.commit()
+        zgloszenie = db.execute(select(Zgloszenie)).scalar_one()
+        for tresc in ("Pierwsza.", "Druga."):
+            with pytest.raises(helpdesk_wysylka.BladWysylki):
+                helpdesk_wysylka.odpowiedz_klientowi(db, zgloszenie, tresc, wladek)
+            db.commit()
+
+        # Poczta nadal lezy: pierwszy blad konczy obieg, nic nie wychodzi.
+        AtrapaSMTP.wyslane = []
+        assert helpdesk_wysylka.wyslij_kolejke(db) == {"wyslane": 0, "bledy": 1}
+        assert len(helpdesk_wysylka.niewyslane(db, zgloszenie.id)) == 2
+
+        # Poczta wraca.
+        monkeypatch.setattr(helpdesk_wysylka, "_polaczenie", lambda konfiguracja: AtrapaSMTP())
+        assert helpdesk_wysylka.wyslij_kolejke(db) == {"wyslane": 2, "bledy": 0}
+        assert [w.get_content().split("\n")[0] for w in AtrapaSMTP.wyslane] == ["Pierwsza.", "Druga."]
+        assert helpdesk_wysylka.niewyslane(db, zgloszenie.id) == []
+        assert helpdesk_wysylka.wyslij_kolejke(db) == {}
+
+
 # --- potwierdzenie przyjecia ------------------------------------------------
 
 def test_nowe_zgloszenie_dostaje_potwierdzenie_z_numerem(client, tenant_a, monkeypatch, smtp):

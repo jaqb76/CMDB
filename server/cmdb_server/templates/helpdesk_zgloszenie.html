@@ -26,10 +26,16 @@
   {% if user.is_superadmin %}<a href="/helpdesk/skrzynka">Ustaw ją</a>.{% endif %}
 </div>
 {% endif %}
-{% if niewyslane %}
+{% if w_kolejce %}
+<div class="alert alert-warn">
+  <b>{{ w_kolejce | length }}</b> {{ 'odpowiedź czeka' if w_kolejce | length == 1 else 'odpowiedzi czeka' }} w kolejce do wysyłki.
+  Treść jest w wątku, a mail wyjdzie do klienta sam, gdy poczta zacznie działać.
+</div>
+{% endif %}
+{% if niewyslane | length > w_kolejce | length %}
 <div class="alert alert-error">
-  <b>{{ niewyslane | length }}</b> odpowiedzi nie wyszło do klienta. Treść jest w wątku —
-  po naprawieniu skrzynki wyślij ją ponownie, wklejając w pole odpowiedzi.
+  <b>{{ niewyslane | length - w_kolejce | length }}</b> odpowiedzi sprzed zmiany firmy nie wyjdzie do klienta.
+  Jeśli są nadal potrzebne, napisz nową odpowiedź do obecnego kontaktu.
 </div>
 {% endif %}
 
@@ -58,13 +64,14 @@
                 {% endif %}
                 {% if w.rodzaj == 'do_klienta' %}
                   <span class="hd-kierunek hd-kierunek-out">odpowiedź do klienta</span>
-                  {% if w.blad_wysylki %}<span class="badge badge-danger">nie wysłano</span>{% endif %}
+                  {% if w.id in w_kolejce %}<span class="badge badge-warn">w kolejce do wysyłki</span>
+                  {% elif w.blad_wysylki %}<span class="badge badge-danger">nie wysłano</span>{% endif %}
                 {% endif %}
                 {% if w.rodzaj == 'wewnetrzny' %}<span class="hd-wewn-znacznik">tylko dla techników</span>{% endif %}
               </div>
               <div class="hd-tresc">{{ w.tresc }}</div>
               {% if w.dw %}<div class="muted small">DW: {{ w.dw | join(', ') }}</div>{% endif %}
-              {% if w.blad_wysylki %}<div class="small tekst-blad">{{ w.blad_wysylki }}</div>{% endif %}
+              {% if w.blad_wysylki %}<div class="small {{ 'muted' if w.id in w_kolejce else 'tekst-blad' }}">{{ 'Ostatnia próba: ' if w.id in w_kolejce }}{{ w.blad_wysylki }}</div>{% endif %}
               {% for z in zalaczniki.get(w.id, []) %}
                 <div class="small">📎 <a href="/helpdesk/zalacznik/{{ z.id }}">{{ z.nazwa }}</a>
                   <span class="muted">({{ z.rozmiar | bytes }})</span></div>

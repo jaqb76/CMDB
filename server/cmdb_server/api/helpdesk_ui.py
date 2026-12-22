@@ -458,6 +458,8 @@ def karta_zgloszenia(
             .order_by(Asset.hostname).limit(500)
         ).scalars()),
         niewyslane=helpdesk_wysylka.niewyslane(db, zgloszenie.id),
+        w_kolejce={w.id for w in helpdesk_wysylka.niewyslane(db, zgloszenie.id)
+                   if helpdesk_wysylka.czy_w_kolejce(db, zgloszenie, w)},
         skrzynka=helpdesk_wysylka.ustawienia(db),
         zamkniecie_mailem=helpdesk_wysylka.zamkniecie_nalezne(db),
         komunikat=komunikat,
@@ -513,10 +515,12 @@ def dopisz_wiadomosc(
             db.rollback()
             return _wroc(powrot, f"Nic nie wyszło do klienta: {blad}")
         except helpdesk_wysylka.BladWysylki as blad:
-            # Tresc zostaje w watku - zapis byl przed wysylka. Statusu nie
-            # ruszamy: nie czekamy na klienta, ktory niczego nie dostal.
+            # Tresc zostaje w watku - zapis byl przed wysylka - i czeka
+            # w kolejce (helpdesk_wysylka.wyslij_kolejke). Statusu nie
+            # ruszamy: nie czekamy na klienta, ktory jeszcze niczego nie dostal.
             db.commit()
-            return _wroc(powrot, f"Wiadomość zapisana, ale NIE wyszła: {blad}")
+            return _wroc(powrot, "Odpowiedź zapisana i czeka w kolejce - wyjdzie sama, "
+                                 f"gdy poczta zacznie działać ({blad}).")
 
         if not zostaw_w_trakcie:
             # Napisalismy do klienta, wiec pilka jest po jego stronie - i tak

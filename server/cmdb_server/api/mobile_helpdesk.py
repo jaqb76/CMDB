@@ -777,10 +777,12 @@ def dopisz(
         try:
             helpdesk_wysylka.wyslij_wpis(db, zgloszenie, wpis)
         except helpdesk_wysylka.BladWysylki as blad:
-            # Tresc zostaje w watku - zapis byl przed wysylka. Statusu nie
-            # ruszamy: nie czekamy na klienta, ktory niczego nie dostal.
+            # Tresc zostaje w watku i czeka w kolejce (wyslij_kolejke).
+            # Statusu nie ruszamy: klient jeszcze niczego nie dostal.
             db.commit()
-            return {"detail": f"Wiadomość zapisana, ale NIE wyszła: {blad}", "sent": False}
+            return {"detail": "Odpowiedź zapisana i czeka w kolejce - wyjdzie sama, "
+                              f"gdy poczta zacznie działać ({blad}).",
+                    "sent": False, "queued": True}
         komunikat = f"Odpowiedź poszła do {zgloszenie.zglaszajacy_email}."
         if not body.keep_in_progress:
             helpdesk.zmien_status(db, zgloszenie, STATUS_OCZEKUJE, autor=autor)

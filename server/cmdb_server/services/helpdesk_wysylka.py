@@ -423,6 +423,57 @@ def sprawdz(db: Session, adres: str) -> None:
     _wyslij(konfiguracja, wiadomosc)
 
 
+def czy_w_kolejce(db: Session, zgloszenie: Zgloszenie, wpis: WpisZgloszenia) -> bool:
+    """Czy niewyslana odpowiedz czeka na ponowienie.
+
+    Nie czeka tylko ta sprzed zmiany firmy - jej adresat to juz nie jest
+    kontakt tej sprawy (wyslij_wpis i tak by jej nie wypuscil).
+    """
+    if wpis.rodzaj != WPIS_DO_KLIENTA or wpis.wyslano_o is not None:
+        return False
+    transfer = helpdesk_przeniesienia.ostatnie(db, zgloszenie.id)
+    return not (transfer and wpis.utworzono <= transfer.utworzono)
+
+
+def wyslij_kolejke(db: Session, limit: int = 50) -> dict:
+    """Ponawia odpowiedzi, ktore nie wyszly - od najstarszej.
+
+    Odpowiedz zapisuje sie zawsze przed wysylka, wiec przy awarii poczty
+    technik widzi ja w watku, a ta funkcja wypuszcza ja, gdy serwer SMTP
+    znow odpowiada. Pierwszy blad polaczenia konczy obieg: kolejne proby
+    w tej samej minucie tylko mnozylyby czekanie na limit czasu. Blad jednego
+    wpisu (np. brak kontaktu albo pliku) nie blokuje pozostalych.
+    """
+    konfiguracja = ustawienia(db)
+    if konfiguracja is None or not konfiguracja.smtp_host or not konfiguracja.nadawca:
+        return {}
+    wpisy = list(db.execute(
+        select(WpisZgloszenia).where(
+            WpisZgloszenia.rodzaj == WPIS_DO_KLIENTA,
+            WpisZgloszenia.wyslano_o.is_(None),
+        ).order_by(WpisZgloszenia.utworzono).limit(limit)
+    ).scalars())
+    wynik = {"wyslane": 0, "bledy": 0}
+    for wpis in wpisy:
+        zgloszenie = db.get(Zgloszenie, wpis.zgloszenie_id)
+        if zgloszenie is None or not czy_w_kolejce(db, zgloszenie, wpis):
+            continue
+        try:
+            wyslij_wpis(db, zgloszenie, wpis)
+        except BladWysylki:
+            db.commit()
+            wynik["bledy"] += 1
+            if konfiguracja.ostatni_blad and konfiguracja.ostatni_blad == wpis.blad_wysylki:
+                break
+            continue
+        helpdesk.zdarzenie(db, zgloszenie, "odpowiedź z kolejki wysłana do klienta", autor="system")
+        db.commit()
+        wynik["wyslane"] += 1
+    if wynik["wyslane"]:
+        log.info("helpdesk: z kolejki wyszlo %d odpowiedzi", wynik["wyslane"])
+    return wynik if wpisy else {}
+
+
 def niewyslane(db: Session, zgloszenie_id: str) -> list[WpisZgloszenia]:
     """Wpisy do klienta, ktore nie wyszly - do powtorzenia proby."""
     return list(db.execute(

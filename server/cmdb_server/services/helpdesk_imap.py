@@ -203,7 +203,19 @@ def przebieg() -> dict | None:
         try:
             polaczenie.commit()
             with SessionLocal() as db:
-                return pobierz(db)
+                wynik = pobierz(db)
+            # Pod ta sama blokada: dwa procesy nie moga wysylac tej samej
+            # odpowiedzi z kolejki.
+            from . import helpdesk_wysylka
+            try:
+                with SessionLocal() as db:
+                    kolejka = helpdesk_wysylka.wyslij_kolejke(db)
+            except Exception:
+                log.exception("helpdesk: kolejka wysylki przerwana bledem")
+                kolejka = {}
+            if kolejka and isinstance(wynik, dict):
+                wynik["kolejka"] = kolejka
+            return wynik
         finally:
             polaczenie.execute(
                 text("SELECT pg_advisory_unlock(:klucz)"), {"klucz": KLUCZ_BLOKADY}
