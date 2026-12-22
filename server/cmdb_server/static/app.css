@@ -1586,10 +1586,13 @@ a.kb-etykieta:hover { border-color: var(--accent); text-decoration: none; }
 a.kb-licznik:hover { text-decoration: none; background: var(--accent); color: var(--accent-contrast); }
 .kb-powod { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 0 8px; margin: 0 4px 3px 0; white-space: nowrap; }
 
-.kb-uklad { display: grid; grid-template-columns: 230px minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+.kb-uklad { display: grid; grid-template-columns: 320px minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
 .kb-drzewo { font-size: 13px; min-width: 0; }
 .kb-uklad > .kb-drzewo { position: sticky; top: 72px; max-height: calc(100vh - 90px); overflow-y: auto; }
-.kb-drzewo .kb-galaz-linie { margin-left: 8px; }
+.kb-drzewo .kb-galaz-linie { margin-left: 6px; }
+.kb-drzewo .kb-galaz .kb-galaz { margin-left: 10px; }
+.kb-drzewo .kb-galaz.kb-galaz-linie > li { padding-left: 18px; }
+.kb-drzewo .kb-galaz.kb-galaz-linie > li::before { width: 14px; }
 .kb-drzewo .kb-wiersz { min-height: 26px; padding: 1px 4px 1px 2px; gap: 4px; }
 .kb-drzewo { --kb-srodek: 14px; }
 .kb-drzewo .kb-wiersz { align-items: flex-start; }
@@ -1765,7 +1768,7 @@ body.kb-bez-przewijania { overflow: hidden; }
 .kb-diff-kon, .kb-diff-sep { color: var(--muted); }
 
 @media (max-width: 1250px) {
-  .kb-uklad { grid-template-columns: 210px minmax(0, 1fr); }
+  .kb-uklad { grid-template-columns: 280px minmax(0, 1fr); }
   .kb-uklad > .kb-bok { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 16px; }
 }
 @media (max-width: 1050px) {
