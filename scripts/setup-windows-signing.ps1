@@ -6,7 +6,14 @@ $environment = 'windows-signing'
 $api = "repos/$repo/environments/$environment"
 $existing = gh api "repos/$repo/environments" --paginate --jq '.environments[].name'
 if ($LASTEXITCODE) { throw 'Cannot list environments' }
-if (@($existing) -notcontains $environment) {
+# A main build can create an empty environment before the first setup.
+$configure = @($existing) -notcontains $environment
+if (!$configure) {
+    $current = gh api $api | ConvertFrom-Json
+    if ($LASTEXITCODE) { throw 'Cannot inspect environment' }
+    $configure = $null -eq $current.deployment_branch_policy -and $current.protection_rules.Count -eq 0
+}
+if ($configure) {
     gh api $api -X PUT -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true' --silent
     if ($LASTEXITCODE) { throw 'Cannot create protected environment' }
     gh api "$api/deployment-branch-policies" -X POST -f name=main -f type=branch --silent
