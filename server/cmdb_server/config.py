@@ -81,6 +81,10 @@ class Settings(BaseSettings):
     # z plikami dodanymi w edytorze - kilka zalacznikow w jednym zadaniu.
     # Odpowiednik w nginx: location dla tych adresow w deploy/nginx.
     max_wiedza_bytes: int = 64 * 1024 * 1024
+    # Wiadomosc w zgloszeniu helpdesku razem z plikami dodanymi przez technika
+    # (/helpdesk/zgloszenie/<id>/wiadomosc). Odpowiednik w nginx: location dla
+    # tego adresu w deploy/nginx. Pojedynczy plik ogranicza helpdesk_zalacznik_mb.
+    max_helpdesk_bytes: int = 32 * 1024 * 1024
 
     # --- kopie zapasowe ---
     # Katalog archiwow. Ten sam dla nocnego zadania i dla panelu, zeby lista

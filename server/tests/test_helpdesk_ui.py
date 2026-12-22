@@ -26,6 +26,7 @@ from cmdb_server.models import (
     WpisSlownika,
     WpisZgloszenia,
     Zgloszenie,
+    ZalacznikWpisu,
 )
 from cmdb_server.security import hash_password
 from cmdb_server.services import helpdesk, helpdesk_wysylka, sekrety
@@ -317,6 +318,115 @@ def test_odpowiedz_do_klienta_wychodzi_i_czeka_na_niego(client, tenant_a, smtp):
     assert "BON-1" in smtp.wyslane[0]["Subject"]
     with SessionLocal() as db:
         assert db.get(Zgloszenie, zgloszenie_id).status == STATUS_OCZEKUJE
+
+
+@pytest.fixture
+def katalog_helpdesku(tmp_path, monkeypatch):
+    from cmdb_server.config import get_settings
+    monkeypatch.setattr(get_settings(), "helpdesk_dir", str(tmp_path))
+    return tmp_path
+
+
+def _wyslij_z_plikiem(client, zgloszenie_id, rodzaj, pliki, tresc=""):
+    sciezka = f"/helpdesk/zgloszenie/{zgloszenie_id}"
+    return client.post(f"{sciezka}/wiadomosc", data={
+        "csrf_token": _csrf(client, sciezka), "rodzaj": rodzaj, "tresc": tresc,
+    }, files=[("pliki", p) for p in pliki], follow_redirects=False)
+
+
+def test_komentarz_z_certyfikatem_zostaje_w_zgloszeniu(client, tenant_a, smtp, katalog_helpdesku):
+    """Plik dodany do komentarza widac w watku i da sie go pobrac - nie wychodzi mailem."""
+    _firma(tenant_a["id"])
+    _skrzynka()
+    zgloszenie_id = _zgloszenie(tenant_a["id"])
+    _technik("technik@mojadomena.pl", [tenant_a["id"]])
+    _login(client, "technik@mojadomena.pl", HASLO)
+
+    odp = _wyslij_z_plikiem(client, zgloszenie_id, WPIS_WEWNETRZNY,
+                            [("agent.cer", b"-----BEGIN CERTIFICATE-----", "application/pkix-cert")])
+    assert odp.status_code == 303
+
+    assert smtp.wyslane == []
+    with SessionLocal() as db:
+        zal = db.execute(select(ZalacznikWpisu).where(
+            ZalacznikWpisu.zgloszenie_id == zgloszenie_id)).scalar_one()
+        assert zal.wpis.rodzaj == WPIS_WEWNETRZNY
+    strona = client.get(f"/helpdesk/zgloszenie/{zgloszenie_id}").text
+    assert "agent.cer" in strona
+    plik = client.get(f"/helpdesk/zalacznik/{zal.id}")
+    assert plik.content == b"-----BEGIN CERTIFICATE-----"
+
+
+def test_plik_odpowiedzi_wychodzi_do_klienta_z_mailem(client, tenant_a, smtp, katalog_helpdesku):
+    _firma(tenant_a["id"])
+    _skrzynka()
+    zgloszenie_id = _zgloszenie(tenant_a["id"])
+    _technik("technik@mojadomena.pl", [tenant_a["id"]])
+    _login(client, "technik@mojadomena.pl", HASLO)
+
+    _wyslij_z_plikiem(client, zgloszenie_id, WPIS_DO_KLIENTA,
+                      [("certyfikat.pfx", b"\x30\x82PFX", "application/x-pkcs12")],
+                      tresc="W zalaczeniu certyfikat.")
+
+    assert len(smtp.wyslane) == 1
+    pliki = list(smtp.wyslane[0].iter_attachments())
+    assert [p.get_filename() for p in pliki] == ["certyfikat.pfx"]
+    assert pliki[0].get_payload(decode=True) == b"\x30\x82PFX"
+
+
+def test_za_duzy_plik_nie_zapisuje_wiadomosci(client, tenant_a, smtp, katalog_helpdesku, monkeypatch):
+    from cmdb_server.config import get_settings
+    monkeypatch.setattr(get_settings(), "helpdesk_zalacznik_mb", 1)
+    _firma(tenant_a["id"])
+    _skrzynka()
+    zgloszenie_id = _zgloszenie(tenant_a["id"])
+    _technik("technik@mojadomena.pl", [tenant_a["id"]])
+    _login(client, "technik@mojadomena.pl", HASLO)
+
+    odp = _wyslij_z_plikiem(client, zgloszenie_id, WPIS_DO_KLIENTA,
+                            [("duzy.bin", b"x" * (1024 * 1024 + 1), "application/octet-stream")],
+                            tresc="W zalaczeniu.")
+
+    assert "przekracza" in odp.headers["location"]
+    assert smtp.wyslane == []
+    with SessionLocal() as db:
+        assert not db.execute(select(WpisZgloszenia).where(
+            WpisZgloszenia.zgloszenie_id == zgloszenie_id,
+            WpisZgloszenia.rodzaj == WPIS_DO_KLIENTA)).first()
+
+
+def test_sam_plik_bez_tresci_wystarczy(client, tenant_a, smtp, katalog_helpdesku):
+    _firma(tenant_a["id"])
+    _skrzynka()
+    zgloszenie_id = _zgloszenie(tenant_a["id"])
+    _technik("technik@mojadomena.pl", [tenant_a["id"]])
+    _login(client, "technik@mojadomena.pl", HASLO)
+
+    odp = _wyslij_z_plikiem(client, zgloszenie_id, WPIS_WEWNETRZNY,
+                            [("klucz.cer", b"abc", "application/pkix-cert")])
+    assert odp.status_code == 303
+    pusto = _wyslij_z_plikiem(client, zgloszenie_id, WPIS_WEWNETRZNY, [])
+    assert pusto.status_code == 400
+
+
+def test_brak_zapisu_pliku_nie_wysyla_odpowiedzi(client, tenant_a, smtp, katalog_helpdesku):
+    """Odpowiedz "w zalaczeniu certyfikat" nie moze wyjsc bez certyfikatu."""
+    _firma(tenant_a["id"])
+    _skrzynka()
+    zgloszenie_id = _zgloszenie(tenant_a["id"])
+    _technik("technik@mojadomena.pl", [tenant_a["id"]])
+    _login(client, "technik@mojadomena.pl", HASLO)
+    (katalog_helpdesku / "zalaczniki").write_text("to nie katalog")
+
+    odp = _wyslij_z_plikiem(client, zgloszenie_id, WPIS_DO_KLIENTA,
+                            [("agent.cer", b"abc", "application/pkix-cert")], tresc="W zalaczeniu.")
+
+    assert "Nic nie wysz" in client.get(odp.headers["location"]).text or "Nic%20nie" in odp.headers["location"]
+    assert smtp.wyslane == []
+    with SessionLocal() as db:
+        assert not db.execute(select(WpisZgloszenia).where(
+            WpisZgloszenia.zgloszenie_id == zgloszenie_id,
+            WpisZgloszenia.rodzaj == WPIS_DO_KLIENTA)).first()
 
 
 def test_odpowiedz_informacyjna_zostaje_w_trakcie(client, tenant_a, smtp):

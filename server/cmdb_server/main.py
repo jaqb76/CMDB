@@ -249,6 +249,9 @@ def create_app() -> FastAPI:
                     sciezka.startswith("/wiedza/a/") and sciezka.count("/") == 3):
                 # Zapis artykulu z plikami dodanymi w edytorze.
                 limit = settings.max_wiedza_bytes
+            elif sciezka.startswith("/helpdesk/zgloszenie/") and sciezka.endswith("/wiadomosc"):
+                # Wiadomosc w zgloszeniu z plikami dodanymi przez technika.
+                limit = settings.max_helpdesk_bytes
             elif sciezka == "/admin/kopie/przywroc":
                 # Archiwum kopii to zrzut calej bazy razem z zalacznikami -
                 # bywa wielokrotnie wieksze od pliku agenta.

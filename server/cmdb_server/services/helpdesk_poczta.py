@@ -569,6 +569,33 @@ def zapisz_zalaczniki(
     return zapisane
 
 
+def zapisz_zalaczniki_technika(
+    db: Session, wpis: WpisZgloszenia, zalaczniki: tuple[Zalacznik, ...]
+) -> list[ZalacznikWpisu]:
+    """Pliki dodane przez technika w portalu - wszystkie albo zaden.
+
+    Inaczej niz przy poczcie: technik siedzi przed ekranem i moze sprobowac
+    jeszcze raz, a odpowiedz "w zalaczeniu certyfikat" bez certyfikatu nie
+    moze wyjsc do klienta. Przy bledzie sprzatamy zapisane juz pliki
+    i zglaszamy blad - wywolujacy wycofuje wpis.
+    """
+    zapisane = zapisz_zalaczniki(db, wpis, zalaczniki)
+    if len(zapisane) == len(zalaczniki):
+        return zapisane
+    for zalacznik in zapisane:
+        (katalog_zalacznikow() / zalacznik.sciezka).unlink(missing_ok=True)
+    zapisani = {z.nazwa for z in zapisane}
+    brak = [z.nazwa for z in zalaczniki if z.nazwa[:255] not in zapisani]
+    raise BladZapisuZalacznika(
+        f"nie udało się zapisać pliku {', '.join(brak[:3])} w {katalog_zalacznikow()} "
+        "- sprawdź prawa zapisu do katalogu helpdesku"
+    )
+
+
+class BladZapisuZalacznika(Exception):
+    """Plik technika nie trafil na dysk; wiadomosc nie moze zostac zapisana."""
+
+
 def przyjmij(db: Session, wiadomosc: Wiadomosc) -> Kwalifikacja:
     """Kwalifikuje wiadomosc i zapisuje jej skutek. Nic nie wysyla.
 

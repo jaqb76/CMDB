@@ -294,7 +294,8 @@ def wyslij_wpis(db: Session, zgloszenie: Zgloszenie, wpis: WpisZgloszenia) -> No
 
 
 def odpowiedz_klientowi(
-    db: Session, zgloszenie: Zgloszenie, tresc: str, autor: PortalUser
+    db: Session, zgloszenie: Zgloszenie, tresc: str, autor: PortalUser,
+    zalaczniki: tuple = (),
 ) -> WpisZgloszenia:
     """Zapisuje odpowiedz w watku i wysyla ja. Zapis jest pierwszy.
 
@@ -306,6 +307,10 @@ def odpowiedz_klientowi(
     wpis = helpdesk.dopisz_wiadomosc(
         db, zgloszenie, rodzaj=WPIS_DO_KLIENTA, tresc=tresc, autor=autor,
     )
+    if zalaczniki:
+        # Pliki zapisujemy PRZED wysylka - _dolacz_pliki bierze je z dysku.
+        from . import helpdesk_poczta as poczta
+        poczta.zapisz_zalaczniki_technika(db, wpis, zalaczniki)
     wyslij_wpis(db, zgloszenie, wpis)
     return wpis
 

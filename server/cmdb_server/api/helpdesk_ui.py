@@ -16,7 +16,7 @@ import logging
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
@@ -27,6 +27,7 @@ from fastapi.responses import (
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from ..config import get_settings
 from ..db import get_db
 from ..models import (
     NIEROZPOZNANA_CZEKA,
@@ -110,6 +111,33 @@ def _zgloszenie(db: Session, user: PortalUser, zgloszenie_id: str, *, blokuj: bo
         # odpowiedz mowilaby, ze taki numer istnieje.
         raise HTTPException(status_code=404, detail="nie znaleziono zgłoszenia")
     return zgloszenie
+
+
+MAKS_PLIKOW_WIADOMOSCI = 10
+
+
+def _pliki_technika(pliki: list[UploadFile]) -> tuple[poczta.Zalacznik, ...]:
+    """Pliki z formularza wiadomosci, sprawdzone przed zapisem czegokolwiek.
+
+    Przegladarka wysyla puste pole, gdy nic nie wybrano - takie pomijamy.
+    Za duzy plik odrzuca cala wiadomosc: odpowiedz bez obiecanego zalacznika
+    jest gorsza niz komunikat "wybierz mniejszy plik".
+    """
+    wybrane = [p for p in pliki if p.filename]
+    if len(wybrane) > MAKS_PLIKOW_WIADOMOSCI:
+        raise ValueError(f"najwyżej {MAKS_PLIKOW_WIADOMOSCI} plików w jednej wiadomości")
+    mb = get_settings().helpdesk_zalacznik_mb
+    zebrane = []
+    for plik in wybrane:
+        dane = plik.file.read(mb * 1024 * 1024 + 1)
+        nazwa = Path(plik.filename.replace("\\", "/")).name or "plik"
+        if len(dane) > mb * 1024 * 1024:
+            raise ValueError(f"plik „{nazwa[:60]}” przekracza {mb} MB")
+        if not dane:
+            raise ValueError(f"plik „{nazwa[:60]}” jest pusty")
+        zebrane.append(poczta.Zalacznik(
+            nazwa=nazwa[:255], typ_mime=(plik.content_type or None), dane=dane))
+    return tuple(zebrane)
 
 
 def _wroc(sciezka: str, komunikat: str = "") -> RedirectResponse:
@@ -437,6 +465,7 @@ def karta_zgloszenia(
         przenoszone=transfer.ostatnie(db, zgloszenie.id) is not None,
         numery_poprzednie=helpdesk.numery_poprzednie(db, zgloszenie.id),
         cytowana=helpdesk_wysylka.cytat(transfer.ostatnia_do_odpowiedzi(db, zgloszenie)),
+        limit_pliku_mb=get_settings().helpdesk_zalacznik_mb, maks_plikow=MAKS_PLIKOW_WIADOMOSCI,
         kontakty_firmy=list(db.execute(select(WpisSlownika).where(
             WpisSlownika.tenant_id == zgloszenie.tenant_id, WpisSlownika.kategoria == "osoba")
             .order_by(WpisSlownika.wartosc)).scalars()),
@@ -450,11 +479,15 @@ def dopisz_wiadomosc(
     tresc: str = Form("", max_length=20000),
     rodzaj: str = Form(WPIS_WEWNETRZNY),
     zostaw_w_trakcie: bool = Form(False),
+    pliki: list[UploadFile] = File(default=[]),
     csrf_token: str = Form(""),
     user: PortalUser = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> Response:
     """Odpowiedz do klienta albo komentarz wewnetrzny - jedno pole, dwa skutki.
+
+    Do obu mozna dolaczyc pliki (np. certyfikat dla agenta). Przy odpowiedzi
+    wychodza do klienta razem z mailem, przy komentarzu zostaja w zgloszeniu.
 
     Rodzaj wpisu decyduje, czy tresc wyjdzie na zewnatrz, wiec nieznana wartosc
     jest bledem. Domyslnie komentarz wewnetrzny: pomylka w te strone zostaje
@@ -462,15 +495,23 @@ def dopisz_wiadomosc(
     """
     zgloszenie = _zgloszenie(db, user, zgloszenie_id, blokuj=True)
     verify_csrf(request, user, csrf_token)
-    if not tresc.strip():
+    powrot = f"/helpdesk/zgloszenie/{zgloszenie.id}"
+    try:
+        zalaczniki = _pliki_technika(pliki)
+    except ValueError as blad:
+        return _wroc(powrot, f"Nic nie zapisano: {blad}")
+    if not tresc.strip() and not zalaczniki:
         raise HTTPException(status_code=400, detail="pusta wiadomość")
 
-    powrot = f"/helpdesk/zgloszenie/{zgloszenie.id}"
     autor = helpdesk.opis_osoby(user)
     if rodzaj == WPIS_DO_KLIENTA:
         try:
-            helpdesk_wysylka.odpowiedz_klientowi(db, zgloszenie, tresc.strip(), user)
+            helpdesk_wysylka.odpowiedz_klientowi(
+                db, zgloszenie, tresc.strip(), user, zalaczniki=zalaczniki)
             komunikat = f"Odpowiedź poszła do {zgloszenie.zglaszajacy_email}."
+        except poczta.BladZapisuZalacznika as blad:
+            db.rollback()
+            return _wroc(powrot, f"Nic nie wyszło do klienta: {blad}")
         except helpdesk_wysylka.BladWysylki as blad:
             # Tresc zostaje w watku - zapis byl przed wysylka. Statusu nie
             # ruszamy: nie czekamy na klienta, ktory niczego nie dostal.
@@ -485,9 +526,14 @@ def dopisz_wiadomosc(
             db.commit()
             return _wroc(powrot, komunikat + " Zgłoszenie czeka na klienta.")
     elif rodzaj == WPIS_WEWNETRZNY:
-        helpdesk.dopisz_wiadomosc(
+        wpis = helpdesk.dopisz_wiadomosc(
             db, zgloszenie, rodzaj=WPIS_WEWNETRZNY, tresc=tresc.strip(), autor=user
         )
+        try:
+            poczta.zapisz_zalaczniki_technika(db, wpis, zalaczniki)
+        except poczta.BladZapisuZalacznika as blad:
+            db.rollback()
+            return _wroc(powrot, f"Komentarz nie został zapisany: {blad}")
         komunikat = "Komentarz widoczny tylko dla techników."
     else:
         raise HTTPException(status_code=400, detail="nieznany rodzaj wpisu")

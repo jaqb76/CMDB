@@ -89,11 +89,16 @@
 
     <section class="panel">
       <h2>Nowa wiadomość</h2>
-      <form method="post" action="/helpdesk/zgloszenie/{{ zgloszenie.id }}/wiadomosc" class="stack">
+      <form method="post" action="/helpdesk/zgloszenie/{{ zgloszenie.id }}/wiadomosc" class="stack"
+            enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <label for="tresc">Treść</label>
-        <textarea id="tresc" name="tresc" rows="5" required
+        <textarea id="tresc" name="tresc" rows="5"
                   placeholder="Napisz wiadomość…"></textarea>
+        <label for="pliki" class="odstep-s">Załączniki</label>
+        <input type="file" id="pliki" name="pliki" multiple>
+        <p class="muted small">Do {{ limit_pliku_mb }} MB na plik, najwyżej {{ maks_plikow }} plików.
+          Przy odpowiedzi pliki wyjdą do klienta razem z mailem.</p>
         <label class="kolumna-wybor odstep-s">
           <input type="checkbox" name="zostaw_w_trakcie" value="1">
           Zostaw w trakcie — na tę wiadomość nie czekam na odpowiedź
