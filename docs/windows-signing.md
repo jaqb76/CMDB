@@ -1,8 +1,9 @@
 # Podpis Windows przed publikacją
 
-Przed scaleniem utwórz w Settings → Environments środowisko windows-signing.
-W Deployment branches and tags wybierz Selected branches and tags i dodaj
-wyłącznie Branch main. Chroń main i wymagaj przeglądu zmian workflow i skryptów.
+Przed scaleniem uruchom poniższy skrypt z uprawnieniami administratora repozytorium.
+Skrypt utworzy brakujące środowisko windows-signing i dopuści tylko gałąź main.
+Jeśli środowisko już istnieje, sprawdzi jego reguły bez ich zmiany.
+Chroń main i wymagaj przeglądu zmian workflow i skryptów.
 Środowisko windows-test zostaw bez sekretów. Używaj tylko jednorazowych runnerów GitHub.
 
 Na zaufanym Windows w PowerShell 7 z zalogowanym GitHub CLI (gh auth login)
