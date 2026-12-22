@@ -31,6 +31,37 @@
 </ul>
 {%- endmacro %}
 
+{#
+  Wyniki listy artykulow jako katalogi, z liniami drzewa (CSS .kb-galaz).
+  Galaz z dziecmi zwija sie przez <details>, bez skryptu. `firma` sluzy do
+  linku z przelaczeniem firmy.
+#}
+{% macro wezly_wynikow(wezly, firma, biezaca_id, fragmenty) -%}
+<ul class="kb-galaz">
+  {% for w in wezly %}{% set a = w.artykul %}
+  {% set wiersz -%}
+    <a class="strong kb-wiersz-tytul" href="{{ adres('/wiedza/a/' ~ a.id, firma, biezaca_id) }}">{{ a.tytul }}</a>
+    {% if a.na_dyzur %}<span class="badge badge-akcent" title="Przypięty na dyżur">dyżur</span>{% endif %}
+    {% if w.dzieci %}<span class="kb-wiersz-liczba" title="Podstrony">{{ w.dzieci | length }}</span>{% endif %}
+    <span class="muted small kb-wiersz-opis">{{ a.streszczenie or '' }}</span>
+    {{ kategoria(a) }}
+  {%- endset %}
+  <li>
+    {% if w.dzieci %}
+    <details open>
+      <summary class="kb-wiersz"><span class="kb-strzalka" aria-hidden="true"></span>{{ wiersz }}</summary>
+      {% if fragmenty.get(a.id) %}<div class="small kb-fragment">{{ fragmenty[a.id] }}</div>{% endif %}
+      {{ wezly_wynikow(w.dzieci, firma, biezaca_id, fragmenty) }}
+    </details>
+    {% else %}
+    <div class="kb-wiersz"><span class="kb-lisc" aria-hidden="true"></span>{{ wiersz }}</div>
+    {% if fragmenty.get(a.id) %}<div class="small kb-fragment">{{ fragmenty[a.id] }}</div>{% endif %}
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
 {% macro etykiety(lista, filtr) -%}
 {% if lista %}<span class="kb-etykiety">{% for x in lista %}<a class="kb-etykieta" href="/wiedza/artykuly?{{ filtr }}={{ x | urlencode }}">{{ x }}</a>{% endfor %}</span>{% endif %}
 {%- endmacro %}

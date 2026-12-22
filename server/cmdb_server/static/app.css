@@ -1598,6 +1598,45 @@ a.kb-licznik:hover { text-decoration: none; background: var(--accent); color: va
 .kb-drzewo .kb-folder > a::before { content: "▾ "; color: var(--muted); font-size: 10px; }
 .kb-drzewo .kb-folder > a.is-active::before { color: inherit; }
 .kb-drzewo-duze { font-size: 14.5px; }
+
+/* Lista artykulow jako katalogi: firma > przestrzen > strony, z liniami drzewa.
+   Kazdy <li> rysuje swoj "lokiec" (::before) od pionowej linii rodzica do
+   srodka pierwszego wiersza, a nie-ostatni brat przedluza pionowa linie (::after)
+   do nastepnego - ostatnie dziecko konczy galaz jak w eksploratorze plikow. */
+.kb-lista-naglowek { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.kb-widok { display: inline-flex; gap: 4px; }
+.kb-widok .btn.is-active { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
+.kb-katalog { font-size: 14px; --kb-linia: color-mix(in srgb, var(--muted) 55%, transparent); --kb-srodek: 17px; }
+.kb-galaz { list-style: none; margin: 0; padding: 0; }
+.kb-galaz .kb-galaz { margin-left: 15px; }
+.kb-galaz .kb-galaz > li { position: relative; padding-left: 22px; }
+.kb-galaz .kb-galaz > li::before {
+  content: ""; position: absolute; left: 0; top: 0; width: 18px; height: var(--kb-srodek);
+  border-left: 1.5px solid var(--kb-linia); border-bottom: 1.5px solid var(--kb-linia); border-bottom-left-radius: 5px;
+}
+.kb-galaz .kb-galaz > li:not(:last-child)::after {
+  content: ""; position: absolute; left: 0; top: var(--kb-srodek); bottom: 0; border-left: 1.5px solid var(--kb-linia);
+}
+.kb-wiersz { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 2px 8px 2px 4px; border-radius: 6px; }
+.kb-katalog summary { cursor: pointer; list-style: none; }
+.kb-katalog summary::-webkit-details-marker { display: none; }
+.kb-wiersz:hover { background: var(--bg); }
+.kb-strzalka, .kb-lisc { flex: none; width: 14px; text-align: center; color: var(--muted); font-size: 11px; }
+.kb-strzalka::before { content: "▸"; display: inline-block; transition: transform .12s; }
+details[open] > summary > .kb-strzalka::before { transform: rotate(90deg); }
+.kb-lisc::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--kb-linia); vertical-align: middle; }
+.kb-wiersz-tytul { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.kb-wiersz-liczba { flex: none; font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; }
+.kb-wiersz-opis { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kb-wiersz > .kb-kategoria, .kb-wiersz-koniec { flex: none; margin-left: auto; }
+.kb-wezel-firma > details > summary { font-size: 15.5px; font-weight: 700; }
+.kb-wezel-firma + .kb-wezel-firma { margin-top: 8px; }
+.kb-wezel-przestrzen > details > summary { font-weight: 600; min-height: 36px; }
+.kb-katalog { --kb-srodek-przestrzeni: 18px; }
+.kb-galaz .kb-galaz > li.kb-wezel-przestrzen::before { height: var(--kb-srodek-przestrzeni); }
+.kb-galaz .kb-galaz > li.kb-wezel-przestrzen:not(:last-child)::after { top: var(--kb-srodek-przestrzeni); }
+.kb-ikona-firmy { flex: none; }
+.kb-galaz .kb-fragment { margin: 0 0 4px 26px; }
 .kb-przestrzen-naglowek { display: flex !important; align-items: center; gap: 8px; padding: 8px !important; margin-bottom: 10px; border: 1px solid var(--border); background: var(--surface); }
 
 .kb-artykul { min-width: 0; }

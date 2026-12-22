@@ -372,6 +372,43 @@ def drzewo(lista: list[WiedzaArtykul]) -> list[Wezel]:
     return korzenie
 
 
+@dataclass
+class GalazPrzestrzeni:
+    przestrzen: WiedzaPrzestrzen
+    wezly: list[Wezel]
+    liczba: int
+
+
+@dataclass
+class GalazFirmy:
+    firma: Tenant
+    przestrzenie: list[GalazPrzestrzeni]
+    liczba: int
+
+
+def drzewo_firm(wyniki: list[WiedzaArtykul],
+                grupy: list[tuple[Tenant, list[WiedzaPrzestrzen]]]) -> list[GalazFirmy]:
+    """Wyniki listy jako katalogi: firma > przestrzen > strony wg rodzica.
+
+    Kolejnosc firm i przestrzeni bierze sie z `grupy` (przestrzenie_firm),
+    strony w galezi ida jak w drzewie przestrzeni. Pokazuje tylko to, co
+    przeszlo przez filtry: strona, ktorej rodzic nie pasuje, staje sie
+    korzeniem swojej przestrzeni.
+    """
+    wg_przestrzeni: dict[str, list[WiedzaArtykul]] = {}
+    for a in wyniki:
+        wg_przestrzeni.setdefault(a.przestrzen_id, []).append(a)
+    for lista_a in wg_przestrzeni.values():
+        lista_a.sort(key=lambda a: (a.kolejnosc or 0, a.tytul.lower()))
+    wynik: list[GalazFirmy] = []
+    for firma, przestrzenie_f in grupy:
+        galezie = [GalazPrzestrzeni(p, drzewo(wg_przestrzeni[p.id]), len(wg_przestrzeni[p.id]))
+                   for p in przestrzenie_f if p.id in wg_przestrzeni]
+        if galezie:
+            wynik.append(GalazFirmy(firma, galezie, sum(g.liczba for g in galezie)))
+    return wynik
+
+
 def potomkowie(db: Session, ctx: TenantContext, artykul_id: str) -> set[str]:
     wiersze = db.execute(text("""
         WITH RECURSIVE d AS (

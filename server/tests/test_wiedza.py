@@ -873,3 +873,30 @@ def test_link_do_firmy_bez_dostepu_to_nadal_404(client, tenant_a, tenant_b, make
     for adres in (f"/wiedza/p/{pb}", f"/wiedza/a/{ab}", f"/wiedza/a/{ab}/edycja", f"/wiedza/a/{ab}/historia"):
         odpowiedz = client.get(adres, follow_redirects=False)
         assert odpowiedz.status_code == 404 and "Beta" not in odpowiedz.text, adres
+
+
+def test_lista_artykulow_jako_drzewo_firma_przestrzen_strony(client, tenant_a, tenant_b, make_user):
+    pa, aa = _artykul_w_firmie(tenant_a, "Alfa")
+    _pb, ab = _artykul_w_firmie(tenant_b, "Beta")
+    with SessionLocal() as db:
+        dziecko = WiedzaArtykul(tenant_id=tenant_a["id"], przestrzen_id=pa, rodzic_id=aa, tytul="Alfa dziecko",
+                                streszczenie="s", tresc="t", kategoria="troubleshooting")
+        db.add(dziecko)
+        db.commit()
+        dziecko_id = dziecko.id
+    make_user(None, "root@example.local", HASLO)
+    _login(client, "root@example.local", HASLO)
+    client.get(f"/switch-tenant?slug={tenant_a['slug']}")
+
+    drzewo = client.get("/wiedza/artykuly").text
+    assert drzewo.count('class="kb-wezel-firma"') == 2
+    # Firma jest katalogiem nad przestrzenia, a strona-dziecko lezy pod rodzicem.
+    assert drzewo.index("Firma A") < drzewo.index("P Alfa") < drzewo.index(f"/wiedza/a/{aa}") \
+        < drzewo.index(f"/wiedza/a/{dziecko_id}")
+    assert ab in drzewo
+
+    lista = client.get("/wiedza/artykuly?widok=lista").text
+    assert "kb-wezel-firma" not in lista and f"/wiedza/a/{dziecko_id}" in lista
+    # Przelacznik widoku zachowuje filtry.
+    assert "widok=lista" in client.get("/wiedza/artykuly?q=alfa").text
+    assert "q=alfa" in client.get("/wiedza/artykuly?q=alfa").text

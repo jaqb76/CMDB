@@ -170,10 +170,13 @@ def lista(
     system: str = Query("", max_length=wiedza.MAKS_SYSTEM),
     przestrzen: str = Query("", max_length=36),
     maszyna: str = Query("", max_length=36),
+    widok: str = Query("", max_length=10),
     user: PortalUser = Depends(require_user),
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
 ) -> Response:
+    # Domyslnie katalogi (firma > przestrzen > strony); plaska lista na zyczenie.
+    widok = "lista" if widok == "lista" else "drzewo"
     filtr = wiedza.Filtr(q=q.strip(), kategoria=kategoria, tag=tag.strip(), system=system.strip(),
                          przestrzen_id=przestrzen, asset_id=maszyna)
     # Maszyna nalezy do biezacej firmy, wiec jej artykuly tez sa tylko stad.
@@ -194,6 +197,8 @@ def lista(
     return render(
         request, "wiedza_lista.html", user, ctx, db,
         wyniki=wyniki,
+        widok=widok,
+        drzewo=wiedza.drzewo_firm(wyniki, grupy) if widok == "drzewo" else [],
         fragmenty={a.id: tresc.fragment(a.tresc, filtr.q) for a in wyniki} if filtr.q else {},
         filtr=filtr,
         wybrana_maszyna=wybrana_maszyna,

@@ -32,6 +32,7 @@
   </select>
   <input name="tag" value="{{ filtr.tag }}" list="kb-tagi" placeholder="tag" aria-label="Tag">
   <input name="system" value="{{ filtr.system }}" list="kb-systemy" placeholder="system / host" aria-label="System">
+  <input type="hidden" name="widok" value="{{ widok }}">
   {% if wybrana_maszyna %}<input type="hidden" name="maszyna" value="{{ wybrana_maszyna.id }}">{% endif %}
   <button type="submit" class="btn">Filtruj</button>
   <a class="btn btn-ghost" href="/wiedza/artykuly">Wyczyść</a>
@@ -46,9 +47,45 @@
 </div>
 {% endif %}
 
+{% set parametry = {} %}
+{% for k, v in [('q', filtr.q), ('kategoria', filtr.kategoria), ('przestrzen', filtr.przestrzen_id), ('tag', filtr.tag), ('system', filtr.system), ('maszyna', wybrana_maszyna.id if wybrana_maszyna else '')] %}{% if v %}{% set _ = parametry.update({k: v}) %}{% endif %}{% endfor %}
 <section class="panel">
-  <p class="muted small">{{ wyniki | length }} {% if wyniki | length == 1 %}artykuł{% elif wyniki | length % 10 in [2, 3, 4] and (wyniki | length % 100 < 10 or wyniki | length % 100 >= 20) %}artykuły{% else %}artykułów{% endif %}</p>
-  {% if wyniki %}
+  <div class="kb-lista-naglowek">
+    <p class="muted small">{{ wyniki | length }} {% if wyniki | length == 1 %}artykuł{% elif wyniki | length % 10 in [2, 3, 4] and (wyniki | length % 100 < 10 or wyniki | length % 100 >= 20) %}artykuły{% else %}artykułów{% endif %}</p>
+    <div class="kb-widok" role="group" aria-label="Widok">
+      <a class="btn btn-small{% if widok == 'drzewo' %} is-active{% endif %}" href="/wiedza/artykuly?{{ parametry | urlencode }}"{% if widok == 'drzewo' %} aria-current="page"{% endif %}>Drzewo</a>
+      <a class="btn btn-small{% if widok == 'lista' %} is-active{% endif %}" href="/wiedza/artykuly?{{ dict(parametry, widok='lista') | urlencode }}"{% if widok == 'lista' %} aria-current="page"{% endif %}>Lista</a>
+    </div>
+  </div>
+  {% if wyniki and widok == 'drzewo' %}
+  <div class="kb-katalog">
+  <ul class="kb-galaz kb-galaz-korzen">
+    {% for g in drzewo %}
+    {% if kilka_firm %}
+    <li class="kb-wezel-firma"><details open>
+      <summary class="kb-wiersz"><span class="kb-strzalka" aria-hidden="true"></span><span class="kb-ikona-firmy" aria-hidden="true">🏢</span><span class="kb-wiersz-tytul">{{ g.firma.name }}</span><span class="kb-licznik" title="Artykuły">{{ g.liczba }}</span></summary>
+      <ul class="kb-galaz">
+    {% endif %}
+      {% for gp in g.przestrzenie %}
+      <li class="kb-wezel-przestrzen"><details open>
+        <summary class="kb-wiersz">
+          <span class="kb-strzalka" aria-hidden="true"></span>
+          <span class="kb-skrot">{{ gp.przestrzen.skrot }}</span>
+          <span class="kb-wiersz-tytul">{{ gp.przestrzen.nazwa }}</span>
+          <span class="kb-licznik" title="Artykuły">{{ gp.liczba }}</span>
+          <a class="small kb-wiersz-koniec" href="{{ kb.adres('/wiedza/p/' ~ gp.przestrzen.id, g.firma, ctx.tenant_id) }}" title="Otwórz przestrzeń">przestrzeń ›</a>
+        </summary>
+        {{ kb.wezly_wynikow(gp.wezly, g.firma, ctx.tenant_id, fragmenty) }}
+      </details></li>
+      {% endfor %}
+    {% if kilka_firm %}
+      </ul>
+    </details></li>
+    {% endif %}
+    {% endfor %}
+  </ul>
+  </div>
+  {% elif wyniki %}
   <div class="tabela-przewijana">
   <table class="table">
     <thead><tr><th>Tytuł</th><th>Kategoria</th><th>Tagi</th><th>Systemy</th><th>Zmiana</th></tr></thead>
