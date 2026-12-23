@@ -17,17 +17,28 @@ zostaja polskie jak w reszcie serwera.
 """
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+)
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
-from ..db import get_db
+from ..db import SessionLocal, get_db
 from ..models import (
     STATUS_NOWE,
     STATUS_OCZEKUJE,
@@ -55,6 +66,8 @@ from ..services import helpdesk_poczta as poczta
 from ..services.auth import client_ip, tenant_context_for
 from ..services.scoping import audit
 from .mobile import mobile_user
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/mobile/helpdesk", tags=["mobile", "helpdesk"])
 
@@ -752,6 +765,7 @@ def zaloz(
 def dopisz(
     zgloszenie_id: str,
     request: Request,
+    w_tle: BackgroundTasks,
     dane: str = Form(...),
     pliki: list[UploadFile] = File(default=[]),
     user: PortalUser = Depends(mobile_user),
@@ -762,6 +776,9 @@ def dopisz(
     Rodzaj wpisu decyduje, czy tresc wyjdzie na zewnatrz, wiec nieznana wartosc
     jest bledem. Zalaczniki odpowiedzi ida mailem razem z nia; zalaczniki
     notatki zostaja w systemie, bo notatka z definicji nie opuszcza zgloszenia.
+
+    Odpowiedz jest najpierw trwale zapisana, a mail wychodzi juz po odpowiedzi
+    serwera: telefon nie czeka na SMTP. Status zmienia dopiero udana wysylka.
     """
     body = _z_formularza(NowaWiadomosc, dane)
     zgloszenie = _zgloszenie(db, user, zgloszenie_id, blokuj=True)
@@ -774,21 +791,19 @@ def dopisz(
             db, zgloszenie, rodzaj=WPIS_DO_KLIENTA, tresc=tresc, autor=user
         )
         poczta.zapisz_zalaczniki(db, wpis, zalaczniki)
-        try:
-            helpdesk_wysylka.wyslij_wpis(db, zgloszenie, wpis)
-        except helpdesk_wysylka.BladWysylki as blad:
-            # Tresc zostaje w watku i czeka w kolejce (wyslij_kolejke).
-            # Statusu nie ruszamy: klient jeszcze niczego nie dostal.
-            db.commit()
-            return {"detail": "Odpowiedź zapisana i czeka w kolejce - wyjdzie sama, "
-                              f"gdy poczta zacznie działać ({blad}).",
-                    "sent": False, "queued": True}
-        komunikat = f"Odpowiedź poszła do {zgloszenie.zglaszajacy_email}."
-        if not body.keep_in_progress:
-            helpdesk.zmien_status(db, zgloszenie, STATUS_OCZEKUJE, autor=autor)
-            komunikat += " Zgłoszenie czeka na klienta."
-            db.commit()
-            return {"detail": komunikat, "sent": True}
+        # Od tego zapisu odpowiedz jest bezpieczna: gdyby serwer padl przed
+        # wysylka, wypusci ja kolejka (helpdesk_wysylka.wyslij_kolejke).
+        db.commit()
+        w_tle.add_task(
+            _wyslij_odpowiedz_w_tle, zgloszenie.id, wpis.id,
+            status_przed=zgloszenie.status,
+            zostaw_w_trakcie=body.keep_in_progress, autor=autor,
+        )
+        return {
+            "detail": f"Odpowiedź zapisana, mail wychodzi do {zgloszenie.zglaszajacy_email}. "
+                      "Wynik wysyłki zobaczysz przy wiadomości w rozmowie.",
+            "sent": False, "queued": True,
+        }
     elif body.kind == WPIS_WEWNETRZNY:
         wpis = helpdesk.dopisz_wiadomosc(
             db, zgloszenie, rodzaj=WPIS_WEWNETRZNY, tresc=tresc, autor=user
@@ -802,7 +817,50 @@ def dopisz(
         # Ktos odpisal, wiec sprawa nie jest juz "nowa".
         helpdesk.zmien_status(db, zgloszenie, STATUS_W_TRAKCIE, autor=autor)
     db.commit()
-    return {"detail": komunikat, "sent": body.kind == WPIS_DO_KLIENTA}
+    return {"detail": komunikat, "sent": False}
+
+
+def _wyslij_odpowiedz_w_tle(
+    zgloszenie_id: str, wpis_id: str, *,
+    status_przed: str, zostaw_w_trakcie: bool, autor: str,
+) -> None:
+    """Wysyla zapisana odpowiedz, gdy telefon dostal juz swoja.
+
+    Nikt nie czeka na wynik, wiec blad zostaje przy wpisie - tam zobaczy go
+    technik - a ponowienie nalezy do kolejki.
+    """
+    with SessionLocal() as db:
+        wpis = helpdesk_wysylka.zajmij_wpis(db, wpis_id)
+        zgloszenie = db.get(Zgloszenie, zgloszenie_id)
+        if wpis is None or zgloszenie is None:
+            return
+        # Kolejka mogla byc szybsza. Klient ma wtedy odpowiedz, wiec nie
+        # wysylamy jej drugi raz, ale status nadal trzeba zmienic.
+        if wpis.wyslano_o is None:
+            try:
+                helpdesk_wysylka.wyslij_wpis(db, zgloszenie, wpis)
+            except helpdesk_wysylka.BladWysylki as blad:
+                # Statusu nie ruszamy: klient jeszcze niczego nie dostal.
+                wpis.blad_wysylki = str(blad)
+                db.commit()
+                log.warning("helpdesk: odpowiedz w %s czeka w kolejce: %s",
+                            zgloszenie.numer_pelny, blad)
+                return
+        db.commit()
+
+        # Osobna transakcja: mail juz wyszedl i nic nie moze cofnac tego zapisu.
+        zgloszenie = db.execute(
+            select(Zgloszenie).where(Zgloszenie.id == zgloszenie_id)
+            .with_for_update().execution_options(populate_existing=True)
+        ).scalar_one_or_none()
+        # Ktos zmienil status w trakcie wysylki - jego decyzja jest nowsza.
+        if zgloszenie is None or zgloszenie.status != status_przed:
+            return
+        if not zostaw_w_trakcie:
+            helpdesk.zmien_status(db, zgloszenie, STATUS_OCZEKUJE, autor=autor)
+        elif zgloszenie.status == STATUS_NOWE:
+            helpdesk.zmien_status(db, zgloszenie, STATUS_W_TRAKCIE, autor=autor)
+        db.commit()
 
 
 @router.post("/tickets/{zgloszenie_id}/status")

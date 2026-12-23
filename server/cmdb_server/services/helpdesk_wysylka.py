@@ -435,6 +435,21 @@ def czy_w_kolejce(db: Session, zgloszenie: Zgloszenie, wpis: WpisZgloszenia) -> 
     return not (transfer and wpis.utworzono <= transfer.utworzono)
 
 
+def zajmij_wpis(db: Session, wpis_id: str, *, czekaj: bool = True) -> WpisZgloszenia | None:
+    """Blokuje wpis na czas wysylki i czyta jego biezacy stan.
+
+    Te sama odpowiedz moga chciec wyslac naraz zadanie w tle i kolejka.
+    Blokada wiersza trwa do commit, wiec drugi nadawca zobaczy ``wyslano_o``
+    pierwszego, a klient nie dostanie maila dwa razy. Z ``czekaj=False``
+    zajety wpis daje None.
+    """
+    return db.execute(
+        select(WpisZgloszenia).where(WpisZgloszenia.id == wpis_id)
+        .with_for_update(skip_locked=not czekaj)
+        .execution_options(populate_existing=True)
+    ).scalar_one_or_none()
+
+
 def wyslij_kolejke(db: Session, limit: int = 50) -> dict:
     """Ponawia odpowiedzi, ktore nie wyszly - od najstarszej.
 
@@ -457,6 +472,10 @@ def wyslij_kolejke(db: Session, limit: int = 50) -> dict:
     for wpis in wpisy:
         zgloszenie = db.get(Zgloszenie, wpis.zgloszenie_id)
         if zgloszenie is None or not czy_w_kolejce(db, zgloszenie, wpis):
+            continue
+        if zajmij_wpis(db, wpis.id, czekaj=False) is None or wpis.wyslano_o is not None:
+            # Wysyla go wlasnie zadanie w tle albo juz to zrobilo.
+            db.commit()
             continue
         try:
             wyslij_wpis(db, zgloszenie, wpis)
