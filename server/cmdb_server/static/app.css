@@ -2060,3 +2060,20 @@ table.sortowalna th.sort-malejaco::after { content: " ▼"; font-size: 9px; }
 .sekcja-karty { margin-bottom: 10px; }
 .sekcja-karty .wirt-ceph-tresc { padding: 4px 16px 14px; }
 .sekcja-karty .table-filter { margin: 6px 0 8px; }
+
+/* --- powiadomienie w rogu ekranu ------------------------------------------ */
+.toast {
+  position: fixed; right: 20px; bottom: 20px; z-index: 150;
+  display: flex; gap: 12px; align-items: flex-start;
+  max-width: min(440px, calc(100vw - 40px)); padding: 14px 16px;
+  border: 1px solid currentColor; border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgba(10, 12, 16, 0.25);
+  overflow-wrap: anywhere; transition: opacity 0.4s;
+}
+.toast a { color: inherit; text-decoration: underline; white-space: nowrap; }
+.toast-trwa { background: var(--surface); color: var(--text); border-color: var(--border); }
+.toast-znika { opacity: 0; }
+.toast-zamknij {
+  flex: none; padding: 0 4px; border: 0; background: none; color: inherit;
+  font-size: 20px; line-height: 1; cursor: pointer;
+}

@@ -91,7 +91,7 @@ chmod 600 /root/CMDB/deploy/.env /root/CMDB/deploy/certs/privkey.pem
 Procedura zakłada, że CMDB stoi w `/root/CMDB`, tak jak na starym serwerze. Jeśli
 aplikacją ma zarządzać inny użytkownik niż `root`, przenieś katalog do jego katalogu
 domowego. Ścieżki w `docker-compose.yml` są względne, więc zmienić trzeba tylko
-ścieżki w tej procedurze i we wpisie crona z kopią zapasową.
+ścieżki w tej procedurze.
 
 ## 5. Uruchom bazę i odtwórz role
 
@@ -258,8 +258,8 @@ Po zalogowaniu do panelu sprawdź:
 - wydania agentów,
 - logowanie użytkowników, także z weryfikacją dwuetapową,
 - poprawność publicznego adresu w skryptach instalacyjnych agentów,
-- wpis crona z nocną kopią zapasową — crontab hosta nie jest odtwarzany tą procedurą
-  (patrz [`kopie-zapasowe.md`](kopie-zapasowe.md#codziennie-o-300)).
+- harmonogram kopii w **Administracja → Kopie zapasowe** — wraca razem z bazą
+  (patrz [`kopie-zapasowe.md`](kopie-zapasowe.md#harmonogram)).
 
 ## 11. Najczęstsze problemy
 

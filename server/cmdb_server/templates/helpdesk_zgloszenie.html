@@ -19,15 +19,12 @@
   </div>
 </div>
 
-{% if komunikat %}<div class="alert {{ 'alert-error' if 'NIE' in komunikat else 'alert-ok' }}">{{ komunikat }}</div>{% endif %}
-{% if komunikat and okno_tytul %}
-{# Bez skryptu okno zostaje zamkniete, a komunikat i tak jest wyzej. #}
-<dialog class="modal-card" data-okno-potwierdzenia aria-labelledby="okno-potwierdzenia-tytul">
-  <h2 id="okno-potwierdzenia-tytul">{{ okno_tytul }}</h2>
-  <p>{{ komunikat }}</p>
-  <div class="rzad-akcji odstep-m"><button type="button" class="btn btn-primary" data-dialog-close autofocus>OK</button></div>
-</dialog>
-{% endif %}
+{% if komunikat and znika %}
+<div class="toast alert-ok" role="status" data-toast="wyslane">
+  <span data-toast-tekst>{{ komunikat }}</span>
+  <button type="button" class="toast-zamknij" aria-label="Zamknij" data-toast-zamknij>×</button>
+</div>
+{% elif komunikat %}<div class="alert {{ 'alert-error' if 'NIE' in komunikat else 'alert-ok' }}">{{ komunikat }}</div>{% endif %}
 {% if not skrzynka %}
 <div class="alert alert-warn">
   Skrzynka helpdesku jest wyłączona — odpowiedzi do klienta nie wyjdą.

@@ -93,10 +93,12 @@ async def lifespan(app: FastAPI):
     # do harmonogramu raportow znaczyloby zgloszenia zauwazane co kwadrans.
     from .services.helpdesk_imap import petla as petla_helpdesku
     poczta_job = asyncio.create_task(petla_helpdesku())
+    from .services.harmonogram_kopii import petla as petla_kopii
+    kopie_job = asyncio.create_task(petla_kopii())
     # Monitorowanie NIE ma tu wlasnej petli: sonduje agent, a serwer tylko
     # przyjmuje wyniki. Sprzatanie starych okien i przerw jedzie z istniejacym
     # harmonogramem raportow - to jedyna praca w tle, jaka po nim zostaje.
-    zadania = (zadanie, import_job, poczta_job, podatnosci_job)
+    zadania = (zadanie, import_job, poczta_job, podatnosci_job, kopie_job)
     # Statystyki ruchu zapisuje osobny watek: zapis nie moze czekac na
     # petle zdarzen zajeta obsluga zapytan, ktore wlasnie mierzymy.
     stop_ruchu = threading.Event()

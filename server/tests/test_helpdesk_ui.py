@@ -429,10 +429,7 @@ def test_brak_zapisu_pliku_nie_wysyla_odpowiedzi(client, tenant_a, smtp, katalog
             WpisZgloszenia.rodzaj == WPIS_DO_KLIENTA)).first()
 
 
-@pytest.mark.parametrize(("rodzaj", "tytul"), [
-    (WPIS_DO_KLIENTA, "Odpowiedź zapisana"), (WPIS_WEWNETRZNY, "Komentarz zapisany"),
-])
-def test_zapis_wiadomosci_potwierdza_okno_na_karcie(client, tenant_a, smtp, rodzaj, tytul):
+def test_odpowiedz_wraca_na_tablice_z_wynikiem_wysylki(client, tenant_a, smtp):
     _firma(tenant_a["id"])
     _skrzynka()
     zgloszenie_id = _zgloszenie(tenant_a["id"])
@@ -441,14 +438,50 @@ def test_zapis_wiadomosci_potwierdza_okno_na_karcie(client, tenant_a, smtp, rodz
 
     sciezka = f"/helpdesk/zgloszenie/{zgloszenie_id}"
     odp = client.post(f"{sciezka}/wiadomosc", data={
-        "csrf_token": _csrf(client, sciezka), "rodzaj": rodzaj, "tresc": "Sprawdzam.",
+        "csrf_token": _csrf(client, sciezka), "rodzaj": WPIS_DO_KLIENTA, "tresc": "Sprawdzam.",
+    }, follow_redirects=False)
+
+    cel = odp.headers["location"]
+    assert cel.startswith("/helpdesk?wyslane=")
+    strona = client.get(cel).text
+    assert 'data-toast="wyslane"' in strona
+    assert "mail wysłany do" in strona
+    assert "hd-tablica" in strona
+    assert "data-toast=" not in client.get("/helpdesk").text
+
+    stan = client.get(f"/helpdesk/wysylka/{cel.split('=')[1]}").json()
+    assert (stan["stan"], stan["status"]) == ("wyslane", STATUS_OCZEKUJE)
+
+
+def test_komentarz_zostaje_na_karcie_ze_znikajacym_powiadomieniem(client, tenant_a, smtp):
+    _firma(tenant_a["id"])
+    zgloszenie_id = _zgloszenie(tenant_a["id"])
+    _technik("technik@mojadomena.pl", [tenant_a["id"]])
+    _login(client, "technik@mojadomena.pl", HASLO)
+
+    sciezka = f"/helpdesk/zgloszenie/{zgloszenie_id}"
+    odp = client.post(f"{sciezka}/wiadomosc", data={
+        "csrf_token": _csrf(client, sciezka), "rodzaj": WPIS_WEWNETRZNY, "tresc": "Notatka.",
     }, follow_redirects=False)
 
     assert odp.headers["location"].startswith(sciezka + "?")
-    strona = client.get(odp.headers["location"]).text
-    assert "data-okno-potwierdzenia" in strona
-    assert tytul in strona
-    assert "data-okno-potwierdzenia" not in client.get(sciezka).text
+    assert "data-toast=" in client.get(odp.headers["location"]).text
+
+
+def test_wynik_wysylki_nie_wychodzi_poza_firmy_technika(client, tenant_a, tenant_b, smtp):
+    _firma(tenant_a["id"])
+    _skrzynka()
+    zgloszenie_id = _zgloszenie(tenant_a["id"])
+    with SessionLocal() as db:
+        wpis = helpdesk.dopisz_wiadomosc(
+            db, db.get(Zgloszenie, zgloszenie_id), rodzaj=WPIS_DO_KLIENTA, tresc="Poufne.")
+        db.commit()
+        wpis_id = wpis.id
+    _technik("obcy@mojadomena.pl", [tenant_b["id"]])
+    _login(client, "obcy@mojadomena.pl", HASLO)
+
+    assert client.get(f"/helpdesk/wysylka/{wpis_id}").status_code == 404
+    assert "data-toast=" not in client.get(f"/helpdesk?wyslane={wpis_id}").text
 
 
 def test_odpowiedz_w_trakcie_wysylki_nie_wyglada_na_awarie(
@@ -462,11 +495,12 @@ def test_odpowiedz_w_trakcie_wysylki_nie_wyglada_na_awarie(
     _login(client, "technik@mojadomena.pl", HASLO)
 
     sciezka = f"/helpdesk/zgloszenie/{zgloszenie_id}"
-    client.post(f"{sciezka}/wiadomosc", data={
+    odp = client.post(f"{sciezka}/wiadomosc", data={
         "csrf_token": _csrf(client, sciezka), "rodzaj": WPIS_DO_KLIENTA, "tresc": "Sprawdzam.",
     }, follow_redirects=False)
 
     strona = client.get(sciezka).text
+    assert 'data-toast="trwa"' in client.get(odp.headers["location"]).text
     assert "wysyłanie…" in strona
     assert "w kolejce do wysyłki" not in strona
 
@@ -490,7 +524,10 @@ def test_odpowiedz_przy_awarii_poczty_czeka_w_kolejce(client, tenant_a, monkeypa
         "tresc": "Prosze zrestartowac drukarke.",
     }, follow_redirects=False)
 
-    strona = client.get(odp.headers["location"]).text
+    tablica = client.get(odp.headers["location"]).text
+    assert 'data-toast="blad"' in tablica
+    assert "NIE wyszedł" in tablica
+    strona = client.get(sciezka).text
     assert "czeka w kolejce" in strona
     assert "w kolejce do wysyłki" in strona
     assert "Prosze zrestartowac drukarke." in strona

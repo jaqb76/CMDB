@@ -328,7 +328,7 @@ def utworz(rodzaj: str = "reczna", autor: str = "system") -> Kopia:
     return znajdz(cel.name)  # type: ignore[return-value]
 
 
-def rotuj() -> list[str]:
+def rotuj(dziennych: int | None = None, tygodniowych: int | None = None) -> list[str]:
     """Kasuje nadmiarowe kopie. Zwraca nazwy usunietych.
 
     Rotacja liczy sie osobno dla dziennych i tygodniowych, a kopii recznych
@@ -337,8 +337,8 @@ def rotuj() -> list[str]:
     """
     ustawienia = get_settings()
     limity = {
-        "dzienna": ustawienia.kopie_dziennych,
-        "tygodniowa": ustawienia.kopie_tygodniowych,
+        "dzienna": ustawienia.kopie_dziennych if dziennych is None else dziennych,
+        "tygodniowa": ustawienia.kopie_tygodniowych if tygodniowych is None else tygodniowych,
     }
     usuniete: list[str] = []
     for rodzaj, limit in limity.items():
@@ -352,14 +352,6 @@ def rotuj() -> list[str]:
     if usuniete:
         log.info("rotacja usunela %d kopii: %s", len(usuniete), ", ".join(usuniete))
     return usuniete
-
-
-def kopia_nocna(autor: str = "cron") -> Kopia:
-    """Zadanie z crona: w niedziele tygodniowa, w pozostale dni dzienna."""
-    teraz = datetime.now(timezone.utc)
-    kopia = utworz("tygodniowa" if teraz.weekday() == 6 else "dzienna", autor=autor)
-    rotuj()
-    return kopia
 
 
 # --- odtwarzanie ------------------------------------------------------------

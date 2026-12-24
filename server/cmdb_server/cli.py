@@ -272,11 +272,11 @@ def _rozmiar(bajty: int) -> str:
 
 
 def cmd_kopia(args: argparse.Namespace) -> None:
-    from .services import kopie
+    from .services import harmonogram_kopii, kopie
 
     try:
         if args.nocna:
-            kopia = kopie.kopia_nocna(autor="cron")
+            kopia = harmonogram_kopii.wykonaj("cli")
         else:
             kopia = kopie.utworz(args.rodzaj, autor="cli")
             if args.rotuj:
@@ -404,7 +404,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--rodzaj", default="reczna",
                    choices=["dzienna", "tygodniowa", "reczna"])
     p.add_argument("--nocna", action="store_true",
-                   help="zadanie z crona: w niedziele tygodniowa, potem rotacja")
+                   help="kopia wedlug ustawien harmonogramu, potem rotacja")
     p.add_argument("--rotuj", action="store_true", help="po kopii usun nadmiarowe")
     p.set_defaults(func=cmd_kopia)
 

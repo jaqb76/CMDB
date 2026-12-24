@@ -30,19 +30,24 @@ jednym a drugim krokiem zostaje sierotą bez wiersza w bazie, co nikomu nie
 przeszkadza. W odwrotnej kolejności mielibyśmy wiersz bez pliku, czyli zepsuty
 link w wątku zgłoszenia.
 
-## Codziennie o 3:00
+## Harmonogram
 
-Wpis w cronie **na hoście** (nie w kontenerze — kontener nie ma crona):
+Kopie robi sam portal. **Administracja → Kopie zapasowe → Harmonogram** ustawia:
+dni tygodnia, godzinę, dzień kopii tygodniowej oraz liczbę trzymanych kopii
+dziennych i tygodniowych. Domyślnie: codziennie o 3:00, w niedzielę tygodniowa,
+**7 dziennych i 4 tygodniowe**.
 
-```cron
-0 3 * * * cd /home/user/CMDB && docker compose -f deploy/docker-compose.yml \
-  exec -T server python -m cmdb_server.cli kopia --nocna >> /var/log/cmdb-kopie.log 2>&1
-```
+- Godzina jest w strefie `CMDB_KOPIE_STREFA` (domyślnie `Europe/Warsaw`), więc
+  3:00 znaczy to samo latem i zimą.
+- Termin, który wypadł w czasie przerwy w pracy serwera, jest nadrabiany po starcie.
+- Nieudana kopia ponawia się co godzinę, a powód widać w panelu i na przeglądzie
+  administratora.
+- Zmiana harmonogramu nie uruchamia terminów, które tego dnia już minęły.
+- `CMDB_KOPIE_DZIENNYCH` i `CMDB_KOPIE_TYGODNIOWYCH` w `.env` to tylko wartości
+  początkowe. Po pierwszym starcie obowiązują ustawienia z panelu.
 
-`--nocna` znaczy: w niedzielę kopia tygodniowa, w pozostałe dni dzienna, a po
-wszystkim rotacja. Trzymamy **7 dziennych i 4 tygodniowe** — razem miesiąc
-wstecz bez trzymania trzydziestu plików. Limity zmieniasz w `.env`
-(`CMDB_KOPIE_DZIENNYCH`, `CMDB_KOPIE_TYGODNIOWYCH`).
+**Wpis w cronie na hoście nie jest już potrzebny.** Jeśli został po starszej
+wersji, usuń go — inaczej kopie będą powstawać podwójnie.
 
 Kopie **ręczne nie rotują się nigdy**. Skoro ktoś zrobił ją świadomie przed
 ryzykowną zmianą, nocne zadanie nie ma prawa jej sprzątnąć.
@@ -55,7 +60,7 @@ bazą.
 
 ```bash
 docker compose exec server python -m cmdb_server.cli kopia          # ręczna
-docker compose exec server python -m cmdb_server.cli kopia --nocna  # jak cron
+docker compose exec server python -m cmdb_server.cli kopia --nocna  # jak z harmonogramu
 docker compose exec server python -m cmdb_server.cli kopie          # lista
 docker compose exec server python -m cmdb_server.cli przywroc <plik>
 ```
@@ -65,7 +70,7 @@ docker compose exec server python -m cmdb_server.cli przywroc <plik>
 **Administracja → Kopie zapasowe**, wyłącznie dla superadmina: archiwum zawiera
 dane wszystkich firm naraz.
 
-- **Zrób kopię teraz** — ta sama funkcja, którą woła cron.
+- **Zrób kopię teraz** — ta sama funkcja, której używa harmonogram.
 - **Pobierz** — plik idzie strumieniem do przeglądarki. Pobranie kopii to
   wyniesienie całej bazy poza serwer, więc audytuje się tak samo jak jej
   przywrócenie.

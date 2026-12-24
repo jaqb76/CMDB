@@ -32,6 +32,14 @@
 </nav>
 
 {% if komunikat %}<div class="alert alert-ok">{{ komunikat }}</div>{% endif %}
+{% if wysylka %}
+<div class="toast {{ {'wyslane': 'alert-ok', 'blad': 'alert-error'}.get(wysylka.stan, 'toast-trwa') }}"
+     role="status" data-toast="{{ wysylka.stan }}" data-toast-adres="/helpdesk/wysylka/{{ wysylka.id }}">
+  <span><span data-toast-tekst>{{ wysylka.tekst }}</span>
+    <a href="/helpdesk/zgloszenie/{{ wysylka.zgloszenie }}">Otwórz zgłoszenie</a></span>
+  <button type="button" class="toast-zamknij" aria-label="Zamknij" data-toast-zamknij>×</button>
+</div>
+{% endif %}
 
 <form method="get" action="/helpdesk" class="row-form row-form-filtry">
   <input type="hidden" name="widok" value="{{ widok }}">

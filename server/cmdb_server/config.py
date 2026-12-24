@@ -92,9 +92,11 @@ class Settings(BaseSettings):
     kopie_dir: str = "./kopie"
     # Ile kopii trzymamy. Dzienne rotuja sie codziennie, tygodniowe to kopie
     # z niedzieli - razem daje to miesiac wstecz bez trzymania trzydziestu
-    # plikow.
+    # plikow. To wartosci poczatkowe - obowiazuje harmonogram z panelu.
     kopie_dziennych: int = 7
     kopie_tygodniowych: int = 4
+    # Strefa, w ktorej czytana jest godzina kopii ustawiona w panelu.
+    kopie_strefa: str = "Europe/Warsaw"
     # Maksymalny rozmiar archiwum przyjmowanego przez formularz przywracania.
     # Wiekszej kopii nie przepchniesz przegladarka - zostaje scp i CLI.
     max_kopia_bytes: int = 512 * 1024 * 1024

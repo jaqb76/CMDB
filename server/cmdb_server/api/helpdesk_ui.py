@@ -124,6 +124,44 @@ def _zgloszenie(db: Session, user: PortalUser, zgloszenie_id: str, *, blokuj: bo
     return zgloszenie
 
 
+# Tyle czasu odpowiedz bez wyniku uznajemy za wlasnie wysylana. Potem zajmuje
+# sie nia juz kolejka.
+CZAS_WYSYLKI = timedelta(minutes=2)
+
+
+def _wynik_wysylki(db: Session, user: PortalUser, wpis_id: str) -> dict | None:
+    """Co sie dzieje z mailem do klienta: "trwa", "wyslane" albo "blad".
+
+    None dla wpisu, ktory nie istnieje, nie jest odpowiedzia do klienta albo
+    nalezy do firmy spoza zakresu tego konta.
+    """
+    wiersz = db.execute(
+        select(WpisZgloszenia, Zgloszenie)
+        .join(Zgloszenie, Zgloszenie.id == WpisZgloszenia.zgloszenie_id)
+        .where(
+            WpisZgloszenia.id == wpis_id,
+            WpisZgloszenia.rodzaj == WPIS_DO_KLIENTA,
+            Zgloszenie.tenant_id.in_(_firmy(db, user)),
+        )
+    ).one_or_none()
+    if wiersz is None:
+        return None
+    wpis, zgloszenie = wiersz
+    numer, adres = zgloszenie.numer_pelny, zgloszenie.zglaszajacy_email
+    if wpis.wyslano_o is not None:
+        stan, tekst = "wyslane", f"{numer}: mail wysłany do {adres}."
+    elif not wpis.blad_wysylki and wpis.utworzono > utcnow() - CZAS_WYSYLKI:
+        stan, tekst = "trwa", f"{numer}: wysyłam mail do {adres}…"
+    else:
+        stan = "blad"
+        tekst = f"{numer}: mail do {adres} NIE wyszedł"
+        tekst += f" ({wpis.blad_wysylki})." if wpis.blad_wysylki else "."
+        if helpdesk_wysylka.czy_w_kolejce(db, zgloszenie, wpis):
+            tekst += " Odpowiedź czeka w kolejce i wyjdzie sama, gdy poczta zadziała."
+    return {"id": wpis.id, "stan": stan, "tekst": tekst,
+            "zgloszenie": zgloszenie.id, "status": zgloszenie.status}
+
+
 MAKS_PLIKOW_WIADOMOSCI = 10
 
 
@@ -151,10 +189,11 @@ def _pliki_technika(pliki: list[UploadFile]) -> tuple[poczta.Zalacznik, ...]:
     return tuple(zebrane)
 
 
-def _wroc(sciezka: str, komunikat: str = "", okno: str = "") -> RedirectResponse:
+def _wroc(sciezka: str, komunikat: str = "", *, znika: bool = False) -> RedirectResponse:
+    """Powrot z komunikatem. ``znika`` pokazuje go jako znikajace powiadomienie."""
     adres = f"{sciezka}?komunikat={quote(komunikat)}" if komunikat else sciezka
-    if komunikat and okno:
-        adres += f"&okno={okno}"
+    if komunikat and znika:
+        adres += "&znika=1"
     return RedirectResponse(adres, status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -188,6 +227,7 @@ def lista_zgloszen(
     technik: str = Query("", max_length=36),
     stan: str = Query("", max_length=20),
     komunikat: str = Query("", max_length=500),
+    wyslane: str = Query("", max_length=36),
     user: PortalUser = Depends(require_user),
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
@@ -242,6 +282,7 @@ def lista_zgloszen(
         widok=("lista" if widok == "lista" else "tablica"),
         szukaj=szukaj, firma=firma, technik=technik, stan=stan,
         komunikat=komunikat,
+        wysylka=_wynik_wysylki(db, user, wyslane) if wyslane else None,
         otwarte=sum(1 for z in zgloszenia if z.status in STATUSY_OTWARTE),
         czekajace=db.execute(
             select(func.count(NierozpoznanaWiadomosc.id))
@@ -264,6 +305,19 @@ def licznik_czekajacych(
     """
     firmy = helpdesk.firmy_technika(db, user)
     return JSONResponse({"czeka": helpdesk.ile_czeka(db, firmy)})
+
+
+@router.get("/helpdesk/wysylka/{wpis_id}")
+def stan_wysylki(
+    wpis_id: str,
+    user: PortalUser = Depends(require_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Wynik wysylki jednej odpowiedzi - pyta o niego powiadomienie na tablicy."""
+    wynik = _wynik_wysylki(db, user, wpis_id)
+    if wynik is None:
+        raise HTTPException(status_code=404, detail="nie znaleziono odpowiedzi")
+    return JSONResponse(wynik)
 
 
 # --- zgloszenie zakladane recznie -------------------------------------------
@@ -402,7 +456,7 @@ def karta_zgloszenia(
     zgloszenie_id: str,
     request: Request,
     komunikat: str = Query("", max_length=500),
-    okno: str = Query("", max_length=20),
+    znika: bool = Query(False),
     user: PortalUser = Depends(require_user),
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
@@ -455,7 +509,7 @@ def karta_zgloszenia(
     w_kolejce = {w.id for w in niewyslane if helpdesk_wysylka.czy_w_kolejce(db, zgloszenie, w)}
     # Swieza odpowiedz bez bledu wlasnie wychodzi w tle. To nie jest awaria
     # poczty, wiec nie straszymy kolejka.
-    od = utcnow() - timedelta(minutes=2)
+    od = utcnow() - CZAS_WYSYLKI
     wysylane = {w.id for w in niewyslane
                 if w.id in w_kolejce and not w.blad_wysylki and w.utworzono > od}
 
@@ -480,8 +534,7 @@ def karta_zgloszenia(
             .order_by(Asset.hostname).limit(500)
         ).scalars()),
         niewyslane=niewyslane, w_kolejce=w_kolejce, wysylane=wysylane,
-        okno_tytul={"odpowiedz": "Odpowiedź zapisana",
-                    "komentarz": "Komentarz zapisany"}.get(okno),
+        znika=znika,
         skrzynka=helpdesk_wysylka.ustawienia(db),
         zamkniecie_mailem=helpdesk_wysylka.zamkniecie_nalezne(db),
         komunikat=komunikat,
@@ -547,9 +600,10 @@ def dopisz_wiadomosc(
             status_przed=zgloszenie.status,
             zostaw_w_trakcie=zostaw_w_trakcie, autor=autor,
         )
-        return _wroc(
-            powrot, f"Odpowiedź zapisana, mail wychodzi do {zgloszenie.zglaszajacy_email}.",
-            okno="odpowiedz",
+        # Sprawa jest zalatwiona, wiec technik wraca na tablice. Tam
+        # powiadomienie mowi, czy mail naprawde wyszedl.
+        return RedirectResponse(
+            f"/helpdesk?wyslane={wpis.id}", status_code=status.HTTP_303_SEE_OTHER
         )
     elif rodzaj == WPIS_WEWNETRZNY:
         wpis = helpdesk.dopisz_wiadomosc(
@@ -569,7 +623,7 @@ def dopisz_wiadomosc(
         # kolumna tablicy zbiera zgloszenia, ktorymi ktos sie zajmuje.
         helpdesk.zmien_status(db, zgloszenie, STATUS_W_TRAKCIE, autor=autor)
     db.commit()
-    return _wroc(powrot, komunikat, okno="komentarz")
+    return _wroc(powrot, komunikat, znika=True)
 
 
 @router.post("/helpdesk/zgloszenie/{zgloszenie_id}/status")
