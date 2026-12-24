@@ -17,7 +17,6 @@ zostaja polskie jak w reszcie serwera.
 """
 from __future__ import annotations
 
-import logging
 from datetime import datetime
 from pathlib import Path
 
@@ -38,10 +37,9 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
-from ..db import SessionLocal, get_db
+from ..db import get_db
 from ..models import (
     STATUS_NOWE,
-    STATUS_OCZEKUJE,
     STATUS_W_TRAKCIE,
     STATUS_ZAMKNIETE,
     STATUSY_OTWARTE,
@@ -66,8 +64,6 @@ from ..services import helpdesk_poczta as poczta
 from ..services.auth import client_ip, tenant_context_for
 from ..services.scoping import audit
 from .mobile import mobile_user
-
-log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/mobile/helpdesk", tags=["mobile", "helpdesk"])
 
@@ -795,7 +791,7 @@ def dopisz(
         # wysylka, wypusci ja kolejka (helpdesk_wysylka.wyslij_kolejke).
         db.commit()
         w_tle.add_task(
-            _wyslij_odpowiedz_w_tle, zgloszenie.id, wpis.id,
+            helpdesk_wysylka.wyslij_w_tle, zgloszenie.id, wpis.id,
             status_przed=zgloszenie.status,
             zostaw_w_trakcie=body.keep_in_progress, autor=autor,
         )
@@ -818,49 +814,6 @@ def dopisz(
         helpdesk.zmien_status(db, zgloszenie, STATUS_W_TRAKCIE, autor=autor)
     db.commit()
     return {"detail": komunikat, "sent": False}
-
-
-def _wyslij_odpowiedz_w_tle(
-    zgloszenie_id: str, wpis_id: str, *,
-    status_przed: str, zostaw_w_trakcie: bool, autor: str,
-) -> None:
-    """Wysyla zapisana odpowiedz, gdy telefon dostal juz swoja.
-
-    Nikt nie czeka na wynik, wiec blad zostaje przy wpisie - tam zobaczy go
-    technik - a ponowienie nalezy do kolejki.
-    """
-    with SessionLocal() as db:
-        wpis = helpdesk_wysylka.zajmij_wpis(db, wpis_id)
-        zgloszenie = db.get(Zgloszenie, zgloszenie_id)
-        if wpis is None or zgloszenie is None:
-            return
-        # Kolejka mogla byc szybsza. Klient ma wtedy odpowiedz, wiec nie
-        # wysylamy jej drugi raz, ale status nadal trzeba zmienic.
-        if wpis.wyslano_o is None:
-            try:
-                helpdesk_wysylka.wyslij_wpis(db, zgloszenie, wpis)
-            except helpdesk_wysylka.BladWysylki as blad:
-                # Statusu nie ruszamy: klient jeszcze niczego nie dostal.
-                wpis.blad_wysylki = str(blad)
-                db.commit()
-                log.warning("helpdesk: odpowiedz w %s czeka w kolejce: %s",
-                            zgloszenie.numer_pelny, blad)
-                return
-        db.commit()
-
-        # Osobna transakcja: mail juz wyszedl i nic nie moze cofnac tego zapisu.
-        zgloszenie = db.execute(
-            select(Zgloszenie).where(Zgloszenie.id == zgloszenie_id)
-            .with_for_update().execution_options(populate_existing=True)
-        ).scalar_one_or_none()
-        # Ktos zmienil status w trakcie wysylki - jego decyzja jest nowsza.
-        if zgloszenie is None or zgloszenie.status != status_przed:
-            return
-        if not zostaw_w_trakcie:
-            helpdesk.zmien_status(db, zgloszenie, STATUS_OCZEKUJE, autor=autor)
-        elif zgloszenie.status == STATUS_NOWE:
-            helpdesk.zmien_status(db, zgloszenie, STATUS_W_TRAKCIE, autor=autor)
-        db.commit()
 
 
 @router.post("/tickets/{zgloszenie_id}/status")

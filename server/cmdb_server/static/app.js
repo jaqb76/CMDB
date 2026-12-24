@@ -642,6 +642,14 @@
       if (okno) { okno.close(); }
     });
   });
+  // Potwierdzenie zapisu wiadomosci. Po zamknieciu otwieramy karte od nowa bez
+  // komunikatu w adresie: widac juz wynik wysylki, a odswiezenie strony nie
+  // pokazuje okna drugi raz.
+  document.querySelectorAll("[data-okno-potwierdzenia]").forEach(function (okno) {
+    if (typeof okno.showModal !== "function") { return; }
+    okno.addEventListener("close", function () { location.replace(location.pathname); });
+    okno.showModal();
+  });
   document.querySelectorAll("dialog.modal-card").forEach(function (okno) {
     okno.addEventListener("click", function (event) {
       if (event.target === okno) { okno.close(); }

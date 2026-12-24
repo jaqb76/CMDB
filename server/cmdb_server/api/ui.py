@@ -334,6 +334,7 @@ def render(
         "wersja_portalu": wersja.opis(),
         "csrf_token": issue_csrf_token(user.id),
         "all_tenants": tenants,
+        "strona_po_zmianie_firmy": strona_po_zmianie_firmy(request.url.path),
         # Menu helpdesku widzi tylko ten, kto obsluguje zgloszenia - pozycja,
         # ktora kazdemu innemu odpowiada odmowa, jest gorsza niz jej brak.
         "helpdesk_widoczny": widzi_helpdesk,
@@ -526,6 +527,25 @@ _CEL_PO_ZMIANIE_FIRMY = re.compile(
     r"|/wiedza/[ap]/[A-Za-z0-9-]{1,64}"
     r"|/wiedza/nowy\?przestrzen=[A-Za-z0-9-]{1,64}")
 
+# Strony, ktore istnieja w kazdej firmie. Przelacznik w pasku zostawia na nich
+# uzytkownika, zamiast odsylac go na pulpit.
+_STRONY_FIRMY = (
+    "/assets", "/duplikaty", "/helpdesk", "/jakosc", "/monitoring", "/pobierz",
+    "/raporty", "/relacje", "/slowniki", "/tokens", "/wersje-agentow", "/wiedza",
+    "/wirtualizacja", "/wykrywanie", "/zmiany",
+)
+
+
+def strona_po_zmianie_firmy(sciezka: str) -> str:
+    """Strona, na ktorej zostaje przelacznik firm uzyty pod tym adresem.
+
+    Karta maszyny czy artykul naleza do poprzedniej firmy, wiec z nich
+    wracamy na liste tego samego dzialu. Filtry pomijamy z tego samego powodu.
+    """
+    return next(
+        (s for s in _STRONY_FIRMY if sciezka == s or sciezka.startswith(s + "/")), "/"
+    )
+
 
 @router.get("/switch-tenant")
 def switch_tenant(
@@ -540,9 +560,9 @@ def switch_tenant(
     tenant = next((t for t in firmy_konta(db, user) if t.slug == slug), None)
     if tenant is None:
         raise HTTPException(status_code=403, detail="to konto nie ma dostępu do tej firmy")
-    # Dalej wylacznie na karte maszyny albo strone bazy wiedzy - dowolny adres zrobilby z tej trasy
-    # otwarte przekierowanie.
-    cel = dalej if _CEL_PO_ZMIANIE_FIRMY.fullmatch(dalej) else "/"
+    # Dalej wylacznie na znana strone panelu, karte maszyny albo strone bazy
+    # wiedzy - dowolny adres zrobilby z tej trasy otwarte przekierowanie.
+    cel = dalej if dalej in _STRONY_FIRMY or _CEL_PO_ZMIANIE_FIRMY.fullmatch(dalej) else "/"
     response = RedirectResponse(cel, status_code=status.HTTP_303_SEE_OTHER)
     response.set_cookie("cmdb_tenant", tenant.slug, httponly=True, samesite="lax", path="/")
     return response

@@ -21,7 +21,11 @@ from email.utils import formataddr, make_msgid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..db import SessionLocal
 from ..models import (
+    STATUS_NOWE,
+    STATUS_OCZEKUJE,
+    STATUS_W_TRAKCIE,
     WPIS_DO_KLIENTA,
     WPIS_OD_KLIENTA,
     HelpdeskUstawienia,
@@ -448,6 +452,49 @@ def zajmij_wpis(db: Session, wpis_id: str, *, czekaj: bool = True) -> WpisZglosz
         .with_for_update(skip_locked=not czekaj)
         .execution_options(populate_existing=True)
     ).scalar_one_or_none()
+
+
+def wyslij_w_tle(
+    zgloszenie_id: str, wpis_id: str, *,
+    status_przed: str, zostaw_w_trakcie: bool, autor: str,
+) -> None:
+    """Wysyla zapisana odpowiedz, gdy technik dostal juz odpowiedz serwera.
+
+    Nikt nie czeka na wynik, wiec blad zostaje przy wpisie - tam zobaczy go
+    technik - a ponowienie nalezy do kolejki.
+    """
+    with SessionLocal() as db:
+        wpis = zajmij_wpis(db, wpis_id)
+        zgloszenie = db.get(Zgloszenie, zgloszenie_id)
+        if wpis is None or zgloszenie is None:
+            return
+        # Kolejka mogla byc szybsza. Klient ma wtedy odpowiedz, wiec nie
+        # wysylamy jej drugi raz, ale status nadal trzeba zmienic.
+        if wpis.wyslano_o is None:
+            try:
+                wyslij_wpis(db, zgloszenie, wpis)
+            except BladWysylki as blad:
+                # Statusu nie ruszamy: klient jeszcze niczego nie dostal.
+                wpis.blad_wysylki = str(blad)
+                db.commit()
+                log.warning("helpdesk: odpowiedz w %s czeka w kolejce: %s",
+                            zgloszenie.numer_pelny, blad)
+                return
+        db.commit()
+
+        # Osobna transakcja: mail juz wyszedl i nic nie moze cofnac tego zapisu.
+        zgloszenie = db.execute(
+            select(Zgloszenie).where(Zgloszenie.id == zgloszenie_id)
+            .with_for_update().execution_options(populate_existing=True)
+        ).scalar_one_or_none()
+        # Ktos zmienil status w trakcie wysylki - jego decyzja jest nowsza.
+        if zgloszenie is None or zgloszenie.status != status_przed:
+            return
+        if not zostaw_w_trakcie:
+            helpdesk.zmien_status(db, zgloszenie, STATUS_OCZEKUJE, autor=autor)
+        elif zgloszenie.status == STATUS_NOWE:
+            helpdesk.zmien_status(db, zgloszenie, STATUS_W_TRAKCIE, autor=autor)
+        db.commit()
 
 
 def wyslij_kolejke(db: Session, limit: int = 50) -> dict:
