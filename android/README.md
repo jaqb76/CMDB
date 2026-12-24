@@ -92,12 +92,15 @@ APK leży w podkatalogu katalogu wydań agenta (`releases/mobilna`), czyli na
 wolumenie, który już jest w `docker compose` i wchodzi do kopii zapasowej —
 plik przeżywa odtworzenie kontenera.
 
-Od wersji 0.5.1 wszystkie wydania są podpisane tym samym kluczem debugowym
-(`android/keystore/cmdb-debug.keystore`), więc instalują się na wierzch
-poprzedniej wersji. Przejście z wersji zbudowanej **wcześniej** wymaga jednego
-odinstalowania — tamte APK miały losowy podpis z przebiegu CI i Android odmawia
-aktualizacji („konflikt z istniejącym pakietem”). Odinstalowanie kasuje zapisaną
-sesję, więc po instalacji trzeba zalogować się ponownie.
+Od wersji 0.8.1 wydania są podpisane kluczem, którego **nie ma w repozytorium**.
+CI bierze go z sekretów `ANDROID_KEYSTORE_B64` i `ANDROID_KEYSTORE_PASSWORD`,
+a po zbudowaniu sprawdza odcisk certyfikatu. Kopię klucza trzymaj poza
+GitHubem: sekretu nie da się odczytać z powrotem.
+
+Przejście z wersji 0.8.0 lub starszej wymaga jednego odinstalowania — tamte
+wydania miały publiczny klucz debugowy, więc Android odmawia aktualizacji
+(„konflikt z istniejącym pakietem”). Odinstalowanie kasuje zapisaną sesję
+i logowanie odciskiem palca, więc trzeba ustawić je ponownie.
 
 ### Test ręczny przed szerszym wdrożeniem
 

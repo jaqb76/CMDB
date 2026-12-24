@@ -42,9 +42,38 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
+      # Klucz podpisu jest w sekretach, nie w publicznym repozytorium. Przebieg
+      # z forka sekretow nie dostaje i buduje APK z losowym kluczem - tylko jako
+      # sprawdzenie. Wydanie z main bez klucza ma sie nie udac.
+      - name: Prepare the signing key
+        env:
+          KLUCZ: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$KLUCZ" ]]; then
+            umask 077
+            base64 -d <<< "$KLUCZ" > "$RUNNER_TEMP/cmdb-mobile.p12"
+            echo "CMDB_KEYSTORE=$RUNNER_TEMP/cmdb-mobile.p12" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            echo "::error::Brak sekretu ANDROID_KEYSTORE_B64"
+            exit 1
+          fi
       - name: Build debug APK
         working-directory: android
+        env:
+          CMDB_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: gradle --no-daemon :app:assembleDebug
+      - name: Verify the APK signature
+        if: env.CMDB_KEYSTORE != ''
+        env:
+          ODCISK: "e71f99ef85960c6fed9eb8324880dfb9767c2955788fb50d6b8b3f231360211b"
+        shell: bash
+        run: |
+          set -euo pipefail
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee podpis.txt
+          grep -q "SHA-256 digest: $ODCISK" podpis.txt
       - name: Name the APK after the app version
         id: apk
         shell: bash
@@ -82,7 +111,7 @@ jobs:
             opis=$(cat <<TEKST
           Wydanie testowe aplikacji Android (build debug, przebieg $GITHUB_RUN_ID).
 
-          Wydania od 0.5.1 sa podpisane tym samym kluczem debugowym, wiec instaluja
+          Wydania od 0.8.1 sa podpisane tym samym kluczem, wiec instaluja
           sie na wierzch poprzedniej wersji. Przejscie z wersji starszej wymaga
           jednorazowego odinstalowania (usunie to zapisana sesje). Backend musi
           miec wdrozona te sama wersje API.

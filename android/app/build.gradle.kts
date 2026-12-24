@@ -14,25 +14,24 @@ android {
         applicationId = "pl.hubzso.cmdb"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.8.0"
+        versionCode = 13
+        versionName = "0.8.1"
     }
 
-    // Kazdy przebieg CI generowal wlasny, losowy klucz debugowy, wiec Android
-    // odmawial aktualizacji ("konflikt z istniejacym pakietem") i trzeba bylo
-    // odinstalowac aplikacje razem z zapisana sesja. Klucz w repozytorium
-    // sprawia, ze kolejne wydania maja ten sam podpis i instaluja sie na
-    // wierzch.
-    //
-    // To jest klucz DEBUGOWY i celowo nie jest tajny - ma haslo domyslne dla
-    // Androida. Nie wolno nim podpisac wydania do sklepu; do tego sluzy osobny
-    // klucz, ktory nie ma prawa lezec w repozytorium.
+    // Wydania maja staly klucz, zeby instalowaly sie na wierzch poprzednich.
+    // Klucz jest tajny i NIE lezy w repozytorium: CI bierze go z sekretow
+    // GitHuba. Bez tych zmiennych (budowanie lokalne) zostaje zwykly klucz
+    // debugowy tej maszyny - takiej paczki nie da sie wgrac na wydanie.
     signingConfigs {
         getByName("debug") {
-            storeFile = rootProject.file("keystore/cmdb-debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            System.getenv("CMDB_KEYSTORE")?.takeIf { it.isNotBlank() }?.let { sciezka ->
+                val haslo = System.getenv("CMDB_KEYSTORE_PASSWORD")
+                storeFile = file(sciezka)
+                storeType = "pkcs12"
+                storePassword = haslo
+                keyAlias = "cmdb"
+                keyPassword = haslo
+            }
         }
     }
 
