@@ -184,7 +184,14 @@ data class AppState(
     // Konto ma weryfikacje dwuetapowa - formularz prosi o kod.
     val mfaRequired: Boolean = false,
     val externalProviders: List<ExternalProvider> = emptyList(),
+    // Zakladka, z ktorej wybrano "Zmień firmę" - po zmianie wracamy na nia.
+    // null: aplikacja otwiera sie na zakladce startowej.
+    val mainTab: Int? = null,
+    // Zapisana odpowiedz albo notatka - potwierdzana oknem, nie paskiem.
+    val messageSaved: MessageSaved? = null,
 )
+
+data class MessageSaved(val toClient: Boolean, val text: String)
 
 /**
  * Helpdesk chodzi po firmach, ktore obsluguje konto - nie po firmie wybranej
@@ -247,7 +254,7 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun chooseTenant() {
+    fun chooseTenant(mainTab: Int) {
         assetSearch?.cancel()
         factory.tenantSlug = null
         _state.value = _state.value.copy(
@@ -255,6 +262,7 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
             tenantRequired = true,
             dashboard = null,
             assets = emptyList(),
+            mainTab = mainTab,
             error = null,
         )
     }
@@ -267,7 +275,10 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
             session.saveTenant(tenant.slug)
             api!!.me()
         }.onSuccess {
-            _state.value = AppState(restoring = false, user = it, tenants = _state.value.tenants)
+            _state.value = AppState(
+                restoring = false, user = it,
+                tenants = _state.value.tenants, mainTab = _state.value.mainTab,
+            )
             refreshAll()
         }.onFailure { _state.value = _state.value.copy(error = it.userMessage()) }
     }
@@ -821,7 +832,7 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
      * nowa slowniki i raporty.
      */
     private fun zapiszHelpdesk(
-        ticketId: String?, block: suspend (CmdbApi) -> TicketSaved,
+        ticketId: String?, message: NewMessage? = null, block: suspend (CmdbApi) -> TicketSaved,
     ) = viewModelScope.launch {
         val service = api ?: return@launch
         if (_state.value.saving) return@launch
@@ -831,7 +842,8 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
             _state.value = _state.value.copy(
                 saving = false,
                 mutationVersion = _state.value.mutationVersion + 1,
-                notice = wynik.detail.ifBlank { null },
+                notice = if (message == null) wynik.detail.ifBlank { null } else null,
+                messageSaved = message?.let { MessageSaved(it.kind == "do_klienta", wynik.detail) },
             )
             (ticketId ?: wynik.id)?.let { openTicket(it).join() }
             odswiezHelpdesk()
@@ -869,7 +881,7 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun sendTicketMessage(id: String, body: NewMessage, pliki: List<WybranyPlik>) =
-        zapiszHelpdesk(id) { service ->
+        zapiszHelpdesk(id, body) { service ->
             val dane = czescDanych(helpdeskJson.encodeToString(NewMessage.serializer(), body))
             withContext(Dispatchers.IO) { service.addTicketMessage(id, dane, czesciPlikow(pliki)) }
         }
@@ -922,6 +934,8 @@ class CmdbViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun clearError() { _state.value = _state.value.copy(error = null) }
+
+    fun clearMessageSaved() { _state.value = _state.value.copy(messageSaved = null) }
 
     fun clearNotice() { _state.value = _state.value.copy(notice = null) }
 }
@@ -985,7 +999,8 @@ fun CmdbApp(vm: CmdbViewModel = viewModel()) {
                     pendingTicket = skokDoZgloszenia,
                     onPendingShown = vm::notificationHandled,
                 ),
-                onToggleBiometrics = vm::toggleBiometrics)
+                onToggleBiometrics = vm::toggleBiometrics,
+                onMessageSavedShown = vm::clearMessageSaved)
         }
         state.biometricOffer?.let { polityka ->
             AlertDialog(

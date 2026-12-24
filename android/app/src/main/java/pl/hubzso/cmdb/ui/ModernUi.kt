@@ -75,6 +75,7 @@ import androidx.compose.material.icons.outlined.SupportAgent
 import androidx.compose.material.icons.outlined.SyncProblem
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -639,13 +640,14 @@ internal fun ModernMainScreen(
     onUpdateAssignment: (String, AssignmentWrite) -> Unit,
     onSearchAssets: (String, String, Boolean) -> Unit,
     onMoreAssets: () -> Unit,
-    onChooseTenant: () -> Unit,
+    onChooseTenant: (Int) -> Unit,
     onErrorShown: () -> Unit,
     onNoticeShown: () -> Unit,
     helpdesk: HelpdeskActions,
     onToggleBiometrics: () -> Unit = {},
+    onMessageSavedShown: () -> Unit = {},
 ) {
-    val zakladkaStartowa = LocalZakladkaStartowa.current
+    val zakladkaStartowa = state.mainTab ?: LocalZakladkaStartowa.current
     var tab by rememberSaveable { mutableStateOf(ModernTab.entries[zakladkaStartowa]) }
     var page by rememberSaveable { mutableStateOf<ModernPage?>(null) }
     var helpdeskView by rememberSaveable { mutableStateOf(HelpdeskView.LIST) }
@@ -671,6 +673,11 @@ internal fun ModernMainScreen(
     else if (page != null) BackHandler(enabled = !state.saving) { page = null }
     LaunchedEffect(state.error) { state.error?.let { snackbar.showSnackbar(it); onErrorShown() } }
     LaunchedEffect(state.notice) { state.notice?.let { snackbar.showSnackbar(it); onNoticeShown() } }
+    // Odpowiedz do klienta konczy pisanie - wracamy na karte zgloszenia.
+    // Notatka zostawia w rozmowie, bo zwykle pisze sie ja w jej trakcie.
+    LaunchedEffect(state.messageSaved) {
+        if (state.messageSaved?.toClient == true && helpdeskView == HelpdeskView.THREAD) helpdeskView = HelpdeskView.TICKET
+    }
     // Konto moze stracic dostep do helpdesku miedzy odswiezeniami (odebrana
     // firma). Zakladka znika z paska, wiec nie wolno na niej zostawic ekranu.
     LaunchedEffect(state.helpdesk.available) {
@@ -710,6 +717,15 @@ internal fun ModernMainScreen(
         page = null
         tab = ModernTab.ASSETS
         onSearchAssets(state.assetQuery, state.assetOs, bezOpiekuna)
+    }
+
+    state.messageSaved?.let { zapisana ->
+        AlertDialog(
+            onDismissRequest = onMessageSavedShown,
+            title = { Text(if (zapisana.toClient) "Odpowiedź zapisana" else "Notatka zapisana") },
+            text = { Text(zapisana.text) },
+            confirmButton = { TextButton(onClick = onMessageSavedShown) { Text("OK") } },
+        )
     }
 
     Scaffold(
@@ -795,7 +811,7 @@ internal fun ModernMainScreen(
                                     if (state.tenants.size > 1) DropdownMenuItem(
                                         text = { Text("Zmień firmę") },
                                         leadingIcon = { Icon(Icons.Outlined.Business, null) },
-                                        onClick = { menuOpen = false; onChooseTenant() },
+                                        onClick = { menuOpen = false; onChooseTenant(tab.ordinal) },
                                     )
                                     DropdownMenuItem(
                                         text = { Text("Motyw: ${opisMotywu(theme)}") },
@@ -936,7 +952,7 @@ internal fun ModernMainScreen(
                     onOpenPage = { page = it },
                     onRefresh = onRefresh,
                     onToggleTheme = onToggleTheme,
-                    onChooseTenant = onChooseTenant,
+                    onChooseTenant = { onChooseTenant(tab.ordinal) },
                     onLogout = onLogout,
                     onToggleBiometrics = onToggleBiometrics,
                 )

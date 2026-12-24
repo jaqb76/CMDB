@@ -8,12 +8,14 @@ faktycznie wychodzi do klienta, a nie tylko laduje w bazie.
 from __future__ import annotations
 
 import json
+import smtplib
 
 import pytest
 from sqlalchemy import select
 
 from cmdb_server.db import SessionLocal
 from cmdb_server.models import (
+    STATUS_NOWE,
     STATUS_OCZEKUJE,
     STATUS_W_TRAKCIE,
     STATUS_ZAMKNIETE,
@@ -270,7 +272,10 @@ def test_odpowiedz_wychodzi_z_zalacznikiem_i_przestawia_status(
     )
 
     assert odpowiedz.status_code == 201, odpowiedz.text
-    assert odpowiedz.json()["sent"] is True
+    # Mail wychodzi juz po odpowiedzi serwera, wiec telefon slyszy "zapisane",
+    # a nie "wyslane". Klient testowy czeka na zadania w tle.
+    assert odpowiedz.json()["sent"] is False
+    assert odpowiedz.json()["queued"] is True
     assert len(smtp.wyslane) == 1
     nazwy = [czesc.get_filename() for czesc in smtp.wyslane[0].iter_attachments()]
     assert nazwy == ["instrukcja.png"]
@@ -283,6 +288,88 @@ def test_odpowiedz_wychodzi_z_zalacznikiem_i_przestawia_status(
         ).scalar_one()
         assert wpis.blad_wysylki is None
         assert wpis.wyslano_o is not None
+
+
+def _odpowiedz(client, tenant_a, **pola) -> str:
+    """Zgloszenie z odpowiedzia wyslana z telefonu; zwraca jego identyfikator."""
+    _firma(tenant_a["id"], "BON", ("bongo.pl",))
+    _skrzynka()
+    _technik("technik@mojadomena.pl", [tenant_a["id"]])
+    zgloszenie_id = _zgloszenie(tenant_a["id"])
+    odpowiedz = client.post(
+        f"/api/v1/mobile/helpdesk/tickets/{zgloszenie_id}/messages",
+        headers=_naglowki(client, "technik@mojadomena.pl"),
+        data=_dane(content="Prosze zrestartowac.", kind=WPIS_DO_KLIENTA, **pola),
+    )
+    assert odpowiedz.status_code == 201, odpowiedz.text
+    return zgloszenie_id
+
+
+def _wpis_do_klienta(db) -> WpisZgloszenia:
+    return db.execute(
+        select(WpisZgloszenia).where(WpisZgloszenia.rodzaj == WPIS_DO_KLIENTA)
+    ).scalar_one()
+
+
+def test_nieudana_wysylka_w_tle_zostawia_blad_i_status(client, tenant_a, monkeypatch):
+    """Klient niczego nie dostal, wiec zgloszenie nie moze na niego czekac."""
+    awaria = AtrapaSMTP(blad=smtplib.SMTPException("serwer nie odpowiada"))
+    monkeypatch.setattr(helpdesk_wysylka, "_polaczenie", lambda konfiguracja: awaria)
+    zgloszenie_id = _odpowiedz(client, tenant_a)
+
+    with SessionLocal() as db:
+        wpis = _wpis_do_klienta(db)
+        assert wpis.tresc == "Prosze zrestartowac."
+        assert wpis.wyslano_o is None
+        assert "serwer nie odpowiada" in wpis.blad_wysylki
+        assert db.get(Zgloszenie, zgloszenie_id).status == STATUS_NOWE
+
+
+def test_odpowiedz_z_zostaw_w_trakcie_zdejmuje_status_nowe(client, tenant_a, smtp):
+    zgloszenie_id = _odpowiedz(client, tenant_a, keep_in_progress=True)
+
+    with SessionLocal() as db:
+        assert db.get(Zgloszenie, zgloszenie_id).status == STATUS_W_TRAKCIE
+
+
+def test_kolejka_i_wysylka_w_tle_nie_wysylaja_dwa_razy(client, tenant_a, monkeypatch):
+    """Kolejka trafia na wpis dokladnie wtedy, gdy wysyla go zadanie w tle."""
+    AtrapaSMTP.wyslane = []
+    kolejka = []
+
+    class WTrakcie(AtrapaSMTP):
+        def send_message(self, wiadomosc):
+            super().send_message(wiadomosc)
+            if not kolejka:
+                kolejka.append(None)
+                with SessionLocal() as db:
+                    kolejka[0] = helpdesk_wysylka.wyslij_kolejke(db)
+
+    monkeypatch.setattr(helpdesk_wysylka, "_polaczenie", lambda konfiguracja: WTrakcie())
+    zgloszenie_id = _odpowiedz(client, tenant_a)
+
+    assert kolejka == [{"wyslane": 0, "bledy": 0}]
+    assert len(AtrapaSMTP.wyslane) == 1
+    with SessionLocal() as db:
+        assert _wpis_do_klienta(db).wyslano_o is not None
+        assert db.get(Zgloszenie, zgloszenie_id).status == STATUS_OCZEKUJE
+
+
+def test_status_zmieniony_podczas_wysylki_zostaje(client, tenant_a, monkeypatch):
+    """Zamkniecie w trakcie wysylki jest nowsze niz automatyczne "oczekuje"."""
+
+    class Zamyka(AtrapaSMTP):
+        def send_message(self, wiadomosc):
+            with SessionLocal() as db:
+                zgloszenie = db.execute(select(Zgloszenie)).scalar_one()
+                helpdesk.zmien_status(db, zgloszenie, STATUS_ZAMKNIETE, autor="inny technik")
+                db.commit()
+
+    monkeypatch.setattr(helpdesk_wysylka, "_polaczenie", lambda konfiguracja: Zamyka())
+    zgloszenie_id = _odpowiedz(client, tenant_a)
+
+    with SessionLocal() as db:
+        assert db.get(Zgloszenie, zgloszenie_id).status == STATUS_ZAMKNIETE
 
 
 def test_notatka_wewnetrzna_nie_wychodzi_do_klienta(client, tenant_a, smtp, zalaczniki):
