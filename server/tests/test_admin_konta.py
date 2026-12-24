@@ -70,6 +70,17 @@ def test_strona_firm_nie_nazywa_technika_audytorem(client, tenant_a, make_user):
     assert "audytor — tylko odczyt" not in strona
 
 
+def test_technik_bez_firm_nie_jest_kontem_firmy(client, tenant_a, make_user):
+    """Formularz zmiany rodzaju podsuwal nowemu technikowi "konto firmy"."""
+    _superadmin(client, make_user)
+    konto_id = _technik("nowy@mojadomena.pl", [])
+
+    strona = client.get("/admin/konta").text
+    wybor = strona.split(f'id="zakres-{konto_id}"')[1].split("</select>")[0]
+    zaznaczone = [o for o in wybor.split("<option")[1:] if "selected" in o]
+    assert len(zaznaczone) == 1 and 'value="technik"' in zaznaczone[0]
+
+
 def test_konto_nie_znika_po_nadaniu_mu_firm(client, tenant_a, tenant_b, make_user):
     """Dokladnie przypadek ze zgloszenia: viewer firmy dostaje firmy helpdesku
     i przestaje byc kontem firmowym - ma nadal byc widoczny."""

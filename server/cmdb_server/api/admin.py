@@ -1588,14 +1588,14 @@ OPISY_ZAKRESU = {
 }
 
 
-def _zakres_konta(konto: PortalUser, firmy_helpdesku: set[str]) -> str:
+def _zakres_konta(konto: PortalUser) -> str:
     if konto.is_superadmin:
         return ZAKRES_SUPERADMIN
     if konto.is_global_viewer:
         return ZAKRES_AUDYTOR
-    if firmy_helpdesku:
-        return ZAKRES_TECHNIK
-    return ZAKRES_FIRMA
+    # Nowy technik nie ma jeszcze zadnych firm i nadal jest technikiem. Gdy
+    # decydowaly przydzielone firmy, ekran podsuwal mu rodzaj "konto firmy".
+    return ZAKRES_FIRMA if konto.tenant_id else ZAKRES_TECHNIK
 
 
 @router.get("/konta", response_class=HTMLResponse)
@@ -1654,7 +1654,7 @@ def _strona_kont(request: Request, user: PortalUser, db: Session, komunikat: str
         firmy_konta = dostepy.get(konto.id, [])
         konta.append({
             "konto": konto,
-            "zakres": _zakres_konta(konto, set(firmy_konta)),
+            "zakres": _zakres_konta(konto),
             "firma": nazwy_firm.get(konto.tenant_id),
             # Technik bez firm tez jest technikiem - i wlasnie jemu trzeba je nadac.
             "technik": not (konto.is_superadmin or konto.is_global_viewer or konto.tenant_id),
