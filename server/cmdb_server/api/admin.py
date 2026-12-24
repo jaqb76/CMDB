@@ -526,8 +526,8 @@ def widok_firm(
     ).scalars():
         konta_firm.setdefault(konto.tenant_id, []).append(konto)
 
-    # Konta bez firmy: superadmini i audytorzy globalni. Widac je w jednym
-    # miejscu, bo to jedyne konta, ktore siegaja poza granice jednej firmy.
+    # Konta bez firmy: superadmini, audytorzy globalni i technicy. Widac je
+    # w jednym miejscu, bo to jedyne konta, ktore siegaja poza granice jednej firmy.
     konta_globalne = db.execute(
         select(PortalUser).where(PortalUser.tenant_id.is_(None)).order_by(PortalUser.email)
     ).scalars().all()
