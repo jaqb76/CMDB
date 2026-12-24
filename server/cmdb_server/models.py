@@ -670,6 +670,27 @@ class ReleaseImportStatus(Base):
     next_page: Mapped[int] = mapped_column(Integer, default=2)
 
 
+class HarmonogramKopii(Base):
+    """Kiedy robic kopie zapasowe i ile ich trzymac. Jeden wiersz (id=1)."""
+
+    __tablename__ = "harmonogram_kopii"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    wlaczony: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Cyfry dni tygodnia, 0 = poniedzialek (jak date.weekday()).
+    dni: Mapped[str] = mapped_column(String(7), nullable=False, default="0123456")
+    # Czas scienny w strefie CMDB_KOPIE_STREFA, a nie UTC: "3:00" ma znaczyc
+    # trzecia w nocy takze po zmianie czasu.
+    godzina: Mapped[str] = mapped_column(String(5), nullable=False, default="03:00")
+    dzien_tygodniowy: Mapped[int] = mapped_column(Integer, nullable=False, default=6)
+    dziennych: Mapped[int] = mapped_column(Integer, nullable=False, default=7)
+    tygodniowych: Mapped[int] = mapped_column(Integer, nullable=False, default=4)
+    obowiazuje_od: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow)
+    ostatnia_proba: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ostatni_sukces: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ostatni_blad: Mapped[str | None] = mapped_column(Text)
+
+
 class AgentUpgradeLog(Base):
     """Slad kazdej proby aktualizacji - kto zlecil, co sie stalo na maszynie."""
 

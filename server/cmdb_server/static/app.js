@@ -642,13 +642,71 @@
       if (okno) { okno.close(); }
     });
   });
-  // Potwierdzenie zapisu wiadomosci. Po zamknieciu otwieramy karte od nowa bez
-  // komunikatu w adresie: widac juz wynik wysylki, a odswiezenie strony nie
-  // pokazuje okna drugi raz.
-  document.querySelectorAll("[data-okno-potwierdzenia]").forEach(function (okno) {
-    if (typeof okno.showModal !== "function") { return; }
-    okno.addEventListener("close", function () { location.replace(location.pathname); });
-    okno.showModal();
+  // Powiadomienie w rogu. Udane znika samo, blad zostaje do zamkniecia -
+  // technik nie moze przegapic, ze klient niczego nie dostal. Stan "trwa"
+  // odpytuje serwer, bo mail wychodzi w tle juz po przeladowaniu strony.
+  document.querySelectorAll("[data-toast]").forEach(function (toast) {
+    var tekst = toast.querySelector("[data-toast-tekst]");
+    var bledy = 0;
+
+    function zamknij() { toast.remove(); }
+
+    // Odswiezenie strony nie ma pokazywac tego samego drugi raz.
+    function wyczyscAdres() {
+      var adres = new URL(location.href);
+      ["komunikat", "znika", "wyslane"].forEach(function (p) { adres.searchParams.delete(p); });
+      history.replaceState(null, "", adres.pathname + adres.search);
+    }
+
+    function zakoncz(stan) {
+      toast.dataset.toast = stan;
+      toast.classList.remove("toast-trwa");
+      toast.classList.add(stan === "wyslane" ? "alert-ok" : "alert-error");
+      wyczyscAdres();
+      if (stan !== "wyslane") { return; }
+      setTimeout(function () {
+        toast.classList.add("toast-znika");
+        setTimeout(zamknij, 400);
+      }, 6000);
+    }
+
+    function pobierz() {
+      return fetch(toast.dataset.toastAdres, { headers: { "Accept": "application/json" } })
+        .then(function (odp) {
+          if (!odp.ok) { throw new Error(odp.status); }
+          return odp.json();
+        });
+    }
+
+    // Status zgloszenia zmienia sie chwile PO wyjsciu maila, stad osobne
+    // pytanie. Karte przesuwa helpdesk_drag.js, bez przeladowania tablicy.
+    function przesunKarte() {
+      pobierz().then(function (dane) {
+        document.dispatchEvent(new CustomEvent("hd-odpisano", { detail: dane }));
+      }).catch(function () { /* tablica pokaze to po odswiezeniu */ });
+    }
+
+    function sprawdz() {
+      if (!toast.isConnected) { return; }
+      pobierz().then(function (dane) {
+        bledy = 0;
+        if (dane.stan === "trwa") { setTimeout(sprawdz, 1500); return; }
+        tekst.textContent = dane.tekst;
+        zakoncz(dane.stan);
+        if (dane.stan === "wyslane") { setTimeout(przesunKarte, 700); }
+      }).catch(function () {
+        bledy += 1;
+        if (bledy < 5) { setTimeout(sprawdz, 3000); return; }
+        tekst.textContent = "Nie udało się sprawdzić, czy mail wyszedł. Wynik jest w zgłoszeniu.";
+        zakoncz("nieznany");
+      });
+    }
+
+    toast.querySelector("[data-toast-zamknij]").addEventListener("click", function () {
+      wyczyscAdres();
+      zamknij();
+    });
+    if (toast.dataset.toast === "trwa") { setTimeout(sprawdz, 1000); } else { zakoncz(toast.dataset.toast); }
   });
   document.querySelectorAll("dialog.modal-card").forEach(function (okno) {
     okno.addEventListener("click", function (event) {

@@ -49,6 +49,62 @@
 </section>
 {% endif %}
 
+<section class="panel">
+  <h2>Harmonogram</h2>
+  <p class="muted">
+    {% if nastepna %}Następna kopia: <b>{{ nastepna | dt }}</b>.
+    {% else %}<b>Automatyczne kopie są wyłączone.</b>{% endif %}
+    {% if harmonogram.ostatni_sukces %}Ostatnia automatyczna: {{ harmonogram.ostatni_sukces | dt }}.{% endif %}
+  </p>
+  {% if harmonogram.ostatni_blad %}
+  <div class="alert alert-error">
+    Próba z {{ harmonogram.ostatnia_proba | dt }} nie powiodła się: {{ harmonogram.ostatni_blad }}
+    {% if nastepna %}Portal ponawia ją co godzinę.{% endif %}
+  </div>
+  {% endif %}
+  <form method="post" action="/admin/kopie/harmonogram" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="check"><input type="checkbox" name="wlaczony" value="true" {% if harmonogram.wlaczony %}checked{% endif %}>
+      Rób kopie automatycznie</label>
+    <div class="rzad-akcji">
+      {% for nazwa in dni_tygodnia %}
+      <label class="check"><input type="checkbox" name="dni" value="{{ loop.index0 }}"
+        {% if loop.index0 | string in harmonogram.dni %}checked{% endif %}> {{ nazwa }}</label>
+      {% endfor %}
+    </div>
+    <div class="row-form">
+      <div>
+        <label for="godzina">Godzina ({{ strefa }})</label>
+        <input id="godzina" type="time" name="godzina" value="{{ harmonogram.godzina }}" required>
+      </div>
+      <div>
+        <label for="dziennych">Ile dziennych trzymać</label>
+        <input id="dziennych" type="number" name="dziennych" min="1" max="{{ maks_dziennych }}" value="{{ harmonogram.dziennych }}" required>
+      </div>
+      <div>
+        <label for="tygodniowych">Ile tygodniowych (0 = bez)</label>
+        <input id="tygodniowych" type="number" name="tygodniowych" min="0" max="{{ maks_tygodniowych }}" value="{{ harmonogram.tygodniowych }}" required>
+      </div>
+      <div>
+        <label for="dzien_tygodniowy">Dzień kopii tygodniowej</label>
+        <select id="dzien_tygodniowy" name="dzien_tygodniowy">
+          {% for nazwa in dni_tygodnia %}
+          <option value="{{ loop.index0 }}" {% if loop.index0 == harmonogram.dzien_tygodniowy %}selected{% endif %}>{{ nazwa }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div><button type="submit" class="btn btn-primary">Zapisz harmonogram</button></div>
+    </div>
+  </form>
+  <p class="muted small">
+    Nadmiarowe kopie znikają po wykonaniu następnej automatycznej; ręcznych to nie dotyczy.
+    {% if ostatnia_bajty %}Przy obecnym rozmiarze komplet zajmie około
+    <b>{{ (ostatnia_bajty * (harmonogram.dziennych + harmonogram.tygodniowych)) | bytes }}</b>,
+    a wolne jest {{ wolne_bajty | bytes }}.{% endif %}
+    Kopia, której termin wypadł w czasie przerwy w pracy serwera, powstanie zaraz po jego starcie.
+  </p>
+</section>
+
 <section class="panel tabela-przewijana">
   <h2>Na dysku</h2>
   <table class="table">
@@ -83,7 +139,7 @@
       </tr>
       {% else %}
       <tr><td colspan="6" class="muted">
-        Nie ma jeszcze żadnej kopii. Nocne zadanie zakłada je o 3:00 — albo zrób
+        Nie ma jeszcze żadnej kopii. Powstanie w terminie z harmonogramu — albo zrób
         pierwszą teraz.
       </td></tr>
       {% endfor %}

@@ -354,7 +354,7 @@ def _stan_systemu(db: Session) -> list[dict]:
     Kazda pozycja ma stan "ok", "uwaga" albo "blad" - ten sam, ktory
     administrator nadalby jej po wejsciu na odpowiednia strone.
     """
-    from ..services import kopie
+    from ..services import harmonogram_kopii, kopie
 
     pozycje = []
     teraz = utcnow()
@@ -426,10 +426,17 @@ def _stan_systemu(db: Session) -> list[dict]:
     else:
         ostatnia = lista[0]
         godzin = round((teraz - ostatnia.utworzono).total_seconds() / 3600)
-        # Kopia nocna powstaje co dobe - dwie doby bez nowej to juz awaria.
-        stan = "ok" if godzin <= 26 else ("uwaga" if godzin <= 48 else "blad")
+        # Dwa opuszczone terminy z harmonogramu to juz awaria.
+        harmonogram = harmonogram_kopii.wczytaj(db)
+        przerwa = harmonogram_kopii.najdluzsza_przerwa_godzin(harmonogram)
+        stan = "ok" if godzin <= przerwa + 2 else ("uwaga" if godzin <= 2 * przerwa else "blad")
+        opis = f"ostatnia {godzin} h temu, {len(lista)} na dysku"
+        if not harmonogram.wlaczony:
+            stan, opis = "uwaga", f"{opis}, automatyczne kopie wyłączone"
+        elif harmonogram.ostatni_blad:
+            stan, opis = "blad", f"{opis}, ostatnia próba nieudana"
         pozycje.append({"nazwa": "Kopie zapasowe", "stan": stan,
-                        "opis": f"ostatnia {godzin} h temu, {len(lista)} na dysku",
+                        "opis": opis,
                         "adres": "/admin/kopie"})
         if wolne is not None and ostatnia.rozmiar and wolne < 3 * ostatnia.rozmiar:
             pozycje.append({"nazwa": "Miejsce na kopie", "stan": "uwaga",
@@ -2045,16 +2052,24 @@ def widok_kopii(
     komunikat: str = Query("", max_length=500),
     blad: str = Query("", max_length=500),
     user: PortalUser = Depends(require_superadmin),
+    db: Session = Depends(get_db),
 ) -> Response:
-    from ..services import kopie
+    from ..services import harmonogram_kopii, kopie
 
     wolne, ostatnia = kopie.miejsce_na_dysku()
+    harmonogram = harmonogram_kopii.wczytaj(db)
     return render_admin(
         request, "admin_kopie.html", user, "kopie",
         kopie=kopie.lista(),
         uzbrojone=kopie.uzbrojone(),
         wolne_bajty=wolne,
         ostatnia_bajty=ostatnia,
+        harmonogram=harmonogram,
+        nastepna=harmonogram_kopii.nastepny_termin(harmonogram, utcnow()),
+        dni_tygodnia=harmonogram_kopii.DNI_TYGODNIA,
+        strefa=get_settings().kopie_strefa,
+        maks_dziennych=harmonogram_kopii.MAKS_DZIENNYCH,
+        maks_tygodniowych=harmonogram_kopii.MAKS_TYGODNIOWYCH,
         limit_wgrania=get_settings().max_kopia_bytes,
         komunikat=komunikat,
         blad=blad,
@@ -2090,6 +2105,43 @@ def zrob_kopie(
     db.commit()
     return _wroc_do_kopii(
         f"Kopia {kopia.nazwa} gotowa ({kopia.rozmiar // 1048576} MB)."
+    )
+
+
+@router.post("/kopie/harmonogram")
+def zapisz_harmonogram_kopii(
+    request: Request,
+    wlaczony: bool = Form(False),
+    dni: list[int] = Form(default=[]),
+    godzina: str = Form("", max_length=5),
+    dzien_tygodniowy: int = Form(6),
+    dziennych: int = Form(...),
+    tygodniowych: int = Form(...),
+    csrf_token: str = Form(""),
+    user: PortalUser = Depends(require_superadmin),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Kiedy portal sam robi kopie i ile ich trzyma."""
+    from ..services import harmonogram_kopii
+
+    sprawdz_csrf(user, csrf_token)
+    try:
+        wpis = harmonogram_kopii.zapisz(
+            db, wlaczony=wlaczony, dni=dni, godzina=godzina,
+            dzien_tygodniowy=dzien_tygodniowy, dziennych=dziennych, tygodniowych=tygodniowych,
+        )
+    except harmonogram_kopii.BladHarmonogramu as bledne:
+        return _wroc_do_kopii(blad=f"Harmonogramu nie zapisano: {bledne}")
+
+    audit(db, None, action="kopia.harmonogram", target="-",
+          detail={"wlaczony": wpis.wlaczony, "dni": wpis.dni, "godzina": wpis.godzina,
+                  "dzien_tygodniowy": wpis.dzien_tygodniowy,
+                  "dziennych": wpis.dziennych, "tygodniowych": wpis.tygodniowych},
+          ip=client_ip(request), actor=user.email)
+    db.commit()
+    return _wroc_do_kopii(
+        "Harmonogram zapisany." if wlaczony
+        else "Harmonogram zapisany. Automatyczne kopie są WYŁĄCZONE."
     )
 
 

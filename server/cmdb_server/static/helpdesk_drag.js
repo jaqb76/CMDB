@@ -95,5 +95,20 @@
     });
   });
 
+  // Udana odpowiedz do klienta zmienia status w tle (patrz powiadomienie
+  // w app.js) - karta przechodzi do swojej kolumny bez odswiezania strony.
+  document.addEventListener('hd-odpisano', (event) => {
+    const { zgloszenie, status } = event.detail;
+    const karta = document.querySelector(`[data-hd-zgloszenie="${zgloszenie}"]`);
+    const lista = document.querySelector(`[data-hd-status="${status}"] .hd-kolumna-lista`);
+    if (!karta || !lista) return;
+    karta.classList.remove('hd-karta-czeka');
+    karta.querySelector('.znacznik-czeka')?.remove();
+    if (karta === przeciagana || karta.closest('.hd-kolumna-lista') === lista) return;
+    lista.insertBefore(karta, lista.firstChild);
+    karta.className = karta.className.replace(/hd-pas-[^\s]+/, `hd-pas-${status}`);
+    aktualizujKolumny();
+  });
+
   aktualizujKolumny();
 })();
