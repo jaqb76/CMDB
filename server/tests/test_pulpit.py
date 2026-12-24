@@ -1,7 +1,11 @@
 """Pulpit: kafelki, wykresy i tabela zasobow."""
 from __future__ import annotations
 
+import re
 from datetime import timedelta
+
+import pytest
+from sqlalchemy import select
 
 from cmdb_server.db import SessionLocal
 from cmdb_server.models import ZRODLO_AGENT, ZRODLO_RECZNE, Asset, utcnow
@@ -88,6 +92,39 @@ def test_przejscie_do_maszyny_innej_firmy_tylko_na_karte(client, tenant_a, make_
         odpowiedz = client.get("/switch-tenant", params={"slug": "firma-a", "dalej": zly},
                                follow_redirects=False)
         assert odpowiedz.headers["location"] == "/", zly
+
+
+@pytest.mark.parametrize(("strona", "cel"), [
+    ("/assets", "/assets"),
+    ("/assets?q=srv", "/assets"),
+    # Karta maszyny nalezy do poprzedniej firmy - zostaje sama lista.
+    ("/assets/{maszyna}", "/assets"),
+    ("/zmiany", "/zmiany"),
+    ("/wiedza", "/wiedza"),
+    ("/", "/"),
+    ("/konto", "/"),
+])
+def test_zmiana_firmy_zostaje_na_tej_samej_stronie(
+    client, tenant_a, tenant_b, make_user, strona, cel
+):
+    _zasoby(tenant_a["id"])
+    make_user(None, "root-zmiana@cmdb.pl", "haslo-do-testow-123")
+    _login(client, "root-zmiana@cmdb.pl", "haslo-do-testow-123")
+    client.get(f"/switch-tenant?slug={tenant_a['slug']}")
+    with SessionLocal() as db:
+        maszyna = db.execute(
+            select(Asset.id).where(Asset.tenant_id == tenant_a["id"])
+        ).scalars().first()
+
+    html = client.get(strona.format(maszyna=maszyna)).text
+    pole = re.search(r'<input type="hidden" name="dalej" value="([^"]*)">', html)
+    assert pole and pole.group(1) == cel
+    odpowiedz = client.get(
+        "/switch-tenant", params={"slug": tenant_b["slug"], "dalej": pole.group(1)},
+        follow_redirects=False,
+    )
+    assert odpowiedz.headers["location"] == cel
+    assert client.get(cel).status_code == 200
 
 
 def test_przeglad_administratora_pokazuje_cala_instalacje(client, tenant_a, make_user):

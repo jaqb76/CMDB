@@ -13,10 +13,22 @@ czytajacej zgloszenie po samym identyfikatorze.
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    status,
+)
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
@@ -34,7 +46,6 @@ from ..models import (
     NIEROZPOZNANA_PRZYPISANA,
     NIEROZPOZNANA_ZIGNOROWANA,
     STATUS_NOWE,
-    STATUS_OCZEKUJE,
     STATUS_W_TRAKCIE,
     STATUS_ZAMKNIETE,
     STATUSY_OTWARTE,
@@ -140,8 +151,10 @@ def _pliki_technika(pliki: list[UploadFile]) -> tuple[poczta.Zalacznik, ...]:
     return tuple(zebrane)
 
 
-def _wroc(sciezka: str, komunikat: str = "") -> RedirectResponse:
+def _wroc(sciezka: str, komunikat: str = "", okno: str = "") -> RedirectResponse:
     adres = f"{sciezka}?komunikat={quote(komunikat)}" if komunikat else sciezka
+    if komunikat and okno:
+        adres += f"&okno={okno}"
     return RedirectResponse(adres, status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -389,6 +402,7 @@ def karta_zgloszenia(
     zgloszenie_id: str,
     request: Request,
     komunikat: str = Query("", max_length=500),
+    okno: str = Query("", max_length=20),
     user: PortalUser = Depends(require_user),
     ctx: TenantContext = Depends(resolve_tenant),
     db: Session = Depends(get_db),
@@ -437,6 +451,14 @@ def karta_zgloszenia(
         if wlasciciel is not None:
             technicy = [wlasciciel, *technicy]
 
+    niewyslane = helpdesk_wysylka.niewyslane(db, zgloszenie.id)
+    w_kolejce = {w.id for w in niewyslane if helpdesk_wysylka.czy_w_kolejce(db, zgloszenie, w)}
+    # Swieza odpowiedz bez bledu wlasnie wychodzi w tle. To nie jest awaria
+    # poczty, wiec nie straszymy kolejka.
+    od = utcnow() - timedelta(minutes=2)
+    wysylane = {w.id for w in niewyslane
+                if w.id in w_kolejce and not w.blad_wysylki and w.utworzono > od}
+
     return render(
         request, "helpdesk_zgloszenie.html", user, ctx, db,
         zgloszenie=zgloszenie,
@@ -457,9 +479,9 @@ def karta_zgloszenia(
             select(Asset).where(Asset.tenant_id == zgloszenie.tenant_id)
             .order_by(Asset.hostname).limit(500)
         ).scalars()),
-        niewyslane=helpdesk_wysylka.niewyslane(db, zgloszenie.id),
-        w_kolejce={w.id for w in helpdesk_wysylka.niewyslane(db, zgloszenie.id)
-                   if helpdesk_wysylka.czy_w_kolejce(db, zgloszenie, w)},
+        niewyslane=niewyslane, w_kolejce=w_kolejce, wysylane=wysylane,
+        okno_tytul={"odpowiedz": "Odpowiedź zapisana",
+                    "komentarz": "Komentarz zapisany"}.get(okno),
         skrzynka=helpdesk_wysylka.ustawienia(db),
         zamkniecie_mailem=helpdesk_wysylka.zamkniecie_nalezne(db),
         komunikat=komunikat,
@@ -478,6 +500,7 @@ def karta_zgloszenia(
 def dopisz_wiadomosc(
     zgloszenie_id: str,
     request: Request,
+    w_tle: BackgroundTasks,
     tresc: str = Form("", max_length=20000),
     rodzaj: str = Form(WPIS_WEWNETRZNY),
     zostaw_w_trakcie: bool = Form(False),
@@ -507,28 +530,27 @@ def dopisz_wiadomosc(
 
     autor = helpdesk.opis_osoby(user)
     if rodzaj == WPIS_DO_KLIENTA:
+        wpis = helpdesk.dopisz_wiadomosc(
+            db, zgloszenie, rodzaj=WPIS_DO_KLIENTA, tresc=tresc.strip(), autor=user
+        )
         try:
-            helpdesk_wysylka.odpowiedz_klientowi(
-                db, zgloszenie, tresc.strip(), user, zalaczniki=zalaczniki)
-            komunikat = f"Odpowiedź poszła do {zgloszenie.zglaszajacy_email}."
+            poczta.zapisz_zalaczniki_technika(db, wpis, zalaczniki)
         except poczta.BladZapisuZalacznika as blad:
             db.rollback()
             return _wroc(powrot, f"Nic nie wyszło do klienta: {blad}")
-        except helpdesk_wysylka.BladWysylki as blad:
-            # Tresc zostaje w watku - zapis byl przed wysylka - i czeka
-            # w kolejce (helpdesk_wysylka.wyslij_kolejke). Statusu nie
-            # ruszamy: nie czekamy na klienta, ktory jeszcze niczego nie dostal.
-            db.commit()
-            return _wroc(powrot, "Odpowiedź zapisana i czeka w kolejce - wyjdzie sama, "
-                                 f"gdy poczta zacznie działać ({blad}).")
-
-        if not zostaw_w_trakcie:
-            # Napisalismy do klienta, wiec pilka jest po jego stronie - i tak
-            # ma to wygladac na tablicy. Technik moze to wylaczyc dla
-            # wiadomosci czysto informacyjnej, po ktorej na nic nie czeka.
-            helpdesk.zmien_status(db, zgloszenie, STATUS_OCZEKUJE, autor=autor)
-            db.commit()
-            return _wroc(powrot, komunikat + " Zgłoszenie czeka na klienta.")
+        # Od tego zapisu odpowiedz jest bezpieczna: gdyby serwer padl przed
+        # wysylka, wypusci ja kolejka. Strona nie czeka na SMTP, a status
+        # zmienia dopiero udana wysylka (helpdesk_wysylka.wyslij_w_tle).
+        db.commit()
+        w_tle.add_task(
+            helpdesk_wysylka.wyslij_w_tle, zgloszenie.id, wpis.id,
+            status_przed=zgloszenie.status,
+            zostaw_w_trakcie=zostaw_w_trakcie, autor=autor,
+        )
+        return _wroc(
+            powrot, f"Odpowiedź zapisana, mail wychodzi do {zgloszenie.zglaszajacy_email}.",
+            okno="odpowiedz",
+        )
     elif rodzaj == WPIS_WEWNETRZNY:
         wpis = helpdesk.dopisz_wiadomosc(
             db, zgloszenie, rodzaj=WPIS_WEWNETRZNY, tresc=tresc.strip(), autor=user
@@ -547,7 +569,7 @@ def dopisz_wiadomosc(
         # kolumna tablicy zbiera zgloszenia, ktorymi ktos sie zajmuje.
         helpdesk.zmien_status(db, zgloszenie, STATUS_W_TRAKCIE, autor=autor)
     db.commit()
-    return _wroc(powrot, komunikat)
+    return _wroc(powrot, komunikat, okno="komentarz")
 
 
 @router.post("/helpdesk/zgloszenie/{zgloszenie_id}/status")

@@ -429,6 +429,48 @@ def test_brak_zapisu_pliku_nie_wysyla_odpowiedzi(client, tenant_a, smtp, katalog
             WpisZgloszenia.rodzaj == WPIS_DO_KLIENTA)).first()
 
 
+@pytest.mark.parametrize(("rodzaj", "tytul"), [
+    (WPIS_DO_KLIENTA, "Odpowiedź zapisana"), (WPIS_WEWNETRZNY, "Komentarz zapisany"),
+])
+def test_zapis_wiadomosci_potwierdza_okno_na_karcie(client, tenant_a, smtp, rodzaj, tytul):
+    _firma(tenant_a["id"])
+    _skrzynka()
+    zgloszenie_id = _zgloszenie(tenant_a["id"])
+    _technik("technik@mojadomena.pl", [tenant_a["id"]])
+    _login(client, "technik@mojadomena.pl", HASLO)
+
+    sciezka = f"/helpdesk/zgloszenie/{zgloszenie_id}"
+    odp = client.post(f"{sciezka}/wiadomosc", data={
+        "csrf_token": _csrf(client, sciezka), "rodzaj": rodzaj, "tresc": "Sprawdzam.",
+    }, follow_redirects=False)
+
+    assert odp.headers["location"].startswith(sciezka + "?")
+    strona = client.get(odp.headers["location"]).text
+    assert "data-okno-potwierdzenia" in strona
+    assert tytul in strona
+    assert "data-okno-potwierdzenia" not in client.get(sciezka).text
+
+
+def test_odpowiedz_w_trakcie_wysylki_nie_wyglada_na_awarie(
+    client, tenant_a, smtp, monkeypatch
+):
+    monkeypatch.setattr(helpdesk_wysylka, "wyslij_w_tle", lambda *a, **k: None)
+    _firma(tenant_a["id"])
+    _skrzynka()
+    zgloszenie_id = _zgloszenie(tenant_a["id"])
+    _technik("technik@mojadomena.pl", [tenant_a["id"]])
+    _login(client, "technik@mojadomena.pl", HASLO)
+
+    sciezka = f"/helpdesk/zgloszenie/{zgloszenie_id}"
+    client.post(f"{sciezka}/wiadomosc", data={
+        "csrf_token": _csrf(client, sciezka), "rodzaj": WPIS_DO_KLIENTA, "tresc": "Sprawdzam.",
+    }, follow_redirects=False)
+
+    strona = client.get(sciezka).text
+    assert "wysyłanie…" in strona
+    assert "w kolejce do wysyłki" not in strona
+
+
 def test_odpowiedz_przy_awarii_poczty_czeka_w_kolejce(client, tenant_a, monkeypatch):
     """Technik widzi odpowiedz w watku z oznaczeniem, ze czeka na wysylke."""
     import smtplib

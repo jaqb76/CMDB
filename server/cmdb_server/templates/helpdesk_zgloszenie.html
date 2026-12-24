@@ -20,15 +20,24 @@
 </div>
 
 {% if komunikat %}<div class="alert {{ 'alert-error' if 'NIE' in komunikat else 'alert-ok' }}">{{ komunikat }}</div>{% endif %}
+{% if komunikat and okno_tytul %}
+{# Bez skryptu okno zostaje zamkniete, a komunikat i tak jest wyzej. #}
+<dialog class="modal-card" data-okno-potwierdzenia aria-labelledby="okno-potwierdzenia-tytul">
+  <h2 id="okno-potwierdzenia-tytul">{{ okno_tytul }}</h2>
+  <p>{{ komunikat }}</p>
+  <div class="rzad-akcji odstep-m"><button type="button" class="btn btn-primary" data-dialog-close autofocus>OK</button></div>
+</dialog>
+{% endif %}
 {% if not skrzynka %}
 <div class="alert alert-warn">
   Skrzynka helpdesku jest wyłączona — odpowiedzi do klienta nie wyjdą.
   {% if user.is_superadmin %}<a href="/helpdesk/skrzynka">Ustaw ją</a>.{% endif %}
 </div>
 {% endif %}
-{% if w_kolejce %}
+{% set czekajace = w_kolejce | length - wysylane | length %}
+{% if czekajace %}
 <div class="alert alert-warn">
-  <b>{{ w_kolejce | length }}</b> {{ 'odpowiedź czeka' if w_kolejce | length == 1 else 'odpowiedzi czeka' }} w kolejce do wysyłki.
+  <b>{{ czekajace }}</b> {{ 'odpowiedź czeka' if czekajace == 1 else 'odpowiedzi czeka' }} w kolejce do wysyłki.
   Treść jest w wątku, a mail wyjdzie do klienta sam, gdy poczta zacznie działać.
 </div>
 {% endif %}
@@ -64,7 +73,8 @@
                 {% endif %}
                 {% if w.rodzaj == 'do_klienta' %}
                   <span class="hd-kierunek hd-kierunek-out">odpowiedź do klienta</span>
-                  {% if w.id in w_kolejce %}<span class="badge badge-warn">w kolejce do wysyłki</span>
+                  {% if w.id in wysylane %}<span class="badge">wysyłanie…</span>
+                  {% elif w.id in w_kolejce %}<span class="badge badge-warn">w kolejce do wysyłki</span>
                   {% elif w.blad_wysylki %}<span class="badge badge-danger">nie wysłano</span>{% endif %}
                 {% endif %}
                 {% if w.rodzaj == 'wewnetrzny' %}<span class="hd-wewn-znacznik">tylko dla techników</span>{% endif %}
