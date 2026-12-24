@@ -163,6 +163,7 @@ def wykonaj(autor: str, termin: datetime | None = None) -> kopie.Kopia:
     try:
         kopia = kopie.utworz("tygodniowa" if tygodniowa else "dzienna", autor=autor)
         kopie.rotuj(dziennych=dziennych, tygodniowych=tygodniowych)
+        kopie.usun_resztki_sprawdzen()
     except Exception as blad:
         with SessionLocal() as db:
             wczytaj(db).ostatni_blad = str(blad)[:500] or type(blad).__name__

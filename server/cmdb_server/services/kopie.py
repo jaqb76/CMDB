@@ -22,15 +22,19 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
+import secrets
 import shutil
 import subprocess
 import tarfile
 import tempfile
 import threading
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
+from sqlalchemy import text
 from sqlalchemy.engine import make_url
 
 from ..config import get_settings
@@ -434,6 +438,38 @@ def rozbroj() -> bool:
     plik.unlink()
     log.warning("przywracanie odwolane przed restartem")
     return True
+
+
+# Baza pomocnicza do sprawdzania kopii. Znika zaraz po sprawdzeniu, chyba ze
+# proces padnie w polowie. Czas zalozenia jest w nazwie, bo Postgres go nie
+# podaje, a trwajacego wlasnie sprawdzenia nie wolno sprzatnac.
+PRZEDROSTEK_SPRAWDZENIA = "cmdb_sprawdzenie_"
+WIEK_RESZTEK_SEKUND = 2 * 3600
+
+
+def nazwa_bazy_sprawdzenia() -> str:
+    return f"{PRZEDROSTEK_SPRAWDZENIA}{int(time.time())}_{secrets.token_hex(4)}"
+
+
+def usun_resztki_sprawdzen() -> list[str]:
+    """Kasuje bazy pomocnicze po przerwanych sprawdzeniach. Zwraca ich nazwy."""
+    from ..db import engine
+
+    wzor = re.compile(rf"{PRZEDROSTEK_SPRAWDZENIA}(\d+)_[0-9a-f]{{8}}")
+    usuniete: list[str] = []
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as polaczenie:
+        for nazwa in polaczenie.execute(text("SELECT datname FROM pg_database")).scalars().all():
+            pasuje = wzor.fullmatch(nazwa)
+            if not pasuje or time.time() - int(pasuje[1]) < WIEK_RESZTEK_SEKUND:
+                continue
+            try:
+                polaczenie.execute(text(f'DROP DATABASE IF EXISTS "{nazwa}" WITH (FORCE)'))
+                usuniete.append(nazwa)
+            except Exception as blad:  # noqa: BLE001 - resztka nie moze zatrzymac kopii
+                log.warning("nie usunalem bazy pomocniczej %s: %s", nazwa, blad)
+    if usuniete:
+        log.info("usunieto bazy pomocnicze po przerwanych sprawdzeniach: %s", ", ".join(usuniete))
+    return usuniete
 
 
 def odtworz(sciezka: Path, *, do_bazy: str | None = None) -> dict:

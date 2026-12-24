@@ -190,6 +190,51 @@ def test_sprawdzenie_kopii_nie_rusza_zalacznikow(client, tenant_a, kopie):
     assert zalacznik.exists(), "sprawdzenie kopii skasowalo plik z dysku"
 
 
+def _bazy_sprawdzen() -> set[str]:
+    with engine.connect() as polaczenie:
+        return set(polaczenie.execute(text(
+            "SELECT datname FROM pg_database WHERE datname LIKE 'cmdb_sprawdzenie_%'")).scalars())
+
+
+def test_sprawdzenie_z_panelu_kasuje_baze_pomocnicza(client, tenant_a, kopie, make_user):
+    make_user(None, "szef@mojadomena.pl", HASLO)
+    _login(client, "szef@mojadomena.pl", HASLO)
+    kopia = kopie.utworz("reczna")
+    csrf = _extract_csrf(client.get("/admin/kopie").text)
+
+    odp = client.post(f"/admin/kopie/{kopia.nazwa}/sprawdz",
+                      data={"csrf_token": csrf}, follow_redirects=False)
+    assert "komunikat=" in odp.headers["location"]
+    assert _bazy_sprawdzen() == set()
+
+
+def test_resztki_po_przerwanym_sprawdzeniu_znikaja(client, kopie):
+    stara = f"cmdb_sprawdzenie_{int(time.time()) - 3 * 3600}_0123abcd"
+    trwajaca = kopie.nazwa_bazy_sprawdzenia()
+    _baza_pomocnicza(stara)
+    _baza_pomocnicza(trwajaca)
+    try:
+        assert kopie.usun_resztki_sprawdzen() == [stara]
+        assert _bazy_sprawdzen() == {trwajaca}
+    finally:
+        _skasuj_baze(stara)
+        _skasuj_baze(trwajaca)
+
+
+def test_data_nie_trafia_do_atrybutu_html():
+    """Filtr dt daje znacznik <time> z cudzyslowami - w atrybucie rozrywal
+    przycisk i na stronie zostawal kawalek HTML."""
+    import re
+
+    import cmdb_server
+
+    szablony = Path(cmdb_server.__file__).parent / "templates"
+    for szablon in szablony.glob("*.html"):
+        tresc = szablon.read_text(encoding="utf-8")
+        zle = re.findall(r'[\w-]+="[^"<>]*\{\{[^}"]*\|\s*dt\s*\}\}', tresc)
+        assert not zle, f"{szablon.name}: {zle}"
+
+
 def test_obce_archiwum_jest_odrzucane(client, tenant_a, kopie, tmp_path):
     """Manifest nie chroni przed zlym zamiarem - chroni przed pomylka."""
     obce = tmp_path / "cos-innego.tar.gz"

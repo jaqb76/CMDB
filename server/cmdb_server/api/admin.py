@@ -14,7 +14,6 @@ import hashlib
 import json
 import logging
 import re
-import secrets
 import tempfile
 from datetime import timedelta
 from pathlib import Path
@@ -526,8 +525,8 @@ def widok_firm(
     ).scalars():
         konta_firm.setdefault(konto.tenant_id, []).append(konto)
 
-    # Konta bez firmy: superadmini i audytorzy globalni. Widac je w jednym
-    # miejscu, bo to jedyne konta, ktore siegaja poza granice jednej firmy.
+    # Konta bez firmy: superadmini, audytorzy globalni i technicy. Widac je
+    # w jednym miejscu, bo to jedyne konta, ktore siegaja poza granice jednej firmy.
     konta_globalne = db.execute(
         select(PortalUser).where(PortalUser.tenant_id.is_(None)).order_by(PortalUser.email)
     ).scalars().all()
@@ -1588,14 +1587,14 @@ OPISY_ZAKRESU = {
 }
 
 
-def _zakres_konta(konto: PortalUser, firmy_helpdesku: set[str]) -> str:
+def _zakres_konta(konto: PortalUser) -> str:
     if konto.is_superadmin:
         return ZAKRES_SUPERADMIN
     if konto.is_global_viewer:
         return ZAKRES_AUDYTOR
-    if firmy_helpdesku:
-        return ZAKRES_TECHNIK
-    return ZAKRES_FIRMA
+    # Nowy technik nie ma jeszcze zadnych firm i nadal jest technikiem. Gdy
+    # decydowaly przydzielone firmy, ekran podsuwal mu rodzaj "konto firmy".
+    return ZAKRES_FIRMA if konto.tenant_id else ZAKRES_TECHNIK
 
 
 @router.get("/konta", response_class=HTMLResponse)
@@ -1654,7 +1653,7 @@ def _strona_kont(request: Request, user: PortalUser, db: Session, komunikat: str
         firmy_konta = dostepy.get(konto.id, [])
         konta.append({
             "konto": konto,
-            "zakres": _zakres_konta(konto, set(firmy_konta)),
+            "zakres": _zakres_konta(konto),
             "firma": nazwy_firm.get(konto.tenant_id),
             # Technik bez firm tez jest technikiem - i wlasnie jemu trzeba je nadac.
             "technik": not (konto.is_superadmin or konto.is_global_viewer or konto.tenant_id),
@@ -2194,7 +2193,8 @@ def sprawdz_kopie(
     if kopia is None:
         raise HTTPException(status_code=404, detail="nie ma takiej kopii")
 
-    baza = f"cmdb_sprawdzenie_{secrets.token_hex(4)}"
+    kopie.usun_resztki_sprawdzen()
+    baza = kopie.nazwa_bazy_sprawdzenia()
     # CREATE DATABASE nie dziala w transakcji, stad polaczenie w trybie
     # autocommit. Nazwa bazy pochodzi z secrets, wiec nie ma tu cudzego tekstu.
     polaczenie = engine.connect().execution_options(isolation_level="AUTOCOMMIT")

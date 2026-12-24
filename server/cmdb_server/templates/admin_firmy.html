@@ -105,9 +105,10 @@
 </section>
 
 <section class="panel">
-  <h2>Konta obejmujące wszystkie firmy</h2>
+  <h2>Konta bez przypisanej firmy</h2>
   <p class="muted small">
-    Konta bez przypisanej organizacji. Superadmin zarządza całym systemem;
+    Superadmin zarządza całym systemem; technik obsługuje tylko firmy, które
+    dostał na stronie <a href="/admin/konta">kont</a>;
     audytor widzi inwentarz każdej firmy, ale nie zmienia w nim niczego -
     żadnego formularza zapisu nie dostanie nawet po wpisaniu adresu ręcznie.
   </p>
@@ -122,14 +123,15 @@
         </td>
         <td class="small">
           {% if k.is_superadmin %}<span class="badge badge-ok">superadmin</span>
-          {% else %}<span class="badge badge-warn">audytor — tylko odczyt</span>{% endif %}
+          {% elif k.is_global_viewer %}<span class="badge badge-warn">audytor — tylko odczyt</span>
+          {% else %}<span class="badge">technik helpdesku</span>{% endif %}
           {% if not k.is_active %}<span class="badge badge-danger">wyłączone</span>{% endif %}
         </td>
         <td class="small muted">{{ k.last_login_at | dt }}</td>
         <td class="small">{{ akcje_konta(k) }}</td>
       </tr>
     {% else %}
-      <tr><td colspan="4" class="muted">Brak kont globalnych.</td></tr>
+      <tr><td colspan="4" class="muted">Brak takich kont.</td></tr>
     {% endfor %}
     </tbody>
   </table>
