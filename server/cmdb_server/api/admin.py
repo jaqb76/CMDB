@@ -14,7 +14,6 @@ import hashlib
 import json
 import logging
 import re
-import secrets
 import tempfile
 from datetime import timedelta
 from pathlib import Path
@@ -2194,7 +2193,8 @@ def sprawdz_kopie(
     if kopia is None:
         raise HTTPException(status_code=404, detail="nie ma takiej kopii")
 
-    baza = f"cmdb_sprawdzenie_{secrets.token_hex(4)}"
+    kopie.usun_resztki_sprawdzen()
+    baza = kopie.nazwa_bazy_sprawdzenia()
     # CREATE DATABASE nie dziala w transakcji, stad polaczenie w trybie
     # autocommit. Nazwa bazy pochodzi z secrets, wiec nie ma tu cudzego tekstu.
     polaczenie = engine.connect().execution_options(isolation_level="AUTOCOMMIT")

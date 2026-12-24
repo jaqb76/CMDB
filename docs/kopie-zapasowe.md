@@ -75,7 +75,8 @@ dane wszystkich firm naraz.
   wyniesienie całej bazy poza serwer, więc audytuje się tak samo jak jej
   przywrócenie.
 - **Sprawdź** — odtwarza kopię do bazy pomocniczej, liczy firmy, maszyny
-  i zgłoszenia, po czym bazę kasuje. Działającej instalacji nie rusza i nie
+  i zgłoszenia, po czym bazę kasuje. Bazę po przerwanym sprawdzeniu usuwa
+  następne sprawdzenie albo następna automatyczna kopia. Działającej instalacji nie rusza i nie
   podmienia załączników. Kopia, której nikt nigdy nie odtworzył, to nie kopia,
   tylko plik.
 
