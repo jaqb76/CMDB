@@ -83,7 +83,7 @@ dane wszystkich firm naraz.
 ## Przywracanie wymaga restartu
 
 To nie jest ograniczenie do obejścia, tylko warunek wykonalności. Uvicorn chodzi
-w czterech workerach, każdy trzyma połączenia do bazy, a w tle kręcą się pętla
+w kilku workerach, każdy trzyma połączenia do bazy, a w tle kręcą się pętla
 IMAP, harmonogram i import wydań. `pg_restore --clean` musi usunąć tabele, które
 te sesje trzymają otwarte — zablokuje się albo urwie w połowie. Podmiana przez
 zmianę nazwy bazy też nie przejdzie: nie da się przemianować bazy, do której
