@@ -88,7 +88,10 @@ sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', time
 # moze usunac tabele, ktorych w innym razie pilnowaliby wlasni workerzy.
 ENTRYPOINT ["python", "-m", "cmdb_server.wejscie"]
 
+# Liczba procesow uvicorna (czyta ja sam uvicorn). Kazdy zajmuje do 0,5 GB,
+# a portal dzieli maszyne z baza - przy 4 GB RAM cztery to za duzo.
+ENV WEB_CONCURRENCY=2
+
 CMD ["uvicorn", "cmdb_server.main:app", \
      "--host", "0.0.0.0", "--port", "8000", \
-     "--proxy-headers", \
-     "--workers", "4"]
+     "--proxy-headers"]
