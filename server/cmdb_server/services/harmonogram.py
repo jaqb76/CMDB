@@ -166,6 +166,15 @@ def przebieg_podatnosci(co_ile_godzin: float, klucz_nvd: str = "",
                     if ubuntu:
                         wynik["ubuntu"] = cve.pobierz_oceny_ubuntu(
                             db, ubuntu, postep=postep("oceny Ubuntu"))
+            # Liczby dla listy "Do zrobienia". Ich blad nie moze oznaczyc
+            # udanego pobrania danych jako nieudanego.
+            try:
+                from . import do_zrobienia
+                _stan_pobierania(phase="podatności firm")
+                with SessionLocal() as db:
+                    do_zrobienia.zapisz_podatnosci(db)
+            except Exception as blad:
+                log.error("podatnosci: liczenie dla firm nie powiodlo sie: %s", blad)
             _stan_pobierania(state="ok", phase=None, finished_at=utcnow(),
                              detail=_opis_wyniku(wynik))
             return wynik

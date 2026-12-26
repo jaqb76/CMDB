@@ -654,7 +654,7 @@
     // Odswiezenie strony nie ma pokazywac tego samego drugi raz.
     function wyczyscAdres() {
       var adres = new URL(location.href);
-      ["komunikat", "znika", "wyslane"].forEach(function (p) { adres.searchParams.delete(p); });
+      ["komunikat", "znika", "wyslane", "cofnij"].forEach(function (p) { adres.searchParams.delete(p); });
       history.replaceState(null, "", adres.pathname + adres.search);
     }
 
@@ -707,6 +707,27 @@
       zamknij();
     });
     if (toast.dataset.toast === "trwa") { setTimeout(sprawdz, 1000); } else { zakoncz(toast.dataset.toast); }
+  });
+  // Do zrobienia: wybor sprawy podmienia szczegoly bez przeladowania. Bez
+  // skryptu ten sam odnosnik otwiera strone z wybrana sprawa.
+  document.querySelectorAll("[data-dz]").forEach(function (uklad) {
+    uklad.addEventListener("click", function (event) {
+      var wiersz = event.target.closest("[data-dz-sprawa]");
+      if (!wiersz || event.ctrlKey || event.metaKey || event.shiftKey) { return; }
+      event.preventDefault();
+      uklad.querySelectorAll("[data-dz-sprawa]").forEach(function (w) {
+        w.classList.toggle("is-active", w === wiersz);
+        if (w === wiersz) { w.setAttribute("aria-current", "true"); } else { w.removeAttribute("aria-current"); }
+      });
+      uklad.querySelectorAll("[data-dz-szczegoly]").forEach(function (s) {
+        s.hidden = s.dataset.dzSzczegoly !== wiersz.dataset.dzSprawa;
+      });
+      history.replaceState(null, "", wiersz.getAttribute("href").split("#")[0]);
+      // Na telefonie szczegoly sa pod lista.
+      if (window.matchMedia("(max-width: 900px)").matches) {
+        uklad.querySelector("#szczegoly").scrollIntoView({ block: "start" });
+      }
+    });
   });
   document.querySelectorAll("dialog.modal-card").forEach(function (okno) {
     okno.addEventListener("click", function (event) {

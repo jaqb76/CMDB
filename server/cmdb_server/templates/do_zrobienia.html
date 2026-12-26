@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Do zrobienia - Nexassert{% endblock %}
+{% block content %}
+{% set ikony = {'zgloszenia': 'Klient', 'dyski': 'Dysk', 'maszyny': 'Maszyna', 'luki': 'Luki', 'uslugi': 'Usługa'} %}
+
+{% macro pola() %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="firma" value="{{ firma }}">
+  <input type="hidden" name="rodzaj" value="{{ rodzaj }}">
+{% endmacro %}
+
+{% macro wiersz(s) %}
+  <a class="dz-wiersz{{ ' is-active' if wybrana and s.klucz == wybrana.klucz }}" data-dz-sprawa="{{ s.klucz }}"
+     href="{{ adres(firma=firma, rodzaj=rodzaj, schowane=('1' if schowane else ''), sprawa=s.klucz) }}#szczegoly"
+     {% if wybrana and s.klucz == wybrana.klucz %}aria-current="true"{% endif %}>
+    <span class="badge {{ 'badge-danger' if s.pilna else 'badge-warn' }}">{{ ikony[s.rodzaj] }}</span>
+    <span class="dz-tresc"><b>{{ s.tytul }}</b><span class="muted small">{{ s.firma.name }}</span></span>
+  </a>
+{% endmacro %}
+
+<div class="page-head">
+  <div>
+    <h1>{% if not razem %}Wszystko zrobione{% elif razem_pilnych %}{{ razem_pilnych }} {{ odmiana(razem_pilnych, 'pilna sprawa', 'pilne sprawy', 'pilnych spraw') }}{% if razem > razem_pilnych %} i {{ razem - razem_pilnych }} na później{% endif %}{% else %}{{ razem }} {{ odmiana(razem, 'sprawa', 'sprawy', 'spraw') }} do zrobienia{% endif %}</h1>
+    <p class="muted">Wszystkie Twoje firmy na jednej liście. Sprawa znika sama, gdy przyczyna ustąpi.</p>
+  </div>
+  {% if ukrytych or schowane %}
+  <div class="head-actions">
+    {% if schowane %}<a class="btn" href="{{ adres(firma=firma, rodzaj=rodzaj) }}">Wróć do bieżących</a>
+    {% else %}<a class="btn" href="{{ adres(firma=firma, rodzaj=rodzaj, schowane='1') }}">Odłożone ({{ ukrytych }})</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if firmy | length + bez_spraw | length > 1 %}
+<nav class="dz-firmy" aria-label="Firmy">
+  {% for f in firmy %}
+  <a class="dz-firma{{ ' is-active' if f.slug == firma }}{{ ' dz-pilna' if f.slug in pilne_w_firmie }}"
+     href="{{ adres(firma=('' if f.slug == firma else f.slug), rodzaj=rodzaj, schowane=('1' if schowane else '')) }}"
+     {% if f.slug == firma %}aria-current="true" title="Pokaż wszystkie firmy"{% endif %}>
+    <strong>{{ ile_w_firmie[f.slug] }}</strong>{{ f.name }}</a>
+  {% endfor %}
+</nav>
+{% if bez_spraw %}<p class="muted small">Bez spraw: {{ bez_spraw | map(attribute='name') | join(', ') }}.</p>{% endif %}
+{% endif %}
+
+<nav class="podzakladki" aria-label="Rodzaje spraw">
+  <a class="{{ 'is-active' if not rodzaj }}" href="{{ adres(firma=firma, schowane=('1' if schowane else '')) }}">Wszystko ({{ ile_wszystkich }})</a>
+  {% for klucz, nazwa in rodzaje.items() %}{% if ile_rodzaju[klucz] or klucz == rodzaj %}
+  <a class="{{ 'is-active' if klucz == rodzaj }}" href="{{ adres(firma=firma, rodzaj=klucz, schowane=('1' if schowane else '')) }}">{{ nazwa }} ({{ ile_rodzaju[klucz] }})</a>
+  {% endif %}{% endfor %}
+</nav>
+
+{% if not widoczne %}
+<section class="panel"><p class="muted">{{ 'Nie masz odłożonych spraw w tym widoku.' if schowane else 'Nic do zrobienia w tym widoku.' }}</p></section>
+{% else %}
+<div class="dz-uklad" data-dz>
+  <div>
+    {% if pilne %}<h2 class="dz-grupa">Teraz</h2>{% for s in pilne %}{{ wiersz(s) }}{% endfor %}{% endif %}
+    {% if pozostale %}<h2 class="dz-grupa">W tym tygodniu</h2>{% for s in pozostale %}{{ wiersz(s) }}{% endfor %}{% endif %}
+  </div>
+  <div class="dz-boczna" id="szczegoly">
+    {% for s in widoczne %}
+    <section class="panel" data-dz-szczegoly="{{ s.klucz }}" {% if s.klucz != wybrana.klucz %}hidden{% endif %}>
+      <h2 class="dz-tytul">{{ s.tytul }}</h2>
+      <p class="muted">{{ s.firma.name }}</p>
+      <p>{{ s.opis }}</p>
+      {% if s.procent is not none %}<progress class="dz-pasek" max="100" value="{{ s.procent | round(1) }}">{{ s.procent | round | int }}%</progress>{% endif %}
+      <dl class="dz-pola">
+        {% for nazwa, wartosc in s.szczegoly %}
+        <dt>{{ nazwa }}</dt><dd>{% if wartosc is none %}—{% elif wartosc.isoformat is defined %}{{ wartosc | dt }}{% else %}{{ wartosc }}{% endif %}</dd>
+        {% endfor %}
+        {% if s.klucz in odlozone %}<dt>Wróci na listę</dt><dd>{{ odlozone[s.klucz] | dt }}</dd>{% endif %}
+      </dl>
+      <div class="rzad-akcji">
+        <a class="btn btn-primary" href="{{ s.adres }}">{{ s.przycisk }}</a>
+        {% if s.klucz in odlozone %}
+        <form method="post" action="/do-zrobienia/przywroc" class="inline-form">{{ pola() }}
+          <button type="submit" class="btn" name="klucz" value="{{ s.klucz }}">Przywróć na listę</button>
+        </form>
+        {% else %}
+        <form method="post" action="/do-zrobienia/odloz" class="rzad-akcji">{{ pola() }}
+          <input type="hidden" name="klucz" value="{{ s.klucz }}">
+          {% for dni, opis in odlozenia.items() %}<button type="submit" class="btn" name="dni" value="{{ dni }}">Odłóż {{ opis }}</button>{% endfor %}
+        </form>
+        {% endif %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if cofnij %}
+<div class="toast alert-ok" role="status" data-toast="wyslane">
+  <span data-toast-tekst>Sprawa odłożona. Inni technicy nadal ją widzą.</span>
+  <form method="post" action="/do-zrobienia/przywroc" class="inline-form">{{ pola() }}
+    <button type="submit" class="btn btn-small" name="klucz" value="{{ cofnij }}">Cofnij</button>
+  </form>
+  <button type="button" class="toast-zamknij" aria-label="Zamknij" data-toast-zamknij>×</button>
+</div>
+{% endif %}
+{% endblock %}
