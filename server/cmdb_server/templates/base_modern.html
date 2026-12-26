@@ -41,6 +41,7 @@
     </button>
 
     <nav class="app-nav">
+      <a class="app-nav-link{{ akt('/do-zrobienia') }}" href="/do-zrobienia" title="Do zrobienia — wszystkie firmy"><span class="nav-icon" aria-hidden="true">☑</span><span class="nav-label">Do zrobienia</span></a>
       <a class="app-nav-link{{ akt('/', True) }}" href="/" title="Pulpit" data-nav-exact><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">Pulpit</span></a>
 
       {% call grupa('zasoby', 'Zasoby') %}

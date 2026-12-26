@@ -660,6 +660,31 @@ class ReleaseProvenance(Base):
     imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class OdlozonaSprawa(Base):
+    """Sprawa z listy "Do zrobienia" schowana przez jedno konto do podanej chwili.
+
+    Klucz opisuje przyczyne ("dysk:<maszyna>"), bo same sprawy nie sa
+    zapisywane - patrz services/do_zrobienia.py.
+    """
+
+    __tablename__ = "odlozone_sprawy"
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("portal_users.id", ondelete="CASCADE"), primary_key=True)
+    klucz: Mapped[str] = mapped_column(String(200), primary_key=True)
+    do: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class PodatnosciFirmy(Base):
+    """Ile maszyn firmy ma luki - policzone na zapas przez petle podatnosci."""
+
+    __tablename__ = "podatnosci_firm"
+    tenant_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True)
+    maszyn: Mapped[int] = mapped_column(Integer, nullable=False)
+    powazne: Mapped[int] = mapped_column(Integer, nullable=False)
+    policzono: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class ReleaseImportStatus(Base):
     __tablename__ = "release_import_status"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)

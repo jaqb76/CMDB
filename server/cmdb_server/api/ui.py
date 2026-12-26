@@ -524,13 +524,14 @@ def unblock_enrollment(asset_id: str, request: Request, csrf_token: str = Form("
 
 _CEL_PO_ZMIANIE_FIRMY = re.compile(
     r"/assets/[A-Za-z0-9-]{1,64}(#[a-z]{1,32})?"
+    r"|/monitoring/[A-Za-z0-9-]{1,64}"
     r"|/wiedza/[ap]/[A-Za-z0-9-]{1,64}"
     r"|/wiedza/nowy\?przestrzen=[A-Za-z0-9-]{1,64}")
 
 # Strony, ktore istnieja w kazdej firmie. Przelacznik w pasku zostawia na nich
 # uzytkownika, zamiast odsylac go na pulpit.
 _STRONY_FIRMY = (
-    "/assets", "/duplikaty", "/helpdesk", "/jakosc", "/monitoring", "/pobierz",
+    "/assets", "/do-zrobienia", "/duplikaty", "/helpdesk", "/jakosc", "/monitoring", "/pobierz",
     "/raporty", "/relacje", "/slowniki", "/tokens", "/wersje-agentow", "/wiedza",
     "/wirtualizacja", "/wykrywanie", "/zmiany",
 )
