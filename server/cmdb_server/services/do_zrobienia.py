@@ -28,6 +28,7 @@ from ..models import (
     LIFECYCLE_AKTYWNY,
     STAN_AWARIA,
     STAN_OSTRZEZENIE,
+    STATUS_OCZEKUJE,
     STATUS_ZAMKNIETE,
     STATUSY_ZGLOSZENIA,
     ZRODLO_AGENT,
@@ -37,6 +38,7 @@ from ..models import (
     OdlozonaSprawa,
     PodatnosciFirmy,
     PortalUser,
+    ProgiSpraw,
     Tenant,
     Zgloszenie,
     as_utc,
@@ -55,13 +57,18 @@ RODZAJE = {
     "uslugi": "Usługi",
 }
 
-DYSK_UWAGA = 90.0
-DYSK_PILNE = 95.0
-# Krotsza cisza to zwykle urlop albo weekend. Lista spraw, ktora w swieta
-# puchnie o pol floty, przestaje byc czytana.
-DNI_CISZY_MASZYNY = 14
-DNI_BEZ_RESTARTU = 30
-DNI_CISZY_ZGLOSZENIA = 3
+# Obowiazuja, dopoki administrator nie zapisze wlasnych (/admin/progi).
+# Cisza maszyny krotsza niz dwa tygodnie to zwykle urlop: lista spraw, ktora
+# w swieta puchnie o pol floty, przestaje byc czytana.
+PROGI_DOMYSLNE = {
+    "dysk_uwaga": 90,
+    "dysk_pilne": 95,
+    "dni_ciszy_maszyny": 14,
+    "dni_bez_restartu": 30,
+    "dni_ciszy_zgloszenia": 3,
+}
+MIN_DYSK = 50
+MAKS_DNI = 365
 # Na ile dni wolno odlozyc sprawe.
 ODLOZENIA = {1: "do jutra", 7: "na tydzień"}
 GODZINA_POWROTU = time(5, 0)
@@ -100,17 +107,47 @@ def _dni(od: datetime, teraz: datetime) -> int:
     return (teraz - as_utc(od)).days
 
 
+# --- progi ------------------------------------------------------------------
+
+class BladProgow(ValueError):
+    pass
+
+
+def progi(db: Session) -> ProgiSpraw:
+    """Zapisane progi albo domyslne (wtedy obiekt nie nalezy do sesji)."""
+    return db.get(ProgiSpraw, 1) or ProgiSpraw(id=1, **PROGI_DOMYSLNE)
+
+
+def zapisz_progi(db: Session, wartosci: dict[str, int]) -> None:
+    """Sprawdza i zapisuje progi. Commit nalezy do wolajacego."""
+    uwaga, pilne = wartosci["dysk_uwaga"], wartosci["dysk_pilne"]
+    if not MIN_DYSK <= uwaga <= pilne <= 100:
+        raise BladProgow(
+            f"Progi dysku muszą być od {MIN_DYSK} do 100%, a pilny nie niższy od zwykłego.")
+    if any(not 0 <= wartosci[p] <= MAKS_DNI for p in PROGI_DOMYSLNE if p.startswith("dni_")):
+        raise BladProgow(f"Liczba dni musi być od 0 do {MAKS_DNI}.")
+    db.execute(
+        insert(ProgiSpraw).values(id=1, **wartosci)
+        .on_conflict_do_update(index_elements=["id"], set_=wartosci))
+
+
 # --- zrodla -----------------------------------------------------------------
 
-def _zgloszenia(db: Session, firmy: dict[str, Tenant], teraz: datetime) -> list[Sprawa]:
-    """Jedno zgloszenie to najwyzej jedna sprawa - liczy sie najpilniejszy powod."""
+def _zgloszenia(db: Session, firmy: dict[str, Tenant], teraz: datetime,
+                prog: ProgiSpraw) -> list[Sprawa]:
+    """Jedno zgloszenie to najwyzej jedna sprawa - liczy sie najpilniejszy powod.
+
+    "Oczekuje" pomijamy w calosci: ruch nalezy do klienta. Status ustawia
+    sie sam po wyslaniu odpowiedzi i sam znika, gdy klient odpisze.
+    """
     if not firmy:
         return []
     czekaja = helpdesk.czekaja_na_odpowiedz(db, list(firmy))
     wynik = []
     for z in db.execute(
         select(Zgloszenie).where(
-            Zgloszenie.tenant_id.in_(firmy), Zgloszenie.status != STATUS_ZAMKNIETE)
+            Zgloszenie.tenant_id.in_(firmy),
+            Zgloszenie.status.not_in((STATUS_OCZEKUJE, STATUS_ZAMKNIETE)))
     ).scalars():
         cisza = _dni(z.ostatnia_aktywnosc, teraz)
         if z.id in czekaja:
@@ -119,10 +156,10 @@ def _zgloszenia(db: Session, firmy: dict[str, Tenant], teraz: datetime) -> list[
             klucz = f"czeka:{z.id}:{int(as_utc(z.ostatnia_aktywnosc).timestamp())}"
             pilna, powod = True, "Klient czeka na odpowiedź"
             opis = "Ostatnie słowo należy do klienta."
-        elif cisza >= DNI_CISZY_ZGLOSZENIA:
+        elif prog.dni_ciszy_zgloszenia and cisza >= prog.dni_ciszy_zgloszenia:
             klucz, pilna = f"cisza:{z.id}", False
             powod = f"Cisza od {cisza} dni"
-            opis = "Warto się przypomnieć albo zamknąć sprawę."
+            opis = "Zgłoszenie jest po naszej stronie, ale nic się w nim nie dzieje."
         elif z.technik_id is None:
             klucz, pilna = f"bez-technika:{z.id}", False
             powod, opis = "Nikt się tym nie zajmuje", "Zgłoszenie nie ma przypisanego technika."
@@ -156,7 +193,8 @@ def _start_systemu(maszyna: Asset) -> datetime | None:
         return None
 
 
-def _maszyny(db: Session, firmy: dict[str, Tenant], teraz: datetime) -> list[Sprawa]:
+def _maszyny(db: Session, firmy: dict[str, Tenant], teraz: datetime,
+             prog: ProgiSpraw) -> list[Sprawa]:
     # Z raportu bierzemy sama liste wolumenow. Caly raport to setki pakietow
     # i procesow na maszyne, a tu czytamy wszystkie firmy naraz.
     wolumeny = AssetCurrentReport.payload["hardware"]["storage"]["logical_disks"]
@@ -172,10 +210,13 @@ def _maszyny(db: Session, firmy: dict[str, Tenant], teraz: datetime) -> list[Spr
                    "przycisk": "Otwórz maszynę"}
         opis_maszyny = [("Maszyna", m.hostname), ("System", m.os_name or "nieznany")]
 
-        prog = max(DNI_CISZY_MASZYNY * 24, ustawienia.prog_bez_kontaktu(firma))
-        if m.last_seen and teraz - as_utc(m.last_seen) > timedelta(hours=prog):
+        dni_ciszy = prog.dni_ciszy_maszyny or PROGI_DOMYSLNE["dni_ciszy_maszyny"]
+        godzin = max(dni_ciszy * 24, ustawienia.prog_bez_kontaktu(firma))
+        if m.last_seen and teraz - as_utc(m.last_seen) > timedelta(hours=godzin):
             # Dane milczacej maszyny sa stare, wiec o dysku i restarcie nic
-            # pewnego nie wiemy - zostaje sama cisza.
+            # pewnego nie wiemy - zostaje sama cisza, o ile ktos chce ja widziec.
+            if not prog.dni_ciszy_maszyny:
+                continue
             wynik.append(Sprawa(
                 klucz=f"cisza-maszyny:{m.id}", rodzaj="maszyny", pilna=False,
                 tytul=f"{m.hostname} milczy od {_dni(m.last_seen, teraz)} dni",
@@ -185,10 +226,10 @@ def _maszyny(db: Session, firmy: dict[str, Tenant], teraz: datetime) -> list[Spr
             continue
 
         dysk = _najpelniejszy(dyski)
-        if dysk and dysk["used_percent"] >= DYSK_UWAGA:
+        if dysk and dysk["used_percent"] >= prog.dysk_uwaga:
             procent = float(dysk["used_percent"])
             wynik.append(Sprawa(
-                klucz=f"dysk:{m.id}", rodzaj="dyski", pilna=procent >= DYSK_PILNE,
+                klucz=f"dysk:{m.id}", rodzaj="dyski", pilna=procent >= prog.dysk_pilne,
                 tytul=f"Dysk {dysk.get('mount') or ''} prawie pełny na {m.hostname}".replace("  ", " "),
                 opis="Przy pełnym dysku przestają działać aktualizacje i zapis danych.",
                 od=m.last_seen, procent=procent,
@@ -198,7 +239,7 @@ def _maszyny(db: Session, firmy: dict[str, Tenant], teraz: datetime) -> list[Spr
                 **wspolne))
 
         start = _start_systemu(m)
-        if start and _dni(start, teraz) >= DNI_BEZ_RESTARTU:
+        if start and prog.dni_bez_restartu and _dni(start, teraz) >= prog.dni_bez_restartu:
             wynik.append(Sprawa(
                 klucz=f"restart:{m.id}", rodzaj="maszyny", pilna=False,
                 tytul=f"{m.hostname} bez restartu od {_dni(start, teraz)} dni",
@@ -281,11 +322,12 @@ def zbierz(db: Session, user: PortalUser) -> list[Sprawa]:
     firmy = {f.id: f for f in firmy_listy(db, user)}
     if not firmy:
         return []
+    prog = progi(db)
     z_helpdesku = set(helpdesk.firmy_technika(db, user))
     sprawy = [
-        *_zgloszenia(db, {k: f for k, f in firmy.items() if k in z_helpdesku}, teraz),
+        *_zgloszenia(db, {k: f for k, f in firmy.items() if k in z_helpdesku}, teraz, prog),
         *_uslugi(db, firmy, teraz),
-        *_maszyny(db, firmy, teraz),
+        *_maszyny(db, firmy, teraz, prog),
         *_luki(db, firmy),
     ]
     kolejnosc = list(RODZAJE)

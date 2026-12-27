@@ -2045,6 +2045,57 @@ def widok_audytu(
 # Dlatego panel UZBRAJA przywrocenie, a wykonuje je wejscie kontenera przy
 # najblizszym starcie, zanim wstanie uvicorn.
 
+@router.get("/progi", response_class=HTMLResponse)
+def widok_progow(
+    request: Request,
+    komunikat: str = Query("", max_length=500),
+    blad: str = Query("", max_length=500),
+    user: PortalUser = Depends(require_superadmin),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Od kiedy cos trafia na liste "Do zrobienia"."""
+    from ..services import do_zrobienia
+
+    return render_admin(
+        request, "admin_progi.html", user, "progi",
+        progi=do_zrobienia.progi(db), domyslne=do_zrobienia.PROGI_DOMYSLNE,
+        min_dysk=do_zrobienia.MIN_DYSK, maks_dni=do_zrobienia.MAKS_DNI,
+        komunikat=komunikat, blad=blad,
+    )
+
+
+@router.post("/progi")
+def zapisz_progi(
+    request: Request,
+    dysk_uwaga: int = Form(...),
+    dysk_pilne: int = Form(...),
+    dni_ciszy_maszyny: int = Form(...),
+    dni_bez_restartu: int = Form(...),
+    dni_ciszy_zgloszenia: int = Form(...),
+    csrf_token: str = Form(""),
+    user: PortalUser = Depends(require_superadmin),
+    db: Session = Depends(get_db),
+) -> Response:
+    from ..services import do_zrobienia
+
+    sprawdz_csrf(user, csrf_token)
+    wartosci = {
+        "dysk_uwaga": dysk_uwaga, "dysk_pilne": dysk_pilne,
+        "dni_ciszy_maszyny": dni_ciszy_maszyny, "dni_bez_restartu": dni_bez_restartu,
+        "dni_ciszy_zgloszenia": dni_ciszy_zgloszenia,
+    }
+    try:
+        do_zrobienia.zapisz_progi(db, wartosci)
+    except do_zrobienia.BladProgow as bledne:
+        pytanie = f"blad={quote(f'Progów nie zapisano: {bledne}')}"
+    else:
+        audit(db, None, action="progi.zapisane", target="-", detail=wartosci,
+              ip=client_ip(request), actor=user.email)
+        db.commit()
+        pytanie = f"komunikat={quote('Progi zapisane. Lista „Do zrobienia” już je uwzględnia.')}"
+    return RedirectResponse(f"/admin/progi?{pytanie}", status_code=status.HTTP_303_SEE_OTHER)
+
+
 @router.get("/kopie", response_class=HTMLResponse)
 def widok_kopii(
     request: Request,

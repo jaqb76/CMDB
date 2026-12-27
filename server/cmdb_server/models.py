@@ -674,6 +674,22 @@ class OdlozonaSprawa(Base):
     do: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class ProgiSpraw(Base):
+    """Od kiedy cos trafia na liste "Do zrobienia". Jeden wiersz (id=1).
+
+    Brak wiersza znaczy wartosci domyslne z services/do_zrobienia.py.
+    """
+
+    __tablename__ = "progi_spraw"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    dysk_uwaga: Mapped[int] = mapped_column(Integer, nullable=False)
+    dysk_pilne: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Dni; 0 wylacza dany rodzaj spraw.
+    dni_ciszy_maszyny: Mapped[int] = mapped_column(Integer, nullable=False)
+    dni_bez_restartu: Mapped[int] = mapped_column(Integer, nullable=False)
+    dni_ciszy_zgloszenia: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
 class PodatnosciFirmy(Base):
     """Ile maszyn firmy ma luki - policzone na zapas przez petle podatnosci."""
 

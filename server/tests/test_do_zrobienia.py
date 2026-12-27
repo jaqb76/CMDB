@@ -86,6 +86,35 @@ def test_zgloszenie_daje_jedna_sprawe(client, tenant_a, technik):
     assert "Drukarka" in sprawa.tytul
 
 
+def _ustaw(zgloszenie_id: str, **pola) -> None:
+    with SessionLocal() as db:
+        z = db.get(Zgloszenie, zgloszenie_id)
+        for nazwa, wartosc in pola.items():
+            setattr(z, nazwa, wartosc)
+        db.commit()
+
+
+def test_zgloszenia_czekajace_na_klienta_sa_pominiete(client, tenant_a, technik):
+    from cmdb_server.services import helpdesk
+
+    zgloszenie = _zgloszenie(tenant_a["id"])
+    dawno = utcnow() - timedelta(days=9)
+    # Bez technika i od dawna cicho - a mimo to ruch nalezy do klienta.
+    _ustaw(zgloszenie, status="oczekuje", ostatnia_aktywnosc=dawno)
+    assert _sprawy(technik) == {}
+
+    # Odpowiedzielismy, ale zostawilismy "w trakcie": robota jest po naszej stronie.
+    with SessionLocal() as db:
+        z = db.get(Zgloszenie, zgloszenie)
+        wpis = helpdesk.dopisz_wiadomosc(
+            db, z, rodzaj="do_klienta", tresc="Sprawdzamy.",
+            autor=db.query(PortalUser).filter_by(email=technik).one())
+        wpis.wyslano_o = utcnow()
+        db.commit()
+    _ustaw(zgloszenie, status="w_trakcie", ostatnia_aktywnosc=dawno)
+    assert set(_sprawy(technik)) == {f"cisza:{zgloszenie}"}
+
+
 def test_uslugi_i_luki(client, tenant_a, technik):
     maszyna = _maszyna(tenant_a["id"], "SONDA")
     with SessionLocal() as db:
@@ -194,3 +223,36 @@ def test_petla_podatnosci_liczy_firmy(client, tenant_a, monkeypatch):
 @pytest.mark.parametrize(("ile", "slowo"), [(1, "a"), (2, "b"), (5, "c"), (12, "c"), (22, "b"), (25, "c")])
 def test_odmiana(ile, slowo):
     assert dz.odmiana(ile, "a", "b", "c") == slowo
+
+
+# --- progi ------------------------------------------------------------------
+
+def test_administrator_ustawia_progi(client, tenant_a, make_user):
+    make_user(None, "szef@mojadomena.pl", HASLO)
+    dysk = _maszyna(tenant_a["id"], "DYSK", zajete=85)
+    _maszyna(tenant_a["id"], "WIECZNA", start_dni=80)
+    _maszyna(tenant_a["id"], "MILCZY", zajete=99, cisza_dni=20)
+    _login(client, "szef@mojadomena.pl", HASLO)
+    assert "/admin/progi" in client.get("/do-zrobienia").text
+
+    strona = client.get("/admin/progi").text
+    assert 'value="90"' in strona and 'style="' not in strona.split("<main")[-1]
+    dane = {"csrf_token": _extract_csrf(strona), "dysk_uwaga": 80, "dysk_pilne": 85,
+            "dni_ciszy_maszyny": 0, "dni_bez_restartu": 0, "dni_ciszy_zgloszenia": 5}
+
+    assert client.post("/admin/progi", data={**dane, "csrf_token": "zly"}).status_code == 403
+    for zle in ({"dysk_pilne": 70}, {"dysk_uwaga": 10}, {"dni_bez_restartu": 9999}):
+        assert "Progów nie zapisano" in client.post("/admin/progi", data={**dane, **zle}).text
+    assert len(_sprawy("szef@mojadomena.pl")) == 2  # dalej domyslne: restart i cisza
+
+    assert "Progi zapisane" in client.post("/admin/progi", data=dane).text
+    assert {k: s.pilna for k, s in _sprawy("szef@mojadomena.pl").items()} == {f"dysk:{dysk}": True}
+    assert 'value="80"' in client.get("/admin/progi").text
+    client.post("/admin/progi", data={**dane, "dysk_uwaga": 86, "dysk_pilne": 90})
+    assert _sprawy("szef@mojadomena.pl") == {}
+
+
+def test_progi_tylko_dla_glownego_administratora(client, tenant_a, technik):
+    _login(client, technik, HASLO)
+    assert client.get("/admin/progi").status_code == 403
+    assert "/admin/progi" not in client.get("/do-zrobienia").text
