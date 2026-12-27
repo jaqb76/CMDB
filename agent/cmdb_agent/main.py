@@ -558,7 +558,15 @@ def main(argv: list[str] | None = None) -> int:
 
     setup_logging(config)
 
-    if config.config_access_denied is not None:
+    if config.config_access_denied is not None and args.command == "gui":
+        # Ikona chodzi jako zwykly uzytkownik i z zalozenia nie czyta pliku
+        # z tokenem - bierze publiczny status. Rada "uruchom jako
+        # administrator" bylaby tu falszywym alarmem przy kazdym logowaniu.
+        log.debug(
+            "ikona bez dostepu do %s - tak ma byc, czyta publiczny status",
+            config.config_access_denied,
+        )
+    elif config.config_access_denied is not None:
         log.warning(
             "brak dostepu do %s - plik zawiera token firmowy i jest zastrzezony "
             "dla SYSTEM i administratorow",

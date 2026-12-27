@@ -602,7 +602,7 @@ from cmdb_agent import status as status_mod
 
 def _konfiguracja(tmp_path: Path):
     return types.SimpleNamespace(
-        data_dir=tmp_path, server_url="https://cmdb.example",
+        data_dir=tmp_path, server_url="https://cmdb.example", ca_bundle=None,
         report_interval_seconds=3600, spool_dir=tmp_path / "spool",
     )
 

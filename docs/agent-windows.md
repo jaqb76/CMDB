@@ -170,6 +170,13 @@ z poświadczeniem. Operacje wymagające uprawnień rozwiązywane są tak:
   działa jako SYSTEM (i dzięki temu zbierze komplet danych). Gdy się nie uda —
   monit UAC.
 * **Ustawienia** → osobny, podniesiony proces `cmdb-agent.exe configure`.
+* **Sprawdź połączenie** → uprawnienia niepotrzebne, to tylko odczyt sieci.
+  Adres serwera i ścieżkę pliku CA ikona bierze z `status.json`, bo
+  `agent.conf` jest dla niej niedostępny.
+
+Brak dostępu do `agent.conf` jest u ikony zamierzony, więc nie trafia do
+dziennika jako ostrzeżenie. Z wiersza poleceń (`status`, `doctor`) agent
+nadal ostrzega i podpowiada uruchomienie jako administrator.
 
 Dzięki temu nic, co chodzi cały czas na pulpicie, nie potrzebuje uprawnień
 administratora.

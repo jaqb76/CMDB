@@ -57,6 +57,10 @@ class AgentStatus:
     configured: bool = False
     enrolled: bool = False
     server_url: str = ""
+    # Sciezka wlasnego pliku CA. To nie sekret - certyfikat wystawcy jest
+    # publiczny - a bez niej "Sprawdz polaczenie" z ikony (zwykly uzytkownik,
+    # bez dostepu do agent.conf) odrzucalby certyfikat wewnetrznego PKI.
+    ca_bundle: str = ""
     tenant_slug: str = ""
     asset_id: str = ""
 
@@ -128,6 +132,7 @@ def build_status(config, state: AgentState, spooled: int = 0) -> AgentStatus:
         configured=configured,
         enrolled=state.is_enrolled,
         server_url=config.server_url,
+        ca_bundle=config.ca_bundle or "",
         tenant_slug=state.tenant_slug,
         asset_id=state.asset_id,
         last_sync_at=state.last_sync_at,
