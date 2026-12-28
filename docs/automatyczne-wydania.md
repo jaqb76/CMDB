@@ -47,6 +47,22 @@ zostają w katalogu wersji. Importer nie przyjmie już nowych ze starej gałęzi
    Nie nadpisuje poprzednich tagów/plików. Awaria zostawia szkic, którego CMDB
    nie importuje; ponowienie workflow ma nowy numer wersji.
 
+### Kiedy powstaje wydanie agenta
+
+Decyduje `scripts/release_plan.py`, porównując zmiany od ostatniego wydania:
+
+| Zmiana | Wydanie |
+|---|---|
+| wspólny kod w `agent/cmdb_agent/`, `agent/pyproject.toml` | Windows i Linux |
+| `collectors/linux.py`, `install-agent.sh`, `uninstall-agent.sh` | tylko Linux |
+| `collectors/windows.py`, skrypty budowy, instalacji i podpisu Windows | tylko Windows |
+| serwer, dokumentacja, testy, skrypty publikacji | żadne |
+
+Wpis w `agent/changelog/` dodawaj tylko do zmiany, która dotyczy agenta. Sam wpis
+nie uruchamia wydania, ale trafiłby do opisu następnego, które z nim nie ma nic
+wspólnego. Zmianę dla jednego systemu oznacz polem `"systemy": ["linux"]` albo
+`["windows"]`.
+
 Nie uruchamiaj równolegle innego workflow z tym samym schematem numeracji.
 Nie usuwaj i nie twórz od nowa workflow, resetując jego licznik. Liczniki mają
 limit 65535 ze względu na numery zasobów Windows; przed jego osiągnięciem trzeba
