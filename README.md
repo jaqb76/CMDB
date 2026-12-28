@@ -8,10 +8,15 @@ w panelu WWW. Każda maszyna może mieć przypisanego opiekuna.
 System jest **wielofirmowy od podstaw** — każda firma widzi wyłącznie własne
 maszyny, a agent posługuje się tokenem przypisanym do konkretnej firmy.
 
+Agent działa na Windows i Linuksie. Aktualizuje się tylko do wydań podpisanych
+przez wydawcę i **sam sprawdza ten podpis**, więc nawet przejęty serwer CMDB
+nie podsunie mu obcego programu — patrz
+[Aktualizacje agenta i podpis wydań](#aktualizacje-agenta-i-podpis-wydań).
+
 ```
-   maszyna Windows                 serwer CMDB                     panel WWW
+   maszyna Windows/Linux           serwer CMDB                     panel WWW
   ┌──────────────────┐          ┌─────────────────────┐        ┌──────────────┐
-  │ cmdb-agent.exe   │  HTTPS   │ FastAPI             │        │ lista maszyn │
+  │ cmdb-agent       │  HTTPS   │ FastAPI             │        │ lista maszyn │
   │ • sprzęt         │ ───────► │ • token → firma     │ ─────► │ karta maszyny│
   │ • oprogramowanie │  TLS 1.2+│ • snapshot JSONB    │        │ opiekunowie  │
   │ • użytkownicy    │  Bearer  │ • deduplikacja      │        │ tokeny       │
@@ -171,18 +176,19 @@ iwr https://cmdb.firma.pl/download/install.ps1 -OutFile install.ps1
 ```
 
 Skrypt pobiera agenta, sprawdza jego skrót SHA-256 i zakłada zadanie
-harmonogramu. Wymaga wcześniejszego wgrania wersji dla Windows w panelu —
-plik dla Windows, w odróżnieniu od paczki dla Linuksa, nie jest wbudowany
-w serwer.
+harmonogramu. Wymaga wersji dla Windows w panelu — z automatycznego importu
+wydań albo wgranej ręcznie. Plik dla Windows, w odróżnieniu od paczki dla
+Linuksa, nie jest wbudowany w serwer.
 
-Wariant z kreatorem graficznym:
+Wariant z kreatorem graficznym — gotowy instalator jest w
+[GitHub Releases](https://github.com/jaqb76/CMDB/releases):
 
 ```powershell
-# na maszynie budującej (raz) — powstaje CMDB-Agent-Setup-0.5.10.exe
-.\agent\packaging\build-agent.ps1 -Installer
-
 # na maszynie docelowej — kreator pyta o adres serwera i token
-CMDB-Agent-Setup-0.5.10.exe
+CMDB-Agent-Setup-<wersja>.exe
+
+# własna budowa instalatora zamiast pobierania (na maszynie budującej)
+.\agent\packaging\build-agent.ps1 -Installer
 
 # albo bez kreatora, np. przez GPO
 .\install-agent.ps1 -ServerUrl https://cmdb.firma.pl -Token cmdb_ent_... -Silent
@@ -222,6 +228,43 @@ nie istnieje.
 Wydanie agenta opisane jest parą **system + architektura**, a architekturę
 serwer odczytuje z nagłówka pliku — dzięki temu build dla x86-64 nigdy nie
 trafi na ARM. Szczegóły: [`docs/agent-linux.md`](docs/agent-linux.md).
+
+## Aktualizacje agenta i podpis wydań
+
+Wersję dla maszyn wybiera administrator w panelu. Serwer niczego nie wysyła —
+agent sam o nią pyta, pobiera ją i podmienia. Od wersji `0.6.299+1`, zanim
+cokolwiek pobierze, sprawdza podpis wydania (Ed25519) kluczem publicznym
+wbudowanym w program.
+
+| Wydanie | Co robi agent |
+|---|---|
+| podpisane przez wydawcę i nowsze | pobiera, sprawdza SHA-256 z podpisanego opisu, uruchamia próbnie i podmienia; nieudana próba przywraca poprzednią wersję |
+| bez podpisu albo z obcym podpisem | odrzuca przed pobraniem |
+| ta sama wersja albo starsza | odrzuca, także gdy podpis jest prawdziwy |
+
+Powód odmowy widać w panelu przy maszynie. Sprawdzania **nie da się wyłączyć**
+z serwera ani z panelu, a powrót do starszej wersji wymaga ręcznej instalacji.
+
+Wydania buduje, testuje i podpisuje CI, wyłącznie z gałęzi `main` i tylko wtedy,
+gdy zmienił się program agenta. Dostają numer `0.6.<run>+<attempt>` i po
+jednorazowej konfiguracji same trafiają do katalogu wersji w panelu, bez zmiany
+przypisań maszyn.
+
+O czym pamiętać:
+
+* **Najpierw serwer, potem agenci.** Starszy serwer nie przekazuje podpisu,
+  więc nowy agent odrzuci od niego każdą aktualizację.
+* **Pierwsza instalacja** nadal ufa serwerowi, bo na maszynie nie ma jeszcze
+  agenta, który sprawdziłby podpis. Przy większym wdrożeniu pobierz instalator
+  z [GitHub Releases](https://github.com/jaqb76/CMDB/releases), sprawdź go raz
+  i rozsyłaj firmowym narzędziem.
+* **Chroń gałąź `main` i klucz prywatny.** Kto je przejmie, może wydać
+  poprawnie podpisany program.
+* **Własne wydania** (np. z forka) wymagają własnego klucza — wpisz jego część
+  publiczną do `KLUCZE_WYDAWCY` w `agent/cmdb_agent/podpis_wydania.py`.
+
+Konfiguracja i szczegóły:
+[`docs/automatyczne-wydania.md`](docs/automatyczne-wydania.md).
 
 ## Monitorowanie usług i certyfikatów SSL
 
@@ -381,6 +424,10 @@ agent nie jest w stanie zaraportować maszyny do cudzej firmy.
 | [`docs/bezpieczenstwo.md`](docs/bezpieczenstwo.md) | model zagrożeń, tokeny, TLS, izolacja firm, dane wrażliwe |
 | [`docs/agent-windows.md`](docs/agent-windows.md) | co i jak agent zbiera, instalacja, wdrożenie masowe, diagnostyka |
 | [`docs/agent-linux.md`](docs/agent-linux.md) | instalacja na Ubuntu/Raspberry Pi, systemd, architektury procesorów |
+| [`docs/automatyczne-wydania.md`](docs/automatyczne-wydania.md) | wydania agenta z CI, podpis Ed25519 i jego sprawdzanie, import do panelu, wymiana klucza |
+| [`docs/windows-signing.md`](docs/windows-signing.md) | podpis Authenticode programu Windows, certyfikat i zaufanie przez GPO |
+| [`docs/zaufane-wydania-windows.md`](docs/zaufane-wydania-windows.md) | ręczne wgrywanie wydań Windows — dla starszych agentów i pierwszej instalacji |
+| [`docs/wykrywanie-sieci.md`](docs/wykrywanie-sieci.md) | wykrywanie urządzeń w sieci: konfiguracja, limity, zatwierdzanie do ewidencji |
 | [`docs/aktualizacje.md`](docs/aktualizacje.md) | brakujące poprawki, źródła danych per system, czego to nie jest |
 | [`docs/podatnosci.md`](docs/podatnosci.md) | badanie CVE, dane dystrybucji, porównywanie wersji dpkg |
 | [`docs/raporty.md`](docs/raporty.md) | raporty pocztą, SMTP per firma, harmonogram, dane gwarancji |
@@ -416,6 +463,10 @@ cd agent  && pytest              # konfiguracja, stan, status, diagnostyka, kole
 
 # inne dane dostępowe niż domyślne cmdb:cmdb@localhost:5432/cmdb_test
 CMDB_DATABASE_URL=postgresql+psycopg://user:hasło@host/cmdb_test pytest
+
+# tylko pierwsza z czterech części zestawu serwera — tak dzieli go CI;
+# części uruchamiane równolegle potrzebują osobnych baz
+CMDB_TEST_CZESC=0/4 pytest
 ```
 
 Testy kasują schemat przed każdym przypadkiem, więc odmawiają startu na bazie
@@ -436,9 +487,9 @@ Zaimplementowane i przetestowane end-to-end: agent → HTTPS → serwer →
 PostgreSQL/JSONB → panel. Kolektor Windows jest kompletny; kolektor Linux
 działa i służy jako wzorzec dla kolejnych systemów.
 
-Naturalne kolejne kroki: migracje Alembic zamiast `create_all`, porównywanie
-snapshotów w panelu (co dokładnie się zmieniło), powiadomienia o maszynach bez
-kontaktu, import opiekunów z Active Directory, kolektor macOS.
+Naturalne kolejne kroki: migracje Alembic zamiast `create_all`, powiadomienia
+o maszynach bez kontaktu (dziś pokazuje je lista „Do zrobienia”), import
+opiekunów z Active Directory, kolektor macOS.
 
 ## Aktualizacja: bezpieczeństwo i zarządzanie zasobami
 
@@ -446,12 +497,7 @@ Sesje z unieważnianiem, blokada ponownej rejestracji agenta, bieżący pełny
 odczyt niezależny od historii, relacje VM/host/klaster/aplikacja oraz widok
 jakości danych opisano w [instrukcji aktualizacji](docs/przeglad-poprawki.md).
 
-### Jeden EXE i wykrywanie urządzeń w sieci (agent 0.5.10)
-
-Nowe wydania z CI otrzymują automatyczny numer `0.6.<run>+<attempt>`.
-Po jednorazowej konfiguracji podpisu i dostępu do repozytorium trafiają
-automatycznie do katalogu CMDB, bez uploadu i bez zmiany przypisań maszyn.
-[Automatyczne wydania — konfiguracja i wdrożenie](docs/automatyczne-wydania.md).
+### Jeden EXE i wykrywanie urządzeń w sieci
 
 Jeden `cmdb-agent.exe` zawiera worker i tray. Bez argumentów uruchamia się
 do zasobnika bez otwierania statusu; `run` wykonuje pracę w tle. Opcjonalny
@@ -462,8 +508,9 @@ Okna używają znaku C. Podpowiedzi IP,
 MAC, DNS, typu sprzętu i OS trafiają do **Wykrywanie sieci** w panelu;
 elementy zatwierdza się do ewidencji po sprawdzeniu.
 [Konfiguracja, limity i aktualizacja](docs/wykrywanie-sieci.md).
-Dystrybucja Windows wymaga zaufanego skrótu gotowego buildu w konfiguracji
-serwera — sama stopka `unified` nie daje uprawnień do samoaktualizacji.
+Podpisane wydania z importu nie wymagają dodatkowych ustawień. Wydanie Windows
+wgrane ręcznie potrzebuje zaufanego skrótu w konfiguracji serwera, a agent od
+wersji `0.6.299+1` i tak się do niego nie zaktualizuje, bo nie ma ono podpisu.
 [Przygotowanie zaufanych wydań](docs/zaufane-wydania-windows.md).
 
 ## Licencja
