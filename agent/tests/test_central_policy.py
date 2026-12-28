@@ -96,6 +96,8 @@ def test_failed_candidate_never_replaces_installed_binary(tmp_path, monkeypatch)
     installed.write_bytes(b"existing worker")
     monkeypatch.setattr(upgrade, "wlasny_plik", lambda: installed)
     monkeypatch.setattr(upgrade, "sprawdz_oferte", lambda *_: {"version": "0.5.10", "kind": "binary"})
+    # Podpis sprawdza test_podpis_wydania; tu liczy sie proba uruchomienia.
+    monkeypatch.setattr(upgrade.podpis_wydania, "potwierdz", lambda oferta, **_: oferta)
     monkeypatch.setattr(upgrade, "_pobierz_i_sprawdz", lambda *args: args[-1].write_bytes(b"old tray"))
     monkeypatch.setattr(upgrade, "_czy_dziala", lambda *_: (False, "unsupported worker"))
     replace = Mock(side_effect=AssertionError("must not rename"))

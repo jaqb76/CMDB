@@ -90,6 +90,25 @@ _guard_destructive_database()
 _guard_polaczenie()
 
 
+def pytest_collection_modifyitems(config, items) -> None:
+    """Wybiera jedna czesc zestawu: CMDB_TEST_CZESC="0/4" to pierwsza z czterech.
+
+    CI uruchamia czesci rownolegle, kazda z wlasna baza. Dzielimy zebrane testy
+    po kolei, a nie liste plikow: kazdy trafia do dokladnie jednej czesci, takze
+    ten dodany jutro, a wolne pliki rozkladaja sie rowno. Bez zmiennej idzie
+    caly zestaw.
+    """
+    czesc = os.environ.get("CMDB_TEST_CZESC")
+    if not czesc:
+        return
+    numer, ile = (int(liczba) for liczba in czesc.split("/"))
+    if not 0 <= numer < ile:
+        raise pytest.UsageError(f"CMDB_TEST_CZESC={czesc}: numer czesci spoza zakresu")
+    config.hook.pytest_deselected(
+        items=[test for i, test in enumerate(items) if i % ile != numer])
+    items[:] = items[numer::ile]
+
+
 @pytest.fixture(autouse=True)
 def clean_database():
     from cmdb_server.config import get_settings

@@ -433,6 +433,12 @@ W trybie automatycznym podpisane wydania trafiają do katalogu bez uploadu;
 administrator nadal wybiera wersję dla maszyn i firm w CMDB.
 Stopka `entry_mode=unified` i podsystem PE nie są dowodem zaufania.
 
+Agent sprawdza podpis wydawcy własnym kluczem i przyjmuje wyłącznie wydania
+nowsze od zainstalowanego
+([szczegóły](automatyczne-wydania.md#podpis-sprawdza-też-agent)).
+Wydania wgranego ręcznie albo starszego nie zainstaluje sam — uruchom wtedy
+instalator na maszynie.
+
 W starszym trybie ręcznym wgraj tylko `cmdb-agent.exe`, ale najpierw administrator wdrożenia musi
 przypiąć SHA-256 przetestowanego pliku, jego wersję i architekturę w konfiguracji
 serwera.

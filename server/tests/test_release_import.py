@@ -305,3 +305,59 @@ def test_stary_manifest_juz_zaimportowanego_wydania_nie_jest_bledem(signed_relea
         assert release_import.import_release(db, row, github, settings) == 2
         monkeypatch.setattr(release_import, "verify", lambda *a: (_ for _ in ()).throw(ManifestError("stary")))
         assert release_import.import_release(db, row, github, settings) == 0
+
+
+# --- agent sprawdza to samo wydanie sam ----------------------------------------
+#
+# Serwer podpisu pilnuje dla porzadku w katalogu. Przed przejetym serwerem broni
+# dopiero agent, wiec koperta musi do niego dojsc nietknieta, a jego wlasna
+# implementacja musi rozumiec format, ktory podpisuje publikator.
+
+@pytest.fixture
+def agent_podpis(signed_release, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "agent"))
+    from cmdb_agent import podpis_wydania
+    monkeypatch.setattr(podpis_wydania, "KLUCZE_WYDAWCY", dict(signed_release[0].release_public_keys))
+    return podpis_wydania
+
+
+@pytest.mark.parametrize("system, arch, rodzaj", [
+    ("windows", "amd64", "worker"), ("linux", "aarch64", "source")])
+def test_offer_carries_the_signed_manifest_the_agent_accepts(
+        client, tenant_a, signed_release, agent_podpis, system, arch, rodzaj):
+    settings, row, github, _, payload, envelope = signed_release
+    with SessionLocal() as db:
+        release_import.import_release(db, row, github, settings)
+        release = db.scalar(select(AgentRelease).where(AgentRelease.os_family == system))
+        db.add(GlobalAgentTarget(os_family=system, release_id=release.id, updated_by="test"))
+        db.commit()
+    enrolled = client.post("/api/v1/agents/enroll", headers={"Authorization": "Bearer " + tenant_a["token"]},
+        json={"machine_id": "podpis-regression", "identity": {"hostname": "HOST", "os_family": system, "arch": arch},
+              "agent_version": "0.5.10"}).json()
+    offer = client.get("/api/v1/agent/version",
+                       headers={"Authorization": "Bearer " + enrolled["agent_token"]}).json()
+    assert offer["available"] and offer["manifest"] == envelope
+
+    skrot = next(a["sha256"] for a in payload["artifacts"] if a["kind"] == rodzaj)
+    zrodla = offer["kind"] == "zrodla"
+    assert agent_podpis.potwierdz({**offer, "sha256": "f" * 64}, zrodla=zrodla,
+                                  biezaca="0.5.10")["sha256"] == skrot
+    with pytest.raises(agent_podpis.BladPodpisu, match="nie jest nowsza"):
+        agent_podpis.potwierdz(offer, zrodla=zrodla, biezaca="0.6.43+1")
+
+
+def test_manual_upload_is_offered_without_a_signature(client, tenant_a, make_user):
+    """Brak podpisu ma byc widoczny jako brak, a nie jako blad oferty."""
+    from .test_admin import PLIK_AGENTA, _trust_test_worker
+    csrf = _superadmin(client, make_user)
+    _trust_test_worker(PLIK_AGENTA, "0.5.10")
+    assert _wgraj_wersje(client, csrf, "0.5.10", PLIK_AGENTA).status_code == 303
+    with SessionLocal() as db:
+        identyfikator = db.scalar(select(AgentRelease)).id
+    assert _oznacz_oficjalna(client, csrf, identyfikator).status_code == 200
+    enrolled = client.post("/api/v1/agents/enroll", headers={"Authorization": "Bearer " + tenant_a["token"]},
+        json={"machine_id": "reczne-regression", "identity": {"hostname": "HOST", "os_family": "windows", "arch": "amd64"},
+              "agent_version": "0.5.8"}).json()
+    offer = client.get("/api/v1/agent/version",
+                       headers={"Authorization": "Bearer " + enrolled["agent_token"]}).json()
+    assert offer["available"] is True and offer["manifest"] is None
