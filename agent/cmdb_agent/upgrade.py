@@ -6,18 +6,21 @@ i jesli rozni sie od jego wlasnej - pobiera plik po HTTPS tym samym
 polaczeniem, ktorym raportuje.
 
 Kanal aktualizacji jest z natury zdalnym uruchamianiem kodu na kazdej
-maszynie, dlatego obwarowany jest czterema warunkami. Zaden nie jest
+maszynie, dlatego obwarowany jest piecioma warunkami. Zaden nie jest
 opcjonalny:
 
-  1. adres pobierania sklada agent z WLASNEJ konfiguracji - serwer podaje
-     wylacznie numer wersji i skrot, nigdy URL-a,
-  2. pobrany plik musi zgadzac sie ze skrotem SHA-256 podanym przez serwer,
-  3. plik musi byc programem wykonywalnym dla systemu tej maszyny
+  1. adres pobierania sklada agent z WLASNEJ konfiguracji - serwer nigdy nie
+     podaje URL-a,
+  2. wersje i skrot pliku musi potwierdzac podpis wydawcy, sprawdzany kluczem
+     wbudowanym w agenta, a wersja musi byc nowsza od zainstalowanej (patrz
+     podpis_wydania.py) - przejety serwer nie podsunie wlasnego programu,
+  3. pobrany plik musi zgadzac sie ze skrotem SHA-256 z podpisanego opisu,
+  4. plik musi byc programem wykonywalnym dla systemu tej maszyny
      (sygnatura MZ na Windows, ELF na Linuksie),
-  4. nowy plik musi dac sie uruchomic - sprawdzamy to przed zatwierdzeniem
+  5. nowy plik musi dac sie uruchomic - sprawdzamy to przed zatwierdzeniem
      podmiany, a gdy zawiedzie, wracamy do poprzedniej wersji.
 
-Bez punktu 4 jedna wadliwa wersja unieruchomilaby cala flote bez mozliwosci
+Bez punktu 5 jedna wadliwa wersja unieruchomilaby cala flote bez mozliwosci
 zdalnej naprawy - agent nie odezwalby sie juz nigdy.
 """
 from __future__ import annotations
@@ -36,7 +39,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import __version__
+from . import __version__, podpis_wydania
 from .proces import flagi_bez_okna, srodowisko_dla_potomka
 from .transport import ApiError, CmdbClient, TransportError
 
@@ -168,7 +171,7 @@ def _zglos(client: CmdbClient, token: str, wersja: str, status: str, detail: str
 def _pobierz_i_sprawdz(client: CmdbClient, token: str, oferta: dict, cel: Path) -> None:
     oczekiwany = (oferta.get("sha256") or "").strip().lower()
     if len(oczekiwany) != 64:
-        raise UpgradeError("serwer nie podal poprawnego skrotu SHA-256 - odmawiam podmiany")
+        raise UpgradeError("brak poprawnego skrotu SHA-256 - odmawiam podmiany")
 
     cel.unlink(missing_ok=True)
     faktyczny = client.download(SCIEZKA_PLIKU, token, cel, MAX_ROZMIAR)
@@ -178,7 +181,7 @@ def _pobierz_i_sprawdz(client: CmdbClient, token: str, oferta: dict, cel: Path) 
         cel.unlink(missing_ok=True)
         raise UpgradeError(
             f"skrot pobranego pliku ({faktyczny[:16]}...) nie zgadza sie "
-            f"z podanym przez serwer ({oczekiwany[:16]}...)"
+            f"z podpisanym opisem wydania ({oczekiwany[:16]}...)"
         )
 
     if oferta.get("kind") == RODZAJ_ZRODLA:
@@ -206,7 +209,7 @@ def _pobierz_i_sprawdz(client: CmdbClient, token: str, oferta: dict, cel: Path) 
 
 
 def _czy_dziala(plik: Path, expected_version: str) -> tuple[bool, str]:
-    """Health/compatibility check, NOT a trust root. Server pins tested bytes."""
+    """Health/compatibility check, NOT a trust root - that is podpis_wydania."""
     try:
         wynik = subprocess.run(
             [str(plik), "--version"],
@@ -322,6 +325,15 @@ def zastosuj(config, state, client: CmdbClient) -> str | None:
     if przeszkoda:
         log.warning("nie moge zainstalowac wersji %s: %s", oferta["version"], przeszkoda)
         _zglos(client, state.agent_token, oferta["version"], "odrzucona", przeszkoda)
+        return None
+
+    # Podpis PRZED pobraniem i przed jakimkolwiek uruchomieniem kandydata:
+    # proba "--version" tez jest juz wykonaniem jego kodu jako SYSTEM albo root.
+    try:
+        oferta = podpis_wydania.potwierdz(oferta, zrodla=zrodla, biezaca=__version__)
+    except podpis_wydania.BladPodpisu as exc:
+        log.error("odrzucam wersje %s: %s", oferta["version"], exc)
+        _zglos(client, state.agent_token, oferta["version"], "odrzucona", str(exc))
         return None
 
     if korzen is not None:

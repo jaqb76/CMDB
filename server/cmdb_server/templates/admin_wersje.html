@@ -17,6 +17,8 @@
   &rarr; wersja oficjalna. Dzięki temu można trzymać wersję próbną w jednej organizacji,
   podczas gdy pozostałe pracują na wersji oficjalnej. Serwer niczego nie wysyła —
   agent sam sprawdza oczekiwaną wersję przed swoją synchronizacją i sam pobiera plik.
+  Nowsze agenty przyjmują tylko wydania z podpisem wydawcy i nowsze od własnego:
+  wersji wgranej ręcznie albo starszej trzeba im dostarczyć instalatorem na maszynie.
 </div>
 
 {% if import_enabled %}
@@ -79,7 +81,7 @@
     Paczka jest <b>zwykłym wydaniem</b> — widać ją niżej z architekturą
     <code>źródła</code>, ustawia się ją jako aktywną i przypisuje firmom tak
     samo jak plik dla Windows. Aktualizacja polega na podmianie katalogu
-    <code>/opt/cmdb-agent</code>: agent pobiera paczkę, sprawdza jej skrót,
+    <code>/opt/cmdb-agent</code>: agent sprawdza podpis wydawcy, pobiera paczkę,
     uruchamia nową wersję próbnie i cofa zmianę, gdy ta nie wstaje.
   </p>
   {% if import_enabled %}

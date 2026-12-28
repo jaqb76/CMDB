@@ -4,6 +4,10 @@ Poniżej opisano dotychczasową ręczną dystrybucję. Nowy pipeline obsługuje
 [automatyczne, podpisane wydania](automatyczne-wydania.md): jednorazowo
 konfigurujesz klucz publiczny, bez ręcznego dopisywania każdego SHA-256.
 
+> Agent, który sprawdza podpis wydawcy, nie zaktualizuje się do wydania wgranego
+> tą ręczną drogą, bo nie ma ono podpisu. Zostaje ona do pierwszej instalacji
+> i dla starszych agentów.
+
 `entry_mode: unified` jest metadanymi, a nie dowodem obsługi workera. Sam
 podsystem PE też nie stanowi dowodu: można go zmienić w pliku. Dlatego zarówno
 okienkowe, jak i konsolowe wydania Windows wymagają niezależnego przypięcia

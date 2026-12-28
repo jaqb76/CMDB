@@ -74,3 +74,29 @@ def test_existing_tag_is_not_overwritten(publisher, monkeypatch):
     with pytest.raises(HTTPError):
         publisher.publish(payload, [], "TEST-NOT-A-TOKEN")
     assert len(calls) == 1 and calls[0].method == "POST"
+
+
+def test_release_must_trust_the_key_that_signs_it(publisher, monkeypatch):
+    """Agent bez biezacego klucza zainstalowalby sie i nie przyjal juz niczego."""
+    import base64
+
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    klucz = Ed25519PrivateKey.generate()
+    publiczny = klucz.public_key().public_bytes_raw()
+    payload = {"schema": 2, "repository": "jaqb76/CMDB", "ref": "refs/heads/main",
+               "workflow": ".github/workflows/cmdb-tests.yml", "commit": "a" * 40, "run_id": 42,
+               "version": "0.6.42+1", "tag": "agent-v0.6.42+1",
+               "changelog": [{"category": "fixed", "text": "Poprawka testowa wydania agenta."}],
+               "artifacts": [{"kind": "source", "os": "linux", "arch": "zrodla",
+                              "name": "cmdb-agent-zrodla.tar.gz", "sha256": "c" * 64, "size": 1,
+                              "protocol": "cmdb-policy-v1"}]}
+    envelope = publisher.sign(payload, base64.b64encode(klucz.private_bytes_raw()).decode())
+
+    monkeypatch.setattr(publisher.podpis_wydania, "KLUCZE_WYDAWCY", {})
+    with pytest.raises(SystemExit, match="KLUCZE_WYDAWCY"):
+        publisher.require_agent_accepts(payload, envelope)
+
+    monkeypatch.setattr(publisher.podpis_wydania, "KLUCZE_WYDAWCY",
+                        {publisher.key_id(publiczny): base64.b64encode(publiczny).decode()})
+    publisher.require_agent_accepts(payload, envelope)

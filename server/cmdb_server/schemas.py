@@ -173,6 +173,10 @@ class UpgradeOffer(BaseModel):
     konfiguracji, wiec nawet podszycie sie pod serwer nie przekieruje go
     po plik na obcy host. Skrot jest obowiazkowy - agent odmawia podmiany,
     gdy pobrany plik sie z nim nie zgadza.
+
+    Nowszy agent nie wierzy ani numerowi, ani skrotowi z tej odpowiedzi:
+    bierze je z ``manifest``, czyli opisu podpisanego przez wydawce, i sprawdza
+    podpis wlasnym kluczem. Bez niego odmawia aktualizacji.
     """
 
     available: bool = False
@@ -185,6 +189,10 @@ class UpgradeOffer(BaseModel):
     # Starsze agenty tego pola nie znaja i pomijaja je - a zrodel i tak nie
     # dostana, bo zglaszaja sie jako uruchomione z pliku.
     kind: str = "plik"
+    # Koperta {key_id, payload, signature} z cmdb-release.json, bez zmian.
+    # None dla wydan wgranych recznie i paczki zbudowanej przez sam serwer.
+    # Starsze agenty pola nie znaja i pomijaja je.
+    manifest: dict[str, str] | None = None
 
 
 class UpgradeResult(BaseModel):

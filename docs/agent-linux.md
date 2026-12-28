@@ -119,21 +119,23 @@ potrzebuje ponownego uruchomienia instalatora.
 
 ## Aktualizacja
 
-Agent uruchomiony ze źródeł **świadomie pomija samoaktualizację** — nie ma
-pojedynczego pliku wykonywalnego do podmiany. Aktualizuje się go tak, jak
-zainstalowano:
+Agent założony instalatorem aktualizuje się sam. Gdy w panelu wybrano dla niego
+nowszą wersję, przy najbliższym przebiegu sprawdza podpis wydawcy, pobiera paczkę
+źródeł, uruchamia ją próbnie i podmienia `/opt/cmdb-agent/cmdb_agent`. Gdy nowa
+wersja nie wstaje, przywraca poprzednią.
+
+Przyjmuje wyłącznie [podpisane wydania](automatyczne-wydania.md#podpis-sprawdza-też-agent)
+nowsze od własnego. Paczki zbudowanej przez sam serwer, wgranej ręcznie albo
+starszej nie zainstaluje. Wtedy — i zawsze, gdy agent zgłasza w panelu odmowę —
+zostaje ponowne uruchomienie instalatora:
 
 ```bash
 curl -fsSL https://cmdb.firma.pl/download/install.sh \
   | sudo bash -s -- --token cmdb_ent_...
 ```
 
-Serwer wyda wtedy aktualną paczkę, a instalator nadpisze `/opt/cmdb-agent`
-i przeładuje usługę.
-
-Samoaktualizacja z panelu serwera dotyczy wersji zbudowanych PyInstallerem.
-Jeśli chcesz jej używać na Linuksie, zbuduj agenta **na maszynie o tej samej
-architekturze** co maszyny docelowe i wgraj plik w panelu.
+Serwer wyda wtedy paczkę w wersji ustawionej w panelu, a instalator nadpisze
+`/opt/cmdb-agent` i przeładuje usługę.
 
 ## Architektura procesora ma znaczenie
 
