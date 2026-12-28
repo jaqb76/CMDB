@@ -35,7 +35,9 @@ import re
 #
 # Pusty slownik znaczy "nie przyjmuj niczego". Takiego agenta nie da sie
 # wydac: scripts/publish_agent.py wymaga, zeby pakiet uznawal wlasny podpis.
-KLUCZE_WYDAWCY: dict[str, str] = {}
+KLUCZE_WYDAWCY: dict[str, str] = {
+    "6696d597b3ce85ba": "mUc7DuatEYWXy8NGHqWzbFrbsLZ9v+BpQBvLZP7S7ZM=",
+}
 
 # Ten sam przedrostek co w server/cmdb_server/release_manifest.py - zgodnosci
 # pilnuje test serwera, ktory podpisuje wydanie i podaje je temu modulowi.
