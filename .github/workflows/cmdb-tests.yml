@@ -57,9 +57,10 @@ jobs:
   server:
     needs: release-plan
     runs-on: ubuntu-latest
-    # Pelny zestaw testow serwera (ok. 1000 przypadkow na Postgresie) trwa
-    # juz ponad 14 minut - limit 15 przerywal zadanie tuz przed koncem.
-    timeout-minutes: 30
+    # Pelny zestaw testow serwera (ok. 1350 przypadkow na Postgresie, kazdy na
+    # swiezym schemacie) trwa zaleznie od runnera 17-29 minut. Limit 30
+    # przerwal zadanie po zdanych testach, przy budowaniu paczki Linuksa.
+    timeout-minutes: 45
     outputs:
       version: ${{ steps.version.outputs.version }}
     services:
