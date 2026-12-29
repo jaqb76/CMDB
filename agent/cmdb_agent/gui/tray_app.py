@@ -119,16 +119,30 @@ class TrayApp:
                 "Uruchom ponownie i potwierdź monit systemu Windows.",
             )
 
+    def _connection_target(self) -> tuple[str, str | None]:
+        """Adres serwera i plik CA dla sprawdzenia polaczenia.
+
+        Ikona chodzi jako zwykly uzytkownik, a agent.conf jest zastrzezony dla
+        SYSTEM i administratorow - wiec konfiguracja jest tu zwykle pusta,
+        choc agent jest skonfigurowany. Adres bierzemy wtedy z publicznego
+        statusu, tak samo jak okno statusu.
+        """
+        if self.config.server_url:
+            return self.config.server_url, self.config.ca_bundle
+        snapshot = status_module.read(self.config)
+        return snapshot.server_url, snapshot.ca_bundle or None
+
     def run_diagnostics(self) -> None:
         """Diagnostyka jest tylko odczytem sieci - nie wymaga uprawnien."""
-        if not self.config.server_url:
+        server_url, ca_bundle = self._connection_target()
+        if not server_url:
             messagebox.showinfo(
                 "Diagnostyka", "Agent nie ma jeszcze ustawionego adresu serwera."
             )
             return
         from ..diagnose import render_report
 
-        report, healthy = render_report(self.config.server_url, self.config.ca_bundle)
+        report, healthy = render_report(server_url, ca_bundle)
         if healthy:
             messagebox.showinfo("Diagnostyka połączenia", report)
         else:

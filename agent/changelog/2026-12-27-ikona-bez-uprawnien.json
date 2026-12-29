@@ -1,0 +1,4 @@
+{
+  "category": "fixed",
+  "text": "„Sprawdź połączenie” w ikonie w zasobniku działa bez uprawnień administratora: adres serwera i plik CA bierze z publicznego statusu, zamiast twierdzić, że adresu nie ustawiono. Ikona nie wpisuje też do dziennika ostrzeżenia o braku dostępu do agent.conf."
+}
