@@ -14,6 +14,8 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "server"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent"))
+from cmdb_agent import podpis_wydania
 from cmdb_server.release_manifest import sign, verify, decode, key_id
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -61,6 +63,23 @@ def prepare(directory, version, repo, ref, commit, run_id, key):
     target = directory / "cmdb-release.json"
     target.write_text(json.dumps(envelope, separators=(",", ":")), encoding="utf-8")
     return payload, [directory / a[3] for a in files] + [target]
+
+
+def require_agent_accepts(payload, envelope):
+    """The released agent must trust the key that signs it.
+
+    Agents refuse updates not signed by an embedded key. A release without the
+    current key could install itself and then never accept another one, so the
+    whole fleet would need a manual reinstall. Better no release at all.
+    """
+    try:
+        accepted = podpis_wydania.odczytaj_manifest(envelope)
+    except podpis_wydania.BladPodpisu as exc:
+        raise SystemExit(
+            f"Refusing to publish: this agent would reject its own release ({exc}). "
+            "Add the public key to KLUCZE_WYDAWCY in agent/cmdb_agent/podpis_wydania.py") from exc
+    if accepted != payload:
+        raise SystemExit("Refusing to publish: agent and server read the manifest differently")
 
 
 def publish(payload, files, token):
@@ -121,4 +140,5 @@ if __name__ == "__main__":
         raise SystemExit("Configure the CMDB_RELEASE_SIGNING_KEY secret in the agent-release environment first")
     payload, files = prepare(args.directory, args.version, os.environ["GITHUB_REPOSITORY"],
         os.environ["GITHUB_REF"], os.environ["GITHUB_SHA"], int(os.environ["GITHUB_RUN_ID"]), key)
+    require_agent_accepts(payload, json.loads((args.directory / "cmdb-release.json").read_text(encoding="utf-8")))
     publish(payload, files, os.environ["GITHUB_TOKEN"])

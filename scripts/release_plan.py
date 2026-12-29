@@ -11,13 +11,17 @@ import subprocess
 SYSTEMS = ("windows", "linux")
 
 # Co nalezy wylacznie do jednego systemu. Reszta wejsc agenta jest wspolna:
-# kod pakietu dziala na obu, wiec jego zmiana dotyczy obu wydan.
+# kod pakietu dziala na obu, wiec jego zmiana dotyczy obu wydan. Wyjatkiem sa
+# kolektory - collectors/__init__.py wczytuje tylko ten dla biezacego systemu.
 SYSTEM_ONLY = {
     "linux": (
+        "agent/cmdb_agent/collectors/linux.py",
         "agent/packaging/install-agent.sh",
         "agent/packaging/uninstall-agent.sh",
     ),
     "windows": (
+        "agent/cmdb_agent/collectors/windows.py",
+        "agent/packaging/ci-sign.ps1",
         "agent/packaging/install.ps1",
         "agent/packaging/install-agent.ps1",
         "agent/packaging/uninstall-agent.ps1",
@@ -31,13 +35,14 @@ SYSTEM_ONLY = {
     ),
 }
 
+# Tylko to, co trafia na maszyny albo wplywa na zbudowany plik. Skryptow
+# publikacji (publish_agent.py, check_release.py, release_manifest.py) celowo tu
+# nie ma: ich zmiana wydawala oba agenty bez zadnej roznicy w programie.
+# Dzialaja przy nastepnym prawdziwym wydaniu.
 AGENT_INPUTS = (
     "agent/cmdb_agent/",
     "agent/packaging/",
     "agent/pyproject.toml",
-    "scripts/publish_agent.py",
-    "scripts/check_release.py",
-    "server/cmdb_server/release_manifest.py",
 )
 CHANGELOG_PREFIX = "agent/changelog/"
 CATEGORIES = {"added", "fixed", "security"}

@@ -177,9 +177,11 @@ def _pasuje(wydanie: AgentRelease, asset: Asset) -> bool:
 def czy_wymaga_aktualizacji(asset: Asset, wydanie: AgentRelease | None) -> bool:
     """Porownujemy dokladna wersje, a nie kolejnosc.
 
-    Celowo: pozwala to takze cofnac flote do wersji wczesniejszej, gdy nowa
-    okaze sie wadliwa. Numer wersji agenta nie jest tu porownywany
-    semantycznie, bo wystarczy odpowiedz na pytanie "czy to ta, ktora ma byc".
+    Numer wersji agenta nie jest tu porownywany semantycznie, bo wystarczy
+    odpowiedz na pytanie "czy to ta, ktora ma byc". Cofniecie do wersji
+    wczesniejszej zadziala jednak tylko na agencie, ktory nie sprawdza jeszcze
+    podpisu wydania. Nowszy odrzuca starsza wersje i zglasza to jako powod -
+    decyzja nalezy do niego, bo chroni takze przed przejetym serwerem.
     """
     if wydanie is None:
         return False

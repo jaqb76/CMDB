@@ -42,6 +42,34 @@ def test_zmiana_poza_agentem_nie_wydaje_niczego(plan):
     assert plan.touched_systems(["server/cmdb_server/api/ui.py", "README.md"]) == set()
 
 
+@pytest.mark.parametrize("plik", [
+    "scripts/publish_agent.py", "scripts/check_release.py", "server/cmdb_server/release_manifest.py"])
+def test_skrypty_publikacji_nie_wydaja_agenta(plan, plik):
+    """Wydanie 0.6.193 zmienialo tylko te skrypty, a zbudowalo oba agenty."""
+    assert plan.touched_systems([plik]) == set()
+
+
+def test_podpisywanie_windows_nie_wydaje_linuksa(plan):
+    """Wydanie 0.6.266 dalo Linuksowi te sama paczke pod nowym numerem."""
+    assert plan.touched_systems(["agent/packaging/ci-sign.ps1"]) == {"windows"}
+
+
+def test_kolektor_nalezy_do_swojego_systemu(plan):
+    assert plan.touched_systems(["agent/cmdb_agent/collectors/linux.py"]) == {"linux"}
+    assert plan.touched_systems(["agent/cmdb_agent/collectors/windows.py"]) == {"windows"}
+    for wspolny in ("__init__", "base", "common", "poprawki"):
+        assert plan.touched_systems(
+            [f"agent/cmdb_agent/collectors/{wspolny}.py"]) == {"linux", "windows"}
+
+
+def test_przypisane_pliki_istnieja(plan):
+    """Literowka albo zmiana nazwy po cichu przywrocilaby zbedne wydania."""
+    korzen = Path(__file__).resolve().parents[2]
+    for system, pliki in plan.SYSTEM_ONLY.items():
+        for plik in pliki:
+            assert (korzen / plik).is_file(), f"{system}: {plik}"
+
+
 def test_nieznany_plik_w_packaging_jest_wspolny(plan):
     """Nowy plik w katalogu pakowania nalezy uznac za wspolny, dopoki ktos nie
     przypisze go do systemu. Pominiecie wydania jest gorsze niz wydanie zbedne:

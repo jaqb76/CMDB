@@ -54,12 +54,62 @@ jobs:
           # miejsca konta i blokowalo kolejne wydania.
           retention-days: 3
 
-  server:
-    needs: release-plan
+  server-tests:
+    name: server tests (${{ matrix.czesc }})
     runs-on: ubuntu-latest
-    # Pelny zestaw testow serwera (ok. 1000 przypadkow na Postgresie) trwa
-    # juz ponad 14 minut - limit 15 przerywal zadanie tuz przed koncem.
-    timeout-minutes: 30
+    # Caly zestaw (ok. 1350 przypadkow, kazdy na swiezym schemacie) trwal jednym
+    # ciagiem do 29 minut i dobijal do limitu. Czesci ida rownolegle, kazda
+    # z wlasnym Postgresem; podzial robi tests/conftest.py. Zeby zmienic ich
+    # liczbe, wystarczy dopisac pozycje do matrix.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        czesc: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: cmdb
+          POSTGRES_PASSWORD: cmdb
+          POSTGRES_DB: cmdb_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cmdb -d cmdb_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Postgres client tools matching the server (16)
+        # Obraz runnera ma nowsze pg_dump/pg_restore niz serwer z uslugi
+        # wyzej. pg_dump 17+ dopisuje do zrzutu "SET transaction_timeout",
+        # ktorego serwer 16 nie zna, i testy kopii padaly na pg_restore.
+        # Produkcja ma te sama zasade: deploy/Dockerfile instaluje klienta 16.
+        # Klient 16 bierzemy z repozytorium PGDG - nowsze Ubuntu nie maja go
+        # w swoich repozytoriach.
+        run: |
+          grep -h VERSION= /etc/os-release
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq --no-install-recommends postgresql-client-16
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
+          /usr/lib/postgresql/16/bin/pg_dump --version
+      - run: pip install -r server/requirements-dev.txt
+      - run: python -m pytest -v --durations=10 -o faulthandler_timeout=90
+        working-directory: server
+        env:
+          CMDB_TEST_CZESC: ${{ strategy.job-index }}/${{ strategy.job-total }}
+          PGOPTIONS: "-c lock_timeout=10000 -c statement_timeout=30000"
+
+  # Rusza dopiero po wszystkich czesciach testow. Wydanie agenta wymaga sukcesu
+  # tego zadania, wiec niezdane testy serwera nadal je zatrzymuja.
+  server:
+    needs: [release-plan, server-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       version: ${{ steps.version.outputs.version }}
     services:
@@ -85,27 +135,8 @@ jobs:
         run: |
           version=$(python agent/packaging/release_version.py --write)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Postgres client tools matching the server (16)
-        # Obraz runnera ma nowsze pg_dump/pg_restore niz serwer z uslugi
-        # wyzej. pg_dump 17+ dopisuje do zrzutu "SET transaction_timeout",
-        # ktorego serwer 16 nie zna, i testy kopii padaly na pg_restore.
-        # Produkcja ma te sama zasade: deploy/Dockerfile instaluje klienta 16.
-        # Klient 16 bierzemy z repozytorium PGDG - nowsze Ubuntu nie maja go
-        # w swoich repozytoriach.
-        run: |
-          grep -h VERSION= /etc/os-release
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends postgresql-common
-          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y -qq --no-install-recommends postgresql-client-16
-          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
-          /usr/lib/postgresql/16/bin/pg_dump --version
       - run: pip install -r server/requirements-dev.txt
-      - run: python -m pytest -v --durations=10 -o faulthandler_timeout=90
-        working-directory: server
-        env:
-          PGOPTIONS: "-c lock_timeout=10000 -c statement_timeout=30000"
-      # Po pelnym zestawie: przegladarka wlaczylaby w nim takze testy edytora
+      # Osobno od zestawu: przegladarka wlaczylaby w nim takze testy edytora
       # bazy wiedzy, ktorych CI swiadomie nie uruchamia.
       - name: Browser test of the helpdesk notification
         run: |

@@ -490,6 +490,7 @@ def _oferta_aktualizacji(db: Session, asset: Asset) -> UpgradeOffer:
         size_bytes=wydanie.size_bytes,
         current_version=asset.agent_version,
         kind="zrodla" if upgrades.czy_zrodla(wydanie) else "plik",
+        manifest=wydanie.provenance.envelope if wydanie.provenance is not None else None,
     )
 
 

@@ -9,6 +9,7 @@
 | Firma A czyta maszyny firmy B | `tenant_id` wyłącznie z tokenu/sesji, izolacja wymuszona w jednym module, cudzy zasób zwraca 404 |
 | Kradzież bazy danych | tokeny jako skróty SHA-256, hasła panelu jako Argon2id |
 | Podszycie się pod serwer (MITM) | weryfikacja łańcucha i nazwy hosta, opcjonalne przypięcie odcisku certyfikatu, brak podążania za przekierowaniami |
+| Rozesłanie obcego programu przez przejęty serwer | agent instaluje tylko nowsze wydania z podpisem wydawcy, sprawdzanym kluczem wbudowanym w program ([zakres i ograniczenia](automatyczne-wydania.md#podpis-sprawdza-też-agent)) |
 | Przejęcie sesji w panelu | podpisane ciasteczko HttpOnly/Secure/SameSite=Lax, token CSRF na każdym formularzu |
 | Przeciążenie serwera przez agenta | limit rozmiaru żądania, limit rozpakowania gzip, throttling nieudanych uwierzytelnień |
 | Odczyt poświadczenia z dysku stacji | plik stanu tylko dla SYSTEM i administratorów (Windows) / `0600` (POSIX) |

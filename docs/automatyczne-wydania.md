@@ -47,6 +47,22 @@ zostają w katalogu wersji. Importer nie przyjmie już nowych ze starej gałęzi
    Nie nadpisuje poprzednich tagów/plików. Awaria zostawia szkic, którego CMDB
    nie importuje; ponowienie workflow ma nowy numer wersji.
 
+### Kiedy powstaje wydanie agenta
+
+Decyduje `scripts/release_plan.py`, porównując zmiany od ostatniego wydania:
+
+| Zmiana | Wydanie |
+|---|---|
+| wspólny kod w `agent/cmdb_agent/`, `agent/pyproject.toml` | Windows i Linux |
+| `collectors/linux.py`, `install-agent.sh`, `uninstall-agent.sh` | tylko Linux |
+| `collectors/windows.py`, skrypty budowy, instalacji i podpisu Windows | tylko Windows |
+| serwer, dokumentacja, testy, skrypty publikacji | żadne |
+
+Wpis w `agent/changelog/` dodawaj tylko do zmiany, która dotyczy agenta. Sam wpis
+nie uruchamia wydania, ale trafiłby do opisu następnego, które z nim nie ma nic
+wspólnego. Zmianę dla jednego systemu oznacz polem `"systemy": ["linux"]` albo
+`["windows"]`.
+
 Nie uruchamiaj równolegle innego workflow z tym samym schematem numeracji.
 Nie usuwaj i nie twórz od nowa workflow, resetując jego licznik. Liczniki mają
 limit 65535 ze względu na numery zasobów Windows; przed jego osiągnięciem trzeba
@@ -72,6 +88,11 @@ Na Windows dodatkowo sprawdź ACL katalogu; tryb pliku POSIX nie zastępuje ACL.
 
 Nie dodawaj tych plików do repozytorium. Zachowaj prywatny klucz w firmowym
 magazynie sekretów. Nie przesyłaj go w rozmowie ani do produkcyjnego CMDB.
+
+Sam klucz publiczny wpisz też do `KLUCZE_WYDAWCY` w
+`agent/cmdb_agent/podpis_wydania.py` — agent sprawdza nim każdą aktualizację.
+Gdy słownik jest pusty, CI zatrzymuje wydanie agenta już w pull requeście.
+Publikator dodatkowo odmawia wydania agenta, który nie zna klucza podpisującego.
 
 ### 2. GitHub
 
@@ -144,6 +165,33 @@ serwera. Katalog pokazuje stan importu, ostatnią próbę, ostatni sukces i bł�
 Przy wydaniu Windows znajduje się **Pobierz setup** (dla superadministratora).
 Samo dodanie do katalogu nie instaluje niczego na stacjach.
 
+## Podpis sprawdza też agent
+
+Kontrola na serwerze nie pomaga, gdy przejęty jest sam serwer. Dlatego agent
+przed pobraniem sprawdza podpis wydania własnym, wbudowanym kluczem:
+
+- wersję i SHA-256 pliku bierze wyłącznie z podpisanego opisu,
+- odrzuca wydanie bez podpisu, z obcym podpisem albo dla innego systemu,
+- odrzuca wersję starszą od swojej lub tę samą,
+- powód odmowy zgłasza serwerowi; panel pokazuje go przy maszynie.
+
+Tej kontroli nie da się wyłączyć z serwera ani w konfiguracji agenta. Wynika z tego:
+
+- **Wydania wgrane ręcznie i paczka zbudowana przez sam serwer nie mają
+  podpisu.** Nadają się do pierwszej instalacji, ale nie do samoaktualizacji.
+- **Cofnięcie wersji z panelu nie działa.** Starszą wersję instaluje się ręcznie
+  na maszynie albo wydaje nową z poprawką.
+- Kontrola działa dopiero po przejściu maszyny na wersję, która ją zawiera.
+  Sama ta aktualizacja odbywa się jeszcze na starych zasadach.
+- **Najpierw zaktualizuj serwer CMDB, potem agentów.** Starszy serwer nie
+  przekazuje podpisu, więc agent odrzucałby kolejne wydania do czasu
+  aktualizacji serwera.
+- **Pierwsza instalacja nie jest nią objęta**: skrypt i program pochodzą z
+  serwera CMDB. Przy większym wdrożeniu pobierz instalator z GitHub Releases
+  i rozsyłaj go firmowym narzędziem.
+- Kto przejmie `main` albo środowisko `agent-release`, może wydać poprawnie
+  podpisany program. Stąd wymóg ochrony gałęzi.
+
 ## Wdrożenie i wycofanie
 
 Wybierz dotychczasowym formularzem wersję dla kilku maszyn lub firmy testowej.
@@ -153,8 +201,12 @@ bez własnego przypisania — importer nigdy nie wykonuje tej operacji.
 Przy każdej ofercie/pobraniu ponownie sprawdzane są dowody i bajty. Usunięcie
 klucza z `CMDB_RELEASE_PUBLIC_KEYS` i odtworzenie serwera blokuje dystrybucję
 wydań nim podpisanych, ale nie odinstalowuje już wdrożonych agentów.
-Rotacja: dodaj nowy klucz publiczny, zmień klucz CI, zachowaj poprzedni publiczny
-tak długo, jak dopuszczasz dystrybucję starych wydań. Samo wyłączenie importera
+Rotacja, w tej kolejności: dodaj nowy klucz publiczny na serwerze i obok starego
+w `KLUCZE_WYDAWCY`, wydaj agenta podpisanego jeszcze **starym** kluczem, poczekaj,
+aż flota na niego przejdzie, i dopiero wtedy zmień klucz CI. Agent, który nie zna
+nowego klucza, odrzuci każde następne wydanie i zostanie mu ręczna instalacja.
+Poprzedni klucz publiczny zachowaj na serwerze tak długo, jak dopuszczasz
+dystrybucję starych wydań. Samo wyłączenie importera
 zatrzymuje pobieranie nowości, a nie już zatwierdzone aktualizacje.
 
 Manifest Ed25519 **nie jest podpisem Authenticode**. Dla nowych wydań Windows [skonfiguruj osobny podpis Authenticode](windows-signing.md) przed scaleniem. CI sprawdza oba EXE przed testami i tworzeniem manifestu.

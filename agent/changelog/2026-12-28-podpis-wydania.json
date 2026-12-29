@@ -1,0 +1,4 @@
+{
+  "category": "security",
+  "text": "Agent sam sprawdza podpis wydawcy przed aktualizacją i odrzuca wersje niepodpisane oraz starsze od swojej. Przejęcie serwera CMDB nie wystarcza już, by uruchomić obcy program na maszynach. Powrót do starszej wersji wymaga ręcznej instalacji."
+}
