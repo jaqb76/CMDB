@@ -1,0 +1,54 @@
+{% extends "base_admin.html" %}
+{% block title %}Progi spraw - Nexassert{% endblock %}
+{% block content %}
+
+{% macro pole(nazwa, etykieta, od, do) %}
+      <div>
+        <label for="{{ nazwa }}">{{ etykieta }}</label>
+        <input id="{{ nazwa }}" type="number" name="{{ nazwa }}" min="{{ od }}" max="{{ do }}" value="{{ progi[nazwa] }}" required>
+        <span class="muted small">domyślnie {{ domyslne[nazwa] }}</span>
+      </div>
+{% endmacro %}
+
+<div class="page-head">
+  <div>
+    <h1>Progi spraw</h1>
+    <p class="muted">Od kiedy coś trafia na listę „Do zrobienia”. Progi obowiązują wszystkie firmy i konta.</p>
+  </div>
+  <div class="head-actions"><a class="btn" href="/do-zrobienia">Otwórz listę</a></div>
+</div>
+
+{% if komunikat %}<div class="alert alert-ok">{{ komunikat }}</div>{% endif %}
+{% if blad %}<div class="alert alert-error">{{ blad }}</div>{% endif %}
+
+<form method="post" action="/admin/progi">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <section class="panel">
+    <h2>Dyski</h2>
+    <div class="row-form">
+      {{ pole('dysk_uwaga', 'W tym tygodniu, od % zajęcia', min_dysk, 100) }}
+      {{ pole('dysk_pilne', 'Pilne, od % zajęcia', min_dysk, 100) }}
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Maszyny</h2>
+    <div class="row-form">
+      {{ pole('dni_ciszy_maszyny', 'Dni bez kontaktu (0 = nie pokazuj)', 0, maks_dni) }}
+      {{ pole('dni_bez_restartu', 'Dni bez restartu (0 = nie pokazuj)', 0, maks_dni) }}
+    </div>
+    <p class="muted small">Firma z dłuższym własnym progiem braku kontaktu zachowuje swój.</p>
+  </section>
+  <section class="panel">
+    <h2>Zgłoszenia</h2>
+    <div class="row-form">
+      {{ pole('dni_ciszy_zgloszenia', 'Dni ciszy po naszej stronie (0 = nie pokazuj)', 0, maks_dni) }}
+    </div>
+    <p class="muted small">
+      Zgłoszenia ze statusem „Oczekuje” nie trafiają na listę, bo czekamy w nich na klienta.
+      Wracają, gdy klient odpisze.
+    </p>
+  </section>
+  <button type="submit" class="btn btn-primary">Zapisz progi</button>
+</form>
+<p class="muted small">Progi certyfikatów ustawia się osobno przy każdej usłudze w Monitorowaniu.</p>
+{% endblock %}

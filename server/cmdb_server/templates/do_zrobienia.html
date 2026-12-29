@@ -23,10 +23,11 @@
     <h1>{% if not razem %}Wszystko zrobione{% elif razem_pilnych %}{{ razem_pilnych }} {{ odmiana(razem_pilnych, 'pilna sprawa', 'pilne sprawy', 'pilnych spraw') }}{% if razem > razem_pilnych %} i {{ razem - razem_pilnych }} na później{% endif %}{% else %}{{ razem }} {{ odmiana(razem, 'sprawa', 'sprawy', 'spraw') }} do zrobienia{% endif %}</h1>
     <p class="muted">Wszystkie Twoje firmy na jednej liście. Sprawa znika sama, gdy przyczyna ustąpi.</p>
   </div>
-  {% if ukrytych or schowane %}
+  {% if ukrytych or schowane or user.is_superadmin %}
   <div class="head-actions">
+    {% if user.is_superadmin %}<a class="btn" href="/admin/progi">Ustaw progi</a>{% endif %}
     {% if schowane %}<a class="btn" href="{{ adres(firma=firma, rodzaj=rodzaj) }}">Wróć do bieżących</a>
-    {% else %}<a class="btn" href="{{ adres(firma=firma, rodzaj=rodzaj, schowane='1') }}">Odłożone ({{ ukrytych }})</a>{% endif %}
+    {% elif ukrytych %}<a class="btn" href="{{ adres(firma=firma, rodzaj=rodzaj, schowane='1') }}">Odłożone ({{ ukrytych }})</a>{% endif %}
   </div>
   {% endif %}
 </div>
