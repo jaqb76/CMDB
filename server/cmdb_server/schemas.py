@@ -7,6 +7,7 @@ a starszy agent nadal dziala.
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -16,6 +17,22 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from .discovery_schema import NetworkDiscovery
 
 SCHEMA_VERSION = 1
+
+# Znak zerowy i polowki par zastepczych. JSON je dopuszcza, ale PostgreSQL nie
+# zapisze ich w JSONB, wiec jeden taki znak odrzucal caly raport maszyny.
+_ZNAKI_NIEZAPISYWALNE = re.compile("[\x00\ud800-\udfff]")
+
+
+def bez_znakow_niezapisywalnych(wartosc: Any) -> Any:
+    """Ta sama struktura z tekstami (i kluczami), ktore baza przyjmie."""
+    if isinstance(wartosc, str):
+        return _ZNAKI_NIEZAPISYWALNE.sub("", wartosc)
+    if isinstance(wartosc, list):
+        return [bez_znakow_niezapisywalnych(v) for v in wartosc]
+    if isinstance(wartosc, dict):
+        return {bez_znakow_niezapisywalnych(k): bez_znakow_niezapisywalnych(v)
+                for k, v in wartosc.items()}
+    return wartosc
 
 
 class MachineIdentity(BaseModel):
@@ -83,6 +100,19 @@ class InventoryReport(BaseModel):
     users: dict[str, Any] = Field(default_factory=dict)
     # Bledy czastkowe: jeden nieudany kolektor nie psuje calego raportu.
     errors: list[dict[str, Any]] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _oczysc_teksty(cls, dane: Any) -> Any:
+        """Instalatory Windows zostawiaja w rejestrze nazwy z "\\0" na koncu.
+
+        Wykrywanie sieci ma wlasna, ostrzejsza walidacje i takie teksty
+        odrzuca, wiec zostaje bez zmian.
+        """
+        if not isinstance(dane, dict):
+            return dane
+        return {k: v if k == "network_discovery" else bez_znakow_niezapisywalnych(v)
+                for k, v in dane.items()}
 
     @model_validator(mode="after")
     def validate_known_sections(self):
